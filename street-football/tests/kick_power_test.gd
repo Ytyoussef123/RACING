@@ -5,6 +5,8 @@ extends Node
 ## Players have no profile (neutral stats, no aim error) on the cage court; home attacks +x.
 
 const DT := 1.0 / 60.0
+## Longest swing of the leg before the ball leaves (KickSwing), in frames, with some margin.
+const SWING_FRAMES := 15
 const PLAYER_SCENE := preload("res://scenes/player/player.tscn")
 
 var _failures := 0
@@ -70,11 +72,11 @@ func _free(setup: Array) -> void:
 
 
 ## Holds a kick button ("pass", "through" or "clear") for `frames` frames aiming at `aim`, then
-## lets go; returns the ball's velocity just after the kick (ZERO if no kick).
+## lets go; returns the ball's velocity just after the kick, once the leg has swung (ZERO if no kick).
 func _held_kick(setup: Array, kind: String, frames: int, aim: Vector3) -> Vector3:
 	var ctx: MatchContext = setup[0]
 	var kicker: Player = setup[1]
-	for i in range(frames + 3):
+	for i in range(frames + SWING_FRAMES):
 		var intent := PlayerIntent.new()
 		intent.aim = aim
 		intent.pass_held = kind == "pass" and i < frames
@@ -116,6 +118,10 @@ func _test_pass_power() -> void:
 	intent.pass_pressed = true
 	kicker.intent = intent
 	kicker.handling.update(DT, kicker, ctx)
+	kicker.intent = PlayerIntent.new()
+	for i in range(SWING_FRAMES):
+		if ctx.possession.holder == kicker:
+			kicker.handling.update(DT, kicker, ctx)
 	var ai := _flat_speed(ctx.ball.velocity)
 	_free(setup)
 	_check("power: the AI's pass keeps the automatic speed", absf(ai - auto_speed) < 0.05, "speed=%.2f" % ai)

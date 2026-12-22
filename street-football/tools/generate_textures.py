@@ -1,6 +1,7 @@
 """Draws the game's own textures (original work, no photos): assets/art/courts, kit details, ball.
-Usage, from street-football/: python3 tools/generate_textures.py   (needs numpy, scipy, pillow)"""
+Usage, from street-football/: python3 tools/generate_textures.py [name...]   (needs numpy, scipy, pillow)"""
 import math
+import sys
 
 import numpy as np
 from PIL import Image, ImageDraw
@@ -35,6 +36,81 @@ def ground():
     g -= .06 * np.clip(noise(16) - 2.0, 0, 1)
     save(np.stack([g, g * .995, g * .98], -1), COURTS + "ground.png")
     save(normal_map(grain, .35), COURTS + "ground_normal.png")
+
+
+def court_wear():
+    """What years of play leave on a whole court (one image over all of it, multiplied with the ground):
+    concrete slabs, repaired patches, tar, stains, shoe marks, a faded older marking. NEUTRAL leaves the
+    ground as it is. A second image wears the painted lines."""
+    h, w = 1216, 2048
+    per_m = w / 42.0
+    neutral = .84
+    rng = np.random.default_rng(12)
+    big = lambda s: (lambda a: (a - a.mean()) / a.std())(gaussian_filter(rng.standard_normal((h // 4, w // 4)), s / 4))
+    up = lambda a: np.asarray(Image.fromarray(a.astype("f4")).resize((w, h), Image.BICUBIC))
+    a = neutral + .022 * up(big(150)) + .026 * up(big(45)) + .012 * up(big(14))
+    slab = [w / 7, h / 4]
+    for i in range(7):
+        for j in range(4):
+            box = np.s_[int(j * slab[1]):int((j + 1) * slab[1]), int(i * slab[0]):int((i + 1) * slab[0])]
+            a[box] += rng.uniform(-.045, .035)
+    old = Image.new("L", (w, h), 0)
+    d = ImageDraw.Draw(old)
+    # A basketball key and arc from another time, under the football lines.
+    for side in (0, 1):
+        x = lambda m: (m if side == 0 else 42 - m) * per_m
+        box = lambda cx, r: [x(cx) - r * per_m, h / 2 - r * per_m, x(cx) + r * per_m, h / 2 + r * per_m]
+        d.ellipse(box(1.6, 6.7), outline=255, width=4)
+        d.ellipse(box(5.8, 1.8), outline=255, width=4)
+        d.rectangle(sorted([x(0), x(5.8)])[:1] + [h / 2 - 2.4 * per_m] + sorted([x(0), x(5.8)])[1:] + [h / 2 + 2.4 * per_m], outline=255, width=4)
+    fade = np.clip(.5 + .5 * up(big(24)), 0, 1)
+    a += .09 * np.asarray(old) / 255 * fade
+    marks = Image.new("L", (w, h), 0)
+    d = ImageDraw.Draw(marks)
+    # Joints between the slabs, and tar run into a few long cracks.
+    for i in range(1, 7):
+        d.line([(i * slab[0], 0), (i * slab[0], h)], fill=120, width=2)
+    for j in range(1, 4):
+        d.line([(0, j * slab[1]), (w, j * slab[1])], fill=120, width=2)
+    for _ in range(5):
+        x0, y0, way = rng.uniform(0, w), rng.uniform(0, h), rng.uniform(0, math.pi)
+        points = [(x0, y0)]
+        for _ in range(int(rng.integers(8, 16))):
+            way += rng.normal(0, .35)
+            points.append((points[-1][0] + 26 * math.cos(way), points[-1][1] + 26 * math.sin(way)))
+        d.line(points, fill=150, width=4, joint="curve")
+    a -= .34 * gaussian_filter(np.asarray(marks) / 255, .8)
+    # Repaired rectangles of fresher asphalt, sealed at the edge.
+    for _ in range(7):
+        x0, y0 = rng.uniform(.03, .9) * w, rng.uniform(.03, .85) * h
+        bw, bh = rng.uniform(1.0, 3.2) * per_m, rng.uniform(.8, 2.2) * per_m
+        patch = Image.new("L", (w, h), 0)
+        ImageDraw.Draw(patch).rectangle([x0, y0, x0 + bw, y0 + bh], fill=255)
+        soft = gaussian_filter(np.asarray(patch) / 255, 1)
+        a -= soft * rng.uniform(.07, .13) + .5 * np.clip(soft * (1 - soft), 0, 1)
+    # Stains: a dark heart, a paler ring where the water dried.
+    yy, xx = np.mgrid[0:h, 0:w]
+    ragged = up(big(12))
+    for _ in range(26):
+        cx, cy, r = rng.uniform(0, w), rng.uniform(0, h), rng.uniform(.2, 1.1) * per_m
+        dist = np.hypot(xx - cx, (yy - cy) * rng.uniform(.8, 1.4)) / r + .16 * ragged
+        a -= rng.uniform(.05, .13) * np.clip(1.15 - dist, 0, 1) ** .6
+        a += .02 * np.exp(-((dist - 1.15) / .07) ** 2)
+    # Shoe marks, most of them where people play: the middle and the goal areas.
+    shoes = Image.new("L", (w, h), 0)
+    d = ImageDraw.Draw(shoes)
+    for _ in range(520):
+        cx = rng.choice([.06, .5, .94]) * w + rng.normal(0, .09) * w
+        cy = h / 2 + rng.normal(0, .19) * h
+        r, a0 = rng.uniform(12, 60), rng.uniform(0, 360)
+        d.arc([cx - r, cy - r, cx + r, cy + r], a0, a0 + rng.uniform(12, 50), fill=int(rng.uniform(60, 200)), width=int(rng.integers(2, 4)))
+    a -= .13 * gaussian_filter(np.asarray(shoes) / 255, .9)
+    save(np.stack([a, a * .995, a * .985], -1), COURTS + "court_wear.png")
+    # Paint: scraped where people play, chipped everywhere.
+    play = np.exp(-(((yy - h / 2) / (h * .3)) ** 2)) * .35
+    chips = up(big(5)) + .7 * up(big(28)) + play
+    line = 1 - .42 * np.clip((chips - .75) * 1.6, 0, 1)
+    save(np.stack([line, line * .99, line * .97], -1), COURTS + "paint_wear.png")
 
 
 def brick():
@@ -144,5 +220,6 @@ def ball():
     save(np.stack([a, a, a * 1.01], -1), "assets/art/courts/ball.png")
 
 
-for draw in (ground, brick, facade, fence_and_net, digits, folds, ball):
-    draw()
+for draw in (ground, court_wear, brick, facade, fence_and_net, digits, folds, ball):
+    if not sys.argv[1:] or draw.__name__ in sys.argv[1:]:
+        draw()

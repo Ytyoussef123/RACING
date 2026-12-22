@@ -256,7 +256,9 @@ func _test_held_shot_type() -> void:
 	var setup := _setup(Vector3(6.0, 0.0, 0.0))
 	var ctx: MatchContext = setup[0]
 	var shooter: Player = setup[1]
-	for i in range(31):
+	for i in range(45):
+		if ctx.possession.holder != shooter:
+			break
 		var intent := PlayerIntent.new()
 		intent.move = Vector3.RIGHT
 		intent.shoot_held = i < 30

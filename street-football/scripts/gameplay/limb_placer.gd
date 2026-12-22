@@ -1,0 +1,209 @@
+class_name LimbPlacer
+extends RefCounted
+## Last stage of the 3D body's pose (look only), every frame, after the recorded movements:
+##  - the feet stay where they are planted while the body moves (FootPlanter) and never go under
+##    the ground;
+##  - the body leans over its feet when it speeds up, brakes or turns;
+##  - moving at an angle to where he looks, the hips and legs turn that way, not the chest;
+##  - a foot meets the ball (touch, pass, shot, tackle), the keeper's hands reach it;
+##  - the head follows the ball.
+## Works in the skeleton's space. Numbers: data/config/animation.json (plant_*, reach_*, look_*).
+
+## Radians: + forward, and + to his left.
+var lean_forward: float = 0.0
+var lean_side: float = 0.0
+## Radians between where he goes and where he looks, + = to his right.
+var travel: float = 0.0
+## 1 standing still, 0 running.
+var standing: float = 1.0
+## 0 lets the recorded feet go (slides, dives), 1 plants them.
+var plant: float = 1.0
+## Foot on its way to the ball: +1 right / -1 left, where the ball is (world), how much (0..1).
+var foot_side: float = 1.0
+var foot_goal: Vector3 = Vector3.ZERO
+var foot_weight: float = 0.0
+## Hands on the ball (world), how much (0..1).
+var hands_goal: Vector3 = Vector3.ZERO
+var hands_weight: float = 0.0
+## What he looks at (world); look_weight 0: straight ahead.
+var look_at: Vector3 = Vector3.ZERO
+var look_weight: float = 0.0
+
+var _s: Skeleton3D
+var _clips: ClipBlender
+var _origin: Array[Vector3] = []
+var _feet: Array[FootPlanter] = [FootPlanter.new(), FootPlanter.new()]
+var _legs: Array = []
+var _arms: Array = []
+var _trunk: Array[int] = []
+var _toe_rest: float = 0.0
+var _ankle_rest: float = 0.0
+var _hips_drop: float = 0.0
+var _look_yaw: float = 0.0
+var _look_pitch: float = 0.0
+
+
+func setup(clips: ClipBlender) -> void:
+	_clips = clips
+	_s = clips.skeleton
+	for i in range(_s.get_bone_count()):
+		_origin.append(_s.get_bone_rest(i).origin)
+	var b := clips.bones
+	for side in ["Left", "Right"]:
+		_legs.append([b[side + "UpLeg"], b[side + "Leg"], b[side + "Foot"], b[side + "ToeBase"]])
+		_arms.append([b[side + "Arm"], b[side + "ForeArm"], b.get(side + "Hand", b[side + "ForeArm"])])
+	for key in ["Hips", "Spine", "Spine1", "Spine2", "Neck", "Head"]:
+		if b.has(key):
+			_trunk.append(b[key])
+	_toe_rest = _s.get_bone_global_rest(_legs[0][3]).origin.y
+	_ankle_rest = _s.get_bone_global_rest(_legs[0][2]).origin.y
+
+
+func reset() -> void:
+	for foot in _feet:
+		foot.reset()
+
+
+## Finishes the pose: `locals` and `hips_at` come from the movements and are left untouched.
+func place(delta: float, locals: Array[Quaternion], hips_at: Vector3) -> void:
+	var to_world := _s.global_transform
+	var to_skeleton := to_world.affine_inverse()
+	var unit := maxf(0.0001, to_world.basis.get_scale().y)
+	var warp := Basis(Vector3.UP, -travel)
+	var hips_bone := _trunk[0]
+	var hips_turn := Basis(locals[hips_bone])
+	var lean := Basis.from_euler(Vector3(lean_forward, 0.0, -lean_side))
+	var hips_basis := lean * Basis(Vector3.UP, -travel * _n("travel_hips_share", 0.6)) * hips_turn
+	var hips_pos := hips_at + lean * Vector3(0.0, hips_at.y, 0.0) - Vector3(0.0, hips_at.y, 0.0)
+	hips_pos.y -= _hips_drop / unit
+	var yaw := atan2(to_world.basis.z.x, to_world.basis.z.z) - travel
+	var wanted_drop := 0.0
+	for i in range(2):
+		var leg: Array = _legs[i]
+		# The recorded leg, turned the way he goes: hip, knee, ankle, ball of the foot.
+		var thigh := warp * hips_turn * Basis(locals[leg[0]])
+		var shin := thigh * Basis(locals[leg[1]])
+		var foot := shin * Basis(locals[leg[2]])
+		var hip := hips_at + warp * (hips_turn * _origin[leg[0]])
+		var knee := hip + thigh * _origin[leg[1]]
+		var ankle := knee + shin * _origin[leg[2]]
+		var toe := ankle + foot * _origin[leg[3]]
+		var sole := minf(toe.y - _toe_rest, ankle.y - _ankle_rest) * unit
+		var planter := _feet[i]
+		if plant > 0.01:
+			planter.update(delta, to_world * toe, sole, yaw, standing, _feet[1 - i].step_left > 0.0)
+		else:
+			planter.reset()
+		var twist := Basis(Vector3.UP, planter.twist * plant)
+		var goal := to_world * (toe + twist * (ankle - toe)) + planter.offset * plant
+		goal.y += (planter.lift + maxf(0.0, -sole) - maxf(0.0, sole) * planter.press) * plant
+		foot = twist * foot
+		if foot_weight > 0.001 and (foot_side < 0.0) == (i == 0):
+			goal = goal.lerp(_ankle_at_ball(to_world, foot * _origin[leg[3]], unit), foot_weight)
+		# The leg hangs from the hips where they really are.
+		var new_hip := hips_pos + hips_basis * _origin[leg[0]]
+		var goal_here := to_skeleton * goal
+		var length := hip.distance_to(knee) + knee.distance_to(ankle)
+		wanted_drop = maxf(wanted_drop, new_hip.distance_to(goal_here) - length * _n("plant_leg_stretch", 0.995))
+		var shift := new_hip - hip
+		var turns := LimbSolver.solve(new_hip, knee + shift, ankle + shift, goal_here, _n("plant_leg_stretch", 0.995))
+		thigh = (turns[0] as Basis) * thigh
+		shin = (turns[1] as Basis) * shin
+		_pose(leg[0], hips_basis, thigh)
+		_pose(leg[1], thigh, shin)
+		_pose(leg[2], shin, foot)
+	var most := _n("plant_hips_drop", 0.1)
+	_hips_drop = lerpf(_hips_drop, clampf(_hips_drop + wanted_drop * unit, 0.0, most) if wanted_drop > 0.0 else 0.0,
+		1.0 - exp(-_n("plant_hips_rate", 18.0) * delta))
+	_s.set_bone_pose_position(hips_bone, hips_pos)
+	_s.set_bone_pose_rotation(hips_bone, hips_basis.get_rotation_quaternion())
+	_place_trunk(delta, locals, hips_turn, hips_basis, hips_pos, lean, to_skeleton)
+
+
+## Chest, neck and head: the chest keeps looking ahead, the head goes toward the ball. Then the hands.
+func _place_trunk(delta: float, locals: Array[Quaternion], hips_turn: Basis, hips_basis: Basis, hips_pos: Vector3,
+		lean: Basis, to_skeleton: Transform3D) -> void:
+	_follow_look(delta, to_skeleton)
+	var recorded := hips_turn
+	var parent := hips_basis
+	var at := hips_pos
+	var chest := hips_basis
+	var chest_at := hips_pos
+	for k in range(1, _trunk.size()):
+		var bone := _trunk[k]
+		var origin := _origin[bone]
+		recorded = recorded * Basis(locals[bone])
+		var wanted := lean * recorded
+		var is_head := k == _trunk.size() - 1
+		if k >= _trunk.size() - 2:
+			var share := 1.0 if is_head else _n("look_neck_share", 0.4)
+			wanted = Basis(Vector3.UP, _look_yaw * share) * Basis(wanted.x.normalized(), _look_pitch * share) * recorded
+		elif k == 1:
+			# Half the turn between hips and chest here, the rest above.
+			wanted = Basis(parent.get_rotation_quaternion().slerp(wanted.get_rotation_quaternion(), 0.5)) \
+				if absf(travel) > 0.05 else wanted
+		at += parent * origin
+		_pose(bone, parent, wanted)
+		parent = wanted
+		if k <= _trunk.size() - 3:
+			chest = wanted
+			chest_at = at
+	if hands_weight > 0.001:
+		_place_hands(locals, chest, chest_at, to_skeleton)
+
+
+func _place_hands(locals: Array[Quaternion], chest: Basis, chest_at: Vector3, to_skeleton: Transform3D) -> void:
+	var ball := to_skeleton * hands_goal
+	var gap := _n("reach_hands_gap", 0.13) * to_skeleton.basis.get_scale().y
+	for i in range(2):
+		var arm: Array = _arms[i]
+		var shoulder: int = _clips.parents[arm[0]]
+		var base := chest
+		var at := chest_at
+		if shoulder != _trunk[_trunk.size() - 3]:
+			at += base * _origin[shoulder]
+			base = base * Basis(locals[shoulder])
+		at += base * _origin[arm[0]]
+		var upper := base * Basis(locals[arm[0]])
+		var fore := upper * Basis(locals[arm[1]])
+		var elbow := at + upper * _origin[arm[1]]
+		var wrist := elbow + fore * _origin[arm[2]]
+		# Each hand on its side of the ball.
+		var side := (chest * Vector3.RIGHT) * (gap if i == 0 else -gap)
+		var turns := LimbSolver.solve(at, elbow, wrist, wrist.lerp(ball + side, hands_weight), 0.98)
+		upper = (turns[0] as Basis) * upper
+		_pose(arm[0], base, upper)
+		_pose(arm[1], upper, (turns[1] as Basis) * fore)
+
+
+## Where the ankle must be for the foot to touch the ball from behind.
+func _ankle_at_ball(to_world: Transform3D, toe_from_ankle: Vector3, unit: float) -> Vector3:
+	var ahead := Vector3(to_world.basis.z.x, 0.0, to_world.basis.z.z).normalized()
+	var way := (to_world.basis * toe_from_ankle)
+	var goal := foot_goal - ahead * _n("reach_ball_gap", 0.12) - way * _n("reach_foot_share", 0.75)
+	goal.y = maxf(goal.y, _ankle_rest * unit)
+	return goal
+
+
+func _follow_look(delta: float, to_skeleton: Transform3D) -> void:
+	var yaw := 0.0
+	var pitch := 0.0
+	if look_weight > 0.01:
+		var to := to_skeleton * look_at - (_s.get_bone_global_rest(_trunk[_trunk.size() - 1]).origin)
+		var side := atan2(to.x, to.z)
+		var limit := deg_to_rad(_n("look_yaw_max", 65.0))
+		# Behind him, he does not try to see it.
+		yaw = clampf(side, -limit, limit) * look_weight * (1.0 - smoothstep(2.0, 2.8, absf(side)))
+		pitch = clampf(atan2(-to.y, Vector2(to.x, to.z).length()), deg_to_rad(-25.0), deg_to_rad(_n("look_pitch_max", 28.0))) \
+			* look_weight * _n("look_pitch_share", 0.6)
+	var rate := 1.0 - exp(-_n("look_rate", 7.0) * delta)
+	_look_yaw = lerpf(_look_yaw, yaw, rate)
+	_look_pitch = lerpf(_look_pitch, pitch, rate)
+
+
+func _pose(bone: int, parent: Basis, turned: Basis) -> void:
+	_s.set_bone_pose_rotation(bone, (parent.inverse() * turned).get_rotation_quaternion())
+
+
+static func _n(key: String, fallback: float) -> float:
+	return float(Config.get_value("animation", key, fallback))

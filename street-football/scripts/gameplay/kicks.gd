@@ -142,9 +142,10 @@ static func lofted(handling: BallHandling, player: Player, ctx: MatchContext, ai
 
 static func kick(handling: BallHandling, player: Player, ctx: MatchContext, kick_velocity: Vector3, spin: float,
 		target: Player, kind: String) -> void:
+	var movement := _movement(player, kick_velocity, kind, ctx.possession.last_shot_type)
 	player.ball_in_hands = false
 	ctx.possession.kicked(player, target, ctx.ball, kind)
-	player.animate("pass" if kind == "pass" else ("chip" if kind == "shot" and ctx.possession.last_shot_type == "chip" else "kick"), 1.0, player.flat_distance_to(ctx.ball.position))
+	player.animate_kick(movement, player.flat_distance_to(ctx.ball.position))
 	ctx.emit_event("shot" if kind == "shot" else "pass", ctx.ball.position, kick_velocity.length())
 	ctx.ball.kick(kick_velocity, spin)
 	# The ball leaves his foot: his own body does not deflect it (kicks across the body).
@@ -152,6 +153,16 @@ static func kick(handling: BallHandling, player: Player, ctx: MatchContext, kick
 	handling.after_kick()
 	if kind == "pass" and not player.is_keeper:
 		AfterPass.start(player)
+
+
+## The movement played when no swing was started before (KickSwing): first-time kicks, and the
+## keeper's ball from his hands (a throw, or a drop kick for a long ball).
+static func _movement(player: Player, velocity: Vector3, kind: String, shot_type: String) -> String:
+	if player.ball_in_hands and kind == "pass" and velocity.y < _cfg("keeper_long_kick_look_lift", 4.0):
+		return "throw_far" if velocity.length() > _cfg("keeper_far_throw_speed", 10.5) else "throw"
+	if kind == "pass" and not player.ball_in_hands:
+		return "pass"
+	return "chip" if kind == "shot" and shot_type == "chip" else "kick"
 
 
 ## The value of a kick from the bar: `auto` for a tap (power AUTO), else low..high by power.

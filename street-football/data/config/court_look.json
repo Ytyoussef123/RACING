@@ -14,6 +14,7 @@
 	"sky_ground": "#77706a",
 	"exposure": 0.92,
 	"ground_meters": 7.0,
+	"wear_neutral": 0.84,
 	"ground_normal_scale": 0.55,
 	"brick_meters": 1.7,
 	"fence_meters": 0.42,

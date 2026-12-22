@@ -10,36 +10,43 @@ extends RefCounted
 ## animation app): each action plays the movement of the same name (body.json model_clips "anim");
 ## a kick starts at the moment the movement's ball ("Ballon") leaves the foot. The game moves the
 ## player on the pitch: only the height of the hips is taken from a movement, never its way forward.
+## Other recorded movements (standing, stopping, side steps, more shots) come from the file named by
+## "scene" in model_clips. ClipBlender mixes the movements; LimbPlacer then plants the feet, leans the
+## body, and brings the foot or the hands to the ball.
 ## Files and numbers: data/config/body.json (model_*), data/config/animation.json (model_clip_*).
 
 var _model: Node3D
 var _skeleton: Skeleton3D
 var _bones: Dictionary = {}
 var _clips: Dictionary = {}
-var _order: Array[int] = []
 var _unit: float = 1.0
 var _meshes: Array[MeshInstance3D] = []
 var _setups: Dictionary = {}
-var _rest_local: Array[Basis] = []
-var _rest_global: Array[Basis] = []
-var _opposite: Array[int] = []
+var _blender: ClipBlender = ClipBlender.new()
+## Feet, hands, leans and look: set by PlayerAnimator before apply().
+var limbs: LimbPlacer = LimbPlacer.new()
+## The pose of the movements (bones' local turns, place of the hips), before `limbs`.
+var _locals: Array[Quaternion] = []
+var _hips_at: Vector3 = Vector3.ZERO
 var _phase: float = 0.0
 var _run: float = 0.0
+var _phase_rate: float = 0.0
 var _backward: bool = false
 var _gait_a: String = "jog"
 var _gait_b: String = ""
 var _gait_t: float = 0.0
-## Bones posed every frame (no fingers, no end bones: not seen at match distance).
-var _active: Array[int] = []
+## Seconds for the standing movement, the stop in progress (< 0: none) and its mirror.
+var _clock: float = 0.0
+var _idle: String = "idle"
+var _stop_time: float = -1.0
+var _stop_mirror: bool = false
+## 1 when he moves sideways without turning (side steps), and to which side (+1 right).
+var _side_steps: float = 0.0
+var _side_way: float = 1.0
 var _tick: int = 0
-
-## Animation -> its tracks for the posed bones: [[track, bone, is_position]...], found once.
-static var _tracks: Dictionary = {}
 
 ## The human body's clothes and look, or null for the plain character.
 var dress: BodyDress = null
-## This body's hips height over the one of the movements' skeleton.
-var _hips_ratio: float = 1.0
 
 
 ## Loads the model under `parent`, sized to `height` meters. `human`: the path of a human body
@@ -47,8 +54,9 @@ var _hips_ratio: float = 1.0
 func build(parent: Node3D, height: float, human: String = "") -> bool:
 	var scene: PackedScene = ModelLibrary.load_scene(human)
 	var is_human := scene != null
+	var pack := str(_cfg("model_scene", ""))
 	if not is_human:
-		scene = ModelLibrary.load_scene(str(_cfg("model_scene", "")))
+		scene = ModelLibrary.load_scene(pack)
 	if scene == null:
 		return false
 	_model = scene.instantiate()
@@ -62,17 +70,12 @@ func build(parent: Node3D, height: float, human: String = "") -> bool:
 	if _skeleton == null:
 		_model.queue_free()
 		return false
-	for i in range(_skeleton.get_bone_count()):
-		_order.append(i)
-		var key := ModelLibrary.short(_skeleton.get_bone_name(i))
-		# A second copy of a bone (one per skinned mesh, nested in the first): it follows the first.
-		if not _is_alias(i) and not _bones.has(key):
-			_bones[key] = i
-	for key in ["Hips", "Spine", "Neck", "LeftUpLeg", "LeftLeg", "RightUpLeg", "RightLeg",
-			"LeftArm", "LeftForeArm", "RightArm", "RightForeArm"]:
-		if not _bones.has(key):
-			_model.queue_free()
-			return false
+	if not _blender.setup(_skeleton):
+		_model.queue_free()
+		return false
+	_bones = _blender.bones
+	limbs.setup(_blender)
+	_locals.resize(_skeleton.get_bone_count())
 	var top := float(_skeleton.get_bone_global_rest(_bones.get("HeadTop_End", _bones["Neck"])).origin.y)
 	var low := float(_skeleton.get_bone_global_rest(_bones.get("LeftToeBase", _bones["LeftLeg"])).origin.y)
 	var skeleton_scale := absf((_model.global_transform.affine_inverse() * _skeleton.global_transform).basis.get_scale().y)
@@ -83,40 +86,54 @@ func build(parent: Node3D, height: float, human: String = "") -> bool:
 	_unit = maxf(0.0001, skeleton_scale * factor)
 	_collect_meshes(_model)
 	if is_human:
-		_hips_ratio = _skeleton.get_bone_rest(_bones["Hips"]).origin.y / ModelLibrary.hips_height(str(_cfg("model_scene", "")))
 		dress = BodyDress.new()
 		dress.wear(_meshes)
-	for i in _order:
-		_rest_local.append(_skeleton.get_bone_rest(i).basis.orthonormalized())
-		_rest_global.append(_skeleton.get_bone_global_rest(i).basis.orthonormalized())
-		var bone_name := ModelLibrary.short(_skeleton.get_bone_name(i))
-		var other := bone_name.replace("Left", "Right") if bone_name.contains("Left") else bone_name.replace("Right", "Left")
-		_opposite.append(int(_bones.get(other, i)))
-		if not _is_detail(bone_name) and not _is_alias(i):
-			_active.append(i)
 	if bool(_cfg("model_hide_joints", false)):
 		for mesh in _meshes:
 			if mesh.name.to_lower().contains("joint"):
 				mesh.visible = false
-	# model_clips: action -> {"anim" (movement name in the GLB) or "file", "start" (s), "rate",
-	# "out" (share of the action where it fades), "start_at_kick" (start when its ball leaves)}.
-	var clips: Dictionary = _cfg("model_clips", {})
-	for action in clips:
-		var setup: Dictionary = clips[action]
-		var anim: Animation = null
-		if setup.has("anim"):
-			anim = ModelLibrary.animation_named(str(_cfg("model_scene", "")), str(setup["anim"]))
-		else:
-			anim = ModelLibrary.animation(str(_cfg("model_folder", "")) + str(setup.get("file", "")))
-		if anim == null:
-			continue
-		if bool(setup.get("start_at_kick", false)) and ModelLibrary.kick_time(anim) >= 0.0:
-			setup = setup.duplicate()
-			setup["start"] = ModelLibrary.kick_time(anim) - float(setup.get("before_kick", 0.0))
-		_clips[action] = anim
-		_setups[action] = setup
+	_load_clips(pack)
 	_phase = fposmod(float(_model.get_instance_id()) * 0.37, 1.0)
+	_clock = _phase * 10.0
+	# Not everybody stands the same way.
+	_idle = "idle_b" if _phase > 0.5 and _clips.has("idle_b") else "idle"
 	return true
+
+
+## The recorded movements, with this body's hips height over the one of their skeleton.
+func _load_clips(pack: String) -> void:
+	_setups = ModelLibrary.clips(_cfg("model_clips", {}), pack, str(_cfg("model_folder", "")))
+	for action: String in _setups:
+		var setup: Dictionary = _setups[action]
+		_clips[action] = setup["animation"]
+		setup["hips_ratio"] = _skeleton.get_bone_rest(_bones["Hips"]).origin.y / ModelLibrary.hips_height(str(setup.get("scene", pack)))
+
+
+## Where the body stands (world).
+func place() -> Vector3:
+	return _model.global_position
+
+
+func has_clip(action: String) -> bool:
+	return _clips.has(action)
+
+
+## He brakes to a stop: plays the recorded stop from the leg that is in front.
+func stop() -> void:
+	if _stop_time < 0.0 and _clips.has("stop"):
+		_stop_time = 0.0
+		_stop_mirror = _phase < 0.5
+
+
+func cancel_stop() -> void:
+	_stop_time = -1.0
+
+
+## Which foot swings forward `seconds` from now at this speed (+1 right, -1 left): the one that
+## can touch the ball in its stride.
+func swinging_foot(seconds: float) -> float:
+	var ahead := fposmod(_phase + _phase_rate * seconds - float(_cfg("model_left_front_phase", 0.78)) + 0.25, 1.0)
+	return -1.0 if ahead < 0.5 else 1.0
 
 
 ## One flat color (the plain character only; humans are dressed by `dress`).
@@ -133,9 +150,19 @@ func set_kit(kit: Color) -> void:
 ## back-pedalling. `moving` (0..1) is how much of the recorded cycle replaces the coded pose
 ## (0 standing). The cycle is the blend of the two recorded gaits around this speed (model_gaits:
 ## walk, jog, run, sprint), each loop covering its stride.
-func advance(delta: float, speed: float, backward: bool, moving: float) -> void:
+## `side_steps`: he moves sideways without turning, to his right (+1) or left (-1); 0: he does not.
+func advance(delta: float, speed: float, backward: bool, moving: float, side_steps: float = 0.0) -> void:
 	_backward = backward
 	_run = moving
+	_clock += delta
+	# Changing sides, he first comes out of the steps to the other side.
+	if side_steps != 0.0 and _side_steps < 0.05:
+		_side_way = side_steps
+	_side_steps = move_toward(_side_steps, 1.0 if side_steps == _side_way else 0.0, delta * float(_cfg("model_side_rate", 7.0)))
+	if _stop_time >= 0.0:
+		_stop_time += delta
+		if _stop_time > float((_setups["stop"] as Dictionary).get("seconds", 1.0)):
+			_stop_time = -1.0
 	var gaits: Array = _cfg("model_gaits", [])
 	var stride := float(_cfg("model_jog_stride", 2.1))
 	_gait_a = "jog"
@@ -156,19 +183,50 @@ func advance(delta: float, speed: float, backward: bool, moving: float) -> void:
 			stride = lerpf(float(low.get("stride", stride)), float(high.get("stride", stride)), _gait_t)
 	if backward:
 		stride = float(_cfg("model_jog_stride", 2.1))
-	_phase = fposmod(_phase + speed * delta / maxf(0.1, stride), 1.0)
+	if _side_steps > 0.5:
+		stride = float(_cfg("model_side_stride", 1.4))
+	_phase_rate = speed / maxf(0.1, stride)
+	_phase = fposmod(_phase + _phase_rate * delta, 1.0)
 
 
-## Poses the skeleton: the RigPose first, then the recorded jog when running, then the clip of
-## `action` (if any) at `time` seconds, mirrored for side -1.
-func apply(p: RigPose, action: String, time: float, duration: float, side: float, keeper: bool,
-		windup: String = "", windup_amount: float = 0.0) -> void:
+## Poses the skeleton: the RigPose first, then the recorded cycle when moving, then the clip of
+## `action` (if any), mirrored for side -1: its key moment ("start", the contact of a kick) comes
+## `lead` seconds after the action starts. Then the limbs find their place (LimbPlacer).
+func apply(delta: float, p: RigPose, action: String, time: float, duration: float, side: float, keeper: bool,
+		windup: String = "", windup_amount: float = 0.0, lead: float = 0.0) -> void:
 	if _skeleton == null:
 		return
-	# Nothing special going on: the pose is refreshed every other frame.
+	# Nothing special going on: the movements are read every other frame, the feet every frame.
 	_tick += 1
-	if action.is_empty() and windup_amount <= 0.01 and _tick % maxi(1, int(_cfg("model_pose_every", 2))) != 0:
+	if action.is_empty() and windup_amount <= 0.01 and _stop_time < 0.0 and _tick > 1 \
+			and _tick % maxi(1, int(_cfg("model_pose_every", 2))) != 0:
+		limbs.place(delta, _locals, _hips_at)
 		return
+	_coded_pose(p)
+	_moving_pose(keeper)
+	# Wind-up while a kick is being charged: the clip's backswing, before its contact.
+	var wind_key := windup + "_keeper" if keeper and _clips.has(windup + "_keeper") else windup
+	if action.is_empty() and windup_amount > 0.01 and _clips.has(wind_key):
+		var wind_setup: Dictionary = _setups[wind_key]
+		var wind_at := maxf(0.0, float(wind_setup.get("start", 0.0)) - float(wind_setup.get("wind", 0.15)))
+		_mix(wind_key, wind_at, smoothstep(0.0, float(_cfg("model_windup_full", 0.35)), windup_amount) \
+			* float(_cfg("model_windup_weight", 0.85)), side < 0.0)
+	# The action's recorded movement.
+	var key := action + "_keeper" if keeper and _clips.has(action + "_keeper") else action
+	if _clips.has(key):
+		var setup: Dictionary = _setups[key]
+		var t := clampf(time / maxf(0.01, duration), 0.0, 1.0)
+		var w := RigPose.envelope(t, float(_anim_cfg("clip_blend_in", 0.08)), float(setup.get("out", _anim_cfg("clip_blend_out", 0.6))))
+		var rate := float(setup.get("rate", 1.0))
+		_mix(key, float(setup.get("start", 0.0)) + (time - lead) * rate, w, side < 0.0)
+	_blender.slope_shoulders(_locals, deg_to_rad(float(_cfg("model_shoulder_slope_degrees", 11.0))))
+	for i in _blender.active:
+		_skeleton.set_bone_pose_rotation(i, _locals[i])
+	limbs.place(delta, _locals, _hips_at)
+
+
+## The jointed body's pose (RigPose): each joint angle turns the matching bone from its T-pose.
+func _coded_pose(p: RigPose) -> void:
 	var v := p.v
 	var root := Basis.from_euler(Vector3(v[RigPose.ROOT_X], 0.0, v[RigPose.ROOT_Z]))
 	var hips := root * Basis.from_euler(Vector3(0.0, v[RigPose.HIPS_Y], v[RigPose.HIPS_Z]))
@@ -188,115 +246,42 @@ func apply(p: RigPose, action: String, time: float, duration: float, side: float
 		driven[_bones[limb[0] + "Arm"]] = arm * down
 		driven[_bones[limb[0] + "ForeArm"]] = arm * Basis.from_euler(Vector3(v[limb[6]], 0.0, 0.0)) * down
 	var globals := {}
-	var locals: Array[Quaternion] = []
-	locals.resize(_order.size())
-	for i in _active:
-		var parent := _skeleton.get_bone_parent(i)
-		var parent_basis: Basis = globals[parent] if parent >= 0 and globals.has(parent) else Basis.IDENTITY
-		var global_basis: Basis
-		if driven.has(i):
-			global_basis = (driven[i] as Basis) * _rest_global[i]
-		else:
-			global_basis = parent_basis * _rest_local[i]
+	for i in _blender.active:
+		var parent_basis: Basis = globals.get(_blender.parents[i], Basis.IDENTITY)
+		var global_basis: Basis = (driven[i] as Basis) * _blender.rest_global[i] if driven.has(i) else parent_basis * _blender.rest_local[i]
 		globals[i] = global_basis
-		locals[i] = (parent_basis.inverse() * global_basis).get_rotation_quaternion()
-	var hips_index: int = _bones["Hips"]
-	var hips_rest := _skeleton.get_bone_rest(hips_index).origin
-	var hips_at := hips_rest + Vector3(0.0, v[RigPose.ROOT_Y], v[RigPose.ROOT_FWD]) / _unit
-	# The recorded cycle when moving: backward jog, or the two gaits around his speed.
-	var loco: Animation = _clips.get("jog_backward" if _backward else _gait_a, null)
-	if loco != null and _run > 0.01:
-		hips_at.y = lerpf(hips_at.y, _blend_clip(locals, loco, _phase * loco.length, _run, false, hips_index, hips_at.y), _run)
-		var faster: Animation = _clips.get(_gait_b, null)
-		if faster != null and not _backward and _gait_t > 0.01:
-			var mix := _run * _gait_t
-			hips_at.y = lerpf(hips_at.y, _blend_clip(locals, faster, _phase * faster.length, mix, false, hips_index, hips_at.y), mix)
-	# Wind-up while a kick is being charged: the clip's backswing, before its contact.
-	var wind_key := windup + "_keeper" if keeper and _clips.has(windup + "_keeper") else windup
-	if action.is_empty() and windup_amount > 0.01 and _clips.has(wind_key):
-		var wind_setup: Dictionary = _setups[wind_key]
-		var wind_at := maxf(0.0, float(wind_setup.get("start", 0.0)) - float(wind_setup.get("wind", 0.15)))
-		var wind_w := smoothstep(0.0, float(_cfg("model_windup_full", 0.35)), windup_amount) * float(_cfg("model_windup_weight", 0.85))
-		hips_at.y = lerpf(hips_at.y, _blend_clip(locals, _clips[wind_key], wind_at, wind_w, side < 0.0, hips_index, hips_at.y), wind_w)
-	# The action's recorded movement.
-	var key := action + "_keeper" if keeper and _clips.has(action + "_keeper") else action
-	if _clips.has(key):
-		var anim: Animation = _clips[key]
-		var setup: Dictionary = _setups[key]
-		var t := clampf(time / maxf(0.01, duration), 0.0, 1.0)
-		var w := RigPose.envelope(t, float(_anim_cfg("clip_blend_in", 0.08)), float(setup.get("out", _anim_cfg("clip_blend_out", 0.6))))
-		var at := clampf(float(setup.get("start", 0.0)) + time * float(setup.get("rate", 1.0)), 0.0, anim.length)
-		hips_at.y = lerpf(hips_at.y, _blend_clip(locals, anim, at, w, side < 0.0, hips_index, hips_at.y), w)
-	for i in _active:
-		_skeleton.set_bone_pose_rotation(i, locals[i])
-	_skeleton.set_bone_pose_position(hips_index, hips_at)
+		_locals[i] = (parent_basis.inverse() * global_basis).get_rotation_quaternion()
+	_hips_at = _skeleton.get_bone_rest(_bones["Hips"]).origin + Vector3(0.0, v[RigPose.ROOT_Y], v[RigPose.ROOT_FWD]) / _unit
 
 
-## Blends the clip's bone rotations at `at` seconds into `locals` with weight w (mirrored left to
-## right if asked). Returns the clip's hips height (or `hips_y` when it has none).
-func _blend_clip(locals: Array[Quaternion], anim: Animation, at: float, w: float, mirror: bool, hips_index: int, hips_y: float) -> float:
-	var height := hips_y
-	var sampled := {}
-	for entry in _tracks_of(anim):
-		if entry[2]:
-			# Only the height: the player's place on the court is the game's.
-			if entry[1] == hips_index:
-				height = anim.position_track_interpolate(entry[0], at).y * _hips_ratio
-		else:
-			sampled[entry[1]] = anim.rotation_track_interpolate(entry[0], at)
-	if mirror:
-		sampled = _mirrored(sampled)
-	for bone in sampled:
-		locals[bone] = locals[bone].slerp(sampled[bone], w)
-	return height
+## Standing, walking, running, side steps and stopping: the recorded cycles over the coded pose.
+func _moving_pose(keeper: bool) -> void:
+	# A keeper stands ready, swaying a little.
+	if keeper and _run < 0.99 and _clips.has("keeper_ready"):
+		var sway := 0.5 - 0.5 * cos(_clock * TAU / float(_cfg("model_ready_period", 2.4)))
+		_mix("keeper_ready", sway * float((_setups["keeper_ready"] as Dictionary).get("seconds", 0.3)), 1.0, false)
+	elif not keeper and _run < 0.99 and _clips.has(_idle):
+		_mix(_idle, fposmod(_clock, (_clips[_idle] as Animation).length), float(_cfg("model_idle_weight", 0.6)), false)
+	if _run > 0.01:
+		var first := "jog_backward" if _backward else _gait_a
+		if _side_steps < 0.99 and _clips.has(first):
+			_mix(first, _phase * (_clips[first] as Animation).length, _run, false)
+			if _clips.has(_gait_b) and not _backward and _gait_t > 0.01:
+				_mix(_gait_b, _phase * (_clips[_gait_b] as Animation).length, _run * _gait_t, false)
+		if _side_steps > 0.01 and _clips.has("side_step"):
+			_mix("side_step", _phase * (_clips["side_step"] as Animation).length, _run * _side_steps, _side_way < 0.0)
+	if _stop_time >= 0.0:
+		var setup: Dictionary = _setups["stop"]
+		var t := _stop_time / maxf(0.01, float(setup.get("seconds", 1.0)))
+		_mix("stop", float(setup.get("start", 0.0)) + _stop_time * float(setup.get("rate", 1.0)),
+			RigPose.envelope(t, 0.12, float(setup.get("out", 0.55))), _stop_mirror)
 
 
-## The same pose seen in a mirror: each bone takes the mirrored turn of its opposite bone.
-func _mirrored(sampled: Dictionary) -> Dictionary:
-	var flip := Basis.from_scale(Vector3(-1.0, 1.0, 1.0))
-	var turned := {}
-	var globals := {}
-	for i in _active:
-		var parent := _skeleton.get_bone_parent(i)
-		var parent_basis: Basis = globals[parent] if parent >= 0 and globals.has(parent) else Basis.IDENTITY
-		globals[i] = parent_basis * (Basis(sampled[i] as Quaternion) if sampled.has(i) else _rest_local[i])
-		turned[i] = (globals[i] as Basis) * _rest_global[i].inverse()
-	var out := {}
-	var mirrored_globals := {}
-	for i in _active:
-		var parent := _skeleton.get_bone_parent(i)
-		var parent_basis: Basis = mirrored_globals[parent] if parent >= 0 and mirrored_globals.has(parent) else Basis.IDENTITY
-		var global_basis: Basis = (flip * (turned.get(_opposite[i], Basis.IDENTITY) as Basis) * flip) * _rest_global[i]
-		mirrored_globals[i] = global_basis
-		out[i] = (parent_basis.inverse() * global_basis).get_rotation_quaternion()
-	return out
-
-
-## The tracks of an animation that move a posed bone (found once per animation).
-func _tracks_of(anim: Animation) -> Array:
-	if _tracks.has(anim):
-		return _tracks[anim]
-	var list: Array = []
-	for track in range(anim.get_track_count()):
-		var path := anim.track_get_path(track)
-		if path.get_subname_count() == 0:
-			continue
-		var name_key := ModelLibrary.short(str(path.get_subname(0)))
-		if not _bones.has(name_key) or _is_detail(name_key):
-			continue
-		var kind := anim.track_get_type(track)
-		if kind == Animation.TYPE_ROTATION_3D or kind == Animation.TYPE_POSITION_3D:
-			list.append([track, int(_bones[name_key]), kind == Animation.TYPE_POSITION_3D])
-	_tracks[anim] = list
-	return list
-
-
-## Finger and end bones: left in their rest pose.
-static func _is_detail(bone_name: String) -> bool:
-	for part in ["Thumb", "Index", "Middle", "Ring", "Pinky", "_End", "End"]:
-		if bone_name.contains(part):
-			return true
-	return false
+## Mixes the clip `key` at `at` seconds into the pose, with weight w.
+func _mix(key: String, at: float, w: float, mirror: bool) -> void:
+	var anim: Animation = _clips[key]
+	_hips_at.y = _blender.blend(_locals, anim, clampf(at, 0.0, anim.length), w, mirror, _hips_at.y,
+		float((_setups[key] as Dictionary)["hips_ratio"]))
 
 
 func _collect_meshes(node: Node) -> void:
@@ -304,17 +289,6 @@ func _collect_meshes(node: Node) -> void:
 		_meshes.append(node)
 	for child in node.get_children():
 		_collect_meshes(child)
-
-
-## A copy of its parent bone (same name, no offset): skinned meshes exported by MotionForge
-## (three.js) have one set of bones each, the second nested in the first.
-func _is_alias(bone: int) -> bool:
-	var parent := _skeleton.get_bone_parent(bone)
-	if parent < 0:
-		return false
-	var rest := _skeleton.get_bone_rest(bone)
-	return _skeleton.get_bone_name(bone).begins_with(_skeleton.get_bone_name(parent)) \
-		and rest.origin.length() < 0.001 and rest.basis.is_equal_approx(Basis.IDENTITY)
 
 
 static func _cfg(key: String, fallback: Variant) -> Variant:

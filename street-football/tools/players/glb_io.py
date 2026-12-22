@@ -13,6 +13,26 @@ def quat_matrix(q):
         [2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)]])
 
 
+def matrix_quat(m):
+    """Rotation matrices (n, 3, 3) to quaternions (n, 4), each on the same side as the one before."""
+    trace = np.trace(m, axis1=1, axis2=2)
+    four = np.stack([m[:, 0, 0] * 2 - trace, m[:, 1, 1] * 2 - trace, m[:, 2, 2] * 2 - trace, trace], 1)
+    k = four.argmax(1)
+    big = np.sqrt(np.maximum(1e-9, 1 + four[np.arange(len(m)), k])) / 2
+    a, b, c = m[:, 2, 1] - m[:, 1, 2], m[:, 0, 2] - m[:, 2, 0], m[:, 1, 0] - m[:, 0, 1]
+    d, e, f = m[:, 0, 1] + m[:, 1, 0], m[:, 0, 2] + m[:, 2, 0], m[:, 1, 2] + m[:, 2, 1]
+    rows = {0: (None, d, e, a), 1: (d, None, f, b), 2: (e, f, None, c), 3: (a, b, c, None)}
+    q = np.zeros((len(m), 4))
+    for case, parts in rows.items():
+        here = k == case
+        for i, part in enumerate(parts):
+            q[here, i] = big[here] if part is None else part[here] / (4 * big[here])
+    for i in range(1, len(q)):
+        if q[i] @ q[i - 1] < 0:
+            q[i] = -q[i]
+    return q
+
+
 def short(name):
     return name.split(":")[-1].replace("mixamorig", "").lstrip("_")
 
@@ -47,9 +67,10 @@ def read_skeleton(path):
     return out
 
 
-def write_glb(path, bones, meshes):
+def write_glb(path, bones, meshes, movements=None):
     """bones: [(name, parent index or -1, local quaternion, local position, global matrix)].
-    meshes: {name: dict(pos, nrm, uv, col, joints, weights, idx)}."""
+    meshes: {name: dict(pos, nrm, uv, col, joints, weights, idx)}.
+    movements: {name: dict(times, turns {bone index: quaternions}, hips (places of bone 0))}."""
     blob = bytearray()
     views, accessors = [], []
 
@@ -94,6 +115,15 @@ def write_glb(path, bones, meshes):
     doc = {"asset": {"version": "2.0", "generator": "street-football/tools/players"}, "scene": 0,
            "scenes": [{"nodes": roots}], "nodes": nodes, "meshes": gl_meshes, "skins": [skin],
            "accessors": accessors, "bufferViews": views, "buffers": [{"byteLength": len(blob)}]}
+    for name, m in (movements or {}).items():
+        times = add(m["times"].reshape(-1, 1).astype("<f4"), "SCALAR", 5126, bounds=True)
+        samplers = [{"input": times, "output": add(m["hips"].astype("<f4"), "VEC3", 5126)}]
+        channels = [{"sampler": 0, "target": {"node": 0, "path": "translation"}}]
+        for bone, turns in m["turns"].items():
+            channels.append({"sampler": len(samplers), "target": {"node": bone, "path": "rotation"}})
+            samplers.append({"input": times, "output": add(turns.astype("<f4"), "VEC4", 5126)})
+        doc.setdefault("animations", []).append({"name": name, "samplers": samplers, "channels": channels})
+        doc["buffers"][0]["byteLength"] = len(blob)
     text = json.dumps(doc, separators=(",", ":")).encode()
     text += b" " * (-len(text) % 4)
     blob.extend(b"\0" * (-len(blob) % 4))

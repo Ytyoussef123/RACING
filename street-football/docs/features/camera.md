@@ -1,13 +1,13 @@
 # Camera
 
-Last change: 2026-11-14, three views Close / Normal / Wide, lower default, Camera row in Settings (branch `feature/broadcast-camera`, commits `a66b096`, `6a68f74`)
+Last change: 2026-12-22, close and normal views closer and lower (branch `claude/project-thread-pg22pv`, commit: see git log). Before that: 2026-11-14, three views Close / Normal / Wide, lower default, Camera row in Settings (branch `feature/broadcast-camera`, commits `a66b096`, `6a68f74`)
 
 ## What it does now
 - The match camera sits above the near long side and follows the ball smoothly (look-ahead along the ball's velocity, limited at the court ends). It shakes briefly on goals and post hits.
 - Three views (`data/config/camera.json` -> `presets`):
-  - close: 38 degrees pitch, 13.5 m, fov 45, z follow 0.6
-  - normal (default): 44 degrees, 17 m, fov 45, z follow 0.5
-  - wide: 55 degrees, 19 m, fov 45, z follow 0.4 (the original Phase 2 view)
+  - close: 34 degrees pitch, 11.5 m, fov 45, z follow 0.75
+  - normal (default): 38 degrees, 14 m (was 44 / 17), fov 45, z follow 0.65
+  - wide: 55 degrees, 19 m, fov 45, z follow 0.4 (the original view, unchanged)
 - The view is chosen in Settings (Camera row, English and French) and saved in `user://settings.cfg` (`display/camera`).
 - Shake strength and duration come from `animation.json` (look only).
 
@@ -17,13 +17,14 @@ Last change: 2026-11-14, three views Close / Normal / Wide, lower default, Camer
 - Tests: `tests/screenshot_tour.gd` renders the match with each view (`match_camera_close`, `match_camera_normal`, `match_camera_wide`); `tests/ui_flow_test.gd` presses the camera chips (`Camera_close`, `Camera_normal`) and checks `Settings.camera_view` ("settings: close camera").
 
 ## History (newest first)
+- 2026-12-22: 0.9.0: close and normal closer and lower, following more across the court; wide unchanged. Why: the players looked small in the user's 0.8.0 screenshot. Phone test pending. Branch `claude/project-thread-pg22pv`, commit: see git log.
 - 2026-11-14: three views Close / Normal / Wide, default lowered to Normal, `MatchCamera.apply_preset()`, Camera row in Settings, screenshot tour and menu test updated. Why: in the reference video (eFootball, the game the user showed) the camera is lower and closer, so the bodies and running are seen from the side; our steep Phase 2 view (55 degrees, 19 m) hid the new bodies. Balance unchanged (look only): 5.00 goals, 28.3 shots, 11.0 saves. Branch `feature/broadcast-camera`, commits `a66b096` (code), `6a68f74` (docs).
 - 2026-11-14: camera shake on goals and post hits. Branch `feature/polish`, commit `cff05f4`.
 - 2026-11-14: first camera: fixed angle 55 degrees, following the ball. Branch `main` (`feature/core-match`), commit `19add2a`.
 
 ## Do not undo
-- Keep `wide` as the original Phase 2 view (55 degrees, 19 m) so the old look stays available.
-- The default is Normal (44 degrees, 17 m), decided 2026-11-14 because the reference video's camera is lower and closer and the steep old view hid the new bodies. It can be changed in `camera.json` -> `default_preset`; the user picks the view he likes on the phone.
+- `wide` stays the original Phase 2 view (55 degrees, 19 m).
+- The default is Normal (38 degrees, 14 m): a low, close camera, so the bodies can be seen (2026-11-14, lowered again 2026-12-22). It can be changed in `camera.json` -> `default_preset`; the user picks the view he likes on the phone.
 - The near-side fence is not drawn (it would hide the play); the physics walls are still there.
 - The camera is look only: it must not change balance.
 

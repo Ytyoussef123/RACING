@@ -20,33 +20,41 @@ var keeper: bool = false
 var holding: bool = false
 
 var _rig: PlayerRig
-var _pose: RigPose = RigPose.new()
+var pose: RigPose = RigPose.new()
 var _cfg: Dictionary
 var _phase: float = 0.0
-var _move: float = 0.0
-var _accel: float = 0.0
+var move: float = 0.0
+var accel: float = 0.0
 var _prev_forward: float = 0.0
-var _turn_lean: float = 0.0
+var turn_lean: float = 0.0
 ## Angle between where the player goes and where he faces (radians, + = to his right), smoothed.
-var _travel: float = 0.0
+var travel: float = 0.0
 ## 1 when walking, 0 when running (from the speed).
 var _walk: float = 0.0
 var _clock: float = 0.0
-var _action: String = ""
+var action: String = ""
 ## A kick being charged ("pass" or "kick") and how far (0..1): the body winds up (ModelBody).
 var windup: String = ""
 var windup_amount: float = 0.0
 var windup_side: float = 1.0
 ## A skinned 3D body worn instead of the coded one (ModelBody), or null.
 var model: ModelBody = null
-var _action_time: float = 0.0
-var _action_duration: float = 0.3
-var _side: float = 1.0
+var _driver: ModelDriver = null
+var action_time: float = 0.0
+var action_duration: float = 0.3
+var side: float = 1.0
 var _reach: float = 0.0
 ## Dribble touch: time since it started (< 0: none), time to the contact, foot (+1 right).
-var _touch_time: float = -1.0
-var _touch_lead: float = 0.1
-var _touch_side: float = 1.0
+var touch_time: float = -1.0
+var touch_lead: float = 0.1
+var touch_side: float = 1.0
+## Seconds from the start of the action to its key moment (a kick's contact).
+var lead: float = 0.0
+## Where the ball is (world), set every frame by Player; ZERO weight when it is unknown.
+var ball_at: Vector3 = Vector3.ZERO
+var ball_known: bool = false
+## He moves without turning, looking elsewhere (side steps).
+var strafing: bool = false
 
 
 func _init(rig: PlayerRig) -> void:
@@ -58,19 +66,33 @@ func _init(rig: PlayerRig) -> void:
 
 ## Short action: "kick", "tackle", "shoulder", "dive", "skill", "celebrate".
 ## side: +1 right / -1 left. reach: ball distance for a kick (the body lunges toward a far ball).
-func play(action: String, side: float = 1.0, reach: float = 0.0) -> void:
-	_action = action
-	_action_time = 0.0
-	_side = 1.0 if side >= 0.0 else -1.0
+## lead: seconds until the key moment of the movement (the foot meets the ball).
+func play(new_action: String, new_side: float = 1.0, reach: float = 0.0, contact: float = 0.0) -> void:
+	action = new_action
+	lead = contact
+	action_time = 0.0
+	side = 1.0 if new_side >= 0.0 else -1.0
 	_reach = reach
-	_action_duration = maxf(0.05, _n(action + "_seconds", 0.3))
+	action_duration = maxf(0.05, _n(action + "_seconds", 0.3))
+
+
+func playing(which: String) -> bool:
+	return action == which
+
+
+## True while a kick's movement has started and its foot has not met the ball yet.
+func striking() -> bool:
+	return not action.is_empty() and lead > 0.0 and action_time < lead + 0.05
 
 
 ## Dribble touch with the right (+1) or left (-1) foot, reaching the ball in `lead` seconds.
-func play_touch(side: float, lead: float) -> void:
-	_touch_time = 0.0
-	_touch_lead = maxf(0.0, lead)
-	_touch_side = 1.0 if side >= 0.0 else -1.0
+func play_touch(foot: float, seconds: float) -> void:
+	touch_time = 0.0
+	touch_lead = maxf(0.0, seconds)
+	touch_side = 1.0 if foot >= 0.0 else -1.0
+	# Running, the foot that is swinging forward anyway takes the ball.
+	if model != null and move > 0.5:
+		touch_side = model.swinging_foot(touch_lead)
 
 
 func update(delta: float, velocity: Vector3, facing: Vector3, turn_rate: float, top_speed: float) -> void:
@@ -79,32 +101,35 @@ func update(delta: float, velocity: Vector3, facing: Vector3, turn_rate: float, 
 	var forward := velocity.x * facing.x + velocity.z * facing.z
 	var sideways := velocity.z * facing.x - velocity.x * facing.z
 	var target_move := smoothstep(_n("move_blend_min_speed", 0.15), _n("move_blend_full_speed", 1.1), speed)
-	_move = move_toward(_move, target_move, delta * _n("move_blend_rate", 6.0))
+	move = move_toward(move, target_move, delta * _n("move_blend_rate", 6.0))
 	_advance_phase(delta, speed, forward)
 	_update_leans(delta, speed, forward, turn_rate)
 	_update_travel(delta, speed, forward, sideways)
 	var sprint := clampf(speed / maxf(1.0, top_speed), 0.0, 1.0)
 	_walk = 1.0 - smoothstep(_n("walk_gait_full_speed", 1.7), _n("run_gait_speed", 2.4), speed)
-	_pose.clear()
+	pose.clear()
 	_running_pose(sprint)
 	_idle_pose()
 	_touch_layer(delta)
-	if not _action.is_empty():
-		_action_time += delta
-		var t := clampf(_action_time / _action_duration, 0.0, 1.0)
-		PlayerActions.apply(_pose, _action, t, _side, _reach, _cfg)
+	if not action.is_empty():
+		action_time += delta
+		# Up from a dive and already running: the end of the movement is cut short.
+		if action == "dive" and action_time > _n("dive_down_seconds", 1.1) and speed > _n("dive_cancel_speed", 1.3):
+			action_time = maxf(action_time, action_duration * 0.88)
+		var t := clampf(action_time / action_duration, 0.0, 1.0)
+		PlayerActions.apply(pose, action, t, side, _reach, _cfg)
 		if t >= 1.0:
-			_action = ""
+			action = ""
 	if holding:
-		for side in [-1.0, 1.0]:
-			_pose.blend_arm(side, _n("hold_arm_forward", 55.0), _n("hold_arm_out", 14.0), _n("hold_elbow", 70.0), 1.0)
+		for arm: float in [-1.0, 1.0]:
+			pose.blend_arm(arm, _n("hold_arm_forward", 55.0), _n("hold_arm_out", 14.0), _n("hold_elbow", 70.0), 1.0)
 	# The head stays level when the body leans.
-	_pose.v[RigPose.NECK_X] = -(_pose.v[RigPose.ROOT_X] + _pose.v[RigPose.SPINE_X]) * _n("head_stabilize", 0.7)
-	_rig.apply(_pose)
+	pose.v[RigPose.NECK_X] = -(pose.v[RigPose.ROOT_X] + pose.v[RigPose.SPINE_X]) * _n("head_stabilize", 0.7)
+	_rig.apply(pose)
 	if model != null:
-		var backward := forward < _n("backpedal_threshold", -0.4) * speed
-		model.advance(delta, speed, backward, _move)
-		model.apply(_pose, _action, _action_time, _action_duration, _side if not _action.is_empty() else windup_side, keeper, windup, windup_amount)
+		if _driver == null:
+			_driver = ModelDriver.new(model, self)
+		_driver.update(delta, speed, forward, sideways)
 
 
 ## The running cycle advances with the distance covered (longer strides when faster), backward
@@ -114,10 +139,10 @@ func _advance_phase(delta: float, speed: float, forward: float) -> void:
 	var cycle := _n("gait_cycle_min", 1.2) + _n("gait_cycle_per_speed", 0.3) * speed
 	var direction := -1.0 if forward < _n("backpedal_threshold", -0.4) * speed else 1.0
 	var rate := speed / maxf(0.1, cycle) * TAU * direction
-	if _touch_time >= 0.0 and _touch_time < _touch_lead:
-		var left := _touch_lead - _touch_time
+	if touch_time >= 0.0 and touch_time < touch_lead:
+		var left := touch_lead - touch_time
 		# Left leg forward at phase PI/2, right leg at -PI/2.
-		var wanted := PI * 0.5 * (-_touch_side)
+		var wanted := PI * 0.5 * (-touch_side)
 		var error := wrapf(wanted - (_phase + rate * left), -PI, PI)
 		var limit := deg_to_rad(_n("touch_phase_steer_max_degrees", 110.0))
 		rate += clampf(error, -limit, limit) / maxf(0.02, left)
@@ -127,14 +152,14 @@ func _advance_phase(delta: float, speed: float, forward: float) -> void:
 func _update_leans(delta: float, speed: float, forward: float, turn_rate: float) -> void:
 	if delta <= 0.0:
 		return
-	var accel := (forward - _prev_forward) / delta
+	var now := (forward - _prev_forward) / delta
 	_prev_forward = forward
-	_accel = lerpf(_accel, accel, 1.0 - exp(-_n("accel_smoothing", 8.0) * delta))
+	accel = lerpf(accel, now, 1.0 - exp(-_n("accel_smoothing", 8.0) * delta))
 	# Centripetal lean: tan(angle) = speed * turn rate / g, toned down.
 	var lean := rad_to_deg(atan(speed * turn_rate / 9.81)) * _n("turn_lean_factor", 0.5)
 	var max_lean := _n("turn_lean_max_degrees", 18.0)
 	lean = clampf(lean, -max_lean, max_lean)
-	_turn_lean = lerpf(_turn_lean, lean, 1.0 - exp(-_n("turn_lean_smoothing", 8.0) * delta))
+	turn_lean = lerpf(turn_lean, lean, 1.0 - exp(-_n("turn_lean_smoothing", 8.0) * delta))
 
 
 ## Direction of travel against the facing, measured from the running direction (forward, or
@@ -145,11 +170,11 @@ func _update_travel(delta: float, speed: float, forward: float, sideways: float)
 		var backward := forward < _n("backpedal_threshold", -0.4) * speed
 		angle = atan2(-sideways, -forward) if backward else atan2(sideways, forward)
 		angle = clampf(angle, -PI * 0.5, PI * 0.5)
-	_travel = lerpf(_travel, angle, 1.0 - exp(-_n("travel_smoothing", 12.0) * delta))
+	travel = lerpf(travel, angle, 1.0 - exp(-_n("travel_smoothing", 12.0) * delta))
 
 
 func _running_pose(sprint: float) -> void:
-	var m := _move
+	var m := move
 	var w := _walk
 	var s := sin(_phase)
 	var hip := lerpf(lerpf(_n("hip_swing_jog", 24.0), _n("hip_swing_sprint", 46.0), sprint), _n("walk_hip_degrees", 20.0), w) * m
@@ -163,37 +188,38 @@ func _running_pose(sprint: float) -> void:
 	var elbow_swing := _n("elbow_swing", 18.0) * m * (1.0 - w * 0.6)
 	var arm_out := _n("arm_out_degrees", 7.0)
 	# Part of the travel angle turns the hips, the rest swings the legs sideways.
-	var hips_turn := _travel * _n("travel_hips_share", 0.5) * m
-	var leg_angle := _travel * m - hips_turn
+	var hips_turn := travel * _n("travel_hips_share", 0.5) * m
+	var leg_angle := travel * m - hips_turn
 	for leg in [-1.0, 1.0]:
 		# Left leg (-1) follows the phase, the right leg is half a cycle later.
 		var phase: float = _phase if leg < 0.0 else _phase + PI
 		var fold := pow(maxf(0.0, cos(phase + knee_offset)), 2.0)
 		var swing: float = hip * sin(phase) + bias
-		_pose.blend_leg(leg, swing * cos(leg_angle), knee_stance + knee_swing * fold, leg * swing * sin(leg_angle), 1.0)
+		pose.blend_leg(leg, swing * cos(leg_angle), knee_stance + knee_swing * fold, leg * swing * sin(leg_angle), 1.0)
 		# Each arm swings with the opposite leg; the elbow bends more when it comes forward.
 		var arm_swing := -sin(phase)
-		_pose.blend_arm(leg, arm * arm_swing + arm_bias, arm_out, elbow_run + elbow_swing * maxf(0.0, arm_swing), 1.0)
+		pose.blend_arm(leg, arm * arm_swing + arm_bias, arm_out, elbow_run + elbow_swing * maxf(0.0, arm_swing), 1.0)
 	var twist := deg_to_rad(_n("torso_twist_degrees", 8.0)) * s * m * (1.0 - w * 0.5)
 	var hips_twist := deg_to_rad(_n("hips_twist_degrees", 7.0)) * s * m * (1.0 - w * 0.5)
 	# The chest keeps facing ahead while the hips turn toward the way he goes.
-	_pose.v[RigPose.HIPS_Y] = -hips_twist - hips_turn
-	_pose.v[RigPose.SPINE_Y] = twist + hips_twist + hips_turn
+	pose.v[RigPose.HIPS_Y] = -hips_twist - hips_turn
+	pose.v[RigPose.SPINE_Y] = twist + hips_twist + hips_turn
 	# Running: highest in flight. Walking: highest in mid-step, lowest with both feet down.
 	var run_bob := _n("run_bob", 0.045) * (0.4 + 0.6 * sprint) * s * s - _n("run_crouch", 0.035) * sprint
 	var walk_bob := _n("walk_bob", 0.025) * (1.0 - s * s)
-	_pose.v[RigPose.ROOT_Y] = lerpf(run_bob, walk_bob, w) * m
-	var accel_lean := clampf(_accel * _n("accel_lean_per_ms2", 0.8), -_n("brake_lean_max_degrees", 9.0),
+	pose.v[RigPose.ROOT_Y] = lerpf(run_bob, walk_bob, w) * m
+	var accel_lean := clampf(accel * _n("accel_lean_per_ms2", 0.8), -_n("brake_lean_max_degrees", 9.0),
 		_n("accel_lean_max_degrees", 12.0))
-	_pose.v[RigPose.ROOT_X] = deg_to_rad(accel_lean) * m
-	_pose.v[RigPose.SPINE_X] = deg_to_rad(lerpf(_n("run_lean_degrees", 10.0) * sprint, _n("walk_lean_degrees", 3.0), w)) * m
-	_pose.v[RigPose.ROOT_Z] = -deg_to_rad(_turn_lean)
+	# The 3D body leans over its planted feet instead (LimbPlacer).
+	pose.v[RigPose.ROOT_X] = deg_to_rad(accel_lean) * m * (1.0 if model == null else 0.0)
+	pose.v[RigPose.SPINE_X] = deg_to_rad(lerpf(_n("run_lean_degrees", 10.0) * sprint, _n("walk_lean_degrees", 3.0), w)) * m
+	pose.v[RigPose.ROOT_Z] = -deg_to_rad(turn_lean) * (1.0 if model == null else 0.0)
 
 
 ## Standing: feet apart, knees a little bent, arms hanging, breathing and a slow weight shift.
 ## Keepers stand ready (crouched, arms forward). Faded out as the player starts running.
 func _idle_pose() -> void:
-	var w := 1.0 - _move
+	var w := 1.0 - move
 	if w <= 0.001:
 		return
 	var stance := _n("idle_stance_degrees", 4.0)
@@ -210,39 +236,39 @@ func _idle_pose() -> void:
 		arm_forward = _n("keeper_ready_arm_forward", 30.0)
 		arm_out = _n("keeper_ready_arm_out", 22.0)
 		elbow = _n("keeper_ready_elbow", 50.0)
-	for side in [-1.0, 1.0]:
-		_pose.blend_leg(side, thigh, knee, stance, w)
-		_pose.blend_arm(side, arm_forward, arm_out, elbow, w)
+	for limb: float in [-1.0, 1.0]:
+		pose.blend_leg(limb, thigh, knee, stance, w)
+		pose.blend_arm(limb, arm_forward, arm_out, elbow, w)
 	var breath := sin(_clock * TAU * _n("idle_breath_hz", 0.3))
 	var sway := sin(_clock * TAU * _n("idle_sway_hz", 0.22))
-	_pose.blend(RigPose.SPINE_X, deg_to_rad(lean + _n("idle_breath_degrees", 1.2) * breath), w)
-	_pose.blend(RigPose.HIPS_Z, deg_to_rad(_n("idle_sway_degrees", 1.5)) * sway, w)
+	pose.blend(RigPose.SPINE_X, deg_to_rad(lean + _n("idle_breath_degrees", 1.2) * breath), w)
+	pose.blend(RigPose.HIPS_Z, deg_to_rad(_n("idle_sway_degrees", 1.5)) * sway, w)
 	# Bent knees lower the hips so the feet stay on the ground.
-	_pose.blend(RigPose.ROOT_Y, -PlayerRig.leg_drop(thigh, knee), w)
+	pose.blend(RigPose.ROOT_Y, -PlayerRig.leg_drop(thigh, knee), w)
 
 
 ## The touching leg goes from its running position to the ball (reached at the contact time),
 ## follows through a little, then hands back to the running cycle.
 func _touch_layer(delta: float) -> void:
-	if _touch_time < 0.0:
+	if touch_time < 0.0:
 		return
-	_touch_time += delta
-	var lead := _touch_lead
+	touch_time += delta
+	var lead := touch_lead
 	var follow := _n("touch_follow_seconds", 0.16)
 	var total := lead + follow
-	if _touch_time >= total:
-		_touch_time = -1.0
+	if touch_time >= total:
+		touch_time = -1.0
 		return
 	var w: float
-	if _touch_time < lead:
-		w = smoothstep(0.0, lead, _touch_time)
+	if touch_time < lead:
+		w = smoothstep(0.0, lead, touch_time)
 	else:
-		w = 1.0 - smoothstep(lead + follow * 0.3, total, _touch_time)
-	var through := smoothstep(lead, lead + follow * 0.4, _touch_time)
+		w = 1.0 - smoothstep(lead + follow * 0.3, total, touch_time)
+	var through := smoothstep(lead, lead + follow * 0.4, touch_time)
 	# Walking touches are small pushes with the inside of the foot.
 	var reach_thigh := lerpf(_n("touch_thigh_degrees", 40.0), _n("touch_walk_thigh_degrees", 24.0), _walk)
 	var thigh := reach_thigh + _n("touch_follow_degrees", 10.0) * through * (1.0 - _walk * 0.5)
-	_pose.blend_leg(_touch_side, thigh, _n("touch_knee_degrees", 14.0), 0.0, w)
+	pose.blend_leg(touch_side, thigh, _n("touch_knee_degrees", 14.0), 0.0, w)
 
 
 func _n(key: String, fallback: float) -> float:

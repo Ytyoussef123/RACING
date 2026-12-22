@@ -7,7 +7,7 @@ Street / neighborhood football for your phone: **5v5 (1 goalkeeper + 4 outfield 
 
 ## Status
 
-**Rebuild, step 1 of 5 (0.8.0, 2026-12-22):** human players and a finished Concrete Cage court, waiting for the phone test. See the top entry of [JOURNAL.md](JOURNAL.md).
+**Rebuild, step 2 of 5 (0.9.0, 2026-12-22):** movement (planted feet, the ball leaves at foot contact, heavier players, new keeper movements, closer camera), waiting for the phone test. Step 1 (0.8.0) brought the human players and the finished Concrete Cage court. See the top entry of [JOURNAL.md](JOURNAL.md).
 
 **Phase 7 (progression) is built** (version 0.7.0, version code 7; branch `feature/progression`, created from `feature/polish`, Phase 6, which comes from `feature/menus`, Phase 5, then `feature/player-stats`, Phase 4, then `feature/five-v-five`, Phase 3). Phases 3 to 7 are waiting for the phone test; nothing is merged into `main` yet. Phase 2 (core match) is done and tested on the phone. The match is a 3D low-poly court (36 x 22 m, small goals), 5v5 with AI opponents, a score and a 3:00 clock. An extra branch, `feature/player-motion` (created from `feature/progression`), adds jointed player bodies with a running animation and foot-synced dribbling; it is waiting for the phone test. See [JOURNAL.md](JOURNAL.md) for the phases and the log.
 
@@ -144,6 +144,8 @@ More detail and the project rules are in [CLAUDE.md](CLAUDE.md).
 | `assets/art/players/bodies/body_*.glb`, `skin_*.png`: the players' bodies, generated with MPFB 2 (MakeHuman, makehumancommunity.org), clothes, boots, hair and skin maps made by `tools/players/` | MPFB / MakeHuman characters + original work | CC0 (MakeHuman output); the rest same as the project |
 | `assets/art/courts/*.png`, `bodies/digits.png`, `bodies/folds.png` | Drawn by `tools/generate_textures.py` (original, no photos) | Same as the project (original work) |
 | `assets/art/players/motionforge/mouvements.glb`: Mixamo "Y Bot" character (no longer shown) and 18 Mixamo animations, exported by the user's MotionForge Studio app, played by all players (`scripts/gameplay/model_body.gd`) | Mixamo (Adobe), mixamo.com | Mixamo terms: free for use in games. It is still the Mixamo character, so the repo should stay private. The raw FBX files were removed but stay in the git history |
+| `assets/art/players/motions/motions.glb`: extra movements (standing, stop, side steps, shots, keeper throws), built by `tools/players/build_motions.py` and `mocap.py` | CMU Graphics Lab Motion Capture Database, mocap.cs.cmu.edu (BVH conversion by B. Hahne, github.com/una-dinosauria/cmu-mocap) | Free for any use, including in sold products; the data itself may not be resold. Credit: "The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217." |
+| `assets/art/courts/court_wear.png`, `paint_wear.png` | Drawn by `tools/generate_textures.py` (`court_wear`; original) | Same as the project (original work) |
 
 All future assets must be free or original and listed in this table before they are committed.
 

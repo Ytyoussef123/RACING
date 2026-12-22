@@ -35,6 +35,10 @@ var energy: float = 1.0
 ## Keeper only: the ball is in his hands (KeeperHands), and for how long (seconds).
 var ball_in_hands: bool = false
 var hands_time: float = 0.0
+## Where he caught it, from his feet (KeeperHands brings it to his chest).
+var caught_at: Vector3 = Vector3.ZERO
+## The match ball, for the look only (head, feet and hands follow it); set by BallHandling.
+var ball: BallPhysics = null
 
 ## Slide tackle in progress: seconds left, its length, direction and starting speed.
 var slide_time: float = 0.0
@@ -64,6 +68,8 @@ func _ready() -> void:
 	_animator = PlayerAnimator.new(_rig)
 	_scale_body()
 	set_selected(false)
+	# The round shadow stands in for the sun's when shadows are off (Settings).
+	$Shadow.visible = not Settings.shadows_on
 
 
 func _process(delta: float) -> void:
@@ -76,6 +82,10 @@ func update_look(delta: float) -> void:
 	_rig.refresh()
 	_animator.keeper = is_keeper
 	_animator.holding = ball_in_hands
+	_animator.strafing = intent.face.length() > 0.1 or is_keeper
+	_animator.ball_known = ball != null
+	if ball != null:
+		_animator.ball_at = ball.position
 	# A held kick winds the body up: the shot or clearance, or the pass.
 	_animator.windup = ""
 	_animator.windup_amount = 0.0
@@ -90,9 +100,15 @@ func update_look(delta: float) -> void:
 ## side: +1 right / -1 left (dive and shoulder direction); kicks use the preferred foot.
 ## reach: for a kick, how far the ball is (the body lunges toward a far ball).
 func animate(action: String, side: float = 1.0, reach: float = 0.0) -> void:
-	if action == "kick" or action == "pass" or action == "chip":
-		side = -1.0 if preferred_foot == "left" else 1.0
 	_animator.play(action, side, reach)
+
+
+## A kick's movement ("pass", "kick", "chip"...) with the preferred foot, which meets the ball in
+## `lead` seconds. When it has already started (BallHandling), it goes on.
+func animate_kick(action: String, reach: float, lead: float = 0.0) -> void:
+	if lead <= 0.0 and _animator.striking():
+		return
+	_animator.play(action, -1.0 if preferred_foot == "left" else 1.0, reach, lead)
 
 
 ## Dribble touch with the right (+1) or left (-1) foot: the foot reaches the ball in `lead` seconds.
@@ -104,6 +120,10 @@ func animate_touch(side: float, lead: float) -> void:
 func animate_dive(toward: Vector3) -> void:
 	var right_dir := Vector3(-motion.facing.z, 0.0, motion.facing.x)
 	animate("dive", 1.0 if (toward - position).dot(right_dir) >= 0.0 else -1.0)
+
+
+func is_diving() -> bool:
+	return _animator.playing("dive")
 
 
 ## Gives this player an identity and the stats for his role.
@@ -198,7 +218,9 @@ func move(delta: float, court: CourtData, dribbling: bool) -> void:
 		walk = false
 		knock_on = false
 	_update_energy(delta, (sprint or knock_on) and dir.length() > 0.2, walk or dir.length() < 0.2)
-	motion.step(delta, dir, sprint, dribbling, walk, knock_on, intent.face)
+	# On the ground after a dive, he does not turn.
+	var face := motion.facing if is_diving() else intent.face
+	motion.step(delta, dir, sprint, dribbling, walk, knock_on, face)
 	position += motion.velocity * delta
 	if ball_in_hands:
 		KeeperHands.clamp_to_area(self, court)

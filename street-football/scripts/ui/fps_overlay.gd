@@ -1,5 +1,5 @@
 extends CanvasLayer
-## Small frame-rate counter in the top-right corner, above every screen (Settings -> Show FPS).
+## Small frame-rate counter on the right, under the match's top buttons, above every screen (Settings -> Show FPS).
 
 const REFRESH_SECONDS := 0.5
 

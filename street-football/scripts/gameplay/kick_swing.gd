@@ -1,0 +1,54 @@
+class_name KickSwing
+extends RefCounted
+## The short swing of the leg before the ball leaves: a kick asked with the ball in reach starts the
+## movement, and the ball goes when the foot meets it (kick_swing_seconds). A ball coming fast is hit
+## first time, at once. Also picks the movement that suits the kick.
+## Numbers: data/config/player.json (kick_swing_*).
+
+## Seconds until the foot meets the ball; below 0: no swing in progress.
+var _left: float = -1.0
+
+
+func cancel() -> void:
+	_left = -1.0
+
+
+func active() -> bool:
+	return _left >= 0.0
+
+
+## Every frame while a kick waits with the ball in reach: true when the ball must be hit now.
+func ready(player: Player, ctx: MatchContext, action: String, delta: float) -> bool:
+	if active():
+		_left -= delta
+		if _left > 0.0:
+			return false
+		cancel()
+		return true
+	var seconds: float = float((Config.get_value("player", "kick_swing_seconds", {}) as Dictionary).get(action, 0.0))
+	var closing := Steering.flat(ctx.ball.velocity - player.motion.velocity).length()
+	if seconds <= 0.0 or player.ball_in_hands or closing > _n("kick_swing_max_ball_speed", 5.0) \
+			or ctx.ball.position.y > _n("kick_swing_max_height", 0.35):
+		return true
+	_left = seconds
+	player.animate_kick(action, player.flat_distance_to(ctx.ball.position), seconds)
+	return false
+
+
+## The movement for a kick waiting in BallHandling: its kind, in the air or not, the power (0..1) and
+## the shot's type.
+static func action_for(kind: String, lofted: bool, power: float, shot_type: String) -> String:
+	match kind:
+		"pass", "through":
+			return "pass_long" if lofted else "pass"
+		"clear":
+			return "kick_long"
+	if shot_type == "chip":
+		return "chip"
+	if shot_type == "low" or shot_type == "curl":
+		return "kick_placed"
+	return "kick_power" if power >= _n("kick_swing_power_shot", 0.6) else "kick"
+
+
+static func _n(key: String, fallback: float) -> float:
+	return float(Config.get_value("player", key, fallback))

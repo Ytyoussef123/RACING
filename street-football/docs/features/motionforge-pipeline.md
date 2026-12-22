@@ -1,6 +1,6 @@
 # MotionForge pipeline
 
-Last change: 2026-12-22, the GLB gives the movements only, the players wear human bodies (branch `claude/project-thread-pg22pv`). Before that: 2026-11-22, one GLB exported by the user's MotionForge Studio app replaces the 18 Mixamo FBX files (branch `feature/motionforge-pack`, commit `bbdf9d4`)
+Last change: 2026-12-22, extra movements file `motions.glb`; "plongeon" also gives the keeper's ready stance and getting up (branch `claude/project-thread-pg22pv`, commit: see git log). Before that: 2026-12-22, the GLB gives the movements only, the players wear human bodies (same branch). Before that: 2026-11-22, one GLB exported by the user's MotionForge Studio app replaces the 18 Mixamo FBX files (branch `feature/motionforge-pack`, commit `bbdf9d4`)
 
 ## What it does now
 - Since 0.8.0 only the movements of the GLB are used: its character is no longer shown (human bodies, see `player-body-and-animation.md`). Its skeleton must stay the Mixamo one.
@@ -25,7 +25,7 @@ Last change: 2026-12-22, the GLB gives the movements only, the players wear huma
 | reception | receive | 0.3 s |
 | tacle | tackle | 0.05 s |
 | tacle_course | tackle_run | 0.2 s |
-| plongeon | dive | 1.0 s |
+| plongeon | dive (also keeper_ready from its start, and the getting up) | 0.8 s (ready: 0.0 s) |
 | arret_haut | catch | 1.2 s |
 | ramassage | scoop | 0.6 s |
 | poser_ballon | place | 0.6 s |
@@ -36,6 +36,8 @@ Last change: 2026-12-22, the GLB gives the movements only, the players wear huma
 - The pack also holds an example scene (J1 passes on the ground at 12 m/s to J2 10 m away, who runs with "course" and controls with "reception"; checked: no warnings, kick contact 0.14 m from the ball centre, control 0.28 m).
 - How the user updates movements: open `motionforge_football.json` in MotionForge (Ouvrir), correct a movement keeping its name, check it in Scene mode, then "Exporter GLB" (all movements, with ball) and send the file; it replaces `mouvements.glb` as is. Renaming a movement breaks its link to the game action; a new movement needs a new entry in `model_clips`. `motionforge_football.json` was given to the user and is not in the repo.
 
+- Extra movements (0.9.0): `assets/art/players/motions/motions.glb` (235 kB), separate from the MotionForge pack, which is unchanged and stays droppable. A `model_clips` entry points to it with "scene". Built by `tools/players/build_motions.py` + `mocap.py` from CMU motion capture (licence and credit in `README.md`). Names: `debout_calme`, `debout_attente` (standing), `arret_course` (stop), `pas_cote` (side steps), `frappe_puissante`, `frappe_longue`, `frappe_placee` (shots), `lancer_bras_bas`, `lancer_bras_haut` (keeper throws).
+
 ## Where it lives
 - Data: `assets/art/players/motionforge/mouvements.glb`.
 - Code: `scripts/gameplay/model_library.gd` (ModelLibrary): `load_scene`, `animation_named` (all movements of a GLB are read once), `kick_time`, short bone names (including "mixamorigHips" without separator), `find`. Older single-file FBX "file" entries in `model_clips` still work. `scripts/gameplay/model_body.gd` (ModelBody, 408 -> 310 lines after the split): removes the exported "Ballon" node from each player; skips the second copy of each bone (three.js exports one bone set per skinned mesh, the second nested in the first with no offset: `ModelBody._is_alias`) so only the animated set is posed.
@@ -43,10 +45,12 @@ Last change: 2026-12-22, the GLB gives the movements only, the players wear huma
 - Tests: the 10 CI suites and the screenshot tour / motion study (see `testing-and-ci.md`).
 
 ## History (newest first)
+- 2026-12-22: 0.9.0: second GLB `motions.glb` for movements the pack lacks; `ModelLibrary.clips` loads `model_clips`, with "scene" for another GLB; "plongeon" also gives the keeper's ready stance and getting up. Why: rebuild step 2 (more versions of movements). Phone test pending. Branch `claude/project-thread-pg22pv`, commit: see git log.
 - 2026-12-22: the character of the GLB is no longer shown; its movements play on the new human bodies. Branch `claude/project-thread-pg22pv`.
 - 2026-11-22: one GLB from the user's MotionForge Studio app replaces the 18 FBX files. The starting pack was built with the app itself, driven headless (Playwright): 18 clips imported and named, ball added to the three kicks by the app's physics, example scene, exported with "Exporter GLB". Game: `body.json` `model_scene` = the GLB, `model_clips` use "anim" instead of "file", "start_at_kick" and `model_kick_speed`; new `ModelLibrary`; `ModelBody` removes the "Ballon" node and skips duplicate bones. Why: the user built their own animation app and asked for points 1-5 (one GLB, a naming contract, kick moment from the ball track, scenes only for checking, root motion stripped). CI run 44964595165 green, all 10 suites 0 failures, balance unchanged (2.33 / 12.0 / 7.8). APK 48.5 -> 31.4 MB. Phone test pending. Branch `feature/motionforge-pack`, commit `bbdf9d4`.
 
 ## Do not undo
+- Feet are planted by `LimbPlacer`, so movements must stay "on the spot" recordings.
 - One GLB, movements found by name: keep the names of the contract above when correcting movements in the app. Renaming one breaks its link to the game action.
 - The game takes only the hips' height from a movement, never its way forward (point 5).
 - Scenes of the app are not used by the game (point 4).

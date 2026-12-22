@@ -19,6 +19,7 @@ var shot_charge: float = 0.0
 var held_kick: HeldKick = HeldKick.new()
 var dribbling: Dribbling = Dribbling.new()
 
+var _swing: KickSwing = KickSwing.new()
 var _cooldown: float = 0.0
 var _tackle_cooldown: float = 0.0
 var _shoulder_cooldown: float = 0.0
@@ -50,6 +51,7 @@ func reset() -> void:
 	_skill_cooldown = 0.0
 	_queued = ""
 	_queue_timer = 0.0
+	_swing.cancel()
 	dribbling.reset()
 
 
@@ -78,6 +80,7 @@ func after_kick() -> void:
 
 
 func update(delta: float, player: Player, ctx: MatchContext) -> void:
+	player.ball = ctx.ball
 	TackleRules.slide_update(player, ctx)
 	_tick_timers(delta)
 	var ball := ctx.ball
@@ -107,7 +110,7 @@ func update(delta: float, player: Player, ctx: MatchContext) -> void:
 			_tackle_cooldown = _cfg("tackle_cooldown", 0.8)
 			TackleRules.attempt(player, ctx, intent.tackle_slide)
 	elif not _queued.is_empty() and _can_kick(player, ctx):
-		_play_queued(player, ctx)
+		_kick_when_ready(player, ctx, delta)
 	elif intent.shoot_held:
 		is_charging = true
 		shot_charge = minf(1.0, shot_charge + delta / maxf(0.01, _cfg("shot_charge_time", 0.9)))
@@ -115,15 +118,15 @@ func update(delta: float, player: Player, ctx: MatchContext) -> void:
 	elif is_charging:
 		var shot_point := ShotAim.target(player, ctx, _stick(intent))
 		var shot_type := intent.shot_type if not intent.shot_type.is_empty() else _shot_type
-		if _can_kick(player, ctx):
-			Kicks.shoot(self, player, ctx, shot_point, shot_charge, shot_type)
-		elif possession.holder == null or possession.holder == player:
+		if possession.holder == null or possession.holder == player:
 			_queue("shot", shot_charge, aim, has_ball)
 			_queued_point = shot_point
 			_queued_shot_type = shot_type
 		is_charging = false
 		shot_charge = 0.0
 		_shot_type = ""
+		if not _queued.is_empty() and _can_kick(player, ctx):
+			_kick_when_ready(player, ctx, delta)
 	if possession.holder == player:
 		if player.ball_in_hands:
 			_in_hands(player, ctx, delta)
@@ -156,6 +159,7 @@ func _tick_timers(delta: float) -> void:
 	_queue_timer = maxf(0.0, _queue_timer - delta)
 	if _queue_timer <= 0.0:
 		_queued = ""
+		_swing.cancel()
 
 
 ## Takes a loose ball in control range, or steals one an opponent knocked too far ahead.
@@ -199,7 +203,17 @@ func _queue(kind: String, charge: float, aim: Vector3, dribbling_now: bool, loft
 	_queued_charge = charge
 	_queued_lofted = lofted
 	_queued_aim = aim
+	_queued_shot_type = ""
 	_queue_timer = _cfg("kick_buffer_dribble_seconds", 1.2) if dribbling_now else _cfg("kick_buffer_seconds", 0.5)
+
+
+## Swings the leg, then plays the waiting kick when the foot meets the ball (KickSwing).
+func _kick_when_ready(player: Player, ctx: MatchContext, delta: float) -> void:
+	if _queued != "skill":
+		if not _swing.ready(player, ctx, KickSwing.action_for(_queued, _queued_lofted, _queued_charge, _queued_shot_type), delta):
+			_queue_timer = maxf(_queue_timer, delta * 2.0)
+			return
+	_play_queued(player, ctx)
 
 
 func _play_queued(player: Player, ctx: MatchContext) -> void:

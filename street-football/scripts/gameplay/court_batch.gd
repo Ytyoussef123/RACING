@@ -3,6 +3,8 @@ extends RefCounted
 ## Collects the boxes of a court and turns them into one mesh per material: a few draw calls for
 ## the whole court, however many posts and boards it has. Textures repeat in meters.
 
+## Length and width of the court: with it, the second texture (CourtMaterials.worn) covers all of it once.
+var court_size: Vector2 = Vector2.ZERO
 var _tools: Dictionary = {}
 var _shadows: Dictionary = {}
 
@@ -71,4 +73,6 @@ func _corners(points: Array, n: Vector3, material: Material, shadow: bool, meter
 		tool.set_normal(n)
 		var uv := Vector2(p.x, p.z) if absf(n.y) > 0.5 else Vector2(p.z if absf(n.x) > 0.5 else p.x, -p.y)
 		tool.set_uv(uv / meters)
+		if court_size != Vector2.ZERO:
+			tool.set_uv2(Vector2(p.x / court_size.x, p.z / court_size.y) + Vector2.ONE * 0.5)
 		tool.add_vertex(p)

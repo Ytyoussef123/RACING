@@ -129,6 +129,16 @@ jobs:
             exit 1
           fi
 
+      - name: Feet tests (headless)
+        run: |
+          godot --headless --path "$PROJECT_DIR" res://tests/feet_test.tscn --quit-after 3000 2>&1 | tee feet.log
+          grep -E "FEET |TEST (PASS|FAIL)" feet.log || true
+          if ! grep -q "FEET TESTS DONE: 0 failure" feet.log; then
+            echo "::error::Feet tests failed or did not finish (see above)."
+            awk '/SCRIPT ERROR|ERROR:/ && !seen[$0]++' feet.log | head -30
+            exit 1
+          fi
+
       - name: Progression tests (headless)
         run: |
           godot --headless --path "$PROJECT_DIR" res://tests/progression_test.tscn --quit-after 3000 2>&1 | tee progression.log

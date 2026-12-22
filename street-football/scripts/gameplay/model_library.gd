@@ -72,6 +72,24 @@ static func animation_named(path: String, anim_name: String) -> Animation:
 	return _libraries[path].get(anim_name, null)
 
 
+## The movements of body.json model_clips: action -> its entry plus "animation". An entry has "anim"
+## (movement name in the GLB) or "file" (in `folder`), "scene" (a GLB other than `pack`), "start" (s),
+## "rate", "out" (share of the action where it fades), "start_at_kick" (start when its ball leaves).
+static func clips(entries: Dictionary, pack: String, folder: String) -> Dictionary:
+	var found := {}
+	for action: String in entries:
+		var setup: Dictionary = (entries[action] as Dictionary).duplicate()
+		var anim: Animation = animation_named(str(setup.get("scene", pack)), str(setup["anim"])) if setup.has("anim") \
+			else animation(folder + str(setup.get("file", "")))
+		if anim == null:
+			continue
+		if bool(setup.get("start_at_kick", false)) and kick_time(anim) >= 0.0:
+			setup["start"] = kick_time(anim) - float(setup.get("before_kick", 0.0))
+		setup["animation"] = anim
+		found[action] = setup
+	return found
+
+
 ## When the movement's ball ("Ballon") first moves fast (model_kick_speed m/s): the kick. -1
 ## when the movement has no ball.
 static func kick_time(anim: Animation) -> float:

@@ -25,6 +25,16 @@ static func ground(color: Color) -> StandardMaterial3D:
 	return solid(color, "ground.png", "ground_normal.png", 0.93)
 
 
+## The same material under one image of the whole court, multiplied with it: the marks of years of play
+## (court_wear.png) or worn paint (paint_wear.png).
+static func worn(mat: StandardMaterial3D, texture: String) -> StandardMaterial3D:
+	mat.detail_enabled = true
+	mat.detail_blend_mode = BaseMaterial3D.BLEND_MODE_MUL
+	mat.detail_uv_layer = BaseMaterial3D.DETAIL_UV_2
+	mat.detail_albedo = load(FOLDER + texture)
+	return mat
+
+
 ## Wire mesh with holes (fence, goal net).
 static func mesh_wire(color: Color, texture: String) -> StandardMaterial3D:
 	var mat := solid(color, texture, "", 0.6)

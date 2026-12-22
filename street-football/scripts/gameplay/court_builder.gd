@@ -19,6 +19,7 @@ func build(court: CourtData) -> void:
 	for child in get_children():
 		child.queue_free()
 	_batch = CourtBatch.new()
+	_batch.court_size = Vector2(court.length, court.width)
 	_build_ground()
 	_build_lines()
 	for side: float in [-1.0, 1.0]:
@@ -35,13 +36,26 @@ func _build_ground() -> void:
 	# Beyond the apron there is nothing to see on courts without scenery.
 	var apron := _court.number("apron", 6.0) if _court.text("scenery", "").is_empty() else 40.0
 	_batch.box(Vector3(_court.length + apron * 2.0, 0.1, _court.width + apron * 2.0), Vector3(0.0, -0.07, 0.0), around, false, repeat * 1.3)
-	var pitch := CourtMaterials.ground(_court.color("ground", Color(0.36, 0.38, 0.4)))
+	var ground_color := _court.color("ground", Color(0.36, 0.38, 0.4))
+	var pitch := CourtMaterials.ground(ground_color)
+	if _is_worn():
+		# The wear image darkens everything by "wear_neutral": the color makes up for it.
+		var neutral := CourtMaterials.number("wear_neutral", 0.84)
+		var lifted := Color(minf(1.0, ground_color.r / neutral), minf(1.0, ground_color.g / neutral), minf(1.0, ground_color.b / neutral))
+		pitch = CourtMaterials.worn(CourtMaterials.ground(lifted), "court_wear.png")
 	_batch.box(Vector3(_court.length, 0.1, _court.width), Vector3(0.0, -0.05, 0.0), pitch, false, repeat)
+
+
+## Hard courts whose file says "worn".
+func _is_worn() -> bool:
+	return _court.number("worn", 0.0) > 0.0
 
 
 func _build_lines() -> void:
 	var lw := _court.number("line_width", 0.1)
 	var paint := CourtMaterials.solid(_court.color("lines", Color.WHITE), "ground.png", "", 0.8)
+	if _is_worn():
+		CourtMaterials.worn(paint, "paint_wear.png")
 	var hl := _court.half_length
 	var hw := _court.half_width
 	# Goal areas, painted when the court gives them a color.
@@ -49,6 +63,8 @@ func _build_lines() -> void:
 	var area_w := _court.number("goal_area_width", 7.0)
 	var area_color := _court.color("area", Color.TRANSPARENT)
 	var area := CourtMaterials.ground(area_color)
+	if _is_worn():
+		CourtMaterials.worn(area, "court_wear.png")
 	for side: float in [-1.0, 1.0]:
 		if area_color.a > 0.0:
 			_line(Vector2(depth, area_w), Vector2(side * (hl - depth * 0.5), 0.0), area, 0.5, CourtMaterials.meters("ground_meters", 7.0))

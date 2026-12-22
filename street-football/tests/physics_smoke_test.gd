@@ -208,7 +208,7 @@ func _test_shot_on_target() -> void:
 	# A real shot while running along the goal line, stick along the run: it heads on goal.
 	ctx.ball = _new_ball(shooter.position + Vector3(0.0, 0.0, 0.45) + Vector3.UP * ball_radius(), Vector3.ZERO)
 	ctx.possession.take(shooter, ctx.ball)
-	for i in range(14):
+	for i in range(25):
 		var intent := PlayerIntent.new()
 		intent.move = Vector3.BACK
 		intent.shoot_held = i < 10
@@ -236,7 +236,10 @@ func _test_clear() -> void:
 	intent.move = Vector3.LEFT
 	intent.clear_pressed = true
 	player.intent = intent
-	player.handling.update(DT, player, ctx)
+	# The ball leaves when the foot meets it, a few frames later (KickSwing).
+	for i in range(15):
+		if ctx.possession.holder == player:
+			player.handling.update(DT, player, ctx)
 	var v := ctx.ball.velocity
 	_check("clear: long and high, away from our own goal", v.x > 10.0 and v.y > 5.0 and ctx.possession.holder == null,
 		"v=%s" % v)
@@ -600,8 +603,9 @@ func _test_keeper_hands() -> void:
 	var mate := _spawn(home, Vector3(goal_x + 9.0, 0.0, 2.0), Vector3.LEFT)
 	ctx.ball = _new_ball(Vector3(goal_x + 1.5, ball_radius(), 0.0), Vector3.ZERO)
 	keeper.intent = PlayerIntent.new()
-	keeper.handling.update(DT, keeper, ctx)
-	keeper.handling.update(DT, keeper, ctx)
+	# He takes it at once, and brings it up to his chest (keeper_gather_seconds).
+	for i in range(40):
+		keeper.handling.update(DT, keeper, ctx)
 	_check("keeper: a ball he picks up in his area is in his hands", keeper.ball_in_hands
 		and ctx.possession.holder == keeper and ctx.ball.position.y > 0.7, "y=%.2f" % ctx.ball.position.y)
 	_check("keeper: with the ball in his hands nobody can tackle him", TackleRules.is_protected(keeper, ctx))

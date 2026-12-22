@@ -7,6 +7,14 @@ extends RefCounted
 
 
 static func intent_for(keeper: Player, delta: float, ctx: MatchContext) -> PlayerIntent:
+	var intent := _move_intent(keeper, delta, ctx)
+	# Without the ball he keeps looking at it: he goes across his goal in side steps.
+	if ctx.possession.holder != keeper and keeper.flat_distance_to(ctx.ball.position) > Steering.num("keeper_face_min_distance", 0.6):
+		intent.face = Steering.flat(ctx.ball.position - keeper.position)
+	return intent
+
+
+static func _move_intent(keeper: Player, delta: float, ctx: MatchContext) -> PlayerIntent:
 	var team := keeper.team
 	var court := ctx.court
 	var ball := ctx.ball
@@ -65,6 +73,7 @@ static func try_save(keeper: Player, ctx: MatchContext) -> void:
 	# A ball already behind him (a chip over his head) can no longer be saved.
 	if (ball.position.x - keeper.position.x) * s < -Steering.num("keeper_behind_margin", 0.3):
 		return
+	_dive_early(keeper, ctx)
 	# Diving decides the reach, reflexes the save chance, handling whether he holds the ball.
 	if keeper.flat_distance_to(ball.position) > keeper.stat("keeper_reach", Steering.num("keeper_reach", 1.6)):
 		return
@@ -76,7 +85,8 @@ static func try_save(keeper: Player, ctx: MatchContext) -> void:
 		keeper.ghost_timer = maxf(keeper.ghost_timer, Steering.num("keeper_beaten_ghost_seconds", 0.3))
 		return
 	ctx.stats.saves[keeper.team.index] += 1
-	keeper.animate_dive(ball.position)
+	if state.last_dive_kick != possession.kick_count and absf(ball.position.z - keeper.position.z) > Steering.num("keeper_dive_min_side", 0.55):
+		_dive(keeper, ball.position, ctx)
 	ctx.emit_event("save", ball.position, speed)
 	# He catches only in his own goal area (with his hands); elsewhere he blocks it away.
 	if speed <= keeper.stat("keeper_catch_speed", Steering.num("keeper_catch_speed", 18.0)) \
@@ -91,13 +101,37 @@ static func try_save(keeper: Player, ctx: MatchContext) -> void:
 		keeper.handling.block_control(Steering.num("keeper_parry_block_seconds", 0.4))
 
 
+## Dives toward `to`: he is on the ground for a moment, whatever becomes of the ball.
+static func _dive(keeper: Player, to: Vector3, ctx: MatchContext) -> void:
+	keeper.ai.last_dive_kick = ctx.possession.kick_count
+	keeper.animate_dive(to)
+	keeper.stun_timer = maxf(keeper.stun_timer, Steering.num("keeper_dive_down_seconds", 0.8))
+
+
+## A shot that will pass beside him: he dives a moment before it is there, whether he gets it or not
+## (the save is decided in try_save).
+static func _dive_early(keeper: Player, ctx: MatchContext) -> void:
+	if keeper.ai.last_dive_kick == ctx.possession.kick_count:
+		return
+	var ball := ctx.ball
+	var time := (keeper.position.x - ball.position.x) / ball.velocity.x
+	if time < 0.0 or time > Steering.num("keeper_dive_lead_seconds", 0.28):
+		return
+	var cross := KeeperSave.crossing(keeper, ball)
+	var side := absf(cross.z - keeper.position.z)
+	if side < Steering.num("keeper_dive_min_side", 0.55) or side > Steering.num("keeper_dive_max_side", 2.6) \
+			or cross.y > Steering.num("keeper_reach_height", 2.3):
+		return
+	_dive(keeper, cross, ctx)
+
+
 ## Holding the ball: wait a moment, then play it to the most open teammate: a throw when he is
 ## close, a long kick from the hands otherwise (a pass with the feet after a back-pass).
 static func _distribute(keeper: Player, delta: float, ctx: MatchContext) -> PlayerIntent:
 	var state := keeper.ai
 	var intent := PlayerIntent.new()
 	state.hold_timer += delta
-	if state.hold_timer < Steering.num("keeper_hold_seconds", 1.0):
+	if state.hold_timer < Steering.num("keeper_hold_seconds", 1.0) or keeper.is_diving():
 		return intent
 	state.hold_timer = 0.0
 	var target := best_outlet(keeper, ctx)

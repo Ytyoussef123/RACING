@@ -30,13 +30,15 @@ static func may_handle(keeper: Player, ctx: MatchContext) -> bool:
 
 ## Takes the ball in his hands (catch, pick-up, goal kick).
 static func take(keeper: Player, ctx: MatchContext) -> void:
-	keeper.animate("scoop" if ctx.ball.position.y < _num("keeper_scoop_height", 0.5) else "catch")
+	if not keeper.is_diving():
+		keeper.animate("scoop" if ctx.ball.position.y < _num("keeper_scoop_height", 0.5) else "catch")
+	keeper.caught_at = ctx.ball.position - keeper.position
 	keeper.ball_in_hands = true
 	keeper.hands_time = 0.0
 	hold(keeper, ctx)
 
 
-## The ball held in front of his chest, never over his own goal line.
+## The ball goes from where he caught it to his chest, where it is held in front of him, never over his own goal line.
 static func hold(keeper: Player, ctx: MatchContext) -> void:
 	var ball := ctx.ball
 	var s := keeper.team.attack_sign
@@ -46,7 +48,19 @@ static func hold(keeper: Player, ctx: MatchContext) -> void:
 	if (at.x - goal_x) * s < margin:
 		at.x = goal_x + s * margin
 	ball.controlled = true
-	ball.position = Vector3(at.x, _num("keeper_hands_height", 1.0), at.z)
+	var chest := Vector3(at.x, _num("keeper_hands_height", 1.0), at.z)
+	var caught := keeper.position + keeper.caught_at
+	caught.y = maxf(caught.y, ball.radius)
+	caught.x = goal_x + s * maxf(margin, (caught.x - goal_x) * s)
+	var gather := _num("keeper_gather_seconds", 0.55)
+	if keeper.is_diving():
+		# On the ground: he keeps the ball low against him, and brings it up as he gets up.
+		var way := Steering.flat(keeper.caught_at).normalized()
+		var low := keeper.position + way * _num("keeper_dive_ball_side", 0.45) + Vector3.UP * _num("keeper_dive_ball_height", 0.3)
+		caught = caught.lerp(low, smoothstep(0.0, gather, keeper.hands_time))
+		ball.position = caught.lerp(chest, smoothstep(_num("keeper_dive_up_from", 0.85), _num("keeper_dive_up_to", 1.4), keeper.hands_time))
+	else:
+		ball.position = caught.lerp(chest, smoothstep(0.0, gather, keeper.hands_time))
 	ball.velocity = Vector3(keeper.motion.velocity.x, 0.0, keeper.motion.velocity.z)
 
 

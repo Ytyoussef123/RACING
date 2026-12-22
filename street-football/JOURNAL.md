@@ -19,6 +19,29 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
+### 2026-12-22 — Rebuild step 2 of 5: movement (0.9.0)
+
+#### Why
+The user approved the 5-step rebuild; step 2 is the players' movement: planted feet, real starts, stops and turns, the foot really touching the ball, more versions of the movements. Also from the user's 0.8.0 screenshot (61 FPS in a match): the ground looked flat, the players small, the FPS number sat over the 2-1-1 button, and each player had a round blob shadow plus the real one.
+
+#### Done
+- Branch `claude/project-thread-pg22pv`, commit: see git log. Phone test pending.
+- Feet (measured by the new `tests/feet_test`, sliding of the foot on the ground, 0.8.0 -> now): run 3.31 -> about 0.16 m/s, sprint 5.17 -> 0.08, walk 1.60 -> 0.25; the test's limit is 0.45.
+- New in `scripts/gameplay/`: `foot_planter.gd` (FootPlanter), `limb_placer.gd` (LimbPlacer, last stage of the pose: planted feet, leans, foot and hands to the ball, head on the ball), `limb_solver.gd`, `clip_blender.gd`, `model_driver.gd`, `kick_swing.gd`. See `docs/features/player-body-and-animation.md`.
+- Gameplay: the ball now leaves when the foot meets it, 0.10 to 0.15 s after the kick is asked (`player.json` `kick_swing_seconds`), with a movement chosen per kick.
+- Heavier players (`player.json`): acceleration 22 -> 15, deceleration 28 -> 17, turn 720 -> 540 degrees/s, with the ball 540 -> 450.
+- Keeper: faces the ball and side-steps, dives whether he saves or not, stays down 0.8 s (rebounds possible), gathers the ball to his chest, throws underarm or overarm. Save chance lowered (`keeper_save_center_mult` 1.65 -> 1.25, `keeper_save_corner_mult` 0.85 -> 0.55).
+- New movements: `assets/art/players/motions/motions.glb` (235 kB, CMU motion capture).
+- Court look: concrete wear and faded paint on `cage_concrete`; the blob shadow is hidden when real shadows are on.
+- Camera: Close and Normal are closer and lower, Wide is unchanged; FPS counter moved under the 2-1-1 button.
+- Tests: new suite `tests/feet_test` (11th, in CI); kick and keeper pick-up tests now wait for the swing and the gather.
+
+#### Balance (before -> after)
+- Goals 2.33 -> about 3.67, shots 12.0 -> 12.5, saves 7.8 -> 4.7 per match (target of step 3: 4 to 6 goals).
+
+#### Next
+- Phone test of 0.9.0. Then step 3, match and controls.
+
 ### 2026-12-22 — Rebuild step 1: human players and a real Concrete Cage (0.8.0)
 
 #### Why

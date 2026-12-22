@@ -31,6 +31,8 @@ var go_target: Vector3 = Vector3.ZERO
 ## Keeper: time holding the ball, and the last shot already rolled for a save.
 var hold_timer: float = 0.0
 var last_save_kick: int = -1
+## Kick count of the last shot he dived for (look only).
+var last_dive_kick: int = -1
 
 
 func reset() -> void:

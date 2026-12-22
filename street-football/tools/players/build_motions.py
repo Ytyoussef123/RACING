@@ -1,0 +1,125 @@
+"""Builds assets/art/players/motions/motions.glb: recorded movements added to the user's MotionForge
+pack (standing, stopping, side steps, shots, throws), on the pack's skeleton.
+
+Source: CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu), free to use, BVH conversion by
+B. Hahne. From street-football/, with a clone of https://github.com/una-dinosauria/cmu-mocap:
+    python -I tools/players/build_motions.py <clone>/data   (needs numpy)
+Frames are those of the recordings (120 per second). "face" turns the movement so that ahead (+Z)
+is: "kick" or "throw" the way the right foot or hand goes at the frame "contact", "travel" the way he moves at the
+start, "right" the way that makes him move to his right, "body" the way his hips look."""
+import os
+import sys
+
+import numpy as np
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+sys.dont_write_bytecode = True
+import glb_io  # noqa: E402
+import mocap  # noqa: E402
+
+PACK = os.path.join(HERE, "../../assets/art/players/motionforge/mouvements.glb")
+OUT = os.path.join(HERE, "../../assets/art/players/motions/motions.glb")
+STEP = 4  # one frame kept out of 4: 30 per second
+MOVEMENTS = {
+    "debout_calme": dict(take="82_08", frames=(60, 900), face="body", loop=60),
+    "debout_attente": dict(take="40_10", frames=(4640, 5120), face="body", loop=60),
+    "arret_course": dict(take="16_57", frames=(72, 240), face="travel"),
+    "pas_cote": dict(take="78_29", frames=(87, 149), face="right", loop=4),
+    "frappe_puissante": dict(take="11_01", contact=407, frames=(353, 490), face="kick"),
+    "frappe_longue": dict(take="10_06", contact=412, frames=(358, 490), face="kick"),
+    "frappe_placee": dict(take="10_03", contact=138, frames=(84, 216), face="kick"),
+    "lancer_bras_bas": dict(take="33_01", contact=289, frames=(235, 360), face="throw"),
+    "lancer_bras_haut": dict(take="33_01", contact=1953, frames=(1899, 2010), face="throw"),
+}
+
+
+def yaw_turn(direction):
+    """The turn around the vertical that brings `direction` to +Z."""
+    a = np.degrees(np.arctan2(direction[0], direction[2]))
+    return mocap.axis_turn("Y", np.array(-a))
+
+
+def close_loop(turns, hips, blend):
+    """Makes the last `blend` frames run into the first ones."""
+    n = len(hips) - blend
+    w = np.linspace(0, 1, blend)
+    q = {b: glb_io.matrix_quat(m) for b, m in turns.items()}
+    out = {}
+    for b, m in q.items():
+        lead, tail = m[:blend].copy(), m[n:]
+        lead[np.sum(lead * tail, 1) < 0] *= -1
+        mix = tail * (1 - w[:, None]) + lead * w[:, None]
+        out[b] = np.concatenate([mix / np.linalg.norm(mix, axis=1, keepdims=True), m[blend:n]])
+    height = np.concatenate([hips[n:] * (1 - w[:, None]) + hips[:blend] * w[:, None], hips[blend:n]])
+    return {b: np.stack([glb_io.quat_matrix(v) for v in m]) for b, m in out.items()}, height
+
+
+def movement(folder, setup, skeleton, joint):
+    take = setup["take"]
+    recording = mocap.Recording(os.path.join(folder, take[:2] if len(take) < 5 else "0" + take[:2], take + ".bvh"))
+    turns = recording.onto(skeleton)
+    hips = recording.places["Hips"] * joint["Hips"][1] / recording.standing_hips()
+    places = mocap.play(turns, hips, skeleton, joint)
+    first, last = setup["frames"]
+    if setup["face"] in ("kick", "throw"):
+        c = setup["contact"]
+        limb = places["RightFoot" if setup["face"] == "kick" else "RightHand"]
+        ahead = limb[c + 3] - limb[c - 3]
+    elif setup["face"] == "travel":
+        ahead = hips[first + 30] - hips[first]
+    elif setup["face"] == "right":
+        way = hips[last] - hips[first]
+        ahead = np.array([way[2], 0.0, -way[0]])
+    else:
+        look = turns["Hips"][first:last] @ skeleton["Hips"][2].T
+        ahead = look[:, :, 2].mean(0)
+    straight = yaw_turn(ahead)
+    turns = {b: (straight @ m)[first:last] for b, m in turns.items()}
+    hips = (hips @ straight.T)[first:last]
+    # The lowest ankle of the movement stands where it does at rest.
+    places = mocap.play(turns, hips, skeleton, joint)
+    low = min(np.percentile(places[s + "Foot"][:, 1], 5) for s in ("Left", "Right"))
+    hips[:, 1] += joint["LeftFoot"][1] - low
+    speed = (hips[-1] - hips[0]) / (len(hips) / recording.fps)
+    if "loop" in setup:
+        hips[:, [0, 2]] = 0.0
+        turns, hips = close_loop(turns, hips, setup["loop"])
+    print("  %s: %.2f s, moves (side %.2f, ahead %.2f) m/s" % (take, len(hips) / recording.fps, speed[0], speed[2]))
+    return turns, hips, recording.fps
+
+
+def main(folder):
+    skeleton = glb_io.read_skeleton(PACK)
+    joint = {b: v[3] for b, v in skeleton.items()}
+    order = sorted(mocap.BONES, key=lambda b: mocap.depth(b, skeleton))
+    index = {b: i for i, b in enumerate(order)}
+    parent = {b: skeleton[b][0] if skeleton[b][0] in index else None for b in order}
+    bones = []
+    for b in order:
+        p = parent[b]
+        up = skeleton[p][2] if p else np.eye(3)
+        shift = up.T @ (joint[b] - (joint[p] if p else np.zeros(3)))
+        world = np.eye(4)
+        world[:3, :3], world[:3, 3] = skeleton[b][2], joint[b]
+        bones.append((b, index[p] if p else -1, glb_io.matrix_quat((up.T @ skeleton[b][2])[None])[0], shift, world))
+    out = {}
+    for name, setup in MOVEMENTS.items():
+        print(name)
+        turns, hips, fps = movement(folder, setup, skeleton, joint)
+        keep = np.arange(0, len(hips), STEP)
+        if "loop" in setup:
+            keep = np.append(keep, 0)
+        local = {index[b]: glb_io.matrix_quat(((np.swapaxes(turns[parent[b]], 1, 2) if parent[b] else np.eye(3)) @ turns[b])[keep])
+                 for b in order}
+        out[name] = dict(times=np.arange(len(keep)) * STEP / fps, turns=local, hips=hips[keep])
+    # Godot makes a skeleton only of bones that hold a skin: one tiny triangle wears it.
+    dot = dict(pos=np.array([[0, 0, 0], [.001, 0, 0], [0, .001, 0]]), nrm=np.tile([0, 0, 1.0], (3, 1)), uv=np.zeros((3, 2)),
+               col=np.ones((3, 4)), joints=np.zeros((3, 4)), weights=np.tile([1.0, 0, 0, 0], (3, 1)), idx=np.array([0, 1, 2]))
+    os.makedirs(os.path.dirname(OUT), exist_ok=True)
+    glb_io.write_glb(OUT, bones, {"point": dot}, out)
+    print("%s: %d kB" % (os.path.basename(OUT), os.path.getsize(OUT) // 1024))
+
+
+if __name__ == "__main__":
+    main(sys.argv[1])
