@@ -8,22 +8,12 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/match_hud.tscn" id="7_hud"]
 [ext_resource type="Script" path="res://scripts/gameplay/effects.gd" id="8_effects"]
 
-[sub_resource type="Environment" id="env"]
-background_mode = 1
-background_color = Color(0.13, 0.15, 0.2, 1)
-ambient_light_source = 2
-ambient_light_color = Color(0.85, 0.88, 1, 1)
-ambient_light_energy = 0.6
-
 [node name="Match" type="Node3D"]
 script = ExtResource("1_match")
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="."]
-environment = SubResource("env")
 
 [node name="Sun" type="DirectionalLight3D" parent="."]
-rotation = Vector3(-0.95, 0.6, 0)
-light_energy = 1.1
 
 [node name="Court" type="Node3D" parent="."]
 script = ExtResource("2_court")

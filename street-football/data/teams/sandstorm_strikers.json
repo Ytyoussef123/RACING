@@ -6,8 +6,15 @@
 		"kit": "#f4c542",
 		"keeper": "#2d6cdf",
 		"alt_kit": "#5a3b12",
-		"alt_keeper": "#ff5c5c"
+		"alt_keeper": "#ff5c5c",
+		"trim": "#5a3b12",
+		"shorts": "#5a3b12",
+		"socks": "#f4c542",
+		"alt_trim": "#f4c542",
+		"alt_shorts": "#5a3b12",
+		"alt_socks": "#f4c542"
 	},
+	"kit_pattern": "plain",
 	"players": [
 		{
 			"id": "hiro_tanazaki",

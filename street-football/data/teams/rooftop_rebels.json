@@ -6,8 +6,15 @@
 		"kit": "#20c4d8",
 		"keeper": "#7a5cff",
 		"alt_kit": "#14141a",
-		"alt_keeper": "#ff9fd1"
+		"alt_keeper": "#ff9fd1",
+		"trim": "#f4fbff",
+		"shorts": "#0f2a38",
+		"socks": "#f4fbff",
+		"alt_trim": "#20c4d8",
+		"alt_shorts": "#14141a",
+		"alt_socks": "#20c4d8"
 	},
+	"kit_pattern": "band",
 	"players": [
 		{
 			"id": "sven_ostrakk",

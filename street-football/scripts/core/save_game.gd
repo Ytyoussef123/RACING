@@ -121,6 +121,7 @@ func my_crew_data() -> TeamData:
 	team.short_name = str(crew.get("short_name", "YOU"))
 	team.home_court = str(crew.get("home_court", "cage_concrete"))
 	team.colors = crew.get("colors", {})
+	team.kit_pattern = str(crew.get("kit_pattern", "plain"))
 	var number := 2
 	for player_id in starters:
 		var p: PlayerProfile = Roster.player(player_id)

@@ -9,6 +9,8 @@ static var _animations: Dictionary = {}
 static var _libraries: Dictionary = {}
 ## Animation -> the time its ball leaves the foot (-1: no ball), found once.
 static var _kicks: Dictionary = {}
+## GLB path -> hips height of its skeleton, read once.
+static var _hips: Dictionary = {}
 
 
 static func find(node: Node, type: String) -> Node:
@@ -104,6 +106,21 @@ static func short(bone: String) -> String:
 	return short_name
 
 
+## Hips height in the skeleton the movements were made for (its units): a body of another size
+## scales the movements' hips heights by it.
+static func hips_height(path: String) -> float:
+	if not _hips.has(path):
+		_hips[path] = 1.0
+		var scene := load_scene(path)
+		if scene != null:
+			var node := scene.instantiate()
+			var skeleton := find(node, "Skeleton3D") as Skeleton3D
+			for i in range(skeleton.get_bone_count() if skeleton != null else 0):
+				if short(skeleton.get_bone_name(i)) == "Hips":
+					_hips[path] = maxf(0.001, skeleton.get_bone_rest(i).origin.y)
+					break
+			node.free()
+	return _hips[path]
 
 
 static func _cfg(key: String, fallback: Variant) -> Variant:

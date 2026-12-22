@@ -19,6 +19,24 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
+### 2026-12-22 — Rebuild step 1: human players and a real Concrete Cage (0.8.0)
+
+#### Why
+The user finds the game poor ("the quality of the game is bad") and wants it rebuilt more realistic and more fun. A review and a 5-step plan were written; the user chose to start with the look: new players and one finished court, playable, then a phone test before step 2 (movement), 3 (match and controls), 4 (atmosphere), 5 (other courts, menus, release).
+
+#### Done
+- Branch `claude/project-thread-pg22pv` (from `feature/motionforge-pack`). Phone test pending. No gameplay number changed.
+- Players: four human bodies (`assets/art/players/bodies/body_0..3.glb`, about 10,000 triangles, 22 bones) replace the Mixamo dummy (28,000 shown). Made by `tools/players/build_players.py` with MPFB (MakeHuman; CC0 characters), dressed by our own code. They have the bone directions of the MotionForge pack, so `mouvements.glb` plays unchanged and a new export still drops in.
+- One material per player (`assets/shaders/footballer.gdshader`, `BodyDress`): skin, hair, beard, shirt pattern, number, shorts, socks, boots, gloves. Hair styles are the ones of the profiles.
+- Crews have a second color, shorts, socks and a shirt pattern (`data/teams/*.json`: `trim`, `shorts`, `socks`, `alt_*`, `kit_pattern`); My Crew too (`progression.json`).
+- Courts: textured ground, real goal nets and fence, batched by material (`CourtBatch`). Concrete Cage: brick walls, painted areas, street of brick buildings (`CourtScenery`). The other courts get the ground, nets and light only.
+- Light: late afternoon sun with real shadows, sky, film tones (`CourtLight`, `data/config/court_look.json`), 2x MSAA. Settings: new "Shadows" switch for slow phones.
+- Ball: 32-panel texture.
+- Checked: the 10 suites pass, balance unchanged (2.33 / 12.0 / 7.8), screens and motion study looked at. Not checked: frame rate on a phone.
+
+#### Next
+- Phone test: frame rate (Settings > Show FPS), with shadows on and off; the look. Then step 2, movement.
+
 ### 2026-11-22 — MotionForge pack: one GLB replaces the 18 FBX files
 
 #### Why

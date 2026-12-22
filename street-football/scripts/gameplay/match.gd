@@ -41,6 +41,7 @@ func _ready() -> void:
 	ctx.ball = _ball.physics
 	ctx.ball.apply_surface(ctx.court.ball_friction_mult, ctx.court.ball_bounce_mult)
 	_builder.build(ctx.court)
+	CourtLight.apply($Sun, $WorldEnvironment)
 	_build_teams()
 	_input = HumanInput.new(_touch)
 	if not MatchSetup.test_mode:

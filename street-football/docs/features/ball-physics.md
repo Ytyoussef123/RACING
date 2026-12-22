@@ -1,8 +1,9 @@
 # Ball physics
 
-Last change: 2026-11-14, ball rolling matches its drawn size, kick-related code in `ball_handling.gd` adapted (branch `feature/player-motion`, commit `1983d1f`)
+Last change: 2026-12-22, new look of the courts and ball (no physics change) (branch `claude/project-thread-pg22pv`). Before that: 2026-11-14, ball rolling matches its drawn size, kick-related code in `ball_handling.gd` adapted (branch `feature/player-motion`, commit `1983d1f`)
 
 ## What it does now
+- Look of the courts (since 0.8.0): `CourtBuilder` + `CourtBatch` (one mesh per material), `CourtMaterials`, `CourtLight`, `CourtScenery`; numbers in `court_look.json`; per court: `wall_texture`, `scenery`, colors `area`, `fence`. Collisions (`CourtBounds`) are unchanged.
 - Custom simulation, no Godot RigidBody: gravity, ground bounces, rolling friction, air drag, curve (spin), walls, posts, crossbar, nets. Same result on every phone.
 - Pure simulation in `scripts/physics/` (no nodes), so it is testable headless and ready for online sync.
 - Ball physics radius is 0.11 m. The ball is drawn 1.5x bigger (`ball_visual_scale`) so it reads on a phone. Physics did not change with the scale. Its rolling animation turns at the speed of the drawn size (since 2026-11-14).
@@ -21,6 +22,7 @@ Last change: 2026-11-14, ball rolling matches its drawn size, kick-related code 
 - Tests: `tests/physics_smoke_test.gd`: "rolling ball stops", "ball bounces lower and settles", "side wall bounces the ball", "goal detected at +x", "ball stays in the net", "post bounces the ball back", "shot over the bar is no goal", "open court reports OUT". Sand surface check in `tests/progression_test.tscn` (ball rolls about half as far).
 
 ## History (newest first)
+- 2026-12-22: textured courts, real shadows and light, finished Concrete Cage with a street around it, 32-panel ball. No physics change. Branch `claude/project-thread-pg22pv`.
 - 2026-11-16: courts enlarged again, the user's size: cage courts 36 x 22 -> 42 x 25 m, `open_lot` 34 x 20 -> 40 x 23, `beach_sand` 32 x 20 -> 38 x 23; goals (3 x 2 m) and goal areas unchanged. Ball physics unchanged. Branch `feature/windup-slide-pitch`, commits `7c9b167`, `4b3355d`.
 - 2026-11-14: the ball's rolling now matches its drawn size (it turned at the physics size before). Part of the player-motion work. Branch `feature/player-motion`, commit `1983d1f`.
 - 2026-11-14: court surfaces: `ball_friction_mult` and `ball_bounce_mult` (sand 1.9 / 0.7, rooftop 0.9 / 1.05) for the two new courts, so courts feel different. Branch `feature/progression`, commit `f78448c`.

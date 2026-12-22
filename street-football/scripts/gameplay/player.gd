@@ -134,20 +134,30 @@ func stat(effect: String, fallback: float) -> float:
 	return float(sheet.get(effect, fallback))
 
 
-## Dresses the player: shirt in the kit color, darker shorts, socks; keepers wear gloves.
-func set_kit(kit_color: Color) -> void:
+## Dresses the player: shirt in the kit color, shorts, socks, number; keepers wear gloves.
+## style: TeamData.kit_style() (without it: shorts and socks from the kit color).
+func set_kit(kit_color: Color, style: Dictionary = {}) -> void:
 	_rig.set_kit(kit_color, is_keeper)
-	if _animator.model != null:
+	if _animator.model == null:
+		return
+	if _animator.model.dress == null:
 		_animator.model.set_kit(kit_color)
+		return
+	var kit := style if not style.is_empty() else {"shirt": kit_color, "trim": Color.WHITE,
+		"shorts": kit_color.darkened(0.45), "socks": kit_color}
+	_animator.model.dress.set_kit(kit, number, is_keeper)
 
 
-## Trial: wears the skinned 3D model (ModelBody) instead of the coded body. False if it cannot load.
+## Wears a skinned 3D human (ModelBody) instead of the coded body. False if it cannot load.
 func use_model_body() -> bool:
 	var model := ModelBody.new()
-	if not model.build(_body, float(Config.get_value("body", "reference_height", 1.75))):
+	var human := BodyDress.body_scene(profile.id, _skin()) if profile != null else ""
+	if not model.build(_body, float(Config.get_value("body", "reference_height", 1.75)), human):
 		return false
 	$Body/Pose.visible = false
 	_animator.model = model
+	if profile != null:
+		_apply_look()
 	return true
 
 
@@ -246,11 +256,17 @@ func _scale_body() -> void:
 	_body.scale = Vector3.ONE * height / float(Config.get_value("body", "reference_height", 1.75))
 
 
+func _skin() -> Color:
+	return profile.look_color("skin", Color.html(str(Config.get_value("body", "default_skin", "#c68a5e"))))
+
+
 func _apply_look() -> void:
-	var skin := profile.look_color("skin", Color.html(str(Config.get_value("body", "default_skin", "#c68a5e"))))
 	var hair := profile.look_color("hair", Color.html(str(Config.get_value("body", "default_hair", "#1e1610"))))
 	var style := str(profile.look.get("hair_style", "short"))
-	_rig.set_look(skin, hair, style, PlayerRig.boot_color_for(profile.id))
+	var boots := PlayerRig.boot_color_for(profile.id)
+	_rig.set_look(_skin(), hair, style, boots)
+	if _animator.model != null and _animator.model.dress != null:
+		_animator.model.dress.set_look(profile.id, _skin(), hair, style, boots)
 
 
 func _update_visual() -> void:

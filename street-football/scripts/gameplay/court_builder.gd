@@ -1,76 +1,77 @@
 class_name CourtBuilder
 extends Node3D
-## Builds the court's look from CourtData: ground, lines, goals, and walls/fence for cage courts.
-## Pure visuals: collisions are in CourtBounds. Low-poly boxes only, cheap on phones.
+## Builds the court's look from CourtData: ground, lines, goals, walls and fence for cage courts, and
+## the scenery around it (CourtScenery). Pure visuals: collisions are in CourtBounds.
+## Everything is batched by material (CourtBatch), cheap on phones.
 
 ## Visual thickness of the side boards and fence posts (meters).
-const BOARD_THICKNESS := 0.15
+const BOARD_THICKNESS := 0.22
 const FENCE_POST_SPACING := 3.0
-const LINE_HEIGHT := 0.01
+const LINE_HEIGHT := 0.006
+const CAP_HEIGHT := 0.07
 
 var _court: CourtData
+var _batch: CourtBatch
 
 
 func build(court: CourtData) -> void:
 	_court = court
 	for child in get_children():
 		child.queue_free()
+	_batch = CourtBatch.new()
 	_build_ground()
 	_build_lines()
 	for side: float in [-1.0, 1.0]:
 		_build_goal(side)
 	if court.walls:
 		_build_walls()
+	CourtScenery.build(court, _batch)
+	_batch.commit(self)
 
 
 func _build_ground() -> void:
-	var apron := _court.number("apron", 6.0)
-	var surround := PlaneMesh.new()
-	surround.size = Vector2(_court.length + apron * 2.0, _court.width + apron * 2.0)
-	_add(surround, Vector3(0.0, -0.02, 0.0), _mat(_court.color("surround", Color(0.23, 0.24, 0.26))))
-	var pitch := PlaneMesh.new()
-	pitch.size = Vector2(_court.length, _court.width)
-	_add(pitch, Vector3.ZERO, _mat(_court.color("ground", Color(0.36, 0.38, 0.4))))
+	var repeat := CourtMaterials.meters("ground_meters", 7.0)
+	var around := CourtMaterials.ground(_court.color("surround", Color(0.23, 0.24, 0.26)))
+	# Beyond the apron there is nothing to see on courts without scenery.
+	var apron := _court.number("apron", 6.0) if _court.text("scenery", "").is_empty() else 40.0
+	_batch.box(Vector3(_court.length + apron * 2.0, 0.1, _court.width + apron * 2.0), Vector3(0.0, -0.07, 0.0), around, false, repeat * 1.3)
+	var pitch := CourtMaterials.ground(_court.color("ground", Color(0.36, 0.38, 0.4)))
+	_batch.box(Vector3(_court.length, 0.1, _court.width), Vector3(0.0, -0.05, 0.0), pitch, false, repeat)
 
 
 func _build_lines() -> void:
 	var lw := _court.number("line_width", 0.1)
-	var mat := _mat(_court.color("lines", Color.WHITE), true)
+	var paint := CourtMaterials.solid(_court.color("lines", Color.WHITE), "ground.png", "", 0.8)
 	var hl := _court.half_length
 	var hw := _court.half_width
-	var y := LINE_HEIGHT * 0.5
-	# Boundary and halfway line.
-	_box(Vector3(_court.length, LINE_HEIGHT, lw), Vector3(0.0, y, -hw + lw * 0.5), mat)
-	_box(Vector3(_court.length, LINE_HEIGHT, lw), Vector3(0.0, y, hw - lw * 0.5), mat)
-	_box(Vector3(lw, LINE_HEIGHT, _court.width), Vector3(-hl + lw * 0.5, y, 0.0), mat)
-	_box(Vector3(lw, LINE_HEIGHT, _court.width), Vector3(hl - lw * 0.5, y, 0.0), mat)
-	_box(Vector3(lw, LINE_HEIGHT, _court.width), Vector3(0.0, y, 0.0), mat)
-	# Center circle and spot.
-	var ring := TorusMesh.new()
-	var r := _court.number("center_circle_radius", 2.5)
-	ring.inner_radius = r - lw * 0.5
-	ring.outer_radius = r + lw * 0.5
-	ring.rings = 48
-	ring.ring_segments = 4
-	_add(ring, Vector3.ZERO, mat)
-	var spot := CylinderMesh.new()
-	spot.top_radius = lw * 1.5
-	spot.bottom_radius = lw * 1.5
-	spot.height = LINE_HEIGHT
-	_add(spot, Vector3(0.0, y, 0.0), mat)
-	# Goal areas.
+	# Goal areas, painted when the court gives them a color.
 	var depth := _court.number("goal_area_depth", 3.0)
 	var area_w := _court.number("goal_area_width", 7.0)
+	var area_color := _court.color("area", Color.TRANSPARENT)
+	var area := CourtMaterials.ground(area_color)
 	for side: float in [-1.0, 1.0]:
-		var front_x := side * (hl - depth)
-		_box(Vector3(lw, LINE_HEIGHT, area_w), Vector3(front_x, y, 0.0), mat)
+		if area_color.a > 0.0:
+			_line(Vector2(depth, area_w), Vector2(side * (hl - depth * 0.5), 0.0), area, 0.5, CourtMaterials.meters("ground_meters", 7.0))
+		_line(Vector2(lw, area_w), Vector2(side * (hl - depth), 0.0), paint)
 		for z_sign: float in [-1.0, 1.0]:
-			_box(Vector3(depth, LINE_HEIGHT, lw), Vector3(side * (hl - depth * 0.5), y, z_sign * area_w * 0.5), mat)
+			_line(Vector2(depth, lw), Vector2(side * (hl - depth * 0.5), z_sign * area_w * 0.5), paint)
+		_line(Vector2(lw, _court.width), Vector2(side * (hl - lw * 0.5), 0.0), paint)
+		_line(Vector2(_court.length, lw), Vector2(0.0, side * (hw - lw * 0.5)), paint)
+	_line(Vector2(lw, _court.width), Vector2.ZERO, paint)
+	_batch.ring(_court.number("center_circle_radius", 2.5), lw, LINE_HEIGHT, paint)
+	_batch.disc(lw * 1.5, LINE_HEIGHT, paint)
+
+
+## Paint on the ground: `size` along x and z, centered at (x, z).
+func _line(size: Vector2, at: Vector2, mat: Material, height_factor: float = 1.0, repeat: Vector2 = Vector2.ONE * 3.0) -> void:
+	var h := LINE_HEIGHT * height_factor
+	_batch.box(Vector3(size.x, h, size.y), Vector3(at.x, h * 0.5, at.y), mat, false, repeat)
 
 
 func _build_goal(side: float) -> void:
-	var frame := _mat(_court.color("goal", Color.WHITE))
-	var net := _mat(Color(1.0, 1.0, 1.0), true, 0.25)
+	var frame := CourtMaterials.solid(_court.color("goal", Color.WHITE), "", "", 0.35)
+	var net := CourtMaterials.mesh_wire(Color.WHITE, "net.png")
+	var knots := CourtMaterials.meters("net_meters", 0.24)
 	var hl := _court.half_length
 	var hgw := _court.half_goal_width
 	var gh := _court.goal_height
@@ -79,83 +80,66 @@ func _build_goal(side: float) -> void:
 	var back_x := side * (hl + depth)
 	var mid_x := side * (hl + depth * 0.5)
 	for z_sign: float in [-1.0, 1.0]:
-		_box(Vector3(post, gh, post), Vector3(side * hl, gh * 0.5, z_sign * hgw), frame)
-		_box(Vector3(0.05, gh, 0.05), Vector3(back_x, gh * 0.5, z_sign * hgw), frame)
-		_box(Vector3(depth, 0.05, 0.05), Vector3(mid_x, gh, z_sign * hgw), frame)
-		_box(Vector3(depth, gh, 0.01), Vector3(mid_x, gh * 0.5, z_sign * hgw), net)
-	_box(Vector3(post, post, _court.goal_width + post), Vector3(side * hl, gh, 0.0), frame)
-	_box(Vector3(0.05, 0.05, _court.goal_width), Vector3(back_x, gh, 0.0), frame)
-	_box(Vector3(0.01, gh, _court.goal_width), Vector3(back_x, gh * 0.5, 0.0), net)
-	_box(Vector3(depth, 0.01, _court.goal_width), Vector3(mid_x, gh, 0.0), net)
+		_batch.box(Vector3(post, gh, post), Vector3(side * hl, gh * 0.5, z_sign * hgw), frame)
+		_batch.box(Vector3(0.05, gh, 0.05), Vector3(back_x, gh * 0.5, z_sign * hgw), frame)
+		_batch.box(Vector3(depth, 0.05, 0.05), Vector3(mid_x, gh, z_sign * hgw), frame)
+		_batch.box(Vector3(depth, gh, 0.004), Vector3(mid_x, gh * 0.5, z_sign * hgw), net, false, knots)
+	_batch.box(Vector3(post, post, _court.goal_width + post), Vector3(side * hl, gh, 0.0), frame)
+	_batch.box(Vector3(0.05, 0.05, _court.goal_width), Vector3(back_x, gh, 0.0), frame)
+	_batch.box(Vector3(0.004, gh, _court.goal_width), Vector3(back_x, gh * 0.5, 0.0), net, false, knots)
+	_batch.box(Vector3(depth, 0.004, _court.goal_width), Vector3(mid_x, gh, 0.0), net, false, knots)
 
 
 func _build_walls() -> void:
-	var wall_mat := _mat(_court.color("walls", Color(0.17, 0.18, 0.2)))
-	var accent := _mat(_court.color("accent", Color(1.0, 0.36, 0.1)), true)
+	var brick := _court.text("wall_texture", "") == "brick"
+	var color := _court.color("walls", Color(0.17, 0.18, 0.2))
+	var wall := CourtMaterials.solid(color, "brick.png", "brick_normal.png") if brick else CourtMaterials.solid(color, "ground.png")
+	var repeat := CourtMaterials.meters("brick_meters", 1.7)
+	var cap := CourtMaterials.solid(_court.color("accent", Color(1.0, 0.36, 0.1)), "ground.png")
 	var h := _court.number("wall_height", 0.7)
 	var t := BOARD_THICKNESS
 	var hl := _court.half_length
 	var hw := _court.half_width
-	var full_len := _court.length + t * 2.0
-	# Long side boards (near and far).
+	# Long side boards (near and far), then the end boards, split around the goal mouth.
 	for z_sign: float in [-1.0, 1.0]:
-		_box(Vector3(full_len, h, t), Vector3(0.0, h * 0.5, z_sign * (hw + t * 0.5)), wall_mat)
-	# Graffiti-style stripe on the far board.
-	_box(Vector3(_court.length, 0.12, 0.02), Vector3(0.0, h - 0.1, -hw - 0.005), accent)
-	# End boards, split around the goal mouth.
-	var seg_len := hw + t - _court.half_goal_width
+		_board(Vector2(_court.length + t * 2.0, t), Vector2(0.0, z_sign * (hw + t * 0.5)), h, wall, cap, repeat)
+	var seg_len := hw + t - _court.half_goal_width - _court.post_radius
 	for side: float in [-1.0, 1.0]:
 		for z_sign: float in [-1.0, 1.0]:
-			var z := z_sign * (_court.half_goal_width + seg_len * 0.5)
-			_box(Vector3(t, h, seg_len), Vector3(side * (hl + t * 0.5), h * 0.5, z), wall_mat)
+			_board(Vector2(t, seg_len), Vector2(side * (hl + t * 0.5), z_sign * (hw + t - seg_len * 0.5)), h, wall, cap, repeat)
 	_build_fence()
+
+
+## A low wall with a coping on top; `size` and `at` along x and z.
+func _board(size: Vector2, at: Vector2, h: float, wall: Material, cap: Material, repeat: Vector2) -> void:
+	_batch.box(Vector3(size.x, h, size.y), Vector3(at.x, h * 0.5, at.y), wall, true, repeat)
+	_batch.box(Vector3(size.x + 0.06, CAP_HEIGHT, size.y + 0.06), Vector3(at.x, h + CAP_HEIGHT * 0.5, at.y), cap, true, Vector2.ONE * 3.0)
 
 
 ## Tall see-through fence on the far side and the ends (not on the near side: it would hide the play).
 func _build_fence() -> void:
-	var fence_h := _court.number("fence_height", 3.0)
-	if fence_h <= 0.0:
+	var top := _court.number("fence_height", 3.0)
+	if top <= 0.0:
 		return
-	var post_mat := _mat(Color(0.12, 0.12, 0.14))
-	var mesh_mat := _mat(Color(0.8, 0.85, 0.9), true, 0.12)
-	var hl := _court.half_length
-	var hw := _court.half_width
-	var far_z := -hw - BOARD_THICKNESS
+	var steel := CourtMaterials.solid(_court.color("fence", Color(0.12, 0.12, 0.14)), "", "", 0.5)
+	var wire := CourtMaterials.mesh_wire(Color.WHITE, "fence.png")
+	var knots := CourtMaterials.meters("fence_meters", 0.42)
+	var r := CourtMaterials.number("post_radius_fence", 0.045) * 2.0
+	var low := _court.number("wall_height", 0.7) + CAP_HEIGHT
+	var far_z := -_court.half_width - BOARD_THICKNESS * 0.5
 	var count := int(ceil(_court.length / FENCE_POST_SPACING))
 	for i in range(count + 1):
-		var x := -hl + _court.length * float(i) / float(count)
-		_box(Vector3(0.08, fence_h, 0.08), Vector3(x, fence_h * 0.5, far_z), post_mat)
-	_box(Vector3(_court.length, 0.06, 0.06), Vector3(0.0, fence_h, far_z), post_mat)
-	_box(Vector3(_court.length, fence_h, 0.01), Vector3(0.0, fence_h * 0.5, far_z), mesh_mat)
+		_batch.box(Vector3(r, top, r), Vector3(-_court.half_length + _court.length * float(i) / count, top * 0.5, far_z), steel)
+	_batch.box(Vector3(_court.length, r, r), Vector3(0.0, top, far_z), steel)
+	_batch.box(Vector3(_court.length, top - low, 0.004), Vector3(0.0, (top + low) * 0.5, far_z), wire, false, knots)
+	# The ends: above the boards and over the goals.
+	var goal_top := _court.goal_height + 0.1
 	for side: float in [-1.0, 1.0]:
-		var end_x := side * (hl + BOARD_THICKNESS)
-		_box(Vector3(0.01, fence_h, _court.width), Vector3(end_x, fence_h * 0.5, 0.0), mesh_mat)
-		_box(Vector3(0.06, 0.06, _court.width), Vector3(end_x, fence_h, 0.0), post_mat)
-
-
-func _box(box_size: Vector3, pos: Vector3, mat: Material) -> MeshInstance3D:
-	var mesh := BoxMesh.new()
-	mesh.size = box_size
-	return _add(mesh, pos, mat)
-
-
-func _add(mesh: Mesh, pos: Vector3, mat: Material) -> MeshInstance3D:
-	var instance := MeshInstance3D.new()
-	instance.mesh = mesh
-	instance.material_override = mat
-	instance.position = pos
-	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(instance)
-	return instance
-
-
-func _mat(albedo: Color, unshaded: bool = false, alpha: float = 1.0) -> StandardMaterial3D:
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(albedo, alpha)
-	mat.roughness = 0.9
-	if unshaded:
-		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	if alpha < 1.0:
-		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	return mat
+		var x := side * (_court.half_length + BOARD_THICKNESS * 0.5)
+		var wing := _court.half_width - _court.half_goal_width
+		for z_sign: float in [-1.0, 1.0]:
+			_batch.box(Vector3(0.004, top - low, wing), Vector3(x, (top + low) * 0.5, z_sign * (_court.half_goal_width + wing * 0.5)), wire, false, knots)
+			for k in range(4):
+				_batch.box(Vector3(r, top, r), Vector3(x, top * 0.5, z_sign * (_court.half_goal_width + 0.12 + (wing - 0.12) * k / 3.0)), steel)
+		_batch.box(Vector3(0.004, top - goal_top, _court.goal_width), Vector3(x, (top + goal_top) * 0.5, 0.0), wire, false, knots)
+		_batch.box(Vector3(r, r, _court.width), Vector3(x, top, 0.0), steel)

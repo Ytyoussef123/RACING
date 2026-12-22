@@ -17,7 +17,7 @@
 	"ball_friction_mult": 1.9,
 	"ball_bounce_mult": 0.7,
 	"colors": {
-		"ground": "#d9c48f",
+		"ground": "#b8a67c",
 		"surround": "#2f8fb8",
 		"lines": "#2b6cdf",
 		"walls": "#2b2d33",

@@ -1,10 +1,12 @@
 class_name ModelBody
 extends RefCounted
-## A skinned 3D body (a Mixamo skeleton) worn instead of the coded one (look only, trial).
+## A skinned 3D body (a Mixamo skeleton) worn instead of the coded one (look only).
+## Players wear a human body (body.json human_*, dressed by BodyDress); without one, the character
+## of the movements' own file is worn, in one color.
 ## The model follows the same RigPose as the coded body (running, touches, tackles: each joint
 ## angle turns the matching bone from its T-pose), and a kick or a pass plays the recorded
 ## animation on the whole skeleton, blended in and out; running plays a recorded jog in a loop.
-## The model and its movements come from one GLB exported by MotionForge Studio (the user's
+## The movements come from one GLB exported by MotionForge Studio (the user's
 ## animation app): each action plays the movement of the same name (body.json model_clips "anim");
 ## a kick starts at the moment the movement's ball ("Ballon") leaves the foot. The game moves the
 ## player on the pitch: only the height of the hips is taken from a movement, never its way forward.
@@ -34,11 +36,19 @@ var _tick: int = 0
 ## Animation -> its tracks for the posed bones: [[track, bone, is_position]...], found once.
 static var _tracks: Dictionary = {}
 
+## The human body's clothes and look, or null for the plain character.
+var dress: BodyDress = null
+## This body's hips height over the one of the movements' skeleton.
+var _hips_ratio: float = 1.0
 
 
-## Loads the model under `parent`, sized to `height` meters. False when it cannot be used.
-func build(parent: Node3D, height: float) -> bool:
-	var scene: PackedScene = ModelLibrary.load_scene(str(_cfg("model_scene", "")))
+## Loads the model under `parent`, sized to `height` meters. `human`: the path of a human body
+## (BodyDress.body_scene), empty for the plain character. False when it cannot be used.
+func build(parent: Node3D, height: float, human: String = "") -> bool:
+	var scene: PackedScene = ModelLibrary.load_scene(human)
+	var is_human := scene != null
+	if not is_human:
+		scene = ModelLibrary.load_scene(str(_cfg("model_scene", "")))
 	if scene == null:
 		return false
 	_model = scene.instantiate()
@@ -69,9 +79,13 @@ func build(parent: Node3D, height: float) -> bool:
 	var tall := maxf(0.01, (top - low) * skeleton_scale)
 	var factor := height / tall
 	_model.scale = Vector3.ONE * factor
-	_model.position = Vector3(0.0, -low * skeleton_scale * factor + float(_cfg("model_foot_height", 0.03)), 0.0)
+	_model.position = Vector3(0.0, -low * skeleton_scale * factor + float(_cfg("human_foot_height" if is_human else "model_foot_height", 0.03)), 0.0)
 	_unit = maxf(0.0001, skeleton_scale * factor)
 	_collect_meshes(_model)
+	if is_human:
+		_hips_ratio = _skeleton.get_bone_rest(_bones["Hips"]).origin.y / ModelLibrary.hips_height(str(_cfg("model_scene", "")))
+		dress = BodyDress.new()
+		dress.wear(_meshes)
 	for i in _order:
 		_rest_local.append(_skeleton.get_bone_rest(i).basis.orthonormalized())
 		_rest_global.append(_skeleton.get_bone_global_rest(i).basis.orthonormalized())
@@ -105,6 +119,7 @@ func build(parent: Node3D, height: float) -> bool:
 	return true
 
 
+## One flat color (the plain character only; humans are dressed by `dress`).
 func set_kit(kit: Color) -> void:
 	for mesh in _meshes:
 		var material := StandardMaterial3D.new()
@@ -226,7 +241,7 @@ func _blend_clip(locals: Array[Quaternion], anim: Animation, at: float, w: float
 		if entry[2]:
 			# Only the height: the player's place on the court is the game's.
 			if entry[1] == hips_index:
-				height = anim.position_track_interpolate(entry[0], at).y
+				height = anim.position_track_interpolate(entry[0], at).y * _hips_ratio
 		else:
 			sampled[entry[1]] = anim.rotation_track_interpolate(entry[0], at)
 	if mirror:

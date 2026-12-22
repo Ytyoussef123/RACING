@@ -6,8 +6,15 @@
 		"kit": "#9b59ff",
 		"keeper": "#c6ff4f",
 		"alt_kit": "#e8e8e8",
-		"alt_keeper": "#2b2b2b"
+		"alt_keeper": "#2b2b2b",
+		"trim": "#1b1230",
+		"shorts": "#1b1230",
+		"socks": "#1b1230",
+		"alt_trim": "#9b59ff",
+		"alt_shorts": "#e8e8e8",
+		"alt_socks": "#9b59ff"
 	},
+	"kit_pattern": "sash",
 	"players": [
 		{
 			"id": "kemal_yildirak",

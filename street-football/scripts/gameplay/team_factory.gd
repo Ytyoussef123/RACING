@@ -33,7 +33,7 @@ static func build(parent: Node3D, player_scene: PackedScene, index: int, data: T
 		elif index == 0 and not model_role.is_empty() and p.role == model_role:
 			model_role = ""
 			p.use_model_body()
-		p.set_kit(team.keeper_color if p.is_keeper else team.color)
+		p.set_kit(team.keeper_color if p.is_keeper else team.color, data.kit_style(alt_kit, p.is_keeper))
 	team.brain = TeamBrain.new(team)
 	return team
 

@@ -17,12 +17,12 @@ ring_segments = 4
 [sub_resource type="StandardMaterial3D" id="mat_shadow"]
 transparency = 1
 shading_mode = 0
-albedo_color = Color(0, 0, 0, 0.35)
+albedo_color = Color(0, 0, 0, 0.22)
 
 [sub_resource type="CylinderMesh" id="mesh_shadow"]
 material = SubResource("mat_shadow")
-top_radius = 0.42
-bottom_radius = 0.42
+top_radius = 0.3
+bottom_radius = 0.3
 height = 0.002
 radial_segments = 16
 rings = 1

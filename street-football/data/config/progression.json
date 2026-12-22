@@ -56,7 +56,14 @@
 			"kit": "#ff5c1a",
 			"keeper": "#ffd61a",
 			"alt_kit": "#f2f2f2",
-			"alt_keeper": "#2f2f36"
-		}
+			"alt_keeper": "#2f2f36",
+			"trim": "#ffffff",
+			"shorts": "#ffffff",
+			"socks": "#ff5c1a",
+			"alt_trim": "#ff5c1a",
+			"alt_shorts": "#1c1c22",
+			"alt_socks": "#f2f2f2"
+		},
+		"kit_pattern": "sash"
 	}
 }

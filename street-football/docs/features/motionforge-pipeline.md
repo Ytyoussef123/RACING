@@ -1,8 +1,9 @@
 # MotionForge pipeline
 
-Last change: 2026-11-22, one GLB exported by the user's MotionForge Studio app replaces the 18 Mixamo FBX files (branch `feature/motionforge-pack`, commit `bbdf9d4`)
+Last change: 2026-12-22, the GLB gives the movements only, the players wear human bodies (branch `claude/project-thread-pg22pv`). Before that: 2026-11-22, one GLB exported by the user's MotionForge Studio app replaces the 18 Mixamo FBX files (branch `feature/motionforge-pack`, commit `bbdf9d4`)
 
 ## What it does now
+- Since 0.8.0 only the movements of the GLB are used: its character is no longer shown (human bodies, see `player-body-and-animation.md`). Its skeleton must stay the Mixamo one.
 - The player body and all its movements come from one file: `assets/art/players/motionforge/mouvements.glb` (9.6 MB): the Mixamo "Y Bot" character and 18 movements, exported by the user's own app, MotionForge Studio ("Exporter GLB", all movements, with ball).
 - MotionForge Studio is a single HTML file (Three.js 0.160.0, French UI, phone and PC). Edit mode: one movement and its ball track (gizmo, smart correction, mirror, retime, ball physics). Scene mode: several players J1, J2... on a 40 x 24 m pitch, actions pass / receive / play, the app places players so the toe meets the ball. It exports GLB (all movements, with a ball node "Ballon") and project files (.json, version 6). The app is not in this repo (its copy embeds the Mixamo character; its own guide says never commit the model).
 - Scenes are for checking and correcting movements in the app; the game does not use them.
@@ -42,6 +43,7 @@ Last change: 2026-11-22, one GLB exported by the user's MotionForge Studio app r
 - Tests: the 10 CI suites and the screenshot tour / motion study (see `testing-and-ci.md`).
 
 ## History (newest first)
+- 2026-12-22: the character of the GLB is no longer shown; its movements play on the new human bodies. Branch `claude/project-thread-pg22pv`.
 - 2026-11-22: one GLB from the user's MotionForge Studio app replaces the 18 FBX files. The starting pack was built with the app itself, driven headless (Playwright): 18 clips imported and named, ball added to the three kicks by the app's physics, example scene, exported with "Exporter GLB". Game: `body.json` `model_scene` = the GLB, `model_clips` use "anim" instead of "file", "start_at_kick" and `model_kick_speed`; new `ModelLibrary`; `ModelBody` removes the "Ballon" node and skips duplicate bones. Why: the user built their own animation app and asked for points 1-5 (one GLB, a naming contract, kick moment from the ball track, scenes only for checking, root motion stripped). CI run 44964595165 green, all 10 suites 0 failures, balance unchanged (2.33 / 12.0 / 7.8). APK 48.5 -> 31.4 MB. Phone test pending. Branch `feature/motionforge-pack`, commit `bbdf9d4`.
 
 ## Do not undo

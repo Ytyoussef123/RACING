@@ -1,8 +1,9 @@
 # Menus, settings, translations
 
-Last change: 2026-11-14, camera view row in Settings (branch `feature/broadcast-camera`, commit `a66b096`)
+Last change: 2026-12-22, Shadows switch in Settings (branch `claude/project-thread-pg22pv`). Before that: 2026-11-14, camera view row in Settings (branch `feature/broadcast-camera`, commit `a66b096`)
 
 ## What it does now
+- Settings has a "Shadows" switch (`Settings.shadows_on`, on by default): off = only the soft disc under each player, faster. Sound and Music share one row.
 - Start scene: main menu (`scenes/menus/main_menu.tscn`) with QUICK MATCH, MY CREW, SHOP, SETTINGS, a tilted "5v5" tag, version and device info, coins.
 - Quick match in 3 steps: crews (< and >, team cards, tap a player for his card), formation (5 chips and a mini court), court and rules (court, difficulty Easy/Normal/Hard, length 3/4/5 minutes), then PLAY.
 - Results screen: YOU WIN / DRAW / YOU LOSE, score, goals, match stats, coins earned, REMATCH and MAIN MENU.
@@ -23,6 +24,7 @@ Last change: 2026-11-14, camera view row in Settings (branch `feature/broadcast-
 - Tests: `tests/ui_flow_test.gd`: navigation of every screen, choices stored, results, player card, settings (language, FPS, button size, sound, music, camera chips), every translation key has English and French. Look: `tests/screenshot_tour.gd`.
 
 ## History (newest first)
+- 2026-12-22: Shadows switch for slow phones; Sound and Music on one row so BACK stays on screen. Branch `claude/project-thread-pg22pv`.
 - 2026-11-14: New Camera row in Settings (Close / Normal / Wide), saved with the other settings; the menu flow test presses the camera chips. Branch `feature/broadcast-camera`, commit `a66b096`.
 - 2026-11-14: Phase 7: coins on the main menu and results, SHOP screen, MY CREW screen with swaps and upgrades, locked courts greyed with their price. Branch `feature/progression`, commits `f78448c`, `7946e17`.
 - 2026-11-14: Phase 6: Sound and Music rows in Settings (saved); UI click sound. Branch `feature/polish`, commits `cff05f4`, `16fa679`.

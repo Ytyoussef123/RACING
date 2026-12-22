@@ -6,8 +6,15 @@
 		"kit": "#2ecc71",
 		"keeper": "#ff6b6b",
 		"alt_kit": "#0f3d2a",
-		"alt_keeper": "#ffe66d"
+		"alt_keeper": "#ffe66d",
+		"trim": "#ffffff",
+		"shorts": "#ffffff",
+		"socks": "#2ecc71",
+		"alt_trim": "#2ecc71",
+		"alt_shorts": "#0f3d2a",
+		"alt_socks": "#0f3d2a"
 	},
+	"kit_pattern": "hoops",
 	"players": [
 		{
 			"id": "idrissa_kambale",

@@ -164,3 +164,4 @@ SQUAD_NO_KEEPER,No keeper among the starters!,Pas de gardien parmi les titulaire
 COURT_ROOFTOP,Rooftop Cage,Cage sur le toit
 COURT_BEACH,Beach Court,Terrain de plage
 COURT_SAND,sand: the ball rolls slower,sable : le ballon roule moins
+SETTING_SHADOWS,Shadows (off = faster),Ombres (désactiver = plus rapide)

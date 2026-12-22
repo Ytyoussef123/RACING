@@ -59,6 +59,11 @@ func number(key: String, fallback: float) -> float:
 	return float(_raw.get(key, fallback))
 
 
+## Extra words used only for the look of the court (wall texture, scenery...).
+func text(key: String, fallback: String) -> String:
+	return str(_raw.get(key, fallback))
+
+
 func color(key: String, fallback: Color) -> Color:
 	var colors: Dictionary = _raw.get("colors", {})
 	if colors.has(key):

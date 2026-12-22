@@ -15,8 +15,8 @@
 	"line_width": 0.12,
 	"apron": 8.0,
 	"colors": {
-		"ground": "#3f4247",
-		"surround": "#6b6e73",
+		"ground": "#6d7075",
+		"surround": "#8a8d92",
 		"lines": "#ffd61a",
 		"walls": "#2b2d33",
 		"accent": "#20c4d8",

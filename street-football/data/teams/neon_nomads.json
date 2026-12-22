@@ -6,8 +6,15 @@
 		"kit": "#ff4fa3",
 		"keeper": "#00e0b0",
 		"alt_kit": "#2a1033",
-		"alt_keeper": "#f5f5f5"
+		"alt_keeper": "#f5f5f5",
+		"trim": "#2a1033",
+		"shorts": "#2a1033",
+		"socks": "#ff4fa3",
+		"alt_trim": "#ff4fa3",
+		"alt_shorts": "#ff4fa3",
+		"alt_socks": "#2a1033"
 	},
+	"kit_pattern": "halves",
 	"players": [
 		{
 			"id": "mateo_quillabamba",

@@ -1,5 +1,5 @@
 extends MenuScreen
-## Settings: language, FPS counter, sound, music, size of the touch buttons, camera view.
+## Settings: language, FPS counter, sound, music, shadows, size of the touch buttons, camera view.
 ## Saved on the device (Settings).
 
 const LANGUAGES := [["en", "English"], ["fr", "Français"]]
@@ -29,8 +29,9 @@ func _ready() -> void:
 		chip.button_pressed = on == Settings.show_fps
 		chip.pressed.connect(func() -> void: Settings.set_show_fps(on))
 		fps_row.add_child(chip)
-	_on_off_row("SETTING_SOUND", "Sound", Settings.sound_on, func(on: bool) -> void: Settings.set_sound_on(on))
-	_on_off_row("SETTING_MUSIC", "Music", Settings.music_on, func(on: bool) -> void: Settings.set_music_on(on))
+	var sound_row := _on_off_row("SETTING_SOUND", "Sound", Settings.sound_on, func(on: bool) -> void: Settings.set_sound_on(on))
+	_on_off_row("SETTING_MUSIC", "Music", Settings.music_on, func(on: bool) -> void: Settings.set_music_on(on), sound_row)
+	_on_off_row("SETTING_SHADOWS", "Shadows", Settings.shadows_on, func(on: bool) -> void: Settings.set_shadows_on(on))
 	var size_row := _row("SETTING_CONTROLS_SIZE")
 	var size_group := ButtonGroup.new()
 	for size_option in SIZES:
@@ -56,8 +57,14 @@ func go_back() -> void:
 	Screens.go("main_menu")
 
 
-func _on_off_row(title_key: String, prefix: String, current: bool, apply: Callable) -> void:
-	var row := _row(title_key)
+## An ON / OFF choice on its own row, or added at the end of `row`.
+func _on_off_row(title_key: String, prefix: String, current: bool, apply: Callable, row: HBoxContainer = null) -> HBoxContainer:
+	if row == null:
+		row = _row(title_key)
+	else:
+		var title := UiBuild.label(title_key, "body", "accent_3")
+		title.custom_minimum_size = Vector2(200.0, 0.0)
+		row.add_child(title)
 	var group := ButtonGroup.new()
 	for option in [[true, "ON"], [false, "OFF"]]:
 		var on := bool(option[0])
@@ -66,6 +73,7 @@ func _on_off_row(title_key: String, prefix: String, current: bool, apply: Callab
 		chip.button_pressed = on == current
 		chip.pressed.connect(func() -> void: apply.call(on))
 		row.add_child(chip)
+	return row
 
 
 func _row(title_key: String) -> HBoxContainer:

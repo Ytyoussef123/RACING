@@ -10,3 +10,6 @@ build/
 # Never commit release keys
 *.jks
 release.keystore
+
+# Python
+tools/players/__pycache__/

@@ -12,6 +12,8 @@ var show_fps: bool = false
 var controls_size: String = "normal"
 var sound_on: bool = true
 var music_on: bool = true
+## Real sun shadows in the match (off: only the soft disc under each player), for slow phones.
+var shadows_on: bool = true
 ## Match camera view: a key of camera.json -> presets ("close", "normal", "wide").
 var camera_view: String = ""
 
@@ -66,6 +68,11 @@ func set_music_on(on: bool) -> void:
 	save()
 
 
+func set_shadows_on(on: bool) -> void:
+	shadows_on = on
+	save()
+
+
 func save() -> void:
 	var file := ConfigFile.new()
 	file.set_value("display", "language", language)
@@ -74,6 +81,7 @@ func save() -> void:
 	file.set_value("audio", "sound_on", sound_on)
 	file.set_value("audio", "music_on", music_on)
 	file.set_value("display", "camera", camera_view)
+	file.set_value("display", "shadows", shadows_on)
 	file.save(SAVE_PATH)
 
 
@@ -86,4 +94,5 @@ func _load() -> void:
 	controls_size = str(file.get_value("controls", "size", "normal"))
 	sound_on = bool(file.get_value("audio", "sound_on", true))
 	music_on = bool(file.get_value("audio", "music_on", true))
+	shadows_on = bool(file.get_value("display", "shadows", true))
 	camera_view = str(file.get_value("display", "camera", camera_view))
