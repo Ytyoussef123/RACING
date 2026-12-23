@@ -96,7 +96,7 @@ func _physics_process(delta: float) -> void:
 	for p in ctx.all_players:
 		DribbleAssist.adjust(p, ctx)
 		p.move(delta, ctx.court, ctx.possession.holder == p)
-	PlayerCollisions.resolve(ctx.all_players, ctx.court)
+	PlayerCollisions.resolve(ctx)
 	if playing:
 		for team in ctx.teams:
 			KeeperAI.try_save(team.keeper, ctx)

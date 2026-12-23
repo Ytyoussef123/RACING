@@ -88,7 +88,9 @@ static func _chase(player: Player, delta: float, ctx: MatchContext) -> PlayerInt
 	var reach := float(Config.get_value("player", "tackle_reach", 1.3)) * Steering.num("tackle_reach_factor", 0.9)
 	if player.flat_distance_to(ctx.ball.position) <= reach and state.tackle_timer <= 0.0:
 		state.tackle_timer = Steering.num("tackle_check_interval", 0.4)
-		if ctx.rng.randf() < player.team.tuning.tackle_attempt_chance * player.stat("tackle_attempt_mult", 1.0):
+		# With the carrier's body in the way he mostly waits, and goes round him.
+		var way_in := minf(1.0, TackleRules.way_in(player, carrier, ctx.ball))
+		if ctx.rng.randf() < player.team.tuning.tackle_attempt_chance * player.stat("tackle_attempt_mult", 1.0) * way_in:
 			intent.tackle_pressed = true
 			intent.tackle_slide = ctx.rng.randf() < Steering.num("slide_tackle_chance", 0.15)
 	return intent

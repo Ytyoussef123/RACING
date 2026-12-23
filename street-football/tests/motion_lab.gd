@@ -149,7 +149,7 @@ func _step(play: String, i: int) -> void:
 	for p in _ctx.all_players:
 		DribbleAssist.adjust(p, _ctx)
 		p.move(DT, _ctx.court, _ctx.possession.holder == p)
-	PlayerCollisions.resolve(_ctx.all_players, _ctx.court)
+	PlayerCollisions.resolve(_ctx)
 	for team in _ctx.teams:
 		if team.keeper != null:
 			KeeperAI.try_save(team.keeper, _ctx)

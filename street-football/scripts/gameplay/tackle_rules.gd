@@ -66,7 +66,7 @@ static func _resolve(tackler: Player, ctx: MatchContext) -> bool:
 	if is_protected(carrier, ctx):
 		tackler.stun_timer = _cfg("tackle_whiff_stun", 0.35)
 		return false
-	if ctx.rng.randf() >= success_chance(tackler, carrier):
+	if ctx.rng.randf() >= success_chance(tackler, carrier, ball):
 		tackler.stun_timer = _cfg("tackle_fail_stun", 0.6)
 		return false
 	possession.release(ball)
@@ -93,13 +93,29 @@ static func _way_past(tackler: Player, carrier: Player, ball: BallPhysics) -> Ve
 	return (ahead + right * (1.0 if off >= 0.0 else -1.0) * _cfg("tackle_through_aside", 0.6)).normalized()
 
 
-## Tackler's tackling, the AI difficulty bonus, and the carrier's balance (harder to knock over).
-static func success_chance(tackler: Player, carrier: Player) -> float:
+## Tackler's tackling, the AI difficulty bonus, the carrier's balance (harder to knock over), and
+## where the tackler comes from (`ball` given): see way_in.
+static func success_chance(tackler: Player, carrier: Player, ball: BallPhysics = null) -> float:
 	var chance := tackler.stat("tackle_success", _cfg("tackle_success", 0.55))
 	if tackler.team.tuning != null:
 		chance += tackler.team.tuning.tackle_success_bonus
 	chance += carrier.stat("tackle_resist", 0.0)
+	if ball != null:
+		chance *= way_in(tackler, carrier, ball)
 	return clampf(chance, 0.05, 0.95)
+
+
+## How open the ball is to the tackler: 1 from the side, down to 1 - tackle_behind_penalty when the
+## carrier's body is between him and the ball, up to 1 + tackle_front_bonus from the ball's side.
+static func way_in(tackler: Player, carrier: Player, ball: BallPhysics) -> float:
+	var to_carrier := Steering.flat(carrier.position - tackler.position)
+	var to_ball := Steering.flat(ball.position - carrier.position)
+	if to_carrier.length() < 0.01 or to_ball.length() < _cfg("tackle_open_distance", 0.15):
+		return 1.0
+	var hidden := to_carrier.normalized().dot(to_ball.normalized())
+	if hidden > 0.0:
+		return 1.0 - hidden * _cfg("tackle_behind_penalty", 0.6)
+	return 1.0 - hidden * _cfg("tackle_front_bonus", 0.15)
 
 
 ## A keeper with the ball in his hands (always inside his goal area) cannot be tackled; with the
