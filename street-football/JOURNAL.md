@@ -19,6 +19,24 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
+### 2026-12-23 — Audit of the pass and the roulette against the videos (round 5)
+
+#### Why
+"Audit the movements we have made now, and make them as real as possible as the video."
+
+#### Audit (video stills and motion lab side by side, same view, same moment from the contact)
+- Pass: standing foot landed only 0.1 s before the contact (0.28 in the video); hips behind the feet, chest thrown back by the braking lean; heel at 0.4 m instead of about 0.6; sole not turned out behind; elbows almost straight.
+- Roulette: side touch of 0.5 m only, feet close together and body upright on the sole, short exit step; at the end the ball stood still for 0.07 s (path clamped at its last point).
+
+#### Done
+- Pass: keys redrawn (`tools/players/keyed_moves.py` PASS), swing 0.28 s (was 0.22, and 0.13 before the videos), standing foot down at 45 % of it, hips carried over it, no braking lean during the pass and the roulette.
+- Roulette: paths longer and wider (`skills.json` `roulette_*`, 1.16 s), wide low stance beside the ball, long push out; the last push rolls on ahead of him.
+- `kick_power_test`: waits up to 20 frames for the kick (was 15), because the pass swing is now 17 frames.
+- 11 suites pass. Balance (6 AI matches): 4.17 goals, 13.7 shots, 4.2 saves.
+
+#### Next
+- To feel on the phone: is 0.28 s between the PASS button and the ball too slow? It is one number (`player.json` `kick_swing_seconds.pass`).
+
 ### 2026-12-23 — Ground pass and roulette, from two videos (case by case, round 4)
 
 #### Why

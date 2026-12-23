@@ -61,12 +61,12 @@ func update(delta: float, a: PlayerAnimator, limbs: LimbPlacer, place: Vector3, 
 
 ## A ground pass: his weight goes over the standing foot, then back over both feet.
 func _carry_hips(delta: float, a: PlayerAnimator, limbs: LimbPlacer, place: Vector3) -> void:
-	var goal := Vector3.ZERO
-	if a.action == "pass" and _set and a.action_time < a.lead + _n("stance_carry_seconds", 0.14):
-		var to := Vector3(_spot.x - place.x, 0.0, _spot.z - place.z) * _n("stance_carry_share", 0.7)
-		goal = to.limit_length(_n("stance_carry_max", 0.28))
-	var rate := _n("stance_carry_rate", 12.0) if goal != Vector3.ZERO else _n("stance_carry_back", 6.0)
-	limbs.shift = limbs.shift.lerp(goal, 1.0 - exp(-rate * delta))
+	if a.action == "pass" and _set and a.action_time < a.lead + _n("stance_carry_seconds", 0.2):
+		var to := Vector3(_spot.x - place.x, 0.0, _spot.z - place.z) * _n("stance_carry_share", 0.85)
+		var there := to.limit_length(_n("stance_carry_max", 0.36)) * smoothstep(0.0, a.lead * _n("stance_carry_until", 0.7), a.action_time)
+		limbs.shift = limbs.shift.lerp(there, 1.0 - exp(-_n("stance_carry_rate", 30.0) * delta))
+	else:
+		limbs.shift = limbs.shift.lerp(Vector3.ZERO, 1.0 - exp(-_n("stance_carry_back", 3.5) * delta))
 
 
 static func _list(key: String) -> Array:

@@ -38,6 +38,11 @@ func update(delta: float, speed: float, forward: float, sideways: float, facing:
 	limbs.lean_forward = deg_to_rad(clampf(_a.accel * _n("accel_lean_per_ms2", 0.8), -_n("brake_lean_max_degrees", 9.0),
 		_n("accel_lean_max_degrees", 12.0)))
 	limbs.lean_side = deg_to_rad(_a.turn_lean) - deg_to_rad(_duel_lean()) * _a.side
+	if _a.action == "pass" or _a.action == "roulette":
+		# These movements hold the body as they should.
+		var own := RigPose.envelope(clampf(_a.action_time / _a.action_duration, 0.0, 1.0), 0.12, 0.6)
+		limbs.lean_forward *= 1.0 - own
+		limbs.lean_side *= 1.0 - own
 	limbs.lean_forward = lerpf(limbs.lean_forward, deg_to_rad(_cut.lean_forward), _cut.amount)
 	limbs.lean_side = lerpf(limbs.lean_side, deg_to_rad(_cut.lean_side), _cut.amount)
 	_model.guard = move_toward(_model.guard, 1.0 if _a.guarding and _a.action.is_empty() else 0.0, delta * _n("guard_rate", 5.0))

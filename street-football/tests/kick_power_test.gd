@@ -6,7 +6,7 @@ extends Node
 
 const DT := 1.0 / 60.0
 ## Longest swing of the leg before the ball leaves (KickSwing), in frames, with some margin.
-const SWING_FRAMES := 15
+const SWING_FRAMES := 20
 const PLAYER_SCENE := preload("res://scenes/player/player.tscn")
 
 var _failures := 0

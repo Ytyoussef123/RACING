@@ -70,20 +70,28 @@ func step(player: Player, delta: float) -> void:
 
 ## Takes the ball along (in place of the dribbling). The defenders are fooled by the first touch.
 func carry(player: Player, ctx: MatchContext, delta: float) -> void:
-	var at := _place("roulette_ball", time + delta, _ball_from, _start_speed)
-	var goal := _from + _exit * at.x + _ahead * at.y
-	var way := Steering.flat(goal - ctx.ball.position) / maxf(delta, 0.0001)
+	var last := float(_times()[-1])
+	var next := time + delta
+	var way: Vector3
+	if next < last:
+		way = Steering.flat(_ball_place(next) - ctx.ball.position) / maxf(delta, 0.0001)
+	else:
+		# The last push: it rolls on ahead of him.
+		way = (_ball_place(last) - _ball_place(last - 0.05)) / 0.05
 	way = way.limit_length(_n("roulette_ball_max_speed", 9.0))
-	ctx.ball.controlled = true
+	ctx.ball.controlled = next < last
 	ctx.ball.velocity.x = way.x
 	ctx.ball.velocity.z = way.z
 	ctx.possession.touched(player)
-	if not _fooled and time >= _n("roulette_fool_time", 0.26):
+	if not _fooled and time >= _n("roulette_fool_time", 0.3):
 		_fooled = true
 		SkillMoves.fool_defenders(player, ctx)
-	if time >= (_times()[-1] as float):
-		active = false
-		ctx.ball.controlled = false
+	active = next < last
+
+
+func _ball_place(at: float) -> Vector3:
+	var here := _place("roulette_ball", at, _ball_from, _start_speed)
+	return _from + _exit * here.x + _ahead * here.y
 
 
 func _place(key: String, at: float, first: Vector2, speed: float) -> Vector2:
