@@ -144,6 +144,7 @@ func update(delta: float, player: Player, ctx: MatchContext) -> void:
 			_cooldown = _cfg("kick_cooldown", 0.35)
 	elif possession.holder == null or possession.holder.team != player.team:
 		BodyBounce.apply(player, ctx)
+	dribbling.active = possession.holder == player and not player.ball_in_hands
 	if player.ball_in_hands and possession.holder != player:
 		player.ball_in_hands = false
 

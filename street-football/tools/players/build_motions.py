@@ -7,7 +7,8 @@ B. Hahne. From street-football/, with a clone of https://github.com/una-dinosaur
 Frames are those of the recordings (120 per second). "face" turns the movement so that ahead (+Z)
 is: "kick" or "throw" the way the right foot or hand goes at the frame "contact", "travel" the way he moves at the
 start, "right" the way that makes him move to his right, "body" the way his hips look
-(during the frames "turned" if given), "end" the way he goes at the end."""
+(during the frames "turned" if given), "end" the way he goes at the end, "follow" the way his hips look
+at every moment (the game turns the player)."""
 import os
 import sys
 
@@ -36,6 +37,7 @@ MOVEMENTS = {
     "desequilibre": dict(take="104_13", frames=(84, 300), face="travel"),
     "feinte": dict(take="78_20", frames=(66, 190), face="end"),
     "roulette": dict(take="78_13", frames=(5, 100), face="body", turned=(50, 72)),
+    "crochet": dict(take="102_15", frames=(50, 140), face="follow"),
     "garde": dict(take="78_28", frames=(50, 118), face="body", loop=14),
     "lancer_bras_haut": dict(take="33_01", contact=1953, frames=(1899, 2010), face="throw"),
 }
@@ -85,6 +87,13 @@ def movement(folder, setup, skeleton, joint):
         look = turns["Hips"][a:b] @ skeleton["Hips"][2].T
         ahead = look[:, :, 2].mean(0)
     straight = yaw_turn(ahead)
+    if setup["face"] == "follow":
+        look = (turns["Hips"] @ skeleton["Hips"][2].T)[:, :, 2]
+        soft = np.ones(31) / 31
+        look = np.stack([np.convolve(np.pad(look[:, k], 15, mode="edge"), soft, "valid") for k in range(3)], 1)
+        each = np.stack([yaw_turn(v) for v in look])
+        turns = {b: each @ m for b, m in turns.items()}
+        straight = np.eye(3)
     turns = {b: (straight @ m)[first:last] for b, m in turns.items()}
     hips = (hips @ straight.T)[first:last]
     # The lowest ankle of the movement stands where it does at rest.

@@ -56,6 +56,9 @@ var ball_known: bool = false
 var ball_speed: Vector3 = Vector3.ZERO
 ## Where the kick in progress sends the ball (flat), ZERO when unknown.
 var kick_way: Vector3 = Vector3.ZERO
+## The ball is at his feet; where he wants to run (flat).
+var has_ball: bool = false
+var wanted: Vector3 = Vector3.ZERO
 ## He moves without turning, looking elsewhere (side steps).
 var strafing: bool = false
 ## MATCH-UP: he backs off in front of the carrier, low on his legs.
@@ -91,13 +94,14 @@ func striking() -> bool:
 	return not action.is_empty() and action != "receive" and lead > 0.0 and action_time < lead + 0.05
 
 
+## `turning`: the ball is sent another way, with that foot whatever the stride.
 ## Dribble touch with the right (+1) or left (-1) foot, reaching the ball in `lead` seconds.
-func play_touch(foot: float, seconds: float) -> void:
+func play_touch(foot: float, seconds: float, turning: bool = false) -> void:
 	touch_time = 0.0
 	touch_lead = maxf(0.0, seconds)
 	touch_side = 1.0 if foot >= 0.0 else -1.0
 	# Running, the foot that is swinging forward anyway takes the ball.
-	if model != null and move > 0.5:
+	if model != null and move > 0.5 and not turning:
 		touch_side = model.swinging_foot(touch_lead)
 
 

@@ -14,6 +14,9 @@ const KEEPER := {"team": 1, "who": "mateo_quillabamba", "number": 1, "keeper": t
 static var ALL: Dictionary = {
 	"dribble": {"play": "_dribble", "frames": 210, "skip": 20, "cast": {"A": _at(TEO, -6.0, 0.0)}},
 	"turn": {"play": "_turn", "frames": 190, "skip": 10, "cast": {"A": _at(TEO, -4.0, 0.0)}},
+	"cut": {"play": "_cut", "frames": 120, "skip": 30, "cast": {"A": _at(TEO, -6.0, 0.0)}},
+	"cut_back": {"play": "_cut_back", "frames": 140, "skip": 30, "cast": {"A": _at(TEO, -6.0, 0.0)}},
+	"cut_defender": {"play": "_cut_defender", "frames": 130, "skip": 20, "cast": {"A": _at(JAYLEN, -5.0, 0.0), "D": _at(DEFENDER, 1.6, 0.2, Vector3.LEFT)}},
 	"pass": {"play": "_pass", "frames": 160, "cast": {"A": _at(TEO, -4.0, 0.0), "B": _at(YANIS, 5.0, -1.5, Vector3.LEFT)}},
 	"pass_run": {"play": "_pass_run", "frames": 130, "skip": 10, "cast": {"A": _at(TEO, -6.0, 0.0), "B": _at(YANIS, 1.0, -6.0, Vector3.BACK)}},
 	"pass_first": {"play": "_pass_first", "frames": 160, "skip": 20, "cast": {"A": _at(TEO, -5.0, 0.0), "B": _at(YANIS, 0.5, 0.5, Vector3.LEFT)}},
@@ -52,6 +55,30 @@ func _dribble(cast: Dictionary, _ctx: MatchContext, i: int) -> void:
 func _turn(cast: Dictionary, _ctx: MatchContext, i: int) -> void:
 	var way := Vector3.RIGHT if i < 50 else Vector3.FORWARD if i < 85 else Vector3.LEFT if i < 140 else Vector3.ZERO
 	cast["A"].intent.move = way
+
+
+## At a sprint, cuts to his right.
+func _cut(cast: Dictionary, _ctx: MatchContext, i: int) -> void:
+	cast["A"].intent.move = Vector3.RIGHT if i < 75 else Vector3.BACK
+	cast["A"].intent.sprint = i < 75
+
+
+## At a sprint, turns back the way he came.
+func _cut_back(cast: Dictionary, _ctx: MatchContext, i: int) -> void:
+	cast["A"].intent.move = Vector3.RIGHT if i < 75 else Vector3.LEFT
+	cast["A"].intent.sprint = i < 75
+
+
+## Runs at a defender and cuts across him.
+func _cut_defender(cast: Dictionary, ctx: MatchContext, i: int) -> void:
+	var a: Player = cast["A"]
+	var d: Player = cast["D"]
+	var way := Vector3.RIGHT if i < 58 else Vector3(0.25, 0.0, -1.0).normalized() if i < 86 else Vector3(1.0, 0.0, -0.2).normalized()
+	a.intent.move = way
+	if i < 72:
+		d.intent.face = Steering.flat(ctx.ball.position - d.position)
+	else:
+		d.intent.move = Steering.flat(ctx.ball.position - d.position).normalized() * 0.8
 
 
 func _pass(cast: Dictionary, ctx: MatchContext, i: int) -> void:

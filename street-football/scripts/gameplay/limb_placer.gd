@@ -25,12 +25,18 @@ var foot_weight: float = 0.0
 ## The other foot, standing beside the ball (world, on the ground), how much (0..1).
 var stand_goal: Vector3 = Vector3.ZERO
 var stand_weight: float = 0.0
+## Hips lowered by this much (m).
+var crouch: float = 0.0
 ## Hands on the ball (world), how much (0..1).
 var hands_goal: Vector3 = Vector3.ZERO
 var hands_weight: float = 0.0
 ## What he looks at (world); look_weight 0: straight ahead.
 var look_at: Vector3 = Vector3.ZERO
 var look_weight: float = 0.0
+
+## Where the middle of each foot is (world; left, right), and whether it stands there.
+var foot_at: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
+var foot_down: Array[bool] = [false, false]
 
 var _s: Skeleton3D
 var _clips: ClipBlender
@@ -78,7 +84,7 @@ func place(delta: float, locals: Array[Quaternion], hips_at: Vector3) -> void:
 	var lean := Basis.from_euler(Vector3(lean_forward, 0.0, -lean_side))
 	var hips_basis := lean * Basis(Vector3.UP, -travel * _n("travel_hips_share", 0.6)) * hips_turn
 	var hips_pos := hips_at + lean * Vector3(0.0, hips_at.y, 0.0) - Vector3(0.0, hips_at.y, 0.0)
-	hips_pos.y -= _hips_drop / unit
+	hips_pos.y -= (_hips_drop + crouch) / unit
 	var yaw := atan2(to_world.basis.z.x, to_world.basis.z.z) - travel
 	var wanted_drop := 0.0
 	for i in range(2):
@@ -108,9 +114,12 @@ func place(delta: float, locals: Array[Quaternion], hips_at: Vector3) -> void:
 			var spot := stand_goal - to_world.basis * (flat * _origin[leg[3]]) * 0.5
 			# On its way there it steps over the ground, it does not slide on it.
 			var far := Vector2(spot.x - goal.x, spot.z - goal.z).length()
-			spot.y = _ankle_rest * unit + sin(stand_weight * PI) * minf(_n("stance_step_lift", 0.09), far * 0.5)
+			spot.y = _ankle_rest * unit
 			goal = goal.lerp(spot, stand_weight)
-			if stand_weight > 0.5:
+			goal.y += sqrt(maxf(0.0, sin(stand_weight * PI))) * minf(_n("stance_step_lift", 0.09), far * 0.5)
+			if stand_weight > 0.95:
+				planter.hold(to_world * toe, spot - to_world * ankle, yaw)
+			elif stand_weight > 0.5:
 				planter.reset()
 		if foot_weight > 0.001 and (foot_side < 0.0) == (i == 0):
 			goal = goal.lerp(_ankle_at_ball(to_world, foot * _origin[leg[3]], unit), foot_weight)
@@ -119,6 +128,11 @@ func place(delta: float, locals: Array[Quaternion], hips_at: Vector3) -> void:
 		var goal_here := to_skeleton * goal
 		var length := hip.distance_to(knee) + knee.distance_to(ankle)
 		wanted_drop = maxf(wanted_drop, new_hip.distance_to(goal_here) - length * _n("plant_leg_stretch", 0.995))
+		# Left too far behind to stay on the ground: it lifts instead of being dragged.
+		if planter.planted and (new_hip.distance_to(goal_here) - length) * unit > _n("plant_overreach", 0.05):
+			planter.let_go()
+		foot_at[i] = goal + to_world.basis * (foot * _origin[leg[3]]) * 0.5
+		foot_down[i] = planter.planted
 		var shift := new_hip - hip
 		var turns := LimbSolver.solve(new_hip, knee + shift, ankle + shift, goal_here, _n("plant_leg_stretch", 0.995))
 		thigh = (turns[0] as Basis) * thigh

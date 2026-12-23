@@ -19,6 +19,23 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
+### 2026-12-23 — Running with the ball and changes of direction (case by case, round 3)
+
+#### Why
+The user sent a 12 s phone clip of eFootball with "Improve more the movement". Read from still images only: control, long run with the ball, sharp turn back, wide low cut before the box. Taken as the model for dribbling and changes of direction (our reading of the request).
+
+#### Audit (motion lab)
+- Run: the ball was touched by the leg that was behind. `model_left_front_phase` 0.78 was the RIGHT foot's moment (left is 0.22 in jog, run and sprint), so the back leg jumped forward at every touch.
+- Cut: he turned upright like a statue, no foot planted, and the ball changed direction 0.2 to 0.65 m from any foot. On a U-turn he ran 1.2 m past the ball.
+
+#### Done
+- Branch `claude/project-thread-1r8xez`. No APK. New `cut_stance.gd` (CutStance), new recorded movement `crochet` (CMU 102_15), stride steered to the ball, turning touch 0.1 s later so the foot is there. See `docs/features/player-body-and-animation.md` and `dribbling.md`.
+- 3 new lab cases: cut, cut_back, cut_defender. Foot to ball at a touch: about 0.02 to 0.12 m in the run (was 0.07 to 0.26).
+- All 11 suites pass. Balance (6 AI matches): 3.33 goals, 12.3 shots, 5.2 saves. The code just before this round, on 12 other seeds: 3.83 / 11.2 / 3.4.
+
+#### Next
+- The user looks at the five dribbling cases and the pass cases, then chooses the next movement (advice: long pass, the ball bounces too high after the control).
+
 ### 2026-12-23 — Ground pass and first touch (case by case, round 2)
 
 #### Why

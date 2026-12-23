@@ -31,6 +31,7 @@ var _hips_at: Vector3 = Vector3.ZERO
 var _phase: float = 0.0
 var _run: float = 0.0
 var _phase_rate: float = 0.0
+var _base_rate: float = 0.0
 var _backward: bool = false
 var _gait_a: String = "jog"
 var _gait_b: String = ""
@@ -51,6 +52,9 @@ var _guard_phase: float = 0.0
 
 ## How much of the action's recorded movement is played (0..1).
 var action_weight: float = 1.0
+
+## Running with the ball: the cycle goes this much faster (cycles per second), see ModelDriver.
+var steer: float = 0.0
 
 ## The human body's clothes and look, or null for the plain character.
 var dress: BodyDress = null
@@ -144,8 +148,15 @@ func cancel_stop() -> void:
 ## Which foot swings forward `seconds` from now at this speed (+1 right, -1 left): the one that
 ## can touch the ball in its stride.
 func swinging_foot(seconds: float) -> float:
-	var ahead := fposmod(_phase + _phase_rate * seconds - float(_cfg("model_left_front_phase", 0.78)) + 0.25, 1.0)
+	var ahead := fposmod(_phase + _phase_rate * seconds - float(_cfg("model_left_front_phase", 0.22)) + 0.25, 1.0)
 	return -1.0 if ahead < 0.5 else 1.0
+
+
+## How far the cycle is, `seconds` from now, from the nearest moment a foot is in front (cycles, as a
+## share of the stride's own speed: + = it must hurry).
+func stride_error(seconds: float) -> float:
+	var ahead := fposmod(_phase + _base_rate * seconds - float(_cfg("model_left_front_phase", 0.22)) + 0.25, 0.5) - 0.25
+	return -ahead / maxf(0.1, _base_rate)
 
 
 ## One flat color (the plain character only; humans are dressed by `dress`).
@@ -198,7 +209,10 @@ func advance(delta: float, speed: float, backward: bool, moving: float, side_ste
 		stride = float(_cfg("model_jog_stride", 2.1))
 	if _side_steps > 0.5:
 		stride = float(_cfg("model_side_stride", 1.4))
-	_phase_rate = speed / maxf(0.1, stride)
+	_base_rate = speed / maxf(0.1, stride)
+	_phase_rate = _base_rate
+	if not backward and _side_steps < 0.5:
+		_phase_rate *= 1.0 + steer
 	_phase = fposmod(_phase + _phase_rate * delta, 1.0)
 
 

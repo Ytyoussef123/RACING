@@ -26,6 +26,10 @@ var _fresh: bool = false
 var _arriving: float = 0.0
 var _dying: float = 0.0
 var _was_rolling: bool = false
+## He has the ball at his feet (look only, set by BallHandling).
+var active: bool = false
+## The touch on its way turns the ball instead of pushing it ahead.
+var _turning: bool = false
 
 
 func reset() -> void:
@@ -35,6 +39,8 @@ func reset() -> void:
 	_fresh = false
 	_arriving = 0.0
 	_dying = 0.0
+	_turning = false
+	active = false
 
 
 ## He has just taken the ball: his first touch, if he is on the move, sends it ahead of him even
@@ -99,19 +105,31 @@ func update(player: Player, ctx: MatchContext, delta: float, kick_waiting: bool,
 	if _windup > 0.0:
 		_windup -= delta
 		# The foot reaches the ball now (unless a kick takes over or the ball got away).
-		if _windup <= 0.0 and not kick_waiting and dist <= touch_reach * _cfg("dribble_windup_reach_margin", 1.3):
+		if _windup <= 0.0 and _turning:
+			_turning = false
+			if not kick_waiting and dist <= _cfg("dribble_turn_reach", 1.0) * _cfg("dribble_windup_reach_margin", 1.3):
+				_turn_touch(player, ctx, to_ball, move, mode)
+		elif _windup <= 0.0 and not kick_waiting and dist <= touch_reach * _cfg("dribble_windup_reach_margin", 1.3):
 			_touch(player, ctx, to_ball, dir, player_along, mode, charging)
-		return true
-	if kick_waiting or _touch_timer > 0.0:
 		return true
 	var redirect := cos(deg_to_rad(_cfg("dribble_touch_redirect_degrees", 35.0)))
 	var off_course := ball_vel.length() > 0.5 and ball_vel.normalized().dot(dir) < redirect
 	var behind := to_ball.dot(dir) < 0.15
+	# A change of direction does not wait as long as the next push.
+	if kick_waiting or _touch_timer > (_cfg("dribble_touch_interval", 0.2) * 0.5 if off_course else 0.0):
+		return true
 	if off_course or behind:
 		# Turning with the ball: touched at once, with the foot on its side, toward where he goes.
 		if dist <= _cfg("dribble_turn_reach", 1.0):
-			player.animate_touch(_foot(player, to_ball), 0.0)
-			_turn_touch(player, ctx, to_ball, move, mode)
+			# At speed the foot needs a moment to get to the ball: it turns when the foot is there.
+			var fast_turn := off_course and Steering.flat(player.motion.velocity).length() > _cfg("dribble_turn_windup_speed", 2.5)
+			var wait := _cfg("dribble_turn_windup", 0.1) if fast_turn else 0.0
+			player.animate_touch(_foot(player, to_ball), wait, true)
+			if wait > 0.0:
+				_windup = wait
+				_turning = true
+			else:
+				_turn_touch(player, ctx, to_ball, move, mode)
 		return true
 	if ball_vel.dot(dir) > player_along + 0.3:
 		return true
@@ -228,6 +246,8 @@ func _turn_touch(player: Player, ctx: MatchContext, to_ball: Vector3, move: Vect
 			target_speed = move.limit_length(1.0).length() * player.motion.top_speed(false, true)
 			lead = _cfg("dribble_turn_touch_lead", 0.6) * player.stat("dribble_touch_extra_mult", 1.0)
 	var target_vel := dir * target_speed
+	# A sharper turn takes longer: the ball waits for him instead of leaving without him.
+	time = clampf((target_vel - player_vel).length() / maxf(1.0, _cfg("acceleration", 20.0)), time, _cfg("dribble_turn_touch_time_max", 0.55))
 	var player_moves := (player_vel + target_vel) * 0.5 * time
 	var travel := player_moves + dir * lead - to_ball
 	var distance := travel.length()

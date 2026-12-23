@@ -37,7 +37,7 @@ func reset() -> void:
 ## other foot is in the air for a step.
 func update(delta: float, at: Vector3, height: float, yaw: float, standing: float, other_steps: bool) -> void:
 	var flat := Vector3(at.x, 0.0, at.z)
-	press = move_toward(press, 1.0 if planted else 0.0, delta * _n("plant_press_rate", 14.0))
+	press = move_toward(press, 1.0 if planted else 0.0, delta * (_n("plant_press_rate", 14.0) if planted else _n("plant_lift_rate", 45.0)))
 	if step_left > 0.0:
 		_step(delta)
 		return
@@ -62,6 +62,25 @@ func update(delta: float, at: Vector3, height: float, yaw: float, standing: floa
 	var fade := exp(-_n("plant_swing_rate", 14.0) * delta)
 	offset *= fade
 	twist *= fade
+
+
+## Something else put the foot on the ground (KickStance, CutStance), `moved` from the recorded place
+## `at`: it stays there when let go, until the body leaves it behind.
+func hold(at: Vector3, moved: Vector3, yaw: float) -> void:
+	offset = Vector3(moved.x, 0.0, moved.z)
+	_spot = Vector3(at.x, 0.0, at.z) + offset
+	_yaw = yaw
+	twist = 0.0
+	lift = 0.0
+	step_left = 0.0
+	press = 1.0
+	planted = true
+
+
+## The body has gone too far: the foot leaves the ground.
+func let_go() -> void:
+	if step_left <= 0.0:
+		_start_step()
 
 
 func _start_step() -> void:

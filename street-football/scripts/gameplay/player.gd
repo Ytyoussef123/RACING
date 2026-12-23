@@ -91,6 +91,8 @@ func update_look(delta: float, part: float = 1.0) -> void:
 	_rig.refresh()
 	_animator.keeper = is_keeper
 	_animator.holding = ball_in_hands
+	_animator.has_ball = handling.dribbling.active
+	_animator.wanted = Vector3(intent.move.x, 0.0, intent.move.z) if not is_keeper and stun_timer <= 0.0 and slide_time <= 0.0 else Vector3.ZERO
 	_animator.strafing = intent.face.length() > 0.1 or is_keeper
 	_animator.guarding = intent.match_up_held and intent.face.length() > 0.1
 	_animator.ball_known = ball != null
@@ -123,8 +125,8 @@ func animate_kick(action: String, reach: float, lead: float = 0.0, way: Vector3 
 
 
 ## Dribble touch with the right (+1) or left (-1) foot: the foot reaches the ball in `lead` seconds.
-func animate_touch(side: float, lead: float) -> void:
-	_animator.play_touch(side, lead)
+func animate_touch(side: float, lead: float, turning: bool = false) -> void:
+	_animator.play_touch(side, lead, turning)
 
 
 ## Keeper dive toward a point: rolls to the side where it is.

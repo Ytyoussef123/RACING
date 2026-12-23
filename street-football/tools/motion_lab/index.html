@@ -74,6 +74,9 @@ const GROUPS=[
 ["Avec le ballon",[
  ["dribble","Conduite de balle","Il court avec le ballon, puis accélère en sprint.",["A"]],
  ["turn","Changement de direction","Il court, coupe sur le côté, repart en arrière et s'arrête.",["A"]],
+ ["cut","Crochet en sprint","En pleine course, il coupe sur sa droite.",["A"]],
+ ["cut_back","Demi-tour en sprint","En pleine course, il freine et repart dans l'autre sens.",["A"]],
+ ["cut_defender","Crochet devant un défenseur","Il court vers le défenseur, coupe devant lui et repart.",["A"]],
  ["pass","Passe au sol et contrôle","Passe courte à un coéquipier qui vient contrôler le ballon.",null],
  ["pass_run","Passe en courant","Il court et donne le ballon sur le côté sans s'arrêter.",null,6.5],
  ["pass_first","Une-deux","Passe, remise en une touche, puis contrôle.","AB",8.5],
@@ -91,7 +94,7 @@ const GROUPS=[
 const MARKS={pass:1,shot:1,tackle_won:1,shoulder_won:1,save:1};
 const $=i=>document.getElementById(i),T=THREE,cases={};
 GROUPS.forEach(g=>g[1].forEach(c=>cases[c[0]]=c));
-let lab,assets,id="pass",version="before",time=0,playing=true,rate=.5,view="side",actors=[],focus=[],frames=1;
+let lab,assets,id="cut",version="before",time=0,playing=true,rate=.5,view="side",actors=[],focus=[],frames=1;
 let orbit={yaw:0,pitch:.16,dist:4.6},saved={};
 try{saved=JSON.parse(localStorage.getItem("motion-notes")||"{}")}catch{}
 

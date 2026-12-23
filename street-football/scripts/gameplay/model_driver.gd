@@ -12,6 +12,7 @@ var _contact_at: Vector3 = Vector3.ZERO
 ## Highest recent speed, to see when he brakes.
 var _peak_speed: float = 0.0
 var _stance: KickStance = KickStance.new()
+var _cut: CutStance = CutStance.new()
 
 
 func _init(model: ModelBody, animator: PlayerAnimator) -> void:
@@ -25,16 +26,20 @@ func update(delta: float, speed: float, forward: float, sideways: float, facing:
 	var limbs := _model.limbs
 	_stance.update(delta, _a, limbs, _model.place(), facing, velocity)
 	_model.turn(_stance.turn)
+	_cut.update(delta, _a, limbs, _model.place(), facing, velocity)
 	var side_steps := 0.0
 	if _a.strafing and speed > _n("side_step_min_speed", 0.4) and speed < _n("side_step_max_speed", 3.6) \
 			and absf(sideways) > absf(forward) * _n("side_step_ratio", 1.3):
 		side_steps = signf(sideways)
 	var backward := forward < _n("backpedal_threshold", -0.4) * speed
+	_model.steer = _steer(speed)
 	_model.advance(delta, speed, backward, _a.move, side_steps)
 	_watch_for_stop(delta, speed)
 	limbs.lean_forward = deg_to_rad(clampf(_a.accel * _n("accel_lean_per_ms2", 0.8), -_n("brake_lean_max_degrees", 9.0),
 		_n("accel_lean_max_degrees", 12.0)))
 	limbs.lean_side = deg_to_rad(_a.turn_lean) - deg_to_rad(_duel_lean()) * _a.side
+	limbs.lean_forward = lerpf(limbs.lean_forward, deg_to_rad(_cut.lean_forward), _cut.amount)
+	limbs.lean_side = lerpf(limbs.lean_side, deg_to_rad(_cut.lean_side), _cut.amount)
 	_model.guard = move_toward(_model.guard, 1.0 if _a.guarding and _a.action.is_empty() else 0.0, delta * _n("guard_rate", 5.0))
 	if absf(sideways) > 0.3 and _model.guard < 0.05:
 		_model.guard_side = signf(sideways)
@@ -49,6 +54,32 @@ func update(delta: float, speed: float, forward: float, sideways: float, facing:
 	_model.action_weight = 1.0 if _a.action != "receive" else lerpf(1.0, _n("receive_run_weight", 0.3), smoothstep(1.2, 3.5, speed))
 	_model.apply(delta, _a.pose, _a.action, _a.action_time, _a.action_duration, _a.side if not _a.action.is_empty() else _a.windup_side,
 		_a.keeper, _a.windup, _a.windup_amount, _a.lead)
+
+
+## Running with the ball, his stride is stretched or shortened a little so that a foot is swinging
+## forward when he reaches the ball: how much faster (+) or slower (-) the cycle must go.
+func _steer(speed: float) -> float:
+	if not _a.has_ball or speed < 2.0 or not _a.action.is_empty():
+		return 0.0
+	var left := _a.touch_lead - _a.touch_time if _a.touch_time >= 0.0 else _seconds_to_ball(speed)
+	if left <= 0.02 or left > 1.0:
+		return 0.0
+	var most := _n("touch_stride_steer", 0.25)
+	return clampf(_model.stride_error(left) / left, -most, most)
+
+
+## Seconds until he catches up with the ball he pushed ahead (-1: not soon).
+func _seconds_to_ball(speed: float) -> float:
+	var gap := Vector2(_a.ball_at.x - _model.place().x, _a.ball_at.z - _model.place().z).length() - _n("touch_catch_distance", 0.6)
+	var ball := _a.ball_speed.length()
+	var t := 0.0
+	while t < 1.0:
+		if gap <= 0.0:
+			return t
+		t += 0.05
+		gap += (ball - speed) * 0.05
+		ball = maxf(0.0, ball - _n("touch_ball_slowing", 6.0) * 0.05)
+	return -1.0
 
 
 ## Shoulder duel: he leans into the opponent; the one who is pushed is thrown to the other side.
