@@ -64,7 +64,8 @@ static func apply(player: Player, intent: PlayerIntent, ctx: MatchContext) -> Pl
 ## The stick already takes him where the ball will be: he keeps running and takes it in his stride,
 ## bending his run a little toward it. ZERO when he has to go to the ball instead.
 static func _in_stride(player: Player, ctx: MatchContext, stick: Vector3) -> Vector3:
-	if stick.length() < 0.3:
+	# Not after a skill move: he played the ball to himself and must go and get it.
+	if stick.length() < 0.3 or ctx.possession.last_kick_kind != "pass":
 		return Vector3.ZERO
 	var run := stick.normalized() * player.motion.top_speed(false)
 	var sim := ctx.ball.copy()
@@ -85,6 +86,8 @@ static func _in_stride(player: Player, ctx: MatchContext, stick: Vector3) -> Vec
 
 ## The pass is about to reach him and no opponent is near: he slows down to control it.
 static func settling(player: Player, ctx: MatchContext) -> bool:
+	if ctx.possession.last_kick_kind != "pass":
+		return false
 	var left := FirstTouch.seconds_to_foot(player, ctx)
 	if left < 0.0 or left > _cfg("receive_settle_seconds", 0.35):
 		return false
