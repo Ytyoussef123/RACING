@@ -32,7 +32,7 @@
 		"side_step": {"scene": "res://assets/art/players/motions/motions.glb", "anim": "pas_cote"},
 		"kick_power": {"scene": "res://assets/art/players/motions/motions.glb", "anim": "frappe_puissante", "start": 0.45},
 		"kick_long": {"scene": "res://assets/art/players/motions/motions.glb", "anim": "frappe_longue", "start": 0.45},
-		"pass_long": {"scene": "res://assets/art/players/motions/motions.glb", "anim": "frappe_longue", "start": 0.45, "rate": 0.9},
+		"pass_long": {"scene": "res://assets/art/players/motions/motions.glb", "anim": "passe_longue", "start": 0.36, "in": 0.12, "out": 0.4},
 		"kick_placed": {"scene": "res://assets/art/players/motions/motions.glb", "anim": "frappe_placee", "start": 0.45},
 		"walk": {"anim": "marche"},
 		"jog": {"anim": "footing"},

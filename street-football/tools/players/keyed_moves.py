@@ -50,6 +50,32 @@ PASS = {
     "right_fore": [[.05, -.3, .94], [-.02, -.28, .95], [-.08, -.28, .95], [-.14, -.28, .94], [-.18, -.27, .94], [-.2, -.25, .94], [-.18,
                    -.22, .95], [-.14, -.2, .96], [-.08, -.2, .97], [-.02, -.24, .96], [.02, -.3, .94], [.02, -.38, .92], [0, -.7, .7]],
 }
+# The long pass: he comes at an angle, hips open to his right, leans away to his left while the standing foot
+# holds beside the ball, and sweeps the foot under it, low; the leg follows through short, and he walks on.
+LONG = {
+    "time": [-.36, -.27, -.20, -.14, -.08, -.04, 0, .05, .10, .16, .26, .38, .56],
+    "hips": [[0, y, 0] for y in (.97, .96, .95, .94, .92, .91, .90, .91, .92, .92, .94, .96, .985)],
+    "pelvis": [[-28, 4, 2], [-44, 3, 6], [-52, 2, 10], [-54, 0, 13], [-52, -2, 15], [-46, -3, 16], [-38, -3, 16], [-32, -3, 15], [-26, -1, 13],
+               [-18, 1, 10], [-4, 4, 3], [0, 4, 0], [0, 3, 0]],
+    "chest": [[-20, 6, 3], [-38, 6, 6], [-46, 6, 8], [-50, 6, 10], [-52, 7, 11], [-50, 8, 12], [-48, 9, 12], [-45, 9, 12], [-40, 9, 11],
+              [-32, 9, 9], [-8, 7, 3], [0, 6, 0], [0, 5, 0]],
+    "left_foot": [[-.02, .12, .34], [-.10, .09, .28], [-.14, .09, .24], [-.17, .09, .20], [-.20, .09, .17], [-.20, .09, .15], [-.20, .09, .13],
+                  [-.20, .09, .10], [-.19, .09, .06], [-.15, .10, 0], [-.02, .16, -.12], [.06, .14, -.10], [.10, .09, 0]],
+    "left_knee": [[-.1, 1]] * 13,
+    "left_turn": [[-10, -20, 0], [-8, 0, 0], [-6, 0, 0], [-6, 0, 0], [-6, 0, 0], [-6, 0, 0], [-6, 0, 0], [-6, 0, 0], [-6, 3, 0], [-6, 12, 0],
+                  [-4, 34, 0], [0, 26, 0], [5, 0, 0]],
+    "right_foot": [[.12, .18, -.50], [.30, .32, -.54], [.36, .44, -.50], [.24, .50, -.44], [.0, .38, -.32], [-.22, .22, -.08], [-.42, .11, .30],
+                   [-.48, .17, .50], [-.46, .27, .62], [-.40, .33, .64], [-.10, .16, .46], [-.06, .09, .30], [-.10, .09, .08]],
+    "right_knee": [[-.3, 1], [-.6, 1], [-.9, .9], [-1, .8], [-1, .8], [-.9, .9], [-.7, 1], [-.6, 1], [-.5, 1], [-.4, 1], [-.2, 1], [-.1, 1], [-.1, 1]],
+    "right_turn": [[-25, 45, 0], [-38, 68, 0], [-44, 76, -6], [-42, 72, -24], [-52, 46, -14], [-60, 24, -4], [-58, 14, 0], [-54, 8, 0],
+                   [-48, -5, 0], [-40, -12, 0], [-15, -5, 0], [-8, 0, 0], [-6, 0, 0]],
+    "left_arm": [[.35, -.90, -.20]] * 5 + [[.36, -.90, -.24]] * 5 + [[.32, -.92, -.2], [.28, -.94, -.12], [.26, -.96, 0]],
+    "left_fore": [[.14, -.95, .15]] * 10 + [[.08, -.85, .4], [.04, -.75, .6], [0, -.7, .7]],
+    "right_arm": [[-.42, -.86, .15], [-.46, -.82, .26], [-.48, -.78, .34], [-.48, -.78, .36], [-.48, -.78, .36], [-.47, -.79, .36], [-.46, -.80, .35],
+                  [-.45, -.81, .34], [-.44, -.83, .30], [-.42, -.85, .25], [-.36, -.91, .12], [-.3, -.95, .02], [-.26, -.96, 0]],
+    "right_fore": [[-.3, -.5, .8]] * 3 + [[-.32, -.48, .8]] * 7 + [[-.2, -.6, .76], [-.08, -.66, .72], [0, -.7, .7]],
+}
+
 # The roulette is posed on the ground he crosses ([to his right, ahead] from where he starts), along the
 # paths of skills.json, then brought back into his body. A foot: ankle place (right, up, ahead), and
 # [where it points, turned to his left like the body; heel up].
@@ -135,6 +161,11 @@ def ground_pass(skeleton, joint):
     return _posed({k: _smooth(PASS["time"], v, at) for k, v in PASS.items() if k != "time"}, skeleton, joint)
 
 
+def long_pass(skeleton, joint):
+    at = np.arange(-BEFORE, AFTER, 1 / FPS)
+    return _posed({k: _smooth(LONG["time"], v, at) for k, v in LONG.items() if k != "time"}, skeleton, joint)
+
+
 def roulette(skeleton, joint):
     at = np.arange(0, ROULETTE["time"][-1], 1 / FPS)
     key = {k: _smooth(ROULETTE["time"], v, at) for k, v in ROULETTE.items() if k != "time"}
@@ -179,4 +210,4 @@ def _posed(key, skeleton, joint):
     return {b: np.stack(m) for b, m in turns.items()}, hips, FPS
 
 
-MOVEMENTS = {"passe_interieur": ground_pass, "roulette_complete": roulette}
+MOVEMENTS = {"passe_interieur": ground_pass, "passe_longue": long_pass, "roulette_complete": roulette}

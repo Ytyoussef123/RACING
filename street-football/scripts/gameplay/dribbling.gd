@@ -26,6 +26,8 @@ var _fresh: bool = false
 var _arriving: float = 0.0
 var _dying: float = 0.0
 var _was_rolling: bool = false
+## Seconds left to bring a ball taken in the air down to the ground.
+var _cushion: float = 0.0
 ## He has the ball at his feet (look only, set by BallHandling).
 var active: bool = false
 ## The touch on its way turns the ball instead of pushing it ahead.
@@ -39,6 +41,7 @@ func reset() -> void:
 	_fresh = false
 	_arriving = 0.0
 	_dying = 0.0
+	_cushion = 0.0
 	_turning = false
 	active = false
 
@@ -46,8 +49,11 @@ func reset() -> void:
 ## He has just taken the ball: his first touch, if he is on the move, sends it ahead of him even
 ## when he took it beside or a little behind him (he would otherwise run past it).
 ## `rolling`: it comes fast and is not at his foot yet; it is played when it gets there (FirstTouch).
-func on_take(rolling: bool = false) -> void:
+## `height`: how high it is above the ground (it is brought down softly).
+func on_take(rolling: bool = false, height: float = 0.0) -> void:
 	reset()
+	if height > 0.12:
+		_cushion = minf(2.0 * height / _cfg("air_cushion_speed", 2.4), _cfg("air_cushion_max", 0.32))
 	_fresh = true
 	_was_rolling = rolling
 	if rolling:
@@ -62,6 +68,10 @@ func update(player: Player, ctx: MatchContext, delta: float, kick_waiting: bool,
 	var dist := to_ball.length()
 	var mode := mode_of(player, charging)
 	var fast := mode == Mode.SPRINT or mode == Mode.KNOCK_ON or _long_touch
+	if _cushion > 0.0:
+		# Slower and slower on its way down: it does not bounce.
+		ball.velocity.y = -2.0 * maxf(0.0, ball.position.y - ball.radius) / maxf(_cushion, delta * 2.0)
+		_cushion -= delta
 	if dist > (_cfg("dribble_leash_sprint", 3.6) if fast else _cfg("dribble_leash", 2.4)):
 		return false
 	if _arriving > 0.0:

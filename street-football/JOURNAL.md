@@ -19,6 +19,23 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
+### 2026-12-23 — Long pass, from a video (case by case, round 6)
+
+#### Why
+The user sent a slow-motion clip, "Long pass" (long ball technique). Studied from still images, beside the motion lab.
+
+#### Audit
+- Almost no swing back, body straight and sitting back, standing foot too late, leg lifted by the knee. In the video: hips open to the ball, body leaning away over the standing foot, long low sweep under the ball, short follow-through, then he walks on.
+- The control at the end: a falling ball kept its fall when taken, and bounced up to 0.9 m.
+
+#### Done
+- Clip `passe_longue`, posed by hand (`tools/players/keyed_moves.py` LONG). `KickStance` keeps the hips behind and outside the standing foot (`stance_long_*`), the foot sweeps through and up (`reach_long_*`). Swing 0.30 s (was 0.13).
+- Clean control of a falling ball: `Dribbling._cushion` brings it down with the foot, no bounce (`player.json` `air_cushion_*`). A heavy touch still bounces away.
+- 11 suites pass. Balance (6 AI matches): 2.83 goals, 15.0 shots, 6.5 saves.
+
+#### Next
+- Known difference: in the video he runs up from the side; in the game he kicks from the way he was running.
+
 ### 2026-12-23 — Audit of the pass and the roulette against the videos (round 5)
 
 #### Why

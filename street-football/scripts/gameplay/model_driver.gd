@@ -38,7 +38,7 @@ func update(delta: float, speed: float, forward: float, sideways: float, facing:
 	limbs.lean_forward = deg_to_rad(clampf(_a.accel * _n("accel_lean_per_ms2", 0.8), -_n("brake_lean_max_degrees", 9.0),
 		_n("accel_lean_max_degrees", 12.0)))
 	limbs.lean_side = deg_to_rad(_a.turn_lean) - deg_to_rad(_duel_lean()) * _a.side
-	if _a.action == "pass" or _a.action == "roulette":
+	if _a.action in ["pass", "pass_long", "roulette"]:
 		# These movements hold the body as they should.
 		var own := RigPose.envelope(clampf(_a.action_time / _a.action_duration, 0.0, 1.0), 0.12, 0.6)
 		limbs.lean_forward *= 1.0 - own
@@ -102,7 +102,7 @@ func _reach_for_ball() -> void:
 	limbs.foot_weight = 0.0
 	limbs.hands_weight = 0.0
 	limbs.foot_on_top = false
-	limbs.foot_inside = _a.kick_way if _a.action == "pass" else Vector3.ZERO
+	limbs.foot_inside = _a.kick_way if _a.action == "pass" or _a.action == "pass_long" else Vector3.ZERO
 	if not _a.ball_known:
 		return
 	var contact := -1.0
@@ -127,12 +127,16 @@ func _reach_for_ball() -> void:
 		var w := smoothstep(0.0, 1.0, time / contact) if time < contact else 1.0 - smoothstep(0.0, out, time - contact - with_ball)
 		var ground := Vector3(_contact_at.x, 0.0, _contact_at.z).distance_to(Vector3(_model.place().x, 0.0, _model.place().z))
 		limbs.foot_goal = _contact_at
-		if _a.action == "pass":
+		if _a.action == "pass" or _a.action == "pass_long":
 			# The foot swings back first, comes faster and faster, and goes on a little after the ball.
 			var through := maxf(0.0, time - contact)
-			var last := clampf((time / contact - _n("reach_inside_from", 0.5)) / (1.0 - _n("reach_inside_from", 0.5)), 0.0, 1.0)
+			var long := _a.action == "pass_long"
+			var from := _n("reach_long_from", 0.68) if long else _n("reach_inside_from", 0.5)
+			var last := clampf((time / contact - from) / (1.0 - from), 0.0, 1.0)
 			w = last * last if through <= 0.0 else 1.0 - smoothstep(0.04, _n("reach_inside_out", 0.2), through)
-			limbs.foot_goal += _a.kick_way * minf(through * _n("reach_inside_speed", 3.0), _n("reach_inside_through", 0.25))
+			limbs.foot_goal += _a.kick_way * minf(through * _n("reach_inside_speed", 3.0), _n("reach_long_through", 0.42) if long else _n("reach_inside_through", 0.25))
+			if long:
+				limbs.foot_goal.y += _n("reach_long_lift", 0.14) * smoothstep(0.0, 0.1, through)
 		limbs.foot_weight = w * (1.0 - smoothstep(_n("reach_foot_near", 0.8), _n("reach_foot_far", 1.15), ground))
 	if _a.action == "roulette":
 		_soles_on_ball(limbs)

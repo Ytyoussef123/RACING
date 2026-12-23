@@ -202,7 +202,7 @@ func _try_take(player: Player, ctx: MatchContext) -> void:
 	if holder == null:
 		var rolling := FirstTouch.on_its_way(player, ctx)
 		ctx.possession.take(player, ctx.ball)
-		dribbling.on_take(rolling)
+		dribbling.on_take(rolling, ctx.ball.position.y - ctx.ball.radius)
 	elif Dribbling.can_steal(player, ctx):
 		holder.handling.block_control(_cfg("dribble_steal_cooldown", 0.4))
 		holder.handling.dribbling.reset()
