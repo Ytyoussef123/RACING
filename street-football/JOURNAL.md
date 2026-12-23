@@ -19,6 +19,20 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
+### 2026-12-23 — Receiving a long ball, from two videos (case by case, round 9)
+
+#### Why
+The user sent two videos (made with AI) of a player controlling a long ball. Compared with ours: no preparation, the foot jumped to 0.89 m in one picture, and the ball went straight to the ground.
+
+#### What was done
+- New clip `controle_aerien` (`keyed_moves.py`, CONTROL): arms open, standing knee bent, foot up about 0.3 s before the ball arrives.
+- New `AirTouch`: decides when the foot goes up; with nobody within 1.6 m he waits for the ball to come down to it. This changes the game a little: such a ball is taken lower and later than before.
+- The ball comes down with the foot to 0.3 m, then one small bounce (`Dribbling`).
+- Motion lab, `pass_long`: the receiver runs on with the ball.
+
+#### Checks
+All 11 suites 0 failures, motion lab 0 failures. The usual 6 matches gave 3.17 goals / 10.7 shots / 4.5 saves, against 3.33 / 15.0 / 6.5 before. Because the shots fell, 24 other seeds were played with the old and the new code: 12.3 +- 0.8 shots per match before, 14.0 +- 0.6 after; passes completed 67.5 % and 68.8 %. So the drop came from the small sample. No new APK, not seen on the phone.
+
 ### 2026-12-23 — APK 0.9.3
 
 - Version 0.9.3 (code 12), branch `claude/project-thread-1r8xez`: 0.9.2 plus rounds 7 and 8 below (turning back, standing tackle, smaller ball). The user has not yet given an opinion on them.

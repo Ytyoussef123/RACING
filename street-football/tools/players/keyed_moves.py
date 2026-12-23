@@ -10,6 +10,8 @@ out to brake, chest up, then he pushes off it. The game turns the player, the fe
 The standing tackle (0 is the contact): a long stride, the inside of the right foot goes through the ball,
 arms wide, chest up; he lands on that foot and runs on. The one who loses the ball leans back away from him,
 on his left leg, the right leg left in front, the right arm out, then steps back into his run.
+The control of a falling ball (0 is the contact): on his left leg, knee bent, arms wide, the right foot comes up
+to meet it at the height of his knee, goes down with it, lets it drop and is set down behind it.
 
 A body looks along +Z, his left is +X, the ground is y = 0. Meters, degrees, seconds (pass: 0 is the contact)."""
 import json
@@ -179,6 +181,28 @@ ROBBED = {
     "right_fore": [[0, -.4, .9], [-.46, -.3, .82], [-.70, -.2, .68], [-.70, -.2, .68], [-.54, -.28, .78], [-.24, -.38, .88], [-.04, -.4, .9],
                    [0, -.4, .9]],
 }
+CONTROL = {
+    "time": [-.36, -.27, -.18, -.09, 0, .10, .20, .30, .40, .52, .66],
+    "hips": [[0, y, 0] for y in (.96, .94, .93, .925, .925, .925, .925, .93, .94, .955, .97)],
+    "pelvis": [[0, 4, 0], [2, 1, 2], [4, -4, 3], [6, -8, 4], [8, -10, 4], [7, -8, 4], [6, -5, 4], [4, 0, 3], [2, 4, 1], [0, 6, 0], [0, 6, 0]],
+    "chest": [[0, 6, 0], [-2, 3, 0], [-4, 0, 0], [-5, -2, 0], [-6, -2, 0], [-5, 1, 0], [-4, 4, 0], [-2, 8, 0], [0, 10, 0], [0, 10, 0], [0, 9, 0]],
+    "left_foot": [[.08, .09, .0]] * 11,
+    "left_knee": [[.2, 1]] * 11,
+    "left_turn": [[8, 0, 0]] * 11,
+    "right_foot": [[-.10, .12, -.10], [-.11, .20, .04], [-.12, .34, .24], [-.12, .50, .44], [-.12, .58, .54], [-.12, .47, .52], [-.12, .33, .48],
+                   [-.12, .21, .42], [-.12, .15, .32], [-.12, .10, .20], [-.12, .09, .14]],
+    "right_knee": [[-.1, 1], [-.12, 1], [-.15, 1], [-.18, 1], [-.2, 1], [-.2, 1], [-.2, 1], [-.18, 1], [-.15, 1], [-.12, 1], [-.1, 1]],
+    "right_turn": [[-4, 34, 0], [-6, 26, 0], [-8, 4, 0], [-8, -18, 0], [-8, -26, 0], [-8, -16, 0], [-8, -6, 0], [-8, 8, 0], [-8, 12, 0], [-8, 4, 0],
+                   [-8, 0, 0]],
+    "left_arm": [[.36, -.92, .1], [.52, -.80, .3], [.66, -.62, .42], [.74, -.50, .45], [.76, -.46, .46], [.74, -.50, .45], [.68, -.60, .42], [.58, -.72, .36],
+                 [.46, -.84, .26], [.36, -.92, .16], [.30, -.95, .08]],
+    "left_fore": [[.1, -.7, .7], [.3, -.44, .84], [.44, -.28, .85], [.5, -.2, .84], [.5, -.18, .84], [.48, -.22, .84], [.42, -.32, .84], [.32, -.46, .82],
+                  [.2, -.6, .78], [.1, -.68, .72], [0, -.7, .7]],
+    "right_arm": [[-.36, -.92, -.05], [-.54, -.82, -.16], [-.70, -.66, -.26], [-.78, -.55, -.3], [-.80, -.52, -.3], [-.78, -.56, -.3], [-.72, -.65, -.26],
+                  [-.62, -.76, -.2], [-.48, -.86, -.12], [-.36, -.92, -.04], [-.30, -.95, .02]],
+    "right_fore": [[-.1, -.7, .7], [-.34, -.7, .6], [-.56, -.66, .46], [-.66, -.62, .4], [-.68, -.6, .4], [-.66, -.62, .4], [-.58, -.68, .44], [-.44, -.74, .5],
+                   [-.26, -.74, .6], [-.1, -.72, .68], [0, -.7, .7]],
+}
 SKILLS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../data/config/skills.json")
 START_SPEED = 3.6  # how fast he usually comes (m/s)
 
@@ -289,4 +313,5 @@ def _posed(key, skeleton, joint):
 
 
 MOVEMENTS = {"passe_interieur": ground_pass, "passe_longue": long_pass, "roulette_complete": roulette, "demi_tour": _played(TURN),
-             "tacle_passe": _played(STAB), "ballon_perdu": _played(ROBBED)}
+             "tacle_passe": _played(STAB), "ballon_perdu": _played(ROBBED),
+             "controle_aerien": _played(CONTROL)}

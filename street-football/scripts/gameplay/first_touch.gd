@@ -37,14 +37,14 @@ func watch(player: Player, ctx: MatchContext, kick: String, way: Vector3) -> voi
 	if not kick.is_empty():
 		player.animate_kick(kick, 0.0, maxf(0.02, left), way)
 		return
-	player.animate("receive", _foot(player, ctx, left), 0.0, maxf(0.02, left))
+	player.animate("receive", foot(player, ctx, left), 0.0, maxf(0.02, left))
 
 
 ## He has just taken a pass he could not get ready for (it came down from the air).
 func surprised(player: Player, ctx: MatchContext) -> void:
 	if _ready_for != ctx.possession.kick_count:
 		_ready_for = ctx.possession.kick_count
-		player.animate("receive", _foot(player, ctx, 0.0), 0.0, 0.05)
+		player.animate("receive", foot(player, ctx, 0.0), 0.0, 0.05)
 
 
 ## Seconds until the ball is at his foot, or -1 when it is slow or passes too far from him.
@@ -69,7 +69,7 @@ static func on_its_way(player: Player, ctx: MatchContext) -> bool:
 
 
 ## The foot on the ball's side when it comes; in front of him, the one in its stride, or his good one.
-static func _foot(player: Player, ctx: MatchContext, left: float) -> float:
+static func foot(player: Player, ctx: MatchContext, left: float) -> float:
 	var at := Steering.flat(ctx.ball.position - player.position + (ctx.ball.velocity - player.motion.velocity) * left)
 	var facing := player.motion.facing
 	var side := at.dot(Vector3(-facing.z, 0.0, facing.x))

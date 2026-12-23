@@ -101,6 +101,7 @@ func update_look(delta: float, part: float = 1.0) -> void:
 	if ball != null:
 		_animator.ball_at = ball.shown(part)
 		_animator.ball_speed = Vector3(ball.velocity.x, 0.0, ball.velocity.z)
+		_animator.ball_rise = ball.velocity.y
 	# A held kick winds the body up: the shot or clearance, or the pass.
 	_animator.windup = ""
 	_animator.windup_amount = 0.0

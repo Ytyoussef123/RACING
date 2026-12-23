@@ -22,7 +22,7 @@ static var ALL: Dictionary = {
 	"pass_first": {"play": "_pass_first", "frames": 160, "skip": 20, "cast": {"A": _at(TEO, -5.0, 0.0), "B": _at(YANIS, 0.5, 0.5, Vector3.LEFT)}},
 	"control_run": {"play": "_control_run", "frames": 130, "skip": 40, "cast": {"A": _at(TEO, -6.0, 3.0), "B": _at(YANIS, -3.0, -2.5)}},
 	"control_side": {"play": "_control_side", "frames": 130, "skip": 40, "cast": {"A": _at(TEO, -5.0, 0.0), "B": _at(YANIS, 3.0, 0.0, Vector3.LEFT)}},
-	"pass_long": {"play": "_pass_long", "frames": 190, "cast": {"A": _at(TEO, -8.0, 0.0), "B": _at(YANIS, 8.0, -1.0, Vector3.LEFT)}},
+	"pass_long": {"play": "_pass_long", "frames": 230, "cast": {"A": _at(TEO, -8.0, 0.0), "B": _at(YANIS, 8.0, -1.0, Vector3.LEFT)}},
 	"shot_power": {"play": "_shot_power", "frames": 150, "skip": 10, "cast": {"A": _at(TEO, 6.0, 1.0), "K": _at(KEEPER, 20.2, 0.0, Vector3.LEFT)}},
 	"shot_curl": {"play": "_shot_curl", "frames": 150, "skip": 10, "cast": {"A": _at(TEO, 7.0, -4.0), "K": _at(KEEPER, 20.2, 0.0, Vector3.LEFT)}},
 	"chip": {"play": "_chip", "frames": 170, "skip": 10, "cast": {"A": _at(TEO, 8.0, 0.0), "K": _at(KEEPER, 16.5, 0.3, Vector3.LEFT)}},
@@ -100,7 +100,10 @@ func _to_mate(cast: Dictionary, ctx: MatchContext, i: int, lofted: bool) -> void
 	if ctx.possession.pass_target == b:
 		b.intent = ReceiveAssist.apply(b, b.intent, ctx)
 	elif ctx.possession.holder == b:
-		b.intent.move = Vector3.LEFT * 0.0
+		# A long ball controlled, he runs on with it.
+		if not b.has_meta("took"):
+			b.set_meta("took", i)
+		b.intent.move = Vector3.LEFT if lofted and i - int(b.get_meta("took")) > 36 else Vector3.ZERO
 
 
 ## A runs with the ball and passes to B on his left without stopping.

@@ -28,6 +28,8 @@ var _dying: float = 0.0
 var _was_rolling: bool = false
 ## Seconds left to bring a ball taken in the air down to the ground.
 var _cushion: float = 0.0
+## Height at which the foot lets it drop (0: down to the ground).
+var _release: float = 0.0
 ## He has the ball at his feet (look only, set by BallHandling).
 var active: bool = false
 ## The touch on its way turns the ball instead of pushing it ahead.
@@ -52,7 +54,11 @@ func reset() -> void:
 ## `height`: how high it is above the ground (it is brought down softly).
 func on_take(rolling: bool = false, height: float = 0.0) -> void:
 	reset()
-	if height > 0.12:
+	_release = 0.0
+	if height > _cfg("air_carry_from", 0.35):
+		_cushion = _cfg("air_carry_seconds", 0.3)
+		_release = _cfg("air_carry_release", 0.3)
+	elif height > 0.12:
 		_cushion = minf(2.0 * height / _cfg("air_cushion_speed", 2.4), _cfg("air_cushion_max", 0.32))
 	_fresh = true
 	_was_rolling = rolling
@@ -70,7 +76,7 @@ func update(player: Player, ctx: MatchContext, delta: float, kick_waiting: bool,
 	var fast := mode == Mode.SPRINT or mode == Mode.KNOCK_ON or _long_touch
 	if _cushion > 0.0:
 		# Slower and slower on its way down: it does not bounce.
-		ball.velocity.y = -2.0 * maxf(0.0, ball.position.y - ball.radius) / maxf(_cushion, delta * 2.0)
+		ball.velocity.y = -2.0 * maxf(0.0, ball.position.y - maxf(ball.radius, _release)) / maxf(_cushion, delta * 2.0)
 		_cushion -= delta
 	if dist > (_cfg("dribble_leash_sprint", 3.6) if fast else _cfg("dribble_leash", 2.4)):
 		return false
@@ -286,7 +292,7 @@ static func _foot(player: Player, to_ball: Vector3) -> float:
 func _hold_at_feet(player: Player, ball: BallPhysics, grip: float = 1.0) -> void:
 	ball.controlled = true
 	_long_touch = false
-	var target := player.position + player.motion.facing * _cfg("dribble_distance", 0.55)
+	var target := player.position + player.motion.facing * (_cfg("air_carry_distance", 0.6) if _cushion > 0.0 and _release > 0.0 else _cfg("dribble_distance", 0.55))
 	var to_target := Vector3(target.x - ball.position.x, 0.0, target.z - ball.position.z)
 	var v := player.motion.velocity + to_target * _cfg("dribble_stiffness", 14.0)
 	ball.velocity.x = lerpf(ball.velocity.x, v.x, grip)

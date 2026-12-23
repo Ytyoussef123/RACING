@@ -24,6 +24,7 @@ var stab_left: float = -1.0
 
 var _swing: KickSwing = KickSwing.new()
 var _first_touch: FirstTouch = FirstTouch.new()
+var _air_touch: AirTouch = AirTouch.new()
 var _cooldown: float = 0.0
 var _tackle_cooldown: float = 0.0
 var _shoulder_cooldown: float = 0.0
@@ -57,6 +58,7 @@ func reset() -> void:
 	_queue_timer = 0.0
 	_swing.cancel()
 	_first_touch.reset()
+	_air_touch.reset()
 	stab_left = -1.0
 	dribbling.reset()
 
@@ -94,7 +96,11 @@ func update(delta: float, player: Player, ctx: MatchContext) -> void:
 	var possession := ctx.possession
 	var intent := player.intent
 	if _cooldown <= 0.0:
-		_first_touch.watch(player, ctx, _movement(), _kick_way(player, ctx))
+		var movement := _movement()
+		if movement.is_empty():
+			_air_touch.watch(player, ctx)
+		if not movement.is_empty() or not _air_touch.ready(ctx):
+			_first_touch.watch(player, ctx, movement, _kick_way(player, ctx))
 	_try_take(player, ctx)
 	var aim := _aim_direction(player, intent)
 	var has_ball := possession.holder == player
@@ -187,6 +193,8 @@ func _try_take(player: Player, ctx: MatchContext) -> void:
 	if not _queued.is_empty() and _queued != "skill" and FirstTouch.on_its_way(player, ctx):
 		return
 	if AirControl.reachable(player, ctx):
+		if _air_touch.waits(player, ctx):
+			return
 		if _air_kick == ctx.possession.kick_count:
 			return
 		_air_kick = ctx.possession.kick_count
@@ -213,7 +221,7 @@ func _try_take(player: Player, ctx: MatchContext) -> void:
 		return
 	if hands:
 		KeeperHands.take(player, ctx)
-	elif received:
+	elif received and not _air_touch.ready(ctx):
 		_first_touch.surprised(player, ctx)
 
 

@@ -54,6 +54,8 @@ var lead: float = 0.0
 var ball_at: Vector3 = Vector3.ZERO
 var ball_known: bool = false
 var ball_speed: Vector3 = Vector3.ZERO
+## How fast it goes up (+) or falls (-).
+var ball_rise: float = 0.0
 ## Where the kick in progress sends the ball (flat), ZERO when unknown.
 var kick_way: Vector3 = Vector3.ZERO
 ## The ball is at his feet; where he wants to run (flat).
@@ -91,7 +93,7 @@ func playing(which: String) -> bool:
 
 ## True while a kick's movement has started and its foot has not met the ball yet.
 func striking() -> bool:
-	return not action.is_empty() and action != "receive" and lead > 0.0 and action_time < lead + 0.05
+	return not action.is_empty() and not action in ["receive", "receive_air"] and lead > 0.0 and action_time < lead + 0.05
 
 
 ## `turning`: the ball is sent another way, with that foot whatever the stride.

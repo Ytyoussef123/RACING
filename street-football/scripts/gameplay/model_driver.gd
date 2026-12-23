@@ -38,7 +38,7 @@ func update(delta: float, speed: float, forward: float, sideways: float, facing:
 	limbs.lean_forward = deg_to_rad(clampf(_a.accel * _n("accel_lean_per_ms2", 0.8), -_n("brake_lean_max_degrees", 9.0),
 		_n("accel_lean_max_degrees", 12.0)))
 	limbs.lean_side = deg_to_rad(_a.turn_lean) - deg_to_rad(_duel_lean()) * _a.side
-	if _a.action in ["pass", "pass_long", "roulette", "tackle_stand", "tackled"]:
+	if _a.action in ["pass", "pass_long", "roulette", "tackle_stand", "tackled", "receive_air"]:
 		# These movements hold the body as they should.
 		var own := RigPose.envelope(clampf(_a.action_time / _a.action_duration, 0.0, 1.0), 0.12, 0.6)
 		limbs.lean_forward *= 1.0 - own
@@ -56,7 +56,7 @@ func update(delta: float, speed: float, forward: float, sideways: float, facing:
 	limbs.look_at = _a.ball_at
 	limbs.look_weight = 1.0 if _a.ball_known and not _a.holding and not loose.has(_a.action) else 0.0
 	# Controlling the ball on the run, his legs keep running and only the foot goes to it.
-	_model.action_weight = 1.0 if _a.action != "receive" else lerpf(1.0, _n("receive_run_weight", 0.3), smoothstep(1.2, 3.5, speed))
+	_model.action_weight = 1.0 if not _a.action in ["receive", "receive_air"] else lerpf(1.0, _n("receive_run_weight", 0.3), smoothstep(1.2, 3.5, speed))
 	_model.apply(delta, _a.pose, _a.action, _a.action_time, _a.action_duration, _a.side if not _a.action.is_empty() else _a.windup_side,
 		_a.keeper, _a.windup, _a.windup_amount, _a.lead)
 
@@ -102,6 +102,7 @@ func _reach_for_ball() -> void:
 	limbs.foot_weight = 0.0
 	limbs.hands_weight = 0.0
 	limbs.foot_on_top = false
+	limbs.foot_under = _a.action == "receive_air"
 	limbs.foot_inside = _a.kick_way if _a.action in ["pass", "pass_long", "tackle_stand"] else Vector3.ZERO
 	if not _a.ball_known:
 		return
@@ -117,12 +118,14 @@ func _reach_for_ball() -> void:
 		limbs.foot_side = _a.side
 	if contact >= 0.0:
 		# Controlling it, the foot stays on the ball while it dies.
-		var with_ball := _n("receive_hold_seconds", 0.18) if _a.action == "receive" else 0.0
+		var with_ball := _n("receive_hold_seconds", 0.18) if _a.action == "receive" else _n("receive_air_hold_seconds", 0.3) if _a.action == "receive_air" else 0.0
 		if time <= contact + with_ball:
 			_contact_at = _a.ball_at
-			if _a.action == "receive" and time < contact:
+			if _a.action in ["receive", "receive_air"] and time < contact:
 				# It waits where the ball comes, not running after it.
 				_contact_at += _a.ball_speed * (contact - time)
+				if _a.action == "receive_air":
+					_contact_at.y += _a.ball_rise * (contact - time) - 0.5 * float(Config.get_value("ball", "gravity", 9.81)) * pow(contact - time, 2.0)
 		var out := _n("reach_out_seconds", 0.1)
 		var w := smoothstep(0.0, 1.0, time / contact) if time < contact else 1.0 - smoothstep(0.0, out, time - contact - with_ball)
 		var ground := Vector3(_contact_at.x, 0.0, _contact_at.z).distance_to(Vector3(_model.place().x, 0.0, _model.place().z))

@@ -26,6 +26,8 @@ var foot_weight: float = 0.0
 var foot_inside: Vector3 = Vector3.ZERO
 ## The sole is on top of the ball.
 var foot_on_top: bool = false
+## The top of the foot is under the ball.
+var foot_under: bool = false
 ## The other foot, standing beside the ball (world, on the ground), how much (0..1).
 var stand_goal: Vector3 = Vector3.ZERO
 var stand_weight: float = 0.0
@@ -217,6 +219,10 @@ func _ankle_at_ball(to_world: Transform3D, toe_from_ankle: Vector3, unit: float)
 	var way := (to_world.basis * toe_from_ankle)
 	if foot_on_top:
 		return foot_goal - Vector3(way.x, 0.0, way.z) * 0.7 + Vector3.UP * _n("reach_sole_height", 0.2)
+	if foot_under:
+		var below := foot_goal - Vector3(way.x, 0.0, way.z) * _n("reach_under_share", 0.8)
+		below.y = maxf(foot_goal.y - _n("reach_under_drop", 0.12), _ankle_rest * unit)
+		return below
 	if foot_inside != Vector3.ZERO:
 		# The middle of the foot, square behind the ball.
 		var square := foot_goal - foot_inside * _n("reach_inside_gap", 0.15) - way * _n("reach_inside_share", 0.45)

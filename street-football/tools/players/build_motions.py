@@ -9,7 +9,7 @@ is: "kick" or "throw" the way the right foot or hand goes at the frame "contact"
 start, "right" the way that makes him move to his right, "body" the way his hips look
 (during the frames "turned" if given), "end" the way he goes at the end, "follow" the way his hips look
 at every moment (the game turns the player).
-The passes, the roulette, the sharp turn and the standing tackle are not recorded but posed by hand (keyed_moves.py)."""
+The passes, the roulette, the sharp turn, the standing tackle and the control of a falling ball are not recorded but posed by hand (keyed_moves.py)."""
 import os
 import sys
 
