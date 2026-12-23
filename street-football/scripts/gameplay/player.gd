@@ -51,9 +51,11 @@ var _stun_move_factor: float
 ## Jointed body (look only): joints and meshes built under Body/Pose.
 var _rig: PlayerRig
 var _animator: PlayerAnimator
+var _glide: StepGlide = StepGlide.new()
 
 @onready var _body: Node3D = $Body
 @onready var _ring: Node3D = $SelectionRing
+@onready var _shadow: Node3D = $Shadow
 
 
 func _ready() -> void:
@@ -69,23 +71,30 @@ func _ready() -> void:
 	_scale_body()
 	set_selected(false)
 	# The round shadow stands in for the sun's when shadows are off (Settings).
-	$Shadow.visible = not Settings.shadows_on
+	_shadow.visible = not Settings.shadows_on
 
 
 func _process(delta: float) -> void:
-	update_look(delta)
+	var part := Engine.get_physics_interpolation_fraction()
+	_show_at(shown_position(part) - position, _glide.yaw(_yaw(), part))
+	update_look(delta, part)
+
+
+## Where he is drawn, `part` (0..1) of the way through the game's last step.
+func shown_position(part: float) -> Vector3:
+	return _glide.place(position, part)
 
 
 ## Builds the body meshes if needed and animates the body for `delta` seconds (look only).
 ## Called every frame; tests that step the match by hand call it themselves.
-func update_look(delta: float) -> void:
+func update_look(delta: float, part: float = 1.0) -> void:
 	_rig.refresh()
 	_animator.keeper = is_keeper
 	_animator.holding = ball_in_hands
 	_animator.strafing = intent.face.length() > 0.1 or is_keeper
 	_animator.ball_known = ball != null
 	if ball != null:
-		_animator.ball_at = ball.position
+		_animator.ball_at = ball.shown(part)
 	# A held kick winds the body up: the shot or clearance, or the pass.
 	_animator.windup = ""
 	_animator.windup_amount = 0.0
@@ -184,6 +193,7 @@ func use_model_body() -> bool:
 func reset_to(ground_position: Vector3, facing: Vector3) -> void:
 	position = Vector3(ground_position.x, 0.0, ground_position.z)
 	motion.reset(facing)
+	_glide.begin(position, _yaw())
 	intent = PlayerIntent.new()
 	stun_timer = 0.0
 	ghost_timer = 0.0
@@ -198,6 +208,7 @@ func reset_to(ground_position: Vector3, facing: Vector3) -> void:
 
 ## Moves the player with its current intent. dribbling: this player has the ball.
 func move(delta: float, court: CourtData, dribbling: bool) -> void:
+	_glide.begin(position, _yaw())
 	stun_timer = maxf(0.0, stun_timer - delta)
 	ghost_timer = maxf(0.0, ghost_timer - delta)
 	if slide_time > 0.0:
@@ -217,7 +228,7 @@ func move(delta: float, court: CourtData, dribbling: bool) -> void:
 		sprint = false
 		walk = false
 		knock_on = false
-	_update_energy(delta, (sprint or knock_on) and dir.length() > 0.2, walk or dir.length() < 0.2)
+	Stamina.update(self, delta, (sprint or knock_on) and dir.length() > 0.2, walk or dir.length() < 0.2)
 	# On the ground after a dive, he does not turn.
 	var face := motion.facing if is_diving() else intent.face
 	motion.step(delta, dir, sprint, dribbling, walk, knock_on, face)
@@ -257,22 +268,6 @@ func clamp_to_court(court: CourtData) -> void:
 	position.y = 0.0
 
 
-## Sprinting (and the knock-on) drains stamina (less for high stamina), otherwise it comes back,
-## faster when walking or standing (resting). Below low_energy_threshold the top speed drops, down
-## to low_energy_speed_mult when empty.
-func _update_energy(delta: float, sprinting: bool, resting: bool = false) -> void:
-	var moving := Vector2(motion.velocity.x, motion.velocity.z).length() > StatEffects.num("sprint_drain_min_speed", 1.0)
-	if sprinting and moving:
-		energy = maxf(0.0, energy - stat("stamina_drain", 0.06) * delta)
-	else:
-		var recover := StatEffects.num("energy_recover_per_second", 0.04)
-		if resting:
-			recover *= StatEffects.num("walk_recover_mult", 1.6)
-		energy = minf(1.0, energy + recover * delta)
-	var threshold := maxf(0.01, StatEffects.num("low_energy_threshold", 0.4))
-	motion.energy_mult = lerpf(StatEffects.num("low_energy_speed_mult", 0.85), 1.0, clampf(energy / threshold, 0.0, 1.0))
-
-
 ## The body is built for reference_height (data/config/body.json) and scaled to the player's height.
 func _scale_body() -> void:
 	_body.scale = Vector3.ONE * height / float(Config.get_value("body", "reference_height", 1.75))
@@ -292,4 +287,15 @@ func _apply_look() -> void:
 
 
 func _update_visual() -> void:
-	_body.rotation.y = atan2(motion.facing.x, motion.facing.z)
+	_show_at(Vector3.ZERO, _yaw())
+
+
+func _yaw() -> float:
+	return atan2(motion.facing.x, motion.facing.z)
+
+
+## Draws him `offset` away from where the game has him, turned by `yaw`.
+func _show_at(offset: Vector3, yaw: float) -> void:
+	for part: Node3D in [_body, _ring, _shadow]:
+		part.position = Vector3(offset.x, part.position.y, offset.z)
+	_body.rotation.y = yaw

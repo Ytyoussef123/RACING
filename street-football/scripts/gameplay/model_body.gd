@@ -196,9 +196,9 @@ func apply(delta: float, p: RigPose, action: String, time: float, duration: floa
 		windup: String = "", windup_amount: float = 0.0, lead: float = 0.0) -> void:
 	if _skeleton == null:
 		return
-	# Nothing special going on: the movements are read every other frame, the feet every frame.
+	# On a slow phone, nothing special going on: the movements are read every other frame, the feet every frame.
 	_tick += 1
-	if action.is_empty() and windup_amount <= 0.01 and _stop_time < 0.0 and _tick > 1 \
+	if not FrameRate.full_motion and action.is_empty() and windup_amount <= 0.01 and _stop_time < 0.0 and _tick > 1 \
 			and _tick % maxi(1, int(_cfg("model_pose_every", 2))) != 0:
 		limbs.place(delta, _locals, _hips_at)
 		return

@@ -7,7 +7,7 @@ Street / neighborhood football for your phone: **5v5 (1 goalkeeper + 4 outfield 
 
 ## Status
 
-**Rebuild, step 2 of 5 (0.9.0, 2026-12-22):** movement (planted feet, the ball leaves at foot contact, heavier players, new keeper movements, closer camera), waiting for the phone test. Step 1 (0.8.0) brought the human players and the finished Concrete Cage court. See the top entry of [JOURNAL.md](JOURNAL.md).
+**Version 0.9.1 (2026-12-23):** smoother drawing, faster players and passes, better placement. No APK built for it yet (on request); phone test pending. It follows rebuild step 2 of 5 (0.9.0, 2026-12-22): movement (planted feet, the ball leaves at foot contact, heavier players, new keeper movements, closer camera). Step 1 (0.8.0) brought the human players and the finished Concrete Cage court. See the top entry of [JOURNAL.md](JOURNAL.md).
 
 **Phase 7 (progression) is built** (version 0.7.0, version code 7; branch `feature/progression`, created from `feature/polish`, Phase 6, which comes from `feature/menus`, Phase 5, then `feature/player-stats`, Phase 4, then `feature/five-v-five`, Phase 3). Phases 3 to 7 are waiting for the phone test; nothing is merged into `main` yet. Phase 2 (core match) is done and tested on the phone. The match is a 3D low-poly court (36 x 22 m, small goals), 5v5 with AI opponents, a score and a 3:00 clock. An extra branch, `feature/player-motion` (created from `feature/progression`), adds jointed player bodies with a running animation and foot-synced dribbling; it is waiting for the phone test. See [JOURNAL.md](JOURNAL.md) for the phases and the log.
 

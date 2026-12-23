@@ -179,7 +179,7 @@ func _test_run_in_behind() -> void:
 	var spot := AttackShape.run_spot(att_p, _ctx)
 	_check("run: the forward starts a run in behind", att_p.ai.run_left > 0.0, "run_left=%.2f" % att_p.ai.run_left)
 	_check("run: the run goes past the last defender", spot.x > line_x + 2.0, "spot=%s line=%.2f" % [spot, line_x])
-	var intent := AttackShape.intent_for(att_p, _ctx, _home.brain)
+	var intent := AttackShape.intent_for(att_p, DT, _ctx, _home.brain)
 	_check("run: the runner sprints toward goal", intent.sprint and intent.move.x > 0.5, "move=%s" % intent.move)
 	_ctx.possession.kicked(_home.players[2], att_p, _ctx.ball, "pass")
 	_ctx.possession.touched(_away.players[1])
@@ -212,7 +212,7 @@ func _test_give_and_go() -> void:
 	_home.tuning.give_go_chance = AiTuning.for_difficulty("normal").give_go_chance
 	_check("give-and-go: the passer runs forward after his pass", passer.ai.go_left > 0.0
 		and passer.ai.go_target.x > passer.position.x + 5.0, "go=%.2f target=%s" % [passer.ai.go_left, passer.ai.go_target])
-	var intent := AttackShape.intent_for(passer, _ctx, _home.brain)
+	var intent := AttackShape.intent_for(passer, DT, _ctx, _home.brain)
 	_check("give-and-go: he sprints into the space", intent.sprint and intent.move.x > 0.5, "move=%s" % intent.move)
 	# The last man back does not go: he stays behind the ball.
 	_attack_setup()

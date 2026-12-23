@@ -8,10 +8,6 @@ signal full_time(home_score: int, away_score: int)
 
 const PAUSE_MENU_SCENE := preload("res://scenes/ui/pause_menu.tscn")
 const PLAYER_SCENE := preload("res://scenes/player/player.tscn")
-## Height above the player's feet where the shot power bar is drawn (visual only).
-const POWER_BAR_HEIGHT := 2.6
-## Height above the player's head where his name tag is drawn (visual only).
-const TAG_HEIGHT_OFFSET := 0.25
 
 var ctx := MatchContext.new()
 var flow := MatchFlow.new()
@@ -59,6 +55,8 @@ func _ready() -> void:
 	_hud.set_team_names(ctx.teams[0].short_name(), ctx.teams[1].short_name())
 	_hud.set_formation_name(ctx.teams[0].formation.id)
 	flow.start(MatchSetup.get_match_seconds())
+	FrameRate.watch_match()
+	tree_exiting.connect(FrameRate.stop_watching)
 	_kick_off(ctx.teams[ctx.rng.randi_range(0, 1)])
 	_camera.snap_to(ctx.ball.position, ctx.court)
 
@@ -112,9 +110,16 @@ func _physics_process(delta: float) -> void:
 		_check_play(event, delta)
 	else:
 		_run_pending(flow.tick_stop(delta))
-	_camera.follow(delta, ctx.ball.position, ctx.ball.velocity, ctx.court)
 	_play_events()
-	_update_hud(human_player)
+	_hud.set_score(flow.scores[0], flow.scores[1])
+	_hud.set_clock(flow.clock_text())
+
+
+## Every picture: the camera and the player's tag follow what is drawn (between two steps).
+func _process(delta: float) -> void:
+	var part := Engine.get_physics_interpolation_fraction()
+	_camera.follow(delta, ctx.ball.shown(part), ctx.ball.velocity, ctx.court)
+	PlayerTag.update(_hud, _camera, _human.controlled if _human != null else null, part)
 
 
 ## Turns this frame's match events into effects (and, with Sfx, sounds), then clears them.
@@ -206,30 +211,6 @@ func _kick_off(kicking: Team) -> void:
 	RestartPlacer.kickoff(ctx, kicking)
 	if _human != null:
 		_human.select(RestartPlacer.most_attacking(ctx.teams[0]))
-
-
-func _update_hud(human_player: Player) -> void:
-	_hud.set_score(flow.scores[0], flow.scores[1])
-	_hud.set_clock(flow.clock_text())
-	if human_player == null:
-		_hud.update_power(0.0, false, Vector2.ZERO)
-		_hud.update_player_tag("", 0.0, false, Vector2.ZERO)
-		return
-	var head := human_player.global_position + Vector3(0.0, POWER_BAR_HEIGHT, 0.0)
-	var on_screen := not _camera.is_position_behind(head)
-	_hud.update_power(human_player.handling.bar_value(), on_screen and human_player.handling.bar_shown(),
-		_camera.unproject_position(head))
-	var tag_point := human_player.global_position + Vector3(0.0, human_player.height + TAG_HEIGHT_OFFSET, 0.0)
-	_hud.update_player_tag(_tag_text(human_player), human_player.energy,
-		on_screen and not _camera.is_position_behind(tag_point), _camera.unproject_position(tag_point))
-
-
-## "7  T. Varmanetti  86": shirt number, name, overall in the current role.
-func _tag_text(player: Player) -> String:
-	if player.profile == null:
-		return ""
-	var tag := "%d  %s  %d" % [player.number, player.display_name, Ratings.overall(player.profile, player.role)]
-	return tag + "  " + tr("HUD_HANDS") if player.ball_in_hands else tag
 
 
 func _on_formation_pressed() -> void:

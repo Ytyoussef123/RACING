@@ -42,13 +42,13 @@ static func preset(preset_name: String) -> Dictionary:
 
 func snap_to(ball_position: Vector3, court: CourtData) -> void:
 	_focus = _target_for(ball_position, Vector3.ZERO, court)
-	_place()
+	_place(0.0)
 
 
 func follow(delta: float, ball_position: Vector3, ball_velocity: Vector3, court: CourtData) -> void:
 	var target := _target_for(ball_position, ball_velocity, court)
 	_focus = _focus.lerp(target, 1.0 - exp(-_follow_speed * delta))
-	_place()
+	_place(delta)
 
 
 func _target_for(ball_position: Vector3, ball_velocity: Vector3, court: CourtData) -> Vector3:
@@ -65,11 +65,11 @@ func shake(strength: float, seconds: float) -> void:
 		_shake_duration = seconds
 
 
-func _place() -> void:
+func _place(delta: float) -> void:
 	var offset := Vector3(0.0, sin(_pitch), cos(_pitch)) * _distance
 	var jitter := Vector3.ZERO
 	if _shake_left > 0.0:
-		_shake_left = maxf(0.0, _shake_left - get_physics_process_delta_time())
+		_shake_left = maxf(0.0, _shake_left - delta)
 		var amount := _shake_strength * (_shake_left / maxf(0.01, _shake_duration))
 		jitter = Vector3(randf_range(-amount, amount), randf_range(-amount, amount), 0.0)
 	look_at_from_position(_focus + offset + jitter, _focus + jitter, Vector3.UP)
