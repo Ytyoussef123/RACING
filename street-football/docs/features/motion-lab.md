@@ -1,9 +1,9 @@
 # Motion lab
 
-Last change: 2026-12-23, created (branch `claude/project-thread-1r8xez`).
+Last change: 2026-12-23, 4 pass and control cases added. Before that: created (branch `claude/project-thread-1r8xez`).
 
 ## What it does now
-- Shows each movement alone: 16 situations played by the real game code with only the players they need (dribble, turn, pass and control, long pass, three shots, save, feint, roulette, standing tackle won / missed, slide, shoulder duel won / lost, MATCH-UP), in a 3D page: slow motion, frame by frame, free camera, before / new.
+- Shows each movement alone: 20 situations played by the real game code with only the players they need (dribble, turn, pass and control, long pass, three shots, save, feint, roulette, standing tackle won / missed, slide, shoulder duel won / lost, MATCH-UP), in a 3D page: slow motion, frame by frame, free camera, before / new.
 - The user looks at a case, says what is wrong, and that case is improved.
 
 ## Where it lives

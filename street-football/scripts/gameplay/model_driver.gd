@@ -11,6 +11,7 @@ var _cfg: Dictionary
 var _contact_at: Vector3 = Vector3.ZERO
 ## Highest recent speed, to see when he brakes.
 var _peak_speed: float = 0.0
+var _stance: KickStance = KickStance.new()
 
 
 func _init(model: ModelBody, animator: PlayerAnimator) -> void:
@@ -20,8 +21,10 @@ func _init(model: ModelBody, animator: PlayerAnimator) -> void:
 
 
 ## The 3D body: which cycle it plays, its leans, and where its feet, hands and head go.
-func update(delta: float, speed: float, forward: float, sideways: float) -> void:
+func update(delta: float, speed: float, forward: float, sideways: float, facing: Vector3, velocity: Vector3) -> void:
 	var limbs := _model.limbs
+	_stance.update(delta, _a, limbs, _model.place(), facing, velocity)
+	_model.turn(_stance.turn)
 	var side_steps := 0.0
 	if _a.strafing and speed > _n("side_step_min_speed", 0.4) and speed < _n("side_step_max_speed", 3.6) \
 			and absf(sideways) > absf(forward) * _n("side_step_ratio", 1.3):
@@ -35,13 +38,15 @@ func update(delta: float, speed: float, forward: float, sideways: float) -> void
 	_model.guard = move_toward(_model.guard, 1.0 if _a.guarding and _a.action.is_empty() else 0.0, delta * _n("guard_rate", 5.0))
 	if absf(sideways) > 0.3 and _model.guard < 0.05:
 		_model.guard_side = signf(sideways)
-	limbs.travel = move_toward(limbs.travel, 0.0 if side_steps != 0.0 else _a.travel * _a.move, delta * _n("travel_turn_rate", 9.0))
+	limbs.travel = move_toward(limbs.travel, 0.0 if side_steps != 0.0 else (_a.travel + _stance.turn) * _a.move, delta * _n("travel_turn_rate", 9.0))
 	limbs.standing = 1.0 - _a.move
 	var loose: Array = _cfg.get("plant_free_actions", [])
 	limbs.plant = move_toward(limbs.plant, 0.0 if loose.has(_a.action) else 1.0, delta * _n("plant_weight_rate", 8.0))
 	_reach_for_ball()
 	limbs.look_at = _a.ball_at
 	limbs.look_weight = 1.0 if _a.ball_known and not _a.holding and not loose.has(_a.action) else 0.0
+	# Controlling the ball on the run, his legs keep running and only the foot goes to it.
+	_model.action_weight = 1.0 if _a.action != "receive" else lerpf(1.0, _n("receive_run_weight", 0.3), smoothstep(1.2, 3.5, speed))
 	_model.apply(delta, _a.pose, _a.action, _a.action_time, _a.action_duration, _a.side if not _a.action.is_empty() else _a.windup_side,
 		_a.keeper, _a.windup, _a.windup_amount, _a.lead)
 
@@ -73,10 +78,15 @@ func _reach_for_ball() -> void:
 		time = _a.action_time
 		limbs.foot_side = _a.side
 	if contact >= 0.0:
-		if time <= contact:
+		# Controlling it, the foot stays on the ball while it dies.
+		var with_ball := _n("receive_hold_seconds", 0.18) if _a.action == "receive" else 0.0
+		if time <= contact + with_ball:
 			_contact_at = _a.ball_at
+			if _a.action == "receive" and time < contact:
+				# It waits where the ball comes, not running after it.
+				_contact_at += _a.ball_speed * (contact - time)
 		var out := _n("reach_out_seconds", 0.1)
-		var w := smoothstep(0.0, 1.0, time / contact) if time < contact else 1.0 - smoothstep(0.0, out, time - contact)
+		var w := smoothstep(0.0, 1.0, time / contact) if time < contact else 1.0 - smoothstep(0.0, out, time - contact - with_ball)
 		var ground := Vector3(_contact_at.x, 0.0, _contact_at.z).distance_to(Vector3(_model.place().x, 0.0, _model.place().z))
 		limbs.foot_goal = _contact_at
 		limbs.foot_weight = w * (1.0 - smoothstep(_n("reach_foot_near", 0.8), _n("reach_foot_far", 1.15), ground))

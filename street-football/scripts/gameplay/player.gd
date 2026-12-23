@@ -96,6 +96,7 @@ func update_look(delta: float, part: float = 1.0) -> void:
 	_animator.ball_known = ball != null
 	if ball != null:
 		_animator.ball_at = ball.shown(part)
+		_animator.ball_speed = Vector3(ball.velocity.x, 0.0, ball.velocity.z)
 	# A held kick winds the body up: the shot or clearance, or the pass.
 	_animator.windup = ""
 	_animator.windup_amount = 0.0
@@ -109,16 +110,16 @@ func update_look(delta: float, part: float = 1.0) -> void:
 ## Plays a short animation: "kick", "tackle", "shoulder", "dive", "skill", "celebrate".
 ## side: +1 right / -1 left (dive and shoulder direction); kicks use the preferred foot.
 ## reach: for a kick, how far the ball is (the body lunges toward a far ball).
-func animate(action: String, side: float = 1.0, reach: float = 0.0) -> void:
-	_animator.play(action, side, reach)
+func animate(action: String, side: float = 1.0, reach: float = 0.0, lead: float = 0.0) -> void:
+	_animator.play(action, side, reach, lead)
 
 
 ## A kick's movement ("pass", "kick", "chip"...) with the preferred foot, which meets the ball in
-## `lead` seconds. When it has already started (BallHandling), it goes on.
-func animate_kick(action: String, reach: float, lead: float = 0.0) -> void:
+## `lead` seconds, and goes along `way`. When it has already started (BallHandling), it goes on.
+func animate_kick(action: String, reach: float, lead: float = 0.0, way: Vector3 = Vector3.ZERO) -> void:
 	if lead <= 0.0 and _animator.striking():
 		return
-	_animator.play(action, -1.0 if preferred_foot == "left" else 1.0, reach, lead)
+	_animator.play(action, KickStance.foot(self, action, way), reach, lead, way)
 
 
 ## Dribble touch with the right (+1) or left (-1) foot: the foot reaches the ball in `lead` seconds.

@@ -15,6 +15,10 @@ static var ALL: Dictionary = {
 	"dribble": {"play": "_dribble", "frames": 210, "skip": 20, "cast": {"A": _at(TEO, -6.0, 0.0)}},
 	"turn": {"play": "_turn", "frames": 190, "skip": 10, "cast": {"A": _at(TEO, -4.0, 0.0)}},
 	"pass": {"play": "_pass", "frames": 160, "cast": {"A": _at(TEO, -4.0, 0.0), "B": _at(YANIS, 5.0, -1.5, Vector3.LEFT)}},
+	"pass_run": {"play": "_pass_run", "frames": 130, "skip": 10, "cast": {"A": _at(TEO, -6.0, 0.0), "B": _at(YANIS, 1.0, -6.0, Vector3.BACK)}},
+	"pass_first": {"play": "_pass_first", "frames": 160, "skip": 20, "cast": {"A": _at(TEO, -5.0, 0.0), "B": _at(YANIS, 0.5, 0.5, Vector3.LEFT)}},
+	"control_run": {"play": "_control_run", "frames": 130, "skip": 40, "cast": {"A": _at(TEO, -6.0, 3.0), "B": _at(YANIS, -3.0, -2.5)}},
+	"control_side": {"play": "_control_side", "frames": 130, "skip": 40, "cast": {"A": _at(TEO, -5.0, 0.0), "B": _at(YANIS, 3.0, 0.0, Vector3.LEFT)}},
 	"pass_long": {"play": "_pass_long", "frames": 190, "cast": {"A": _at(TEO, -8.0, 0.0), "B": _at(YANIS, 8.0, -1.0, Vector3.LEFT)}},
 	"shot_power": {"play": "_shot_power", "frames": 150, "skip": 10, "cast": {"A": _at(TEO, 6.0, 1.0), "K": _at(KEEPER, 20.2, 0.0, Vector3.LEFT)}},
 	"shot_curl": {"play": "_shot_curl", "frames": 150, "skip": 10, "cast": {"A": _at(TEO, 7.0, -4.0), "K": _at(KEEPER, 20.2, 0.0, Vector3.LEFT)}},
@@ -70,6 +74,59 @@ func _to_mate(cast: Dictionary, ctx: MatchContext, i: int, lofted: bool) -> void
 		b.intent = ReceiveAssist.apply(b, b.intent, ctx)
 	elif ctx.possession.holder == b:
 		b.intent.move = Vector3.LEFT * 0.0
+
+
+## A runs with the ball and passes to B on his left without stopping.
+func _pass_run(cast: Dictionary, ctx: MatchContext, i: int) -> void:
+	var a: Player = cast["A"]
+	var b: Player = cast["B"]
+	a.intent.move = Vector3.RIGHT
+	a.intent.aim = Steering.flat(b.position - a.position).normalized()
+	a.intent.pass_pressed = i == 50
+	_receive(b, ctx, Vector3.ZERO)
+
+
+## One-two: A passes, B gives it back first time.
+func _pass_first(cast: Dictionary, ctx: MatchContext, i: int) -> void:
+	var a: Player = cast["A"]
+	var b: Player = cast["B"]
+	if i < 40:
+		a.intent.aim = Steering.flat(b.position - a.position).normalized()
+		a.intent.pass_pressed = i == 34
+	else:
+		_receive(a, ctx, Vector3.ZERO)
+		if ctx.possession.pass_target != a and ctx.possession.holder != a:
+			a.intent.move = Vector3(0.7, 0.0, 0.7)
+	_receive(b, ctx, Vector3.ZERO)
+	if ctx.possession.pass_target == b:
+		b.intent.aim = Steering.flat(a.position - b.position).normalized()
+		b.intent.pass_pressed = b.flat_distance_to(ctx.ball.position) < 3.5
+
+
+## B runs upfield, takes the pass in his stride and goes on.
+func _control_run(cast: Dictionary, ctx: MatchContext, i: int) -> void:
+	_feed(cast, i)
+	cast["B"].intent.move = Vector3.RIGHT
+	_receive(cast["B"], ctx, Vector3.RIGHT)
+
+
+## B waits for the pass and takes it to his side at once.
+func _control_side(cast: Dictionary, ctx: MatchContext, i: int) -> void:
+	_feed(cast, i)
+	_receive(cast["B"], ctx, Vector3(-0.3, 0.0, 1.0).normalized())
+
+
+func _feed(cast: Dictionary, i: int) -> void:
+	cast["A"].intent.aim = Steering.flat(cast["B"].position - cast["A"].position).normalized()
+	cast["A"].intent.pass_pressed = i == 34
+
+
+## Goes to the pass aimed at him; once he has the ball, runs along `then`.
+func _receive(p: Player, ctx: MatchContext, then: Vector3) -> void:
+	if ctx.possession.pass_target == p:
+		p.intent = ReceiveAssist.apply(p, p.intent, ctx)
+	elif ctx.possession.holder == p:
+		p.intent.move = then
 
 
 func _shot_power(cast: Dictionary, ctx: MatchContext, i: int) -> void:

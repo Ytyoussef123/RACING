@@ -49,6 +49,9 @@ var guard: float = 0.0
 var guard_side: float = 1.0
 var _guard_phase: float = 0.0
 
+## How much of the action's recorded movement is played (0..1).
+var action_weight: float = 1.0
+
 ## The human body's clothes and look, or null for the plain character.
 var dress: BodyDress = null
 
@@ -116,6 +119,11 @@ func _load_clips(pack: String) -> void:
 ## Where the body stands (world).
 func place() -> Vector3:
 	return _model.global_position
+
+
+## Turns the body by `yaw` from where the player faces (a kick to the side).
+func turn(yaw: float) -> void:
+	_model.rotation.y = yaw
 
 
 func has_clip(action: String) -> bool:
@@ -223,9 +231,13 @@ func apply(delta: float, p: RigPose, action: String, time: float, duration: floa
 		var setup: Dictionary = _setups[key]
 		var t := clampf(time / maxf(0.01, duration), 0.0, 1.0)
 		var w := RigPose.envelope(t, float(setup.get("in", _anim_cfg("clip_blend_in", 0.08))), float(setup.get("out", _anim_cfg("clip_blend_out", 0.6))))
-		w *= float(setup.get("weight", 1.0))
-		var rate := float(setup.get("rate", 1.0))
-		_mix(key, float(setup.get("start", 0.0)) + (time - lead) * rate, w, side < 0.0)
+		w *= float(setup.get("weight", 1.0)) * action_weight
+		var from_key := (time - lead) * float(setup.get("rate", 1.0))
+		# A soft kick: the leg does not follow through as far as the recorded one ("follow", seconds).
+		var follow := float(setup.get("follow", 0.0))
+		if follow > 0.0 and from_key > 0.0:
+			from_key = follow * (1.0 - exp(-from_key / follow))
+		_mix(key, float(setup.get("start", 0.0)) + from_key, w, side < 0.0)
 		if bool(setup.get("coded_arm", false)):
 			# The arm on the side of the opponent stays tucked, as PlayerActions poses it.
 			for part: String in ["Arm", "ForeArm"]:

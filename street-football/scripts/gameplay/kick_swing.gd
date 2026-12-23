@@ -18,7 +18,7 @@ func active() -> bool:
 
 
 ## Every frame while a kick waits with the ball in reach: true when the ball must be hit now.
-func ready(player: Player, ctx: MatchContext, action: String, delta: float) -> bool:
+func ready(player: Player, ctx: MatchContext, action: String, way: Vector3, delta: float) -> bool:
 	if active():
 		_left -= delta
 		if _left > 0.0:
@@ -29,9 +29,10 @@ func ready(player: Player, ctx: MatchContext, action: String, delta: float) -> b
 	var closing := Steering.flat(ctx.ball.velocity - player.motion.velocity).length()
 	if seconds <= 0.0 or player.ball_in_hands or closing > _n("kick_swing_max_ball_speed", 5.0) \
 			or ctx.ball.position.y > _n("kick_swing_max_height", 0.35):
-		return true
+		# A fast ball is hit when it reaches the foot, which is already on its way (FirstTouch).
+		return player.ball_in_hands or not FirstTouch.on_its_way(player, ctx)
 	_left = seconds
-	player.animate_kick(action, player.flat_distance_to(ctx.ball.position), seconds)
+	player.animate_kick(action, player.flat_distance_to(ctx.ball.position), seconds, way)
 	return false
 
 
@@ -48,6 +49,18 @@ static func action_for(kind: String, lofted: bool, power: float, shot_type: Stri
 	if shot_type == "low" or shot_type == "curl":
 		return "kick_placed"
 	return "kick_power" if power >= _n("kick_swing_power_shot", 0.6) else "kick"
+
+
+## Where a waiting kick will go (flat): a pass goes to a teammate near its aim, a shot to its point.
+static func way_for(kind: String, aim: Vector3, point: Vector3, player: Player, ctx: MatchContext) -> Vector3:
+	var way := aim
+	if kind == "pass" or kind == "through":
+		var target := PassTargeting.choose(player, aim, ctx)
+		if target != null:
+			way = target.position - ctx.ball.position
+	elif kind == "shot":
+		way = point - ctx.ball.position
+	return Steering.flat(way).normalized()
 
 
 static func _n(key: String, fallback: float) -> float:

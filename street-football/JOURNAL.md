@@ -19,6 +19,25 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
+### 2026-12-23 — Ground pass and first touch (case by case, round 2)
+
+#### Why
+The user approved the first round and the method: choose one movement, audit it, list its errors, improve it, compare. First choice: the ground pass and the control.
+
+#### Audit (0.9.1, motion lab, 30 pictures/s)
+- Control: the ball stopped by itself 0.6 to 0.9 m from the nearest foot, then slid to him; the control movement almost never played on a ground pass (only under 2 m/s).
+- Pass: no foot on the ground at the contact, standing foot about 0.9 m behind the ball, follow-through as high as a shot. To the side, the body kept facing ahead.
+- First-time pass: the ball left before the leg moved. A receiver running the right way turned back toward the ball.
+
+#### Done
+- Branch `claude/project-thread-1r8xez`, now with 0.9.1 merged in. No APK.
+- New `first_touch.gd` (FirstTouch) and `kick_stance.gd` (KickStance); see `docs/features/passing-and-receiving.md`.
+- Motion lab: 4 new cases (pass_run, pass_first, control_run, control_side).
+- All 11 suites pass. Balance (6 AI matches): 2.83 goals, 11.3 shots, 3.8 saves; passes completed 68 %. (0.9.1 alone: 3.50 / 14.2 / 5.3.)
+
+#### Next
+- The user looks at the pass and the control, then chooses the next movement. Goals and shots are a little lower than 0.9.1: check again before a release.
+
 ### 2026-12-23 — Motion lab, and new duel movements (first case-by-case round)
 
 #### Why

@@ -22,6 +22,10 @@ var _windup: float = 0.0
 var _long_touch: bool = false
 ## The ball was just won (pass received, loose ball, steal): the first touch takes it with him.
 var _fresh: bool = false
+## Seconds a fast ball he has just taken may still roll to his foot; then seconds it takes to die there.
+var _arriving: float = 0.0
+var _dying: float = 0.0
+var _was_rolling: bool = false
 
 
 func reset() -> void:
@@ -29,13 +33,20 @@ func reset() -> void:
 	_windup = 0.0
 	_long_touch = false
 	_fresh = false
+	_arriving = 0.0
+	_dying = 0.0
 
 
 ## He has just taken the ball: his first touch, if he is on the move, sends it ahead of him even
 ## when he took it beside or a little behind him (he would otherwise run past it).
-func on_take() -> void:
+## `rolling`: it comes fast and is not at his foot yet; it is played when it gets there (FirstTouch).
+func on_take(rolling: bool = false) -> void:
 	reset()
 	_fresh = true
+	_was_rolling = rolling
+	if rolling:
+		_arriving = _cfg("first_touch_max_wait", 0.15)
+		_dying = _cfg("first_touch_die_seconds", 0.2)
 
 
 ## Runs every frame for the player who has the ball. Returns false when the ball got too far.
@@ -47,6 +58,12 @@ func update(player: Player, ctx: MatchContext, delta: float, kick_waiting: bool,
 	var fast := mode == Mode.SPRINT or mode == Mode.KNOCK_ON or _long_touch
 	if dist > (_cfg("dribble_leash_sprint", 3.6) if fast else _cfg("dribble_leash", 2.4)):
 		return false
+	if _arriving > 0.0:
+		_arriving -= delta
+		if FirstTouch.on_its_way(player, ctx):
+			ball.controlled = false
+			return true
+		_arriving = 0.0
 	var reach := _cfg("dribble_touch_reach", 0.75)
 	var touch_reach := _reach_for(mode)
 	# Where he wants to take the ball (DribbleAssist may be walking him to it first).
@@ -54,12 +71,17 @@ func update(player: Player, ctx: MatchContext, delta: float, kick_waiting: bool,
 	var move := Steering.flat(wanted)
 	if player.intent.trap or move.length() < 0.2:
 		_windup = 0.0
-		if dist <= reach:
+		if _dying > 0.0 and dist <= _cfg("dribble_first_touch_reach", 1.2):
+			# The foot goes back with the ball, which dies against it.
+			_dying -= delta
+			_hold_at_feet(player, ball, 1.0 - exp(-_cfg("first_touch_die_rate", 40.0) * delta))
+		elif dist <= reach:
 			_hold_at_feet(player, ball)
 		else:
 			ball.controlled = false
 			_slow_ball(ball, delta, _cfg("dribble_stop_friction", 8.0))
 		return true
+	_dying = 0.0
 	ball.controlled = false
 	_slow_ball(ball, delta, _cfg("dribble_ball_friction", 3.0))
 	_touch_timer = maxf(0.0, _touch_timer - delta)
@@ -68,9 +90,10 @@ func update(player: Player, ctx: MatchContext, delta: float, kick_waiting: bool,
 	var player_along := maxf(0.0, Steering.flat(player.motion.velocity).dot(dir))
 	if _fresh:
 		_fresh = false
-		if not kick_waiting and to_ball.dot(dir) < _cfg("dribble_first_touch_ahead", 0.35) \
+		if not kick_waiting and (_was_rolling or to_ball.dot(dir) < _cfg("dribble_first_touch_ahead", 0.35)) \
 				and dist <= _cfg("dribble_first_touch_reach", 1.2):
-			player.animate_touch(_foot(player, to_ball), 0.0)
+			if not _was_rolling:
+				player.animate_touch(_foot(player, to_ball), 0.0)
 			_turn_touch(player, ctx, to_ball, move, mode)
 			return true
 	if _windup > 0.0:
@@ -229,14 +252,15 @@ static func _foot(player: Player, to_ball: Vector3) -> float:
 
 
 ## Ball stopped under the sole: it follows the feet closely.
-func _hold_at_feet(player: Player, ball: BallPhysics) -> void:
+## `grip`: how much of its speed changes now (1: all).
+func _hold_at_feet(player: Player, ball: BallPhysics, grip: float = 1.0) -> void:
 	ball.controlled = true
 	_long_touch = false
 	var target := player.position + player.motion.facing * _cfg("dribble_distance", 0.55)
 	var to_target := Vector3(target.x - ball.position.x, 0.0, target.z - ball.position.z)
 	var v := player.motion.velocity + to_target * _cfg("dribble_stiffness", 14.0)
-	ball.velocity.x = v.x
-	ball.velocity.z = v.z
+	ball.velocity.x = lerpf(ball.velocity.x, v.x, grip)
+	ball.velocity.z = lerpf(ball.velocity.z, v.z, grip)
 
 
 ## Extra slowing of a dribbled ball on the ground (soft touches keep it close).

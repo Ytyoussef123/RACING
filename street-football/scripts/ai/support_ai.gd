@@ -8,7 +8,12 @@ extends RefCounted
 static func intent_for(player: Player, delta: float, ctx: MatchContext, brain: TeamBrain) -> PlayerIntent:
 	var possession := ctx.possession
 	if possession.holder == null and possession.pass_target == player:
-		return Steering.seek(player, ReceiveAssist.intercept_point(player, ctx))
+		var coming := Steering.seek(player, ReceiveAssist.intercept_point(player, ctx))
+		if ReceiveAssist.settling(player, ctx):
+			coming.move = coming.move.limit_length(float(Config.get_value("player", "receive_settle_move", 0.35)))
+			coming.sprint = false
+			coming.face = Steering.flat(ctx.ball.position - player.position)
+		return coming
 	if AttackRoles.in_possession(player.team, ctx):
 		return AttackShape.intent_for(player, delta, ctx, brain)
 	if player == brain.chaser:

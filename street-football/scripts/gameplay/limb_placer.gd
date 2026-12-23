@@ -22,6 +22,9 @@ var plant: float = 1.0
 var foot_side: float = 1.0
 var foot_goal: Vector3 = Vector3.ZERO
 var foot_weight: float = 0.0
+## The other foot, standing beside the ball (world, on the ground), how much (0..1).
+var stand_goal: Vector3 = Vector3.ZERO
+var stand_weight: float = 0.0
 ## Hands on the ball (world), how much (0..1).
 var hands_goal: Vector3 = Vector3.ZERO
 var hands_weight: float = 0.0
@@ -98,6 +101,17 @@ func place(delta: float, locals: Array[Quaternion], hips_at: Vector3) -> void:
 		var goal := to_world * (toe + twist * (ankle - toe)) + planter.offset * plant
 		goal.y += (planter.lift + maxf(0.0, -sole) - maxf(0.0, sole) * planter.press) * plant
 		foot = twist * foot
+		if stand_weight > 0.001 and (foot_side < 0.0) != (i == 0):
+			# Flat on the ground, pointing the way he looks.
+			var flat := _s.get_bone_global_rest(leg[2]).basis.orthonormalized()
+			foot = Basis(foot.get_rotation_quaternion().slerp(flat.get_rotation_quaternion(), stand_weight))
+			var spot := stand_goal - to_world.basis * (flat * _origin[leg[3]]) * 0.5
+			# On its way there it steps over the ground, it does not slide on it.
+			var far := Vector2(spot.x - goal.x, spot.z - goal.z).length()
+			spot.y = _ankle_rest * unit + sin(stand_weight * PI) * minf(_n("stance_step_lift", 0.09), far * 0.5)
+			goal = goal.lerp(spot, stand_weight)
+			if stand_weight > 0.5:
+				planter.reset()
 		if foot_weight > 0.001 and (foot_side < 0.0) == (i == 0):
 			goal = goal.lerp(_ankle_at_ball(to_world, foot * _origin[leg[3]], unit), foot_weight)
 		# The leg hangs from the hips where they really are.

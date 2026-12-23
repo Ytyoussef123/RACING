@@ -43,13 +43,55 @@ static func apply(player: Player, intent: PlayerIntent, ctx: MatchContext) -> Pl
 	assisted.pass_lofted = intent.pass_lofted
 	assisted.through_lofted = intent.through_lofted
 	assisted.shot_type = intent.shot_type
+	var stride := _in_stride(player, ctx, stick)
+	if stride != Vector3.ZERO:
+		assisted.move = stride
+		assisted.sprint = intent.sprint
+		return assisted
 	var target := intercept_point(player, ctx)
 	var to := Steering.flat(target - player.position)
 	var d := to.length()
 	if d > 0.15:
 		assisted.move = to / d * clampf(d / _cfg("receive_arrive_distance", 0.8), 0.0, 1.0)
 	assisted.sprint = d > _cfg("receive_sprint_distance", 2.5)
+	if settling(player, ctx):
+		assisted.move = assisted.move.limit_length(_cfg("receive_settle_move", 0.35))
+		assisted.sprint = false
+		assisted.face = Steering.flat(ctx.ball.position - player.position)
 	return assisted
+
+
+## The stick already takes him where the ball will be: he keeps running and takes it in his stride,
+## bending his run a little toward it. ZERO when he has to go to the ball instead.
+static func _in_stride(player: Player, ctx: MatchContext, stick: Vector3) -> Vector3:
+	if stick.length() < 0.3:
+		return Vector3.ZERO
+	var run := stick.normalized() * player.motion.top_speed(false)
+	var sim := ctx.ball.copy()
+	var step := 1.0 / maxf(1.0, _cfg("receive_prediction_rate", 20.0))
+	var best := _cfg("receive_stride_miss", 1.1)
+	var way := Vector3.ZERO
+	var t := 0.0
+	while t < _cfg("receive_stride_seconds", 1.2):
+		sim.step(step)
+		CourtBounds.resolve(sim, ctx.court)
+		t += step
+		var miss := Steering.flat(sim.position - player.position) - run * t
+		if sim.position.y <= _cfg("control_max_ball_height", 0.6) and miss.length() < best:
+			best = miss.length()
+			way = (run + miss / maxf(t, 0.25)).normalized()
+	return way
+
+
+## The pass is about to reach him and no opponent is near: he slows down to control it.
+static func settling(player: Player, ctx: MatchContext) -> bool:
+	var left := FirstTouch.seconds_to_foot(player, ctx)
+	if left < 0.0 or left > _cfg("receive_settle_seconds", 0.35):
+		return false
+	for p in ctx.all_players:
+		if p.team != player.team and p.flat_distance_to(player.position) < _cfg("receive_settle_room", 3.0):
+			return false
+	return true
 
 
 static func _cfg(key: String, fallback: float) -> float:

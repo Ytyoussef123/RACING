@@ -1,0 +1,66 @@
+class_name KickStance
+extends RefCounted
+## How the body stands to a ball it kicks or controls (look only): it turns toward where the ball goes,
+## and the standing foot is set down beside the ball, still, while the other foot plays it.
+## Numbers: data/config/animation.json (stance_*).
+
+## Turned from where the player faces (radians around the vertical, + to his left).
+var turn: float = 0.0
+var _spot: Vector3 = Vector3.ZERO
+var _set: bool = false
+
+
+## Which foot plays a ground pass along `way`: the good one, or the other when the good one could
+## only do it with the outside of the foot.
+static func foot(player: Player, action: String, way: Vector3) -> float:
+	var good := -1.0 if player.preferred_foot == "left" else 1.0
+	if action != "pass" or way == Vector3.ZERO:
+		return good
+	var facing := player.motion.facing
+	var to_right := atan2(way.dot(Vector3(-facing.z, 0.0, facing.x)), way.dot(facing))
+	var limit := deg_to_rad(_n("stance_other_foot_degrees", 35.0))
+	return -good if to_right * good > limit and absf(to_right) < PI * 0.7 else good
+
+
+func update(delta: float, a: PlayerAnimator, limbs: LimbPlacer, place: Vector3, facing: Vector3, velocity: Vector3) -> void:
+	var kicking := not a.action.is_empty() and a.lead > 0.0 and (_list("stance_actions").has(a.action))
+	var goal := 0.0
+	if kicking and a.kick_way != Vector3.ZERO and a.action_time < a.lead + _n("stance_turn_hold", 0.12):
+		goal = wrapf(atan2(a.kick_way.x, a.kick_way.z) - atan2(facing.x, facing.z), -PI, PI)
+		var most := deg_to_rad(_n("stance_turn_max", 70.0))
+		goal = clampf(goal, -most, most) * _n("stance_turn_share", 0.85)
+	var left := maxf(0.03, a.lead - a.action_time) if goal != 0.0 and a.action_time < a.lead else 1.0 / _n("stance_turn_back", 7.0)
+	turn = lerpf(turn, goal, 1.0 - exp(-delta * (1.0 / left if goal == 0.0 else 2.0 / left)))
+	limbs.stand_weight = 0.0
+	if not kicking or not a.ball_known or _list("stance_free_foot").has(a.action):
+		_set = false
+		return
+	var hold := _n("stance_hold", 0.1)
+	var after := a.action_time - a.lead
+	if after > hold + _n("stance_out", 0.12):
+		_set = false
+		return
+	if after < 0.0 or not _set:
+		# Beside the ball where it will be at the contact, as far as his leg reaches from there.
+		var way := a.kick_way if a.kick_way != Vector3.ZERO else facing
+		var wait := maxf(0.0, -after)
+		var body := place + velocity * wait
+		var ball := a.ball_at + a.ball_speed * wait
+		var beside := Vector3(way.z, 0.0, -way.x) * a.side
+		var spot := Vector3(ball.x, 0.0, ball.z) - way * _n("stance_behind", 0.12) + beside * _n("stance_beside", 0.26)
+		var from := Vector3(spot.x - body.x, 0.0, spot.z - body.z)
+		_spot = Vector3(body.x, 0.0, body.z) + from.limit_length(_n("stance_reach", 0.42))
+		_set = true
+	limbs.stand_goal = _spot
+	var w := smoothstep(0.0, a.lead * 0.8, a.action_time) if after < 0.0 else 1.0 - smoothstep(hold, hold + _n("stance_out", 0.12), after)
+	# He has run past it: the foot lifts.
+	var far := Vector2(_spot.x - place.x, _spot.z - place.z).length()
+	limbs.stand_weight = w * (1.0 - smoothstep(0.5, 0.7, far))
+
+
+static func _list(key: String) -> Array:
+	return Config.get_value("animation", key, [])
+
+
+static func _n(key: String, fallback: float) -> float:
+	return float(Config.get_value("animation", key, fallback))

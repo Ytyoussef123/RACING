@@ -53,6 +53,9 @@ var lead: float = 0.0
 ## Where the ball is (world), set every frame by Player; ZERO weight when it is unknown.
 var ball_at: Vector3 = Vector3.ZERO
 var ball_known: bool = false
+var ball_speed: Vector3 = Vector3.ZERO
+## Where the kick in progress sends the ball (flat), ZERO when unknown.
+var kick_way: Vector3 = Vector3.ZERO
 ## He moves without turning, looking elsewhere (side steps).
 var strafing: bool = false
 ## MATCH-UP: he backs off in front of the carrier, low on his legs.
@@ -69,8 +72,9 @@ func _init(rig: PlayerRig) -> void:
 ## Short action: "kick", "tackle", "shoulder", "dive", "skill", "celebrate".
 ## side: +1 right / -1 left. reach: ball distance for a kick (the body lunges toward a far ball).
 ## lead: seconds until the key moment of the movement (the foot meets the ball).
-func play(new_action: String, new_side: float = 1.0, reach: float = 0.0, contact: float = 0.0) -> void:
+func play(new_action: String, new_side: float = 1.0, reach: float = 0.0, contact: float = 0.0, way: Vector3 = Vector3.ZERO) -> void:
 	action = new_action
+	kick_way = way
 	lead = contact
 	action_time = 0.0
 	side = 1.0 if new_side >= 0.0 else -1.0
@@ -84,7 +88,7 @@ func playing(which: String) -> bool:
 
 ## True while a kick's movement has started and its foot has not met the ball yet.
 func striking() -> bool:
-	return not action.is_empty() and lead > 0.0 and action_time < lead + 0.05
+	return not action.is_empty() and action != "receive" and lead > 0.0 and action_time < lead + 0.05
 
 
 ## Dribble touch with the right (+1) or left (-1) foot, reaching the ball in `lead` seconds.
@@ -131,7 +135,7 @@ func update(delta: float, velocity: Vector3, facing: Vector3, turn_rate: float, 
 	if model != null:
 		if _driver == null:
 			_driver = ModelDriver.new(model, self)
-		_driver.update(delta, speed, forward, sideways)
+		_driver.update(delta, speed, forward, sideways, facing, velocity)
 
 
 ## The running cycle advances with the distance covered (longer strides when faster), backward

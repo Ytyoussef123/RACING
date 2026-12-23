@@ -23,6 +23,7 @@ var dribbling: Dribbling = Dribbling.new()
 var stab_left: float = -1.0
 
 var _swing: KickSwing = KickSwing.new()
+var _first_touch: FirstTouch = FirstTouch.new()
 var _cooldown: float = 0.0
 var _tackle_cooldown: float = 0.0
 var _shoulder_cooldown: float = 0.0
@@ -55,6 +56,7 @@ func reset() -> void:
 	_queued = ""
 	_queue_timer = 0.0
 	_swing.cancel()
+	_first_touch.reset()
 	stab_left = -1.0
 	dribbling.reset()
 
@@ -91,6 +93,8 @@ func update(delta: float, player: Player, ctx: MatchContext) -> void:
 	var ball := ctx.ball
 	var possession := ctx.possession
 	var intent := player.intent
+	if _cooldown <= 0.0:
+		_first_touch.watch(player, ctx, _movement(), _kick_way(player, ctx))
 	_try_take(player, ctx)
 	var aim := _aim_direction(player, intent)
 	var has_ball := possession.holder == player
@@ -173,6 +177,9 @@ func _tick_timers(delta: float) -> void:
 func _try_take(player: Player, ctx: MatchContext) -> void:
 	if _cooldown > 0.0 or player.stun_timer > 0.0 or player.ghost_timer > 0.0:
 		return
+	# About to hit it first time: he does not control it before.
+	if not _queued.is_empty() and _queued != "skill" and FirstTouch.on_its_way(player, ctx):
+		return
 	if AirControl.reachable(player, ctx):
 		if _air_kick == ctx.possession.kick_count:
 			return
@@ -187,8 +194,9 @@ func _try_take(player: Player, ctx: MatchContext) -> void:
 	var hands := KeeperHands.may_handle(player, ctx)
 	var received := ctx.possession.last_kick_kind == "pass"
 	if holder == null:
+		var rolling := FirstTouch.on_its_way(player, ctx)
 		ctx.possession.take(player, ctx.ball)
-		dribbling.on_take()
+		dribbling.on_take(rolling)
 	elif Dribbling.can_steal(player, ctx):
 		holder.handling.block_control(_cfg("dribble_steal_cooldown", 0.4))
 		holder.handling.dribbling.reset()
@@ -199,8 +207,8 @@ func _try_take(player: Player, ctx: MatchContext) -> void:
 		return
 	if hands:
 		KeeperHands.take(player, ctx)
-	elif received and Steering.flat(player.motion.velocity).length() < _cfg("receive_anim_max_speed", 2.0):
-		player.animate("receive")
+	elif received:
+		_first_touch.surprised(player, ctx)
 
 
 func _queue(kind: String, charge: float, aim: Vector3, dribbling_now: bool, lofted: bool = false) -> void:
@@ -215,10 +223,19 @@ func _queue(kind: String, charge: float, aim: Vector3, dribbling_now: bool, loft
 ## Swings the leg, then plays the waiting kick when the foot meets the ball (KickSwing).
 func _kick_when_ready(player: Player, ctx: MatchContext, delta: float) -> void:
 	if _queued != "skill":
-		if not _swing.ready(player, ctx, KickSwing.action_for(_queued, _queued_lofted, _queued_charge, _queued_shot_type), delta):
+		if not _swing.ready(player, ctx, _movement(), _kick_way(player, ctx), delta):
 			_queue_timer = maxf(_queue_timer, delta * 2.0)
 			return
 	_play_queued(player, ctx)
+
+
+## The movement of the kick that waits for the ball ("" when none).
+func _movement() -> String:
+	return "" if _queued.is_empty() or _queued == "skill" else KickSwing.action_for(_queued, _queued_lofted, _queued_charge, _queued_shot_type)
+
+
+func _kick_way(player: Player, ctx: MatchContext) -> Vector3:
+	return KickSwing.way_for(_queued, _queued_aim, _queued_point, player, ctx)
 
 
 func _play_queued(player: Player, ctx: MatchContext) -> void:

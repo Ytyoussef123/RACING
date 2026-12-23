@@ -75,6 +75,10 @@ const GROUPS=[
  ["dribble","Conduite de balle","Il court avec le ballon, puis accélère en sprint.",["A"]],
  ["turn","Changement de direction","Il court, coupe sur le côté, repart en arrière et s'arrête.",["A"]],
  ["pass","Passe au sol et contrôle","Passe courte à un coéquipier qui vient contrôler le ballon.",null],
+ ["pass_run","Passe en courant","Il court et donne le ballon sur le côté sans s'arrêter.",null,6.5],
+ ["pass_first","Une-deux","Passe, remise en une touche, puis contrôle.","AB",8.5],
+ ["control_run","Contrôle en courant","Il court, prend la passe dans sa course et continue.","B"],
+ ["control_side","Contrôle orienté","Il attend la passe et part tout de suite sur le côté.","B"],
  ["pass_long","Passe longue","Le ballon part en l'air, le coéquipier le contrôle à la réception.",null]]],
 ["Tirs",[
  ["shot_power","Tir puissant","Jauge presque pleine, il frappe en courant.",["A"]],
@@ -183,7 +187,7 @@ function load(){
  const who=cases[id][3],spots=[];
  for(let f=0;f<frames;f++){let x=0,z=0,n=0;let nx=0,nz=0;
   for(const a of actors){if(who&&who.includes(a.key)){x+=a.data[f*a.w]/1000;z+=a.data[f*a.w+2]/1000;n++}}
-  if(!who){const cut=(c.events.find(e=>e[1]=="pass")||[1])[0]+.6,k=actors.find(a=>a.key==(f/lab.fps<cut?"A":"B"));nx=k.data[f*k.w]/1000;nz=k.data[f*k.w+2]/1000;const bx=c.live[f*7]/1000,bz=c.live[f*7+2]/1000;if(k.key=="B"&&Math.hypot(bx-nx,bz-nz)>1.5){nx=bx;nz=bz}}
+  if(!who){const gone=c.events.filter(e=>e[1]=="pass"&&f/lab.fps>e[0]+.35).length,k=actors.find(a=>a.key=="AB"[gone%2]);nx=k.data[f*k.w]/1000;nz=k.data[f*k.w+2]/1000;const bx=c.live[f*7]/1000,bz=c.live[f*7+2]/1000;if(Math.hypot(bx-nx,bz-nz)<1.5){nx=(nx*2+bx)/3;nz=(nz*2+bz)/3}}
   spots.push(who?[x/n,z/n]:[nx,nz])}
  focus=spots.map((_,f)=>{let x=0,z=0,w=0;for(let k=-18;k<=18;k++){const s=spots[Math.min(frames-1,Math.max(0,f+k))],g=Math.exp(-k*k/110);x+=s[0]*g;z+=s[1]*g;w+=g}return[x/w,z/w]});
  marks();dirty=true}
@@ -202,7 +206,7 @@ function pose(t){
 /* controls */
 const CAMS=[["side","Côté",0,.16],["front","Face",1.45,.14],["back","Arrière",-1.35,.2],["top","Match",0,.76]];
 const seg=(box,list,get,set)=>{$(box).replaceChildren(...list.map(([v,n])=>{const b=document.createElement("button");b.textContent=n;b.onclick=()=>{set(v);seg(box,list,get,set)};b.setAttribute("aria-pressed",get()===v);return b}))};
-const cam=v=>{view=v;const c=CAMS.find(c=>c[0]==v);orbit={yaw:c[2],pitch:c[3],dist:v=="top"?9:(actorsWide()?5.6:4.6)};dirty=true};
+const cam=v=>{view=v;const c=CAMS.find(c=>c[0]==v);orbit={yaw:c[2],pitch:c[3],dist:v=="top"?9:(cases[id][4]||(actorsWide()?5.6:4.6))};dirty=true};
 const actorsWide=()=>(cases[id][3]||[1,2]).length>1;
 const drawCam=()=>seg("cam",CAMS,()=>view,cam),drawSpeed=()=>seg("speed",[[1,"×1"],[.5,"×½"],[.2,"×⅕"]],()=>rate,v=>rate=v);
 function drawWhich(){const has=!!lab.after[id];$("which").hidden=!has;if(!has)version="before";seg("which",[["before","Avant"],["after","Nouveau"]],()=>version,v=>{version=v;time=0;load();tag()});tag()}
