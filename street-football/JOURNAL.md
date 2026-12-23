@@ -19,6 +19,11 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
+### 2026-12-23 — APK 0.9.3
+
+- Version 0.9.3 (code 12), branch `claude/project-thread-1r8xez`: 0.9.2 plus rounds 7 and 8 below (turning back, standing tackle, smaller ball). The user has not yet given an opinion on them.
+- To test on the phone: is the smaller ball easy to follow, the turn, the standing tackle, the delay between PASS and the ball, smoothness.
+
 ### 2026-12-23 — Winning the ball, from a video, and a smaller ball (case by case, round 8)
 
 #### Why
