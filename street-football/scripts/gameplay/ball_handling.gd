@@ -19,6 +19,9 @@ var shot_charge: float = 0.0
 var held_kick: HeldKick = HeldKick.new()
 var dribbling: Dribbling = Dribbling.new()
 
+## Standing tackle: seconds until his foot reaches the ball (< 0: none), see TackleRules.
+var stab_left: float = -1.0
+
 var _swing: KickSwing = KickSwing.new()
 var _cooldown: float = 0.0
 var _tackle_cooldown: float = 0.0
@@ -52,6 +55,7 @@ func reset() -> void:
 	_queued = ""
 	_queue_timer = 0.0
 	_swing.cancel()
+	stab_left = -1.0
 	dribbling.reset()
 
 
@@ -81,6 +85,7 @@ func after_kick() -> void:
 
 func update(delta: float, player: Player, ctx: MatchContext) -> void:
 	player.ball = ctx.ball
+	TackleRules.stab_update(player, ctx, delta)
 	TackleRules.slide_update(player, ctx)
 	_tick_timers(delta)
 	var ball := ctx.ball

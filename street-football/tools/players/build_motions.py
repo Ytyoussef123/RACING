@@ -6,7 +6,8 @@ B. Hahne. From street-football/, with a clone of https://github.com/una-dinosaur
     python -I tools/players/build_motions.py <clone>/data   (needs numpy)
 Frames are those of the recordings (120 per second). "face" turns the movement so that ahead (+Z)
 is: "kick" or "throw" the way the right foot or hand goes at the frame "contact", "travel" the way he moves at the
-start, "right" the way that makes him move to his right, "body" the way his hips look."""
+start, "right" the way that makes him move to his right, "body" the way his hips look
+(during the frames "turned" if given), "end" the way he goes at the end."""
 import os
 import sys
 
@@ -30,6 +31,12 @@ MOVEMENTS = {
     "frappe_longue": dict(take="10_06", contact=412, frames=(358, 490), face="kick"),
     "frappe_placee": dict(take="10_03", contact=138, frames=(84, 216), face="kick"),
     "lancer_bras_bas": dict(take="33_01", contact=289, frames=(235, 360), face="throw"),
+    "tacle_debout": dict(take="10_05", contact=315, frames=(262, 400), face="kick"),
+    "epaule": dict(take="78_29", frames=(8, 100), face="right"),
+    "desequilibre": dict(take="104_13", frames=(84, 300), face="travel"),
+    "feinte": dict(take="78_20", frames=(66, 190), face="end"),
+    "roulette": dict(take="78_13", frames=(5, 100), face="body", turned=(50, 72)),
+    "garde": dict(take="78_28", frames=(50, 118), face="body", loop=14),
     "lancer_bras_haut": dict(take="33_01", contact=1953, frames=(1899, 2010), face="throw"),
 }
 
@@ -57,7 +64,7 @@ def close_loop(turns, hips, blend):
 
 def movement(folder, setup, skeleton, joint):
     take = setup["take"]
-    recording = mocap.Recording(os.path.join(folder, take[:2] if len(take) < 5 else "0" + take[:2], take + ".bvh"))
+    recording = mocap.Recording(os.path.join(folder, take.split("_")[0].zfill(3), take + ".bvh"))
     turns = recording.onto(skeleton)
     hips = recording.places["Hips"] * joint["Hips"][1] / recording.standing_hips()
     places = mocap.play(turns, hips, skeleton, joint)
@@ -71,8 +78,11 @@ def movement(folder, setup, skeleton, joint):
     elif setup["face"] == "right":
         way = hips[last] - hips[first]
         ahead = np.array([way[2], 0.0, -way[0]])
+    elif setup["face"] == "end":
+        ahead = hips[last] - hips[last - 40]
     else:
-        look = turns["Hips"][first:last] @ skeleton["Hips"][2].T
+        a, b = setup.get("turned", (first, last))
+        look = turns["Hips"][a:b] @ skeleton["Hips"][2].T
         ahead = look[:, :, 2].mean(0)
     straight = yaw_turn(ahead)
     turns = {b: (straight @ m)[first:last] for b, m in turns.items()}

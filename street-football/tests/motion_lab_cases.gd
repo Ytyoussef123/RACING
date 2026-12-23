@@ -1,0 +1,177 @@
+class_name MotionLabCases
+extends RefCounted
+## The situations of the motion lab (motion_lab.gd): who is there, how long it lasts, and what each
+## player wants on every frame (his PlayerIntent, like a controller). A has the ball at the start,
+## B is his teammate, D the defender, K the keeper. Frames are 1/60 s; "skip" frames are not kept.
+## "want": the event it must end with ("!" = must not happen), otherwise it is played again.
+
+const TEO := {"team": 0, "who": "teo_varmanetti", "number": 7}
+const YANIS := {"team": 0, "who": "yanis_belkaroun", "number": 8}
+const JAYLEN := {"team": 0, "who": "jaylen_marchbanks", "number": 10}
+const DEFENDER := {"team": 1, "who": "amara_sekoubra", "number": 4}
+const KEEPER := {"team": 1, "who": "mateo_quillabamba", "number": 1, "keeper": true}
+
+static var ALL: Dictionary = {
+	"dribble": {"play": "_dribble", "frames": 210, "skip": 20, "cast": {"A": _at(TEO, -6.0, 0.0)}},
+	"turn": {"play": "_turn", "frames": 190, "skip": 10, "cast": {"A": _at(TEO, -4.0, 0.0)}},
+	"pass": {"play": "_pass", "frames": 160, "cast": {"A": _at(TEO, -4.0, 0.0), "B": _at(YANIS, 5.0, -1.5, Vector3.LEFT)}},
+	"pass_long": {"play": "_pass_long", "frames": 190, "cast": {"A": _at(TEO, -8.0, 0.0), "B": _at(YANIS, 8.0, -1.0, Vector3.LEFT)}},
+	"shot_power": {"play": "_shot_power", "frames": 150, "skip": 10, "cast": {"A": _at(TEO, 6.0, 1.0), "K": _at(KEEPER, 20.2, 0.0, Vector3.LEFT)}},
+	"shot_curl": {"play": "_shot_curl", "frames": 150, "skip": 10, "cast": {"A": _at(TEO, 7.0, -4.0), "K": _at(KEEPER, 20.2, 0.0, Vector3.LEFT)}},
+	"chip": {"play": "_chip", "frames": 170, "skip": 10, "cast": {"A": _at(TEO, 8.0, 0.0), "K": _at(KEEPER, 16.5, 0.3, Vector3.LEFT)}},
+	"save": {"play": "_save", "frames": 190, "skip": 10, "want": "save", "cast": {"A": _at(YANIS, 7.0, 0.0), "K": _at(KEEPER, 20.2, 0.0, Vector3.LEFT)}},
+	"feint": {"play": "_feint", "frames": 130, "skip": 10, "want": "skillSKILL_STEP_OVER", "cast": {"A": _at(YANIS, -4.0, 0.0), "D": _at(DEFENDER, 1.4, 0.0, Vector3.LEFT)}},
+	"roulette": {"play": "_roulette", "frames": 130, "skip": 10, "want": "skillSKILL_ROULETTE", "cast": {"A": _at(JAYLEN, -4.0, 0.0), "D": _at(DEFENDER, 1.6, 0.0, Vector3.LEFT)}},
+	"tackle_won": {"play": "_tackle_stand", "frames": 150, "skip": 10, "want": "tackle_won", "cast": {"A": _at(TEO, -4.0, 0.0), "D": _at(DEFENDER, 1.0, 0.35, Vector3.LEFT)}},
+	"tackle_missed": {"play": "_tackle_stand", "frames": 150, "skip": 10, "want": "!tackle_won", "cast": {"A": _at(TEO, -4.0, 0.0), "D": _at(DEFENDER, 1.0, 0.35, Vector3.LEFT)}},
+	"tackle_slide": {"play": "_tackle_slide", "frames": 170, "skip": 10, "want": "tackle_won", "cast": {"A": _at(TEO, -5.0, 0.0), "D": _at(DEFENDER, 1.0, 4.2, Vector3.FORWARD)}},
+	"shoulder_won": {"play": "_shoulder", "frames": 160, "skip": 20, "want": "shoulder_won", "cast": {"A": _at(TEO, -6.0, 0.0), "D": _at(DEFENDER, -6.3, 1.5)}},
+	"shoulder_lost": {"play": "_shoulder", "frames": 160, "skip": 20, "want": "!shoulder_won", "cast": {"A": _at(TEO, -6.0, 0.0), "D": _at(DEFENDER, -6.3, 1.5)}},
+	"jockey": {"play": "_jockey", "frames": 210, "skip": 20, "cast": {"A": _at(TEO, -6.0, 0.0), "D": _at(DEFENDER, -3.6, 0.0, Vector3.LEFT)}},
+}
+
+
+static func _at(who: Dictionary, x: float, z: float, facing: Vector3 = Vector3.RIGHT) -> Dictionary:
+	var placed := who.duplicate()
+	placed["at"] = Vector3(x, 0.0, z)
+	placed["facing"] = facing
+	return placed
+
+
+## Jogs, then sprints with the ball.
+func _dribble(cast: Dictionary, _ctx: MatchContext, i: int) -> void:
+	cast["A"].intent.move = Vector3.RIGHT
+	cast["A"].intent.sprint = i > 110
+
+
+## Runs with the ball, cuts to the side, comes back, stops.
+func _turn(cast: Dictionary, _ctx: MatchContext, i: int) -> void:
+	var way := Vector3.RIGHT if i < 50 else Vector3.FORWARD if i < 85 else Vector3.LEFT if i < 140 else Vector3.ZERO
+	cast["A"].intent.move = way
+
+
+func _pass(cast: Dictionary, ctx: MatchContext, i: int) -> void:
+	_to_mate(cast, ctx, i, false)
+
+
+func _pass_long(cast: Dictionary, ctx: MatchContext, i: int) -> void:
+	_to_mate(cast, ctx, i, true)
+
+
+## A passes to B, who comes to the ball and controls it.
+func _to_mate(cast: Dictionary, ctx: MatchContext, i: int, lofted: bool) -> void:
+	var a: Player = cast["A"]
+	var b: Player = cast["B"]
+	a.intent.move = Vector3.RIGHT * (0.6 if i < 40 else 0.0)
+	a.intent.aim = Steering.flat(b.position - a.position).normalized()
+	a.intent.pass_pressed = i == 34
+	a.intent.pass_lofted = lofted
+	if ctx.possession.pass_target == b:
+		b.intent = ReceiveAssist.apply(b, b.intent, ctx)
+	elif ctx.possession.holder == b:
+		b.intent.move = Vector3.LEFT * 0.0
+
+
+func _shot_power(cast: Dictionary, ctx: MatchContext, i: int) -> void:
+	_shoot(cast, ctx, i, "", 46, Vector3(1.0, 0.0, 0.12))
+
+
+func _shot_curl(cast: Dictionary, ctx: MatchContext, i: int) -> void:
+	_shoot(cast, ctx, i, "curl", 32, Vector3(1.0, 0.0, 0.25))
+
+
+func _chip(cast: Dictionary, ctx: MatchContext, i: int) -> void:
+	_shoot(cast, ctx, i, "chip", 24, Vector3.RIGHT, false)
+
+
+func _save(cast: Dictionary, ctx: MatchContext, i: int) -> void:
+	_shoot(cast, ctx, i, "", 28, Vector3(1.0, 0.0, 0.14))
+
+
+## Runs at goal, holds SHOOT for `hold` frames, lets go.
+func _shoot(cast: Dictionary, ctx: MatchContext, i: int, type: String, hold: int, way: Vector3, guarded: bool = true) -> void:
+	var a: Player = cast["A"]
+	a.intent.move = way.normalized() if i < 34 + hold else Vector3.ZERO
+	a.intent.aim = way.normalized()
+	a.intent.shoot_held = i >= 30 and i < 30 + hold
+	a.intent.shot_type = type
+	if guarded:
+		cast["K"].intent = KeeperAI.intent_for(cast["K"], 1.0 / 60.0, ctx)
+	else:
+		cast["K"].intent.face = Steering.flat(ctx.ball.position - cast["K"].position)
+
+
+## Runs at the defender, who waits, and goes past him with a skill move.
+func _feint(cast: Dictionary, ctx: MatchContext, i: int) -> void:
+	_skill(cast, ctx, i, Vector3(0.0, 0.0, -1.0))
+
+
+func _roulette(cast: Dictionary, ctx: MatchContext, i: int) -> void:
+	_skill(cast, ctx, i, Vector3.LEFT)
+
+
+func _skill(cast: Dictionary, ctx: MatchContext, i: int, flick: Vector3) -> void:
+	var a: Player = cast["A"]
+	var d: Player = cast["D"]
+	var done := ctx.possession.last_kick_kind == "skill" or i > 66
+	a.intent.move = Vector3.RIGHT if not done else Vector3(1.0, 0.0, -0.45).normalized()
+	if ctx.possession.pass_target == a:
+		a.intent = ReceiveAssist.apply(a, a.intent, ctx)
+	a.intent.skill = flick if i == 62 else Vector3.ZERO
+	if not done:
+		d.intent.face = Steering.flat(ctx.ball.position - d.position)
+	elif i > 75:
+		d.intent.move = Steering.flat(ctx.ball.position - d.position).normalized()
+
+
+## The defender steps in and sticks a foot out at the ball.
+func _tackle_stand(cast: Dictionary, ctx: MatchContext, i: int) -> void:
+	_tackle(cast, ctx, i, false, 1.25)
+
+
+func _tackle_slide(cast: Dictionary, ctx: MatchContext, i: int) -> void:
+	_tackle(cast, ctx, i, true, 2.3)
+
+
+func _tackle(cast: Dictionary, ctx: MatchContext, _i: int, slide: bool, reach: float) -> void:
+	var a: Player = cast["A"]
+	var d: Player = cast["D"]
+	a.intent.move = Vector3.RIGHT
+	var ahead := ctx.ball.position + Steering.flat(ctx.ball.velocity) * (0.35 if slide else 0.1)
+	var to := Steering.flat(ahead - d.position)
+	if ctx.possession.holder == d:
+		d.intent.move = Vector3.LEFT * 0.7
+	elif to.length() > 0.2:
+		d.intent.move = to.normalized() * (1.0 if slide or ctx.possession.holder != a else 0.55)
+		d.intent.sprint = slide and d.position.z > 3.0
+	if d.ai.last_dive_kick != -7 and d.flat_distance_to(ctx.ball.position) < reach:
+		d.ai.last_dive_kick = -7
+		d.intent.tackle_pressed = true
+		d.intent.tackle_slide = slide
+
+
+## Side by side at a run, the defender puts his shoulder in.
+func _shoulder(cast: Dictionary, ctx: MatchContext, i: int) -> void:
+	var a: Player = cast["A"]
+	var d: Player = cast["D"]
+	a.intent.move = Vector3.RIGHT
+	if ctx.possession.holder == a:
+		var beside := a.position + Vector3(0.1, 0.0, 0.85) + Steering.flat(a.motion.velocity) * 0.12
+		var to := Steering.flat(beside - d.position)
+		d.intent.move = to.limit_length(1.0) if i < 78 else Vector3.RIGHT
+		d.intent.sprint = to.length() > 0.3
+		d.intent.shoulder_pressed = i == 78
+	elif i > 100:
+		d.intent.move = Steering.flat(ctx.ball.position - d.position).limit_length(1.0)
+
+
+## MATCH-UP held: the defender backs off in front of the carrier, who goes one way then the other.
+func _jockey(cast: Dictionary, ctx: MatchContext, i: int) -> void:
+	var a: Player = cast["A"]
+	var d: Player = cast["D"]
+	var side := sin(i / 60.0 * 2.4) * 0.75
+	a.intent.move = Vector3(1.0, 0.0, side).normalized() * 0.55
+	a.intent.walk = true
+	var held := PlayerIntent.new()
+	held.match_up_held = true
+	d.intent = MatchUpAssist.apply(d, held, ctx)

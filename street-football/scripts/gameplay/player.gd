@@ -83,6 +83,7 @@ func update_look(delta: float) -> void:
 	_animator.keeper = is_keeper
 	_animator.holding = ball_in_hands
 	_animator.strafing = intent.face.length() > 0.1 or is_keeper
+	_animator.guarding = intent.match_up_held and intent.face.length() > 0.1
 	_animator.ball_known = ball != null
 	if ball != null:
 		_animator.ball_at = ball.position

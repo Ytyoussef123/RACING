@@ -29,7 +29,8 @@ static func perform(player: Player, ctx: MatchContext, flick: Vector3, roll: flo
 		return "failed"
 	_do(move, player, ctx, dir)
 	_fool_defenders(player, ctx)
-	player.animate("skill", 1.0 if dir.dot(Vector3(-facing.z, 0.0, facing.x)) >= 0.0 else -1.0)
+	var looks := {"step_over": "feint", "elastico": "feint", "drag_back": "roulette", "roulette": "roulette"}
+	player.animate(str(looks.get(move, "skill")), 1.0 if dir.dot(Vector3(-facing.z, 0.0, facing.x)) >= 0.0 else -1.0)
 	ctx.emit_event("skill", player.position, 1.0, "SKILL_" + move.to_upper())
 	return move
 

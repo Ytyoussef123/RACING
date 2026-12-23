@@ -19,6 +19,21 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
+### 2026-12-23 — Motion lab, and new duel movements (first case-by-case round)
+
+#### Why
+The user wants to improve the movements a lot, by looking at each one separately and at specific cases, such as a player trying to take the ball from another.
+
+#### Done
+- Branch `claude/project-thread-1r8xez` (from 0.9.0, `f99e873`). Not merged with 0.9.1, no APK (the user asked to wait).
+- Motion lab: 16 situations shown one by one in a 3D page (`docs/features/motion-lab.md`).
+- New recorded movements in `motions.glb` (CMU): `tacle_debout`, `epaule`, `desequilibre`, `feinte`, `roulette`, `garde`. Used for the standing tackle, the shoulder charge, the player who loses the ball (new action "stumble"), step-over / elastico, roulette / drag-back, and MATCH-UP.
+- Gameplay touched: a standing tackle is decided 0.12 s after it starts, when the foot reaches the ball (`player.json` `tackle_swing_seconds`; before, at once); in MATCH-UP the defender faces the ball within 3 m (`match_up_face_distance`; before, he turned his back).
+- All 11 suites pass. Balance: 3.00 goals, 11.3 shots, 5.5 saves per match (0.9.0: about 3.67 / 12.5 / 4.7).
+
+#### Next
+- The user looks at the cases and says which to redo. Then merge with 0.9.1 and balance again.
+
 ### 2026-12-22 — Rebuild step 2 of 5: movement (0.9.0)
 
 #### Why

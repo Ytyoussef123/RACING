@@ -44,6 +44,10 @@ var _stop_mirror: bool = false
 var _side_steps: float = 0.0
 var _side_way: float = 1.0
 var _tick: int = 0
+## Defending in front of the carrier: how much of the low guard stance, and its own cycle.
+var guard: float = 0.0
+var guard_side: float = 1.0
+var _guard_phase: float = 0.0
 
 ## The human body's clothes and look, or null for the plain character.
 var dress: BodyDress = null
@@ -163,6 +167,7 @@ func advance(delta: float, speed: float, backward: bool, moving: float, side_ste
 		_stop_time += delta
 		if _stop_time > float((_setups["stop"] as Dictionary).get("seconds", 1.0)):
 			_stop_time = -1.0
+	_guard_phase = fposmod(_guard_phase + speed * delta / maxf(0.1, float(_cfg("model_guard_stride", 0.95))), 1.0)
 	var gaits: Array = _cfg("model_gaits", [])
 	var stride := float(_cfg("model_jog_stride", 2.1))
 	_gait_a = "jog"
@@ -203,6 +208,7 @@ func apply(delta: float, p: RigPose, action: String, time: float, duration: floa
 		limbs.place(delta, _locals, _hips_at)
 		return
 	_coded_pose(p)
+	var coded := _locals.duplicate()
 	_moving_pose(keeper)
 	# Wind-up while a kick is being charged: the clip's backswing, before its contact.
 	var wind_key := windup + "_keeper" if keeper and _clips.has(windup + "_keeper") else windup
@@ -216,9 +222,15 @@ func apply(delta: float, p: RigPose, action: String, time: float, duration: floa
 	if _clips.has(key):
 		var setup: Dictionary = _setups[key]
 		var t := clampf(time / maxf(0.01, duration), 0.0, 1.0)
-		var w := RigPose.envelope(t, float(_anim_cfg("clip_blend_in", 0.08)), float(setup.get("out", _anim_cfg("clip_blend_out", 0.6))))
+		var w := RigPose.envelope(t, float(setup.get("in", _anim_cfg("clip_blend_in", 0.08))), float(setup.get("out", _anim_cfg("clip_blend_out", 0.6))))
+		w *= float(setup.get("weight", 1.0))
 		var rate := float(setup.get("rate", 1.0))
 		_mix(key, float(setup.get("start", 0.0)) + (time - lead) * rate, w, side < 0.0)
+		if bool(setup.get("coded_arm", false)):
+			# The arm on the side of the opponent stays tucked, as PlayerActions poses it.
+			for part: String in ["Arm", "ForeArm"]:
+				var bone := int(_bones[("Left" if side < 0.0 else "Right") + part])
+				_locals[bone] = _locals[bone].slerp(coded[bone], w)
 	_blender.slope_shoulders(_locals, deg_to_rad(float(_cfg("model_shoulder_slope_degrees", 11.0))))
 	for i in _blender.active:
 		_skeleton.set_bone_pose_rotation(i, _locals[i])
@@ -270,6 +282,8 @@ func _moving_pose(keeper: bool) -> void:
 				_mix(_gait_b, _phase * (_clips[_gait_b] as Animation).length, _run * _gait_t, false)
 		if _side_steps > 0.01 and _clips.has("side_step"):
 			_mix("side_step", _phase * (_clips["side_step"] as Animation).length, _run * _side_steps, _side_way < 0.0)
+	if guard > 0.01 and _clips.has("guard"):
+		_mix("guard", _guard_phase * (_clips["guard"] as Animation).length, guard, guard_side > 0.0)
 	if _stop_time >= 0.0:
 		var setup: Dictionary = _setups["stop"]
 		var t := _stop_time / maxf(0.01, float(setup.get("seconds", 1.0)))

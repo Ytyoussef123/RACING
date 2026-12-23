@@ -1,0 +1,22 @@
+# Motion lab
+
+Last change: 2026-12-23, created (branch `claude/project-thread-1r8xez`).
+
+## What it does now
+- Shows each movement alone: 16 situations played by the real game code with only the players they need (dribble, turn, pass and control, long pass, three shots, save, feint, roulette, standing tackle won / missed, slide, shoulder duel won / lost, MATCH-UP), in a 3D page: slow motion, frame by frame, free camera, before / new.
+- The user looks at a case, says what is wrong, and that case is improved.
+
+## Where it lives
+- `tests/motion_lab.tscn` + `motion_lab.gd` (plays and records bones and ball, 30 per second), `tests/motion_lab_cases.gd` (`MotionLabCases.ALL`: who, where, how long, what each player wants; `want` = the event it must end with, seeds are tried until it does). Not in the APK.
+- `tools/motion_lab/pack.py` (packs recordings, bodies and textures), `tools/motion_lab/index.html` (the page; a new case also needs its line in `GROUPS`).
+
+## How to use
+    godot --headless --path . res://tests/motion_lab.tscn --quit-after 20 -- out=/tmp/before.json
+    (change the movements, record again to /tmp/after.json)
+    python3 tools/motion_lab/pack.py /tmp/page before=/tmp/before.json after=/tmp/after.json
+
+## Do not undo
+- Keep the recordings and the packed page out of the project folder (`*.json` goes into the APK). The page holds finished poses only, never the Mixamo source files.
+
+## History
+- 2026-12-23: created. Why: the user asked to see the animations one by one, and cases such as a player trying to take the ball from another, before going on case by case.

@@ -55,6 +55,8 @@ var ball_at: Vector3 = Vector3.ZERO
 var ball_known: bool = false
 ## He moves without turning, looking elsewhere (side steps).
 var strafing: bool = false
+## MATCH-UP: he backs off in front of the carrier, low on his legs.
+var guarding: bool = false
 
 
 func _init(rig: PlayerRig) -> void:

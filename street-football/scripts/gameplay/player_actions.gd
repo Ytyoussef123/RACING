@@ -1,6 +1,7 @@
 class_name PlayerActions
 extends RefCounted
 ## Short body actions drawn on top of the running pose (look only), for the jointed body:
+## (stumble, feint and roulette are recorded movements only: ModelBody)
 ## kick, tackle, shoulder charge, keeper dive, skill move and goal celebration.
 ## t: progress 0..1 through the action; side: +1 right, -1 left (kicking foot, dive or charge side).
 ## Each action blends its own pose in and out (RigPose.envelope). Numbers: data/config/animation.json.

@@ -5,8 +5,8 @@ extends RefCounted
 ## Numbers: data/config/player.json (tackle_*), plus the AI difficulty bonus.
 
 
-## slide: the human's TACKLE (and the AI now and then). Otherwise a standing tackle: decided at
-## once, a miss slows him.
+## slide: the human's TACKLE (and the AI now and then). Otherwise a standing tackle: decided when
+## the foot reaches the ball, a miss slows him.
 static func attempt(tackler: Player, ctx: MatchContext, slide: bool = true) -> bool:
 	var possession := ctx.possession
 	var carrier := possession.holder
@@ -14,13 +14,10 @@ static func attempt(tackler: Player, ctx: MatchContext, slide: bool = true) -> b
 	if not slide:
 		if carrier == null or carrier.team == tackler.team:
 			return false
-		tackler.animate("tackle_stand")
-		tackler.tackle_pending = true
-		if not _resolve(tackler, ctx) and tackler.tackle_pending:
-			tackler.tackle_pending = false
-			tackler.stun_timer = _cfg("tackle_whiff_stun", 0.35)
-			return false
-		return ctx.possession.holder != carrier
+		# The leg swings first (tackle_swing_seconds): it is decided when the foot is there (stab_update).
+		tackler.handling.stab_left = _cfg("tackle_swing_seconds", 0.12)
+		tackler.animate_kick("tackle_stand", 0.0, tackler.handling.stab_left)
+		return false
 	# TACKLE is a slide: a running slide at speed, a slide tackle from slow or standing. He slides
 	# on along his way, and the ball is his if it comes in reach during the slide (slide_update).
 	var speed := Steering.flat(tackler.motion.velocity).length()
@@ -29,6 +26,20 @@ static func attempt(tackler: Player, ctx: MatchContext, slide: bool = true) -> b
 	tackler.start_slide(_cfg("slide_seconds", 0.8), maxf(speed * _cfg("slide_speed_mult", 1.2), _cfg("slide_min_speed", 4.5)))
 	tackler.tackle_pending = true
 	return _resolve(tackler, ctx)
+
+
+## Called every frame: a standing tackle whose foot has just reached the ball is decided.
+static func stab_update(tackler: Player, ctx: MatchContext, delta: float) -> void:
+	if tackler.handling.stab_left < 0.0:
+		return
+	tackler.handling.stab_left -= delta
+	if tackler.handling.stab_left > 0.0:
+		return
+	tackler.handling.stab_left = -1.0
+	tackler.tackle_pending = true
+	if not _resolve(tackler, ctx) and tackler.tackle_pending:
+		tackler.tackle_pending = false
+		tackler.stun_timer = _cfg("tackle_whiff_stun", 0.35)
 
 
 ## Called every frame: a slide in progress wins (or misses) the ball when it comes in reach; a
@@ -60,6 +71,7 @@ static func _resolve(tackler: Player, ctx: MatchContext) -> bool:
 		return false
 	possession.release(ball)
 	carrier.handling.block_control(_cfg("tackle_victim_cooldown", 0.6))
+	carrier.animate("stumble", -1.0 if tackler.preferred_foot == "left" else 1.0)
 	ball.kick(tackler.motion.facing * _cfg("tackle_ball_speed", 2.5), 0.0)
 	possession.touched(tackler)
 	ctx.stats.balls_won[tackler.team.index] += 1

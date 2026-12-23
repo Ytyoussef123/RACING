@@ -31,7 +31,10 @@ func update(delta: float, speed: float, forward: float, sideways: float) -> void
 	_watch_for_stop(delta, speed)
 	limbs.lean_forward = deg_to_rad(clampf(_a.accel * _n("accel_lean_per_ms2", 0.8), -_n("brake_lean_max_degrees", 9.0),
 		_n("accel_lean_max_degrees", 12.0)))
-	limbs.lean_side = deg_to_rad(_a.turn_lean)
+	limbs.lean_side = deg_to_rad(_a.turn_lean) - deg_to_rad(_duel_lean()) * _a.side
+	_model.guard = move_toward(_model.guard, 1.0 if _a.guarding and _a.action.is_empty() else 0.0, delta * _n("guard_rate", 5.0))
+	if absf(sideways) > 0.3 and _model.guard < 0.05:
+		_model.guard_side = signf(sideways)
 	limbs.travel = move_toward(limbs.travel, 0.0 if side_steps != 0.0 else _a.travel * _a.move, delta * _n("travel_turn_rate", 9.0))
 	limbs.standing = 1.0 - _a.move
 	var loose: Array = _cfg.get("plant_free_actions", [])
@@ -41,6 +44,14 @@ func update(delta: float, speed: float, forward: float, sideways: float) -> void
 	limbs.look_weight = 1.0 if _a.ball_known and not _a.holding and not loose.has(_a.action) else 0.0
 	_model.apply(delta, _a.pose, _a.action, _a.action_time, _a.action_duration, _a.side if not _a.action.is_empty() else _a.windup_side,
 		_a.keeper, _a.windup, _a.windup_amount, _a.lead)
+
+
+## Shoulder duel: he leans into the opponent; the one who is pushed is thrown to the other side.
+func _duel_lean() -> float:
+	if _a.action != "shoulder" and _a.action != "stumble":
+		return 0.0
+	var t := clampf(_a.action_time / _a.action_duration, 0.0, 1.0)
+	return _n(_a.action + "_lean_degrees", 0.0) * RigPose.envelope(t, 0.2, 0.45)
 
 
 ## The foot meets the ball at the contact of a touch or a kick, and stays with it just before; a

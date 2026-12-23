@@ -22,6 +22,8 @@ static func attempt(charger: Player, ctx: MatchContext) -> bool:
 		return false
 	if ctx.rng.randf() < success_chance(charger, carrier):
 		carrier.motion.velocity += dir * _cfg("shoulder_push_speed", 3.0)
+		var carrier_right := Vector3(-carrier.motion.facing.z, 0.0, carrier.motion.facing.x)
+		carrier.animate("stumble", 1.0 if dir.dot(carrier_right) >= 0.0 else -1.0)
 		carrier.stun_timer = maxf(carrier.stun_timer, _cfg("shoulder_victim_stun", 0.5))
 		carrier.handling.block_control(_cfg("shoulder_victim_cooldown", 0.7))
 		ctx.possession.release(ctx.ball)

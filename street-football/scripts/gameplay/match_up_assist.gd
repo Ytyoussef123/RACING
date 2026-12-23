@@ -28,6 +28,9 @@ static func apply(player: Player, intent: PlayerIntent, ctx: MatchContext) -> Pl
 	var d := to.length()
 	if d > 0.1:
 		assisted.move = to / d * clampf(d / _cfg("match_up_arrive_distance", 0.8), 0.0, 1.0)
+	# Near the carrier he keeps facing the ball while he backs off or steps aside.
+	if carrier != null and player.flat_distance_to(carrier.position) < _cfg("match_up_face_distance", 3.0):
+		assisted.face = Steering.flat(ctx.ball.position - player.position)
 	assisted.sprint = d > _cfg("match_up_sprint_distance", 3.5)
 	return assisted
 
