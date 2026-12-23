@@ -32,6 +32,7 @@ func update(delta: float, a: PlayerAnimator, limbs: LimbPlacer, place: Vector3, 
 	var left := maxf(0.03, a.lead - a.action_time) if goal != 0.0 and a.action_time < a.lead else 1.0 / _n("stance_turn_back", 7.0)
 	turn = lerpf(turn, goal, 1.0 - exp(-delta * (1.0 / left if goal == 0.0 else 2.0 / left)))
 	limbs.stand_weight = 0.0
+	_carry_hips(delta, a, limbs, place)
 	if not kicking or not a.ball_known or _list("stance_free_foot").has(a.action):
 		_set = false
 		return
@@ -52,10 +53,20 @@ func update(delta: float, a: PlayerAnimator, limbs: LimbPlacer, place: Vector3, 
 		_spot = Vector3(body.x, 0.0, body.z) + from.limit_length(_n("stance_reach", 0.42))
 		_set = true
 	limbs.stand_goal = _spot
-	var w := smoothstep(0.0, a.lead * 0.8, a.action_time) if after < 0.0 else 1.0 - smoothstep(hold, hold + _n("stance_out", 0.12), after)
+	var w := smoothstep(0.0, a.lead * _n("stance_down_share", 0.55), a.action_time) if after < 0.0 else 1.0 - smoothstep(hold, hold + _n("stance_out", 0.12), after)
 	# He has run past it: the foot lifts.
 	var far := Vector2(_spot.x - place.x, _spot.z - place.z).length()
 	limbs.stand_weight = w * (1.0 - smoothstep(0.5, 0.7, far))
+
+
+## A ground pass: his weight goes over the standing foot, then back over both feet.
+func _carry_hips(delta: float, a: PlayerAnimator, limbs: LimbPlacer, place: Vector3) -> void:
+	var goal := Vector3.ZERO
+	if a.action == "pass" and _set and a.action_time < a.lead + _n("stance_carry_seconds", 0.14):
+		var to := Vector3(_spot.x - place.x, 0.0, _spot.z - place.z) * _n("stance_carry_share", 0.7)
+		goal = to.limit_length(_n("stance_carry_max", 0.28))
+	var rate := _n("stance_carry_rate", 12.0) if goal != Vector3.ZERO else _n("stance_carry_back", 6.0)
+	limbs.shift = limbs.shift.lerp(goal, 1.0 - exp(-rate * delta))
 
 
 static func _list(key: String) -> Array:

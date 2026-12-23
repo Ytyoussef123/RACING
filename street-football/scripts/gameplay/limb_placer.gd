@@ -22,11 +22,17 @@ var plant: float = 1.0
 var foot_side: float = 1.0
 var foot_goal: Vector3 = Vector3.ZERO
 var foot_weight: float = 0.0
+## The way the ball is sent when the inside of the foot plays it (flat), or zero: the toe or the top plays it.
+var foot_inside: Vector3 = Vector3.ZERO
+## The sole is on top of the ball.
+var foot_on_top: bool = false
 ## The other foot, standing beside the ball (world, on the ground), how much (0..1).
 var stand_goal: Vector3 = Vector3.ZERO
 var stand_weight: float = 0.0
 ## Hips lowered by this much (m).
 var crouch: float = 0.0
+## Hips carried this far over the standing foot (world, flat).
+var shift: Vector3 = Vector3.ZERO
 ## Hands on the ball (world), how much (0..1).
 var hands_goal: Vector3 = Vector3.ZERO
 var hands_weight: float = 0.0
@@ -85,6 +91,7 @@ func place(delta: float, locals: Array[Quaternion], hips_at: Vector3) -> void:
 	var hips_basis := lean * Basis(Vector3.UP, -travel * _n("travel_hips_share", 0.6)) * hips_turn
 	var hips_pos := hips_at + lean * Vector3(0.0, hips_at.y, 0.0) - Vector3(0.0, hips_at.y, 0.0)
 	hips_pos.y -= (_hips_drop + crouch) / unit
+	hips_pos += to_skeleton.basis * shift
 	var yaw := atan2(to_world.basis.z.x, to_world.basis.z.z) - travel
 	var wanted_drop := 0.0
 	for i in range(2):
@@ -133,8 +140,8 @@ func place(delta: float, locals: Array[Quaternion], hips_at: Vector3) -> void:
 			planter.let_go()
 		foot_at[i] = goal + to_world.basis * (foot * _origin[leg[3]]) * 0.5
 		foot_down[i] = planter.planted
-		var shift := new_hip - hip
-		var turns := LimbSolver.solve(new_hip, knee + shift, ankle + shift, goal_here, _n("plant_leg_stretch", 0.995))
+		var moved := new_hip - hip
+		var turns := LimbSolver.solve(new_hip, knee + moved, ankle + moved, goal_here, _n("plant_leg_stretch", 0.995))
 		thigh = (turns[0] as Basis) * thigh
 		shin = (turns[1] as Basis) * shin
 		_pose(leg[0], hips_basis, thigh)
@@ -208,6 +215,13 @@ func _place_hands(locals: Array[Quaternion], chest: Basis, chest_at: Vector3, to
 func _ankle_at_ball(to_world: Transform3D, toe_from_ankle: Vector3, unit: float) -> Vector3:
 	var ahead := Vector3(to_world.basis.z.x, 0.0, to_world.basis.z.z).normalized()
 	var way := (to_world.basis * toe_from_ankle)
+	if foot_on_top:
+		return foot_goal - Vector3(way.x, 0.0, way.z) * 0.7 + Vector3.UP * _n("reach_sole_height", 0.2)
+	if foot_inside != Vector3.ZERO:
+		# The middle of the foot, square behind the ball.
+		var square := foot_goal - foot_inside * _n("reach_inside_gap", 0.15) - way * _n("reach_inside_share", 0.45)
+		square.y = maxf(square.y, _ankle_rest * unit)
+		return square
 	var goal := foot_goal - ahead * _n("reach_ball_gap", 0.12) - way * _n("reach_foot_share", 0.75)
 	goal.y = maxf(goal.y, _ankle_rest * unit)
 	return goal

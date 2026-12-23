@@ -1,6 +1,6 @@
 # Skill moves
 
-Last change: 2026-11-15, the forward flick no longer makes a knock-on (the knock-on is now the joystick double pull) (branch `feature/speed-modes`, commit `a89cab9`)
+Last change: 2026-12-23, the roulette goes past the defender (branch `claude/project-thread-1r8xez`). Before: 2026-11-15, the forward flick no longer makes a knock-on (the knock-on is now the joystick double pull) (branch `feature/speed-modes`, commit `a89cab9`)
 
 ## What it does now
 - A skill move is a quick flick of the joystick (swipe and release in under 0.22 s) while the player has the ball. Keyboard: C.
@@ -9,6 +9,7 @@ Last change: 2026-11-15, the forward flick no longer makes a knock-on (the knock
   - A flick that makes no move gives the skill cooldown back (`BallHandling._play_queued`).
   - Side: elastico or step-over (flip_flap is the special skill for the elastico).
   - Back: heel-flick pass to a teammate behind (within 10 m), roulette or drag-back.
+- Roulette (`scripts/gameplay/roulette_move.gd`, RouletteMove, owned by `Player.roulette`): first touch to one side to pull the defender, sole on the ball, spin with the back to him, the other sole drags the ball out on the other side, and he goes on forward. 1 s; he stays the holder (he can be tackled; a stun or losing the ball stops it; a kick asked meanwhile waits). He comes out on the side with room, or the side a leaning flick shows. Defenders are fooled at the first touch. Paths and turn: `skills.json` `roulette_*`; the body's movement is built from them, so run `tools/players/build_motions.py` after changing them.
 - Each move needs a minimum number of skill-move stars (1 to 5, from the player's profile). The special moves also need the special skill: flip_flap, rainbow, nutmeg, roulette, heel_flick.
 - Success chance = 0.45 + 0.1 per star + 0.004 per dribbling point above 75, at most 0.97. A miss is a bad touch: the ball is lost.
 - A good move can freeze defenders within 2.6 m for 0.55 s (chance grows with stars).
@@ -30,6 +31,7 @@ Last change: 2026-11-15, the forward flick no longer makes a knock-on (the knock
 - Tests: `tests/physics_smoke_test.gd` `_test_skill_moves`: elastico, nutmeg, rainbow, drag-back, failed move ("skill: a failed move is a bad touch (ball lost)" now uses a side flick), "skill: forward flick with nobody close is no move (the knock-on is the double pull)". The `SKILL_KNOCK_ON` string was removed. `tests/stats_test.gd`: special skills in the roster data are known names.
 
 ## History (newest first)
+- 2026-12-23: real roulette (RouletteMove) instead of a spin that sent the ball backward. Why: the user sent a video of a good and a bad roulette. The drag-back keeps the old movement.
 - 2026-11-15: the forward flick no longer makes a single knock-on push; forward = rainbow or nutmeg near a defender, otherwise no move (cooldown given back). Removed the `knock_on` entries in `skills.json` and the `SKILL_KNOCK_ON` string. Why: the user agreed to remove it, the knock-on is now the joystick double pull. Branch `feature/speed-modes`, commit `a89cab9`.
 - 2026-11-14: skill moves on a joystick flick, special skills in play, AI uses moves when a defender is within 2 m, move name pop-ups, skill-move animation, 6 new tests. Why: Phase 6 (skills and polish). Branch `feature/polish`, commit `16fa679`.
 - 2026-11-14: the earlier controls the flick builds on (shoulder charge and touch dribbling `1d96a5e`, button layout and receive assist `6055f1d`, 5v5 intent path `02cd4ce`, first touch input `19add2a`). These commits touch the same files but are not skill moves themselves. Branches `feature/five-v-five` (first three) and `main` (`19add2a`).

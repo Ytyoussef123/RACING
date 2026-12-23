@@ -191,7 +191,14 @@ func _feint(cast: Dictionary, ctx: MatchContext, i: int) -> void:
 
 
 func _roulette(cast: Dictionary, ctx: MatchContext, i: int) -> void:
-	_skill(cast, ctx, i, Vector3.LEFT)
+	var a: Player = cast["A"]
+	var d: Player = cast["D"]
+	a.intent.move = Vector3.RIGHT if i < 100 else Vector3(1.0, 0.0, 0.3).normalized()
+	a.intent.skill = Vector3.LEFT if i == 52 else Vector3.ZERO
+	d.intent.face = Steering.flat(ctx.ball.position - d.position)
+	if i > 60:
+		# He follows the ball, fooled by the first touch.
+		d.intent.move = Steering.flat(ctx.ball.position - d.position).normalized() * (0.6 if i < 120 else 1.0)
 
 
 func _skill(cast: Dictionary, ctx: MatchContext, i: int, flick: Vector3) -> void:

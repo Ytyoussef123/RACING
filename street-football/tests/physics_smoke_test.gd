@@ -579,6 +579,28 @@ func _test_skill_moves() -> void:
 	_check("skill: back flick is a drag-back that turns the player", move == "drag_back" and p.motion.facing.x < -0.9,
 		"move=%s facing=%s" % [move, p.motion.facing])
 	_free_setup(s)
+	s = _skill_setup(["roulette"], 2.2)
+	ctx = s[0]
+	p = s[1]
+	move = SkillMoves.perform(p, ctx, Vector3.LEFT, 0.0)
+	var away := 0.0
+	var farthest := 0.0
+	var back_turned := false
+	for i in range(140):
+		if not p.roulette.active:
+			break
+		p.move(1.0 / 120.0, ctx.court, true)
+		p.handling.update(1.0 / 120.0, p, ctx)
+		ctx.ball.step(1.0 / 120.0)
+		if i == 40:
+			away = ctx.ball.position.z
+		farthest = maxf(farthest, p.flat_distance_to(ctx.ball.position))
+		back_turned = back_turned or p.motion.facing.x < -0.9
+	_check("skill: a roulette touches to one side, turns his back and comes out on the other with the ball",
+		move == "roulette" and not p.roulette.active and ctx.possession.holder == p and back_turned and farthest < 0.9
+			and away * p.position.z < -0.1 and p.position.x > 1.2 and p.motion.facing.x > 0.3,
+		"move=%s away=%.2f at=%s facing=%s far=%.2f" % [move, away, p.position, p.motion.facing, farthest])
+	_free_setup(s)
 	s = _skill_setup([], 0.0)
 	ctx = s[0]
 	move = SkillMoves.perform(s[1], ctx, Vector3(0.0, 0.0, 1.0), 0.999)

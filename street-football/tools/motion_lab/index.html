@@ -90,11 +90,11 @@ const GROUPS=[
  ["save","Arrêt du gardien","Le gardien plonge sur un tir.",["K"]]]],
 ["Gestes techniques",[
  ["feint","Passement de jambes","Il part d'un côté pour tromper le défenseur.",["A","D"]],
- ["roulette","Roulette","Il tourne sur lui-même avec le ballon devant le défenseur.",["A","D"]]]]];
+ ["roulette","Roulette","Une touche d'un côté pour attirer le défenseur, puis il tourne et sort de l'autre côté.",["A","D"]]]]];
 const MARKS={pass:1,shot:1,tackle_won:1,shoulder_won:1,save:1};
 const $=i=>document.getElementById(i),T=THREE,cases={};
 GROUPS.forEach(g=>g[1].forEach(c=>cases[c[0]]=c));
-let lab,assets,id="cut",version="before",time=0,playing=true,rate=.5,view="side",actors=[],focus=[],frames=1;
+let lab,assets,id="pass",version="before",time=0,playing=true,rate=.5,view="side",actors=[],focus=[],frames=1;
 let orbit={yaw:0,pitch:.16,dist:4.6},saved={};
 try{saved=JSON.parse(localStorage.getItem("motion-notes")||"{}")}catch{}
 

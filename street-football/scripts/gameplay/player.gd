@@ -13,6 +13,8 @@ var role: String = "MID"
 var is_keeper: bool = false
 var intent: PlayerIntent = PlayerIntent.new()
 var handling: BallHandling = BallHandling.new()
+## The roulette he is doing, if any: it moves him and the ball.
+var roulette: RouletteMove = RouletteMove.new()
 var ai: AiPlayerState = AiPlayerState.new()
 ## Seconds left slowed down after a missed tackle or a lost shoulder duel (or fooled by a skill).
 var stun_timer: float = 0.0
@@ -204,6 +206,7 @@ func reset_to(ground_position: Vector3, facing: Vector3) -> void:
 	ball_in_hands = false
 	hands_time = 0.0
 	handling.reset()
+	roulette.cancel()
 	ai.reset()
 	slide_time = 0.0
 	tackle_pending = false
@@ -219,6 +222,12 @@ func move(delta: float, court: CourtData, dribbling: bool) -> void:
 		# Sliding: he goes on along his way, slowing down, and cannot steer.
 		slide_time = maxf(0.0, slide_time - delta)
 		motion.velocity = _slide_dir * _slide_speed * (slide_time / _slide_total)
+		position += motion.velocity * delta
+		clamp_to_court(court)
+		_update_visual()
+		return
+	if roulette.active and stun_timer <= 0.0:
+		roulette.step(self, delta)
 		position += motion.velocity * delta
 		clamp_to_court(court)
 		_update_visual()

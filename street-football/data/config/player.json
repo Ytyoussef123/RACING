@@ -71,7 +71,7 @@
 	"first_touch_max_wait": 0.15,
 	"first_touch_die_seconds": 0.2,
 	"first_touch_die_rate": 40.0,
-	"kick_swing_seconds": {"pass": 0.13, "pass_long": 0.13, "kick": 0.13, "kick_power": 0.15, "kick_placed": 0.13, "kick_long": 0.15, "chip": 0.12},
+	"kick_swing_seconds": {"pass": 0.22, "pass_long": 0.13, "kick": 0.13, "kick_power": 0.15, "kick_placed": 0.13, "kick_long": 0.15, "chip": 0.12},
 	"kick_swing_max_ball_speed": 5.0,
 	"kick_swing_max_height": 0.35,
 	"_kick_look": "A keeper's ball from the hands faster upward than keeper_long_kick_look_lift (m/s) is a drop kick; a throw over keeper_far_throw_speed (m/s) is overarm (look only).",

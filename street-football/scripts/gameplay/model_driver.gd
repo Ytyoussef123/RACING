@@ -96,6 +96,8 @@ func _reach_for_ball() -> void:
 	var limbs := _model.limbs
 	limbs.foot_weight = 0.0
 	limbs.hands_weight = 0.0
+	limbs.foot_on_top = false
+	limbs.foot_inside = _a.kick_way if _a.action == "pass" else Vector3.ZERO
 	if not _a.ball_known:
 		return
 	var contact := -1.0
@@ -120,7 +122,15 @@ func _reach_for_ball() -> void:
 		var w := smoothstep(0.0, 1.0, time / contact) if time < contact else 1.0 - smoothstep(0.0, out, time - contact - with_ball)
 		var ground := Vector3(_contact_at.x, 0.0, _contact_at.z).distance_to(Vector3(_model.place().x, 0.0, _model.place().z))
 		limbs.foot_goal = _contact_at
+		if _a.action == "pass":
+			# The foot swings back first, comes faster and faster, and goes on a little after the ball.
+			var through := maxf(0.0, time - contact)
+			var last := clampf((time / contact - _n("reach_inside_from", 0.5)) / (1.0 - _n("reach_inside_from", 0.5)), 0.0, 1.0)
+			w = last * last if through <= 0.0 else 1.0 - smoothstep(0.04, _n("reach_inside_out", 0.2), through)
+			limbs.foot_goal += _a.kick_way * minf(through * _n("reach_inside_speed", 3.0), _n("reach_inside_through", 0.25))
 		limbs.foot_weight = w * (1.0 - smoothstep(_n("reach_foot_near", 0.8), _n("reach_foot_far", 1.15), ground))
+	if _a.action == "roulette":
+		_soles_on_ball(limbs)
 	if _a.keeper and (_cfg.get("reach_hands_actions", []) as Array).has(_a.action):
 		var t := _a.action_time / _a.action_duration
 		var near := 1.0 - smoothstep(_n("reach_hands_near", 1.5), _n("reach_hands_far", 2.4), _a.ball_at.distance_to(_model.place() + Vector3.UP))
@@ -129,6 +139,20 @@ func _reach_for_ball() -> void:
 	elif _a.holding:
 		limbs.hands_goal = _a.ball_at
 		limbs.hands_weight = 1.0
+
+
+## A roulette: one sole after the other holds and drags the ball.
+func _soles_on_ball(limbs: LimbPlacer) -> void:
+	limbs.foot_weight = 0.0
+	var blend := _n("reach_sole_blend", 0.08)
+	for touch: Array in _cfg.get("reach_soles", []):
+		var w := smoothstep(float(touch[0]) - blend, float(touch[0]), _a.action_time) \
+			* (1.0 - smoothstep(float(touch[1]), float(touch[1]) + blend, _a.action_time))
+		if w > limbs.foot_weight:
+			limbs.foot_weight = w
+			limbs.foot_side = _a.side * float(touch[2])
+			limbs.foot_goal = _a.ball_at
+			limbs.foot_on_top = float(touch[0]) > 0.1
 
 
 ## Braking from a run: the recorded stop, dropped as soon as he goes again.

@@ -176,7 +176,7 @@ func _update_leans(delta: float, speed: float, forward: float, turn_rate: float)
 ## backward when back-pedalling), limited to a quarter turn.
 func _update_travel(delta: float, speed: float, forward: float, sideways: float) -> void:
 	var angle := 0.0
-	if speed > 0.3:
+	if speed > 0.3 and action != "roulette":
 		var backward := forward < _n("backpedal_threshold", -0.4) * speed
 		angle = atan2(-sideways, -forward) if backward else atan2(sideways, forward)
 		angle = clampf(angle, -PI * 0.5, PI * 0.5)

@@ -136,15 +136,20 @@ func update(delta: float, player: Player, ctx: MatchContext) -> void:
 		_shot_type = ""
 		if not _queued.is_empty() and _can_kick(player, ctx):
 			_kick_when_ready(player, ctx, delta)
+	if player.roulette.active and (possession.holder != player or player.stun_timer > 0.0):
+		player.roulette.cancel()
 	if possession.holder == player:
-		if player.ball_in_hands:
+		if player.roulette.active:
+			dribbling.reset()
+			player.roulette.carry(player, ctx, delta)
+		elif player.ball_in_hands:
 			_in_hands(player, ctx, delta)
 		elif not dribbling.update(player, ctx, delta, not _queued.is_empty(), is_charging or bar_shown()):
 			possession.release(ball)
 			_cooldown = _cfg("kick_cooldown", 0.35)
 	elif possession.holder == null or possession.holder.team != player.team:
 		BodyBounce.apply(player, ctx)
-	dribbling.active = possession.holder == player and not player.ball_in_hands
+	dribbling.active = possession.holder == player and not player.ball_in_hands and not player.roulette.active
 	if player.ball_in_hands and possession.holder != player:
 		player.ball_in_hands = false
 
@@ -284,7 +289,7 @@ func _can_take(player: Player, ctx: MatchContext) -> bool:
 ## True when this player can kick now: the ball (his own, or loose) is within reach.
 func _can_kick(player: Player, ctx: MatchContext) -> bool:
 	var holder := ctx.possession.holder
-	if holder != null and holder != player:
+	if holder != null and holder != player or player.roulette.active:
 		return false
 	if player.ball_in_hands:
 		return true

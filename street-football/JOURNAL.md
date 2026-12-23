@@ -19,6 +19,24 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
+### 2026-12-23 — Ground pass and roulette, from two videos (case by case, round 4)
+
+#### Why
+The user sent two phone clips: "Normal pass vidéo" (a coach's inside-foot pass) and "Good roulage et bas roulette" (read as: good and bad roulette). Both studied from still images only.
+
+#### Audit
+- Pass: no backswing, ball met with the toe, leg kicked up straight like a shot, body leaning back.
+- Roulette: ours was the video's "bad" one (no touch to the side, no space made): spin in front of the defender, ball sent backward.
+
+#### Done
+- Branch `claude/project-thread-1r8xez`. No APK. Two movements posed by hand from the stills (`tools/players/keyed_moves.py`): `passe_interieur`, `roulette_complete`.
+- Pass: standing foot down first, heel up behind, inside of the foot square through the ball, foot set down after it. The ball now leaves 0.22 s after the order instead of 0.13 (`kick_swing_seconds.pass`), so that the backswing exists.
+- Roulette: new `RouletteMove`. He touches the ball to one side, stops it under the sole, spins with his back to the defender, drags it out on the other side and goes on forward; he keeps the ball during the 1 s it lasts. Same control (flick back) and same conditions. The drag-back is unchanged.
+- New check in `physics_smoke_test`. All 11 suites pass. Balance (6 AI matches): 4.00 goals, 15.0 shots, 5.0 saves (3.33 / 12.3 / 5.2 before; small sample).
+
+#### Next
+- The user looks at the pass and the roulette on the page. The AI never does a roulette (its flicks are sideways only).
+
 ### 2026-12-23 — Running with the ball and changes of direction (case by case, round 3)
 
 #### Why

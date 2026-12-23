@@ -10,7 +10,7 @@ extends RefCounted
 ##            drag-back.
 ## Success depends on skill-move stars and dribbling; a miss is a bad touch. A successful move can
 ## fool nearby defenders (they freeze for a moment). After the move the ball is played to the
-## player himself, so the receive assist runs him onto it. Numbers: data/config/skills.json.
+## player himself, so the receive assist runs him onto it; in a roulette he keeps it (RouletteMove). Numbers: data/config/skills.json.
 
 ## Returns the move done ("" when the player cannot do any), and emits a "skill" match event.
 static func perform(player: Player, ctx: MatchContext, flick: Vector3, roll: float = -1.0) -> String:
@@ -27,10 +27,15 @@ static func perform(player: Player, ctx: MatchContext, flick: Vector3, roll: flo
 		_bad_touch(player, ctx)
 		ctx.emit_event("skill", player.position, 0.0, "SKILL_FAILED")
 		return "failed"
-	_do(move, player, ctx, dir)
-	_fool_defenders(player, ctx)
-	var looks := {"step_over": "feint", "elastico": "feint", "drag_back": "roulette", "roulette": "roulette"}
-	player.animate(str(looks.get(move, "skill")), 1.0 if dir.dot(Vector3(-facing.z, 0.0, facing.x)) >= 0.0 else -1.0)
+	var side := 1.0 if dir.dot(Vector3(-facing.z, 0.0, facing.x)) >= 0.0 else -1.0
+	if move == "roulette":
+		side = RouletteMove.exit_side(player, ctx, dir)
+		player.roulette.start(player, ctx, side)
+	else:
+		_do(move, player, ctx, dir)
+		fool_defenders(player, ctx)
+	var looks := {"step_over": "feint", "elastico": "feint", "drag_back": "drag_back", "roulette": "roulette"}
+	player.animate(str(looks.get(move, "skill")), side)
 	ctx.emit_event("skill", player.position, 1.0, "SKILL_" + move.to_upper())
 	return move
 
@@ -98,7 +103,7 @@ static func _do(move: String, player: Player, ctx: MatchContext, dir: Vector3) -
 			var speed := _num("elastico_side_speed", 4.5) if move == "elastico" else _num("step_over_side_speed", 3.5)
 			player.motion.facing = (facing + side).normalized()
 			_play_to_self(player, ctx, run * 0.5 + side * speed, block)
-		"drag_back", "roulette":
+		"drag_back":
 			player.motion.facing = -facing
 			player.motion.velocity = -facing * 0.5
 			_play_to_self(player, ctx, -facing * _num("drag_back_speed", 3.0), block)
@@ -128,7 +133,7 @@ static func _bad_touch(player: Player, ctx: MatchContext) -> void:
 
 
 ## Defenders close in front may be fooled: they freeze for a moment.
-static func _fool_defenders(player: Player, ctx: MatchContext) -> void:
+static func fool_defenders(player: Player, ctx: MatchContext) -> void:
 	var stars := player.profile.skill_moves if player.profile != null else 3
 	var chance := clampf(_num("fool_base", 0.3) + stars * _num("fool_per_star", 0.12), 0.0, 0.95)
 	if player.team.opponent == null:

@@ -8,7 +8,8 @@ Frames are those of the recordings (120 per second). "face" turns the movement s
 is: "kick" or "throw" the way the right foot or hand goes at the frame "contact", "travel" the way he moves at the
 start, "right" the way that makes him move to his right, "body" the way his hips look
 (during the frames "turned" if given), "end" the way he goes at the end, "follow" the way his hips look
-at every moment (the game turns the player)."""
+at every moment (the game turns the player).
+The ground pass and the roulette are not recorded but posed by hand (keyed_moves.py)."""
 import os
 import sys
 
@@ -18,6 +19,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.dont_write_bytecode = True
 import glb_io  # noqa: E402
+import keyed_moves  # noqa: E402
 import mocap  # noqa: E402
 
 PACK = os.path.join(HERE, "../../assets/art/players/motionforge/mouvements.glb")
@@ -123,11 +125,11 @@ def main(folder):
         world[:3, :3], world[:3, 3] = skeleton[b][2], joint[b]
         bones.append((b, index[p] if p else -1, glb_io.matrix_quat((up.T @ skeleton[b][2])[None])[0], shift, world))
     out = {}
-    for name, setup in MOVEMENTS.items():
+    for name, setup in {**MOVEMENTS, **keyed_moves.MOVEMENTS}.items():
         print(name)
-        turns, hips, fps = movement(folder, setup, skeleton, joint)
+        turns, hips, fps = setup(skeleton, joint) if callable(setup) else movement(folder, setup, skeleton, joint)
         keep = np.arange(0, len(hips), STEP)
-        if "loop" in setup:
+        if not callable(setup) and "loop" in setup:
             keep = np.append(keep, 0)
         local = {index[b]: glb_io.matrix_quat(((np.swapaxes(turns[parent[b]], 1, 2) if parent[b] else np.eye(3)) @ turns[b])[keep])
                  for b in order}
