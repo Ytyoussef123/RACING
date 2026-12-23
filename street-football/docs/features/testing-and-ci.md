@@ -7,7 +7,7 @@ Last change: 2026-12-23, 0.9.1: kick power and team AI tests updated; 11 suites 
 - Since 0.9.0 the kick tests wait for the swing (up to 15 frames) and the keeper pick-up test waits for the gather.
 - Latest balance (0.9.1): 3.50 goals, 14.2 shots, 5.3 saves per match (replaces the older "latest" figures below).
 - Since 2026-12-23 the user asks for no APK until told: commits carry `[skip ci]`, so CI does not run; all 11 suites pass locally (0.9.1). Tests that step players by hand call `update_look(delta)` (no glide).
-- Godot cannot run in the cloud work environment (downloads from github.com are blocked), so CI is the only place the game runs.
+- Godot can run headless in the cloud work environment (2026-12-23: the Linux build downloaded from github.com/godotengine/godot-builds ran in the cloud session). The CI build is still required before a merge.
 - The workflow `.github/workflows/street-football-apk.yml` runs on every push that changes `street-football/` (or the workflow, or the keystore) and on manual start. Steps in order: install Godot 4.7.2 and templates, import, physics tests, stats tests, progression tests, menu flow tests, team AI tests, kick power tests, lofted pass tests, shot types tests, dribble tests, AI match test, script-error scan, screenshot tour, export debug APK, upload APK, print screenshots.
 - Headless suites each must print their "DONE: 0 failure" line: physics (`TESTS DONE`), stats (`STATS TESTS DONE`), team AI (`TEAM AI TESTS DONE`), kick power (`KICK TESTS DONE`), lofted pass (`LOFTED TESTS DONE`), shot types (`SHOT TYPES TESTS DONE`), dribble (`DRIBBLE TESTS DONE`), progression (`PROGRESSION TESTS DONE`), menus (`UI TESTS DONE`), AI match (`MATCH TESTS DONE`).
 - The AI match test plays 6 fixed-seed AI matches (seeds 11, 22, 33, 44, 55, 66) and prints `MATCH RESULT` and `MATCH BALANCE` (goals, shots, saves per match). Latest (2026-11-17): 2.33 goals, 12.0 shots, 7.8 saves per 150-second match (see History; older figure: 3.67 / 31.5 / 16.0). It was 3 matches until 2026-11-15; with 3 the goals per match moved from 1.67 to 5.00 between runs.
@@ -71,7 +71,7 @@ Last change: 2026-12-23, 0.9.1: kick power and team AI tests updated; 11 suites 
 
 ## Do not undo
 - After adding a script with `class_name`, re-import the project before running tests.
-- CI is the only place the game runs (Godot cannot run in the cloud environment). Never merge on guesses; read the log.
+- The CI build is required before a merge, even though Godot can run headless in the cloud environment (2026-12-23). Never merge on guesses; read the log.
 - Physics tests alone are not enough: the match scene must be run and the logs scanned for script errors (they broke the match scene twice while physics tests passed).
 - Each distinct error is printed once (easier to read).
 - The `SHOT_DATA` lines were once filtered out of the log, so a final step prints them; keep it.

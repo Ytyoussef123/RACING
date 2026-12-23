@@ -167,6 +167,22 @@ The user sent two videos (made with AI) of a player controlling a long ball. Com
 
 #### Checks
 All 11 suites 0 failures, motion lab 0 failures. The usual 6 matches gave 3.17 goals / 10.7 shots / 4.5 saves, against 3.33 / 15.0 / 6.5 before. Because the shots fell, 24 other seeds were played with the old and the new code: 12.3 +- 0.8 shots per match before, 14.0 +- 0.6 after; passes completed 67.5 % and 68.8 %. So the drop came from the small sample. No new APK, not seen on the phone.
+### 2026-12-23 — Duels: shielding and tackles by position (branch `claude/project-thread-92bdny`)
+
+#### Why
+Compared with the open source game Gameplay Football (public domain code; ideas only, nothing copied). In our game touching players were pushed apart equally, and a tackle had the same chance from any side. Started on the coordinator's go-ahead; the user has not approved it yet. Kept out of 0.9.3, on its own branch based on `77fcff2`.
+
+#### What was done
+- New `scripts/gameplay/body_contact.gd` (`BodyContact.share`): between two opponents who touch, the push apart is shared by who holds his ground better: strength plus a little balance (`ShoulderCharge.duel_power` x `contact_strength_factor` 0.01 per point), and, only when one of them is within `contact_ball_distance` 1.5 m of the ball: nearness to the ball (`contact_ball_weight` 0.3), having it (`contact_carrier_bonus` 0.2), back turned to the other (`contact_back_weight` 0.4). Nobody takes less than `contact_min_share` 0.1. Teammates still share equally. `PlayerCollisions.resolve` now takes the `MatchContext`.
+- `TackleRules.way_in`, used by `success_chance` (new optional argument `ball`): the tackle chance (standing and slide, human and AI) is multiplied by 1 from the side, down to 1 - `tackle_behind_penalty` (0.6, so x0.4) with the carrier's body between the tackler and the ball, up to 1 + `tackle_front_bonus` (0.15) from the ball's side. Ball closer than `tackle_open_distance` 0.15 m to the carrier's middle: x1. The AI chaser (`SupportAI._chase`) also tries fewer tackles when the body is in the way.
+- Unchanged: shoulder charge, where the ball goes after a won tackle, the 0.3 s hold-up, stuns, the clips.
+- Numbers in `data/config/player.json` (`contact_*`, `tackle_behind_penalty`, `tackle_front_bonus`, `tackle_open_distance`).
+
+#### Checks
+6 new checks in `tests/physics_smoke_test.gd` (`_test_body_contact`, `_test_tackle_way_in`). Balance, 24 AI matches with the same seeds, run locally (before / after): goals 3.67 / 3.79, shots 12.7 / 12.7, saves 5.0 / 5.0, balls won 18.0 / 17.6, passes completed 67 % / 67 %. No APK, not seen on the phone.
+
+#### Next
+To feel on the phone: shielding the ball with the back turned; is a slide from behind now too hard?
 
 ### 2026-12-23 — APK 0.9.3
 
