@@ -16,6 +16,9 @@ var _spot: Vector3 = Vector3.ZERO
 var _rest: float = 0.0
 var _holding: bool = false
 var _kept: bool = false
+## How much he turns back on himself (0: to the side, 1: where he came from), and when the outside foot lands.
+var _back: float = 0.0
+var _lands: float = 0.1
 
 
 func update(delta: float, a: PlayerAnimator, limbs: LimbPlacer, place: Vector3, facing: Vector3, velocity: Vector3) -> void:
@@ -32,8 +35,9 @@ func update(delta: float, a: PlayerAnimator, limbs: LimbPlacer, place: Vector3, 
 		_holding = false
 		return
 	amount = RigPose.envelope(clampf(a.action_time / a.action_duration, 0.0, 1.0), 0.18, 0.5)
-	limbs.crouch = _n("cut_crouch", 0.09) * amount
-	var lean := minf(rad_to_deg(atan(_push.length() / 9.81)) * _n("cut_lean_share", 0.35), _n("cut_lean_max", 16.0))
+	limbs.crouch = _n("cut_crouch", 0.09) * amount * (1.0 - _back)
+	var most := lerpf(_n("cut_lean_max", 16.0), _n("cut_lean_max_back", 20.0), _back)
+	var lean := minf(rad_to_deg(atan(_push.length() / 9.81)) * lerpf(_n("cut_lean_share", 0.35), _n("cut_lean_share_back", 0.4), _back), most)
 	var way := _push.normalized()
 	lean_forward = lean * way.dot(facing)
 	lean_side = lean * way.dot(Vector3(facing.z, 0.0, -facing.x))
@@ -53,8 +57,13 @@ func _start(a: PlayerAnimator, limbs: LimbPlacer, place: Vector3, velocity: Vect
 	a.play("cut", side)
 	# The other foot plays the ball.
 	a.touch_side = side
-	var body := place + velocity * _n("cut_plant_seconds", 0.1)
-	_spot = body + (way * _n("cut_plant_ahead", 0.4) - right * side * _n("cut_plant_out", 0.24)).limit_length(_n("cut_plant_reach", 0.46))
+	# Turning back, that foot lands later and farther ahead: he is still stopping, and pushes off it.
+	_back = clampf(-a.wanted.normalized().dot(way), 0.0, 1.0)
+	_lands = lerpf(_n("cut_plant_seconds", 0.1), _n("cut_plant_seconds_back", 0.17), _back)
+	var braked := minf(velocity.length() * 0.5, _n("cut_braking", 20.0) * _lands * 0.5) * _back
+	var body := place + way * (velocity.length() - braked) * _lands
+	_spot = body + (way * lerpf(_n("cut_plant_ahead", 0.4), _n("cut_plant_ahead_back", 0.6), _back)
+		- right * side * _n("cut_plant_out", 0.24) * (1.0 - _back * 0.5)).limit_length(_reach())
 	# That foot already stands near there: it stays where it is.
 	var outside := 0 if side > 0.0 else 1
 	var gap := Vector2(limbs.foot_at[outside].x - _spot.x, limbs.foot_at[outside].z - _spot.z).length()
@@ -70,16 +79,20 @@ func _stand(a: PlayerAnimator, limbs: LimbPlacer, place: Vector3) -> void:
 	if not _holding:
 		return
 	var away := Vector2(_spot.x - place.x, _spot.z - place.z).length()
-	var landed := a.action_time >= _n("cut_plant_seconds", 0.1)
-	var w := 1.0 if _kept or landed else smoothstep(0.0, _n("cut_plant_seconds", 0.1), a.action_time)
+	var landed := a.action_time >= _lands
+	var w := 1.0 if _kept or landed else smoothstep(0.0, _lands, a.action_time)
 	# Then FootPlanter lifts it when the body has gone too far.
-	if landed and (away > _n("cut_plant_reach", 0.46) + 0.1 or a.action_time > a.action_duration * 0.55):
+	if landed and (away > _reach() + 0.1 or a.action_time > a.action_duration * _n("cut_plant_until", 0.5)):
 		w = 0.0
 	limbs.foot_side = a.side
 	limbs.stand_goal = _spot
 	limbs.stand_weight = w
 	if landed and w <= 0.01:
 		_holding = false
+
+
+func _reach() -> float:
+	return lerpf(_n("cut_plant_reach", 0.46), _n("cut_plant_reach_back", 0.62), _back)
 
 
 static func _n(key: String, fallback: float) -> float:

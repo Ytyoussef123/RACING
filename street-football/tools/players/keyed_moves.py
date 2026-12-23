@@ -5,6 +5,8 @@ leg turns out, the inside of the foot goes square through the ball, then that fo
 takes the weight.
 The roulette: the right foot sends the ball to his left, the left foot lands beside it, the right sole
 stops it while he spins to his left, the left sole drags it to his right, and he goes that way.
+The sharp turn (to his right): the right foot goes round the ball and brings it back, the left leg stretches
+out to brake, chest up, then he pushes off it. The game turns the player, the feet are in his own frame.
 
 A body looks along +Z, his left is +X, the ground is y = 0. Meters, degrees, seconds (pass: 0 is the contact)."""
 import json
@@ -108,6 +110,28 @@ ROULETTE = {
     "right_fore": [[-.05, -.3, .95], [-.2, -.35, .88], [-.35, -.42, .8], [-.42, -.45, .72], [-.42, -.42, .75], [-.38, -.38, .8], [-.34, -.35, .82],
                    [-.3, -.34, .85], [-.28, -.35, .85], [-.25, -.35, .85], [-.2, -.3, .9], [-.12, -.2, .95], [-.05, -.1, 1], [0, -.05, 1], [0, -.05, 1]],
 }
+TURN = {
+    "time": [0, .07, .14, .20, .27, .34, .43, .55, .70],
+    "hips": [[0, y, 0] for y in (.96, .92, .88, .86, .87, .90, .93, .95, .97)],
+    "pelvis": [[0, 4, 0], [6, 0, 0], [12, -3, 0], [14, -3, 0], [12, -1, 0], [8, 3, 0], [4, 6, 0], [0, 7, 0], [0, 6, 0]],
+    "chest": [[0, 8, 0], [-4, 5, 0], [-10, 5, 0], [-14, 7, 0], [-14, 10, 0], [-10, 13, 0], [-5, 13, 0], [0, 12, 0], [0, 10, 0]],
+    "left_foot": [[.10, .12, -.20], [.13, .22, .05], [.24, .20, .36], [.42, .10, .42], [.52, .09, .16], [.48, .09, -.14], [.30, .13, -.38],
+                  [.13, .32, -.30], [.10, .24, .14]],
+    "left_knee": [[.2, 1], [.2, 1], [.3, 1], [.5, 1], [.6, .9], [.5, 1], [.3, 1], [.1, 1], [.1, 1]],
+    "left_turn": [[4, 25, 0], [6, 25, 0], [10, 0, 0], [16, -4, 0], [20, 0, 0], [16, 8, 0], [10, 34, 0], [4, 60, 0], [2, 10, 0]],
+    "right_foot": [[-.10, .10, .16], [-.10, .15, .34], [-.08, .13, .34], [-.12, .10, .18], [-.17, .12, .10], [-.16, .20, .22], [-.13, .13, .32],
+                   [-.11, .10, .04], [-.10, .20, -.20]],
+    "right_knee": [[-.1, 1], [-.2, 1], [-.35, 1], [-.4, 1], [-.35, 1], [-.3, 1], [-.2, 1], [-.1, 1], [-.1, 1]],
+    "right_turn": [[-4, 0, 0], [-8, -4, 0], [-14, 0, 0], [-14, 0, 0], [-12, 6, 0], [-10, 10, 0], [-6, -8, 0], [-4, 0, 0], [-4, 35, 0]],
+    "left_arm": [[.40, -.88, -.2], [.60, -.76, .0], [.76, -.62, .14], [.82, -.54, .16], [.80, -.58, .1], [.68, -.72, .0], [.50, -.84, -.15],
+                 [.36, -.88, -.3], [.32, -.92, -.2]],
+    "left_fore": [[.0, -.4, .9], [.3, -.36, .84], [.52, -.30, .76], [.58, -.26, .74], [.5, -.3, .78], [.34, -.36, .84], [.14, -.4, .88], [0, -.4, .9],
+                  [0, -.5, .85]],
+    "right_arm": [[-.40, -.88, .1], [-.56, -.80, -.1], [-.70, -.66, -.26], [-.74, -.62, -.26], [-.70, -.68, -.2], [-.58, -.78, -.1],
+                  [-.44, -.86, .05], [-.34, -.90, .2], [-.32, -.92, .1]],
+    "right_fore": [[0, -.4, .9], [-.26, -.44, .8], [-.42, -.5, .7], [-.44, -.5, .7], [-.36, -.46, .8], [-.24, -.4, .88], [-.1, -.32, .94], [0, -.24, .96],
+                   [0, -.4, .9]],
+}
 SKILLS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../data/config/skills.json")
 START_SPEED = 3.6  # how fast he usually comes (m/s)
 
@@ -166,6 +190,11 @@ def long_pass(skeleton, joint):
     return _posed({k: _smooth(LONG["time"], v, at) for k, v in LONG.items() if k != "time"}, skeleton, joint)
 
 
+def sharp_turn(skeleton, joint):
+    at = np.arange(0, TURN["time"][-1], 1 / FPS)
+    return _posed({k: _smooth(TURN["time"], v, at) for k, v in TURN.items() if k != "time"}, skeleton, joint)
+
+
 def roulette(skeleton, joint):
     at = np.arange(0, ROULETTE["time"][-1], 1 / FPS)
     key = {k: _smooth(ROULETTE["time"], v, at) for k, v in ROULETTE.items() if k != "time"}
@@ -210,4 +239,4 @@ def _posed(key, skeleton, joint):
     return {b: np.stack(m) for b, m in turns.items()}, hips, FPS
 
 
-MOVEMENTS = {"passe_interieur": ground_pass, "passe_longue": long_pass, "roulette_complete": roulette}
+MOVEMENTS = {"passe_interieur": ground_pass, "passe_longue": long_pass, "roulette_complete": roulette, "demi_tour": sharp_turn}

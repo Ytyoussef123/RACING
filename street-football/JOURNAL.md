@@ -19,6 +19,19 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
+### 2026-12-23 — Turning back with the ball, from a video (case by case, round 7)
+
+#### Why
+The user sent a phone recording: a x0.25 replay of another football game, not a match of ours. Compared with the motion lab. Worst first: (1) turning back in a sprint, our player folded in two (chest up to 50 degrees forward, hands near the ground); (2) winning the ball, both players bend over and the defender stops on the ball, where the video's defender runs through it; (3) running with the ball is close. The turn was done first; the duel is next unless the user says otherwise.
+
+#### What was done
+- New clip `demi_tour`, posed by hand from the video (`keyed_moves.py`, TURN); it replaces the recorded `crochet` for every "cut". Chest up, arms out, the inside foot goes round the ball, the outside leg stretches out to brake, then he pushes off it.
+- `CutStance`: turning back, the outside foot lands later and farther ahead (`cut_*_back`, `cut_braking`, `cut_plant_until` in `animation.json`) and he leans back more while he stops.
+- Look only: speeds, ball and controls did not change.
+
+#### Checks
+All 11 suites 0 failures, motion lab 0 failures, balance unchanged (2.83 goals / 15.0 shots / 6.5 saves). No new APK (0.9.2 does not have this turn). Not seen on the phone.
+
 ### 2026-12-23 — APK 0.9.2
 
 - The user asked for the APK. Version 0.9.2 (code 11), branch `claude/project-thread-1r8xez`: 0.9.1 (speed, pass power, positioning, smoothness; never built as an APK) plus the movement rounds 1 to 6 below.

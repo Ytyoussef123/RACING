@@ -28,7 +28,7 @@
 		"drag_back": {"scene": "res://assets/art/players/motions/motions.glb", "anim": "roulette", "start": 0.0, "rate": 1.2, "in": 0.0, "out": 0.6},
 		"roulette": {"scene": "res://assets/art/players/motions/motions.glb", "anim": "roulette_complete", "start": 0.0, "in": 0.08, "out": 0.86},
 		"guard": {"scene": "res://assets/art/players/motions/motions.glb", "anim": "garde"},
-		"cut": {"scene": "res://assets/art/players/motions/motions.glb", "anim": "crochet", "start": 0.0, "rate": 1.15, "in": 0.12, "out": 0.6},
+		"cut": {"scene": "res://assets/art/players/motions/motions.glb", "anim": "demi_tour", "start": 0.0, "in": 0.08, "out": 0.55},
 		"side_step": {"scene": "res://assets/art/players/motions/motions.glb", "anim": "pas_cote"},
 		"kick_power": {"scene": "res://assets/art/players/motions/motions.glb", "anim": "frappe_puissante", "start": 0.45},
 		"kick_long": {"scene": "res://assets/art/players/motions/motions.glb", "anim": "frappe_longue", "start": 0.45},

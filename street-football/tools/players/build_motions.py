@@ -9,7 +9,7 @@ is: "kick" or "throw" the way the right foot or hand goes at the frame "contact"
 start, "right" the way that makes him move to his right, "body" the way his hips look
 (during the frames "turned" if given), "end" the way he goes at the end, "follow" the way his hips look
 at every moment (the game turns the player).
-The ground pass and the roulette are not recorded but posed by hand (keyed_moves.py)."""
+The passes, the roulette and the sharp turn are not recorded but posed by hand (keyed_moves.py)."""
 import os
 import sys
 
@@ -39,7 +39,6 @@ MOVEMENTS = {
     "desequilibre": dict(take="104_13", frames=(84, 300), face="travel"),
     "feinte": dict(take="78_20", frames=(66, 190), face="end"),
     "roulette": dict(take="78_13", frames=(5, 100), face="body", turned=(50, 72)),
-    "crochet": dict(take="102_15", frames=(50, 140), face="follow"),
     "garde": dict(take="78_28", frames=(50, 118), face="body", loop=14),
     "lancer_bras_haut": dict(take="33_01", contact=1953, frames=(1899, 2010), face="throw"),
 }
