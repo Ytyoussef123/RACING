@@ -1,5 +1,9 @@
 {
 	"target_fps": 60,
 	"fallback_fps": 30,
-	"physics_ticks_per_second": 60
+	"physics_ticks_per_second": 60,
+	"_full_motion": "In a match the bodies move on every picture; under full_motion_min_fps for full_motion_slow_seconds (not counting the first full_motion_wait_seconds) they go back to every model_pose_every pictures (body.json).",
+	"full_motion_min_fps": 54,
+	"full_motion_slow_seconds": 3.0,
+	"full_motion_wait_seconds": 5.0
 }

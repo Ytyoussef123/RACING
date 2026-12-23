@@ -34,8 +34,22 @@ var last_save_kick: int = -1
 ## Kick count of the last shot he dived for (look only).
 var last_dive_kick: int = -1
 
+## Steadiness (SteadyRun): the spot he goes to and whether he is there, whether he sprints and since
+## when (s), and the direction he runs in (ZERO: none yet).
+var spot: Vector3 = Vector3.ZERO
+var has_spot: bool = false
+var arrived: bool = false
+var sprinting: bool = false
+var sprint_clock: float = 0.0
+var heading: Vector3 = Vector3.ZERO
+
 
 func reset() -> void:
+	has_spot = false
+	arrived = false
+	sprinting = false
+	sprint_clock = 0.0
+	heading = Vector3.ZERO
 	after_pass = 0.0
 	action = Action.NONE
 	think_timer = 0.0

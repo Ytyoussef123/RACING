@@ -48,6 +48,7 @@ func update(delta: float, ctx: MatchContext, human_player: Player) -> void:
 		p.intent = _intent_for(p, delta, ctx)
 		if not p.is_keeper:
 			AfterPass.adjust(p, p.intent, delta, ctx)
+			SteadyRun.apply(p, p.intent, delta)
 
 
 func _intent_for(p: Player, delta: float, ctx: MatchContext) -> PlayerIntent:

@@ -9,7 +9,7 @@ extends RefCounted
 
 
 ## Intent of a player without the ball while his side has it.
-static func intent_for(player: Player, ctx: MatchContext, brain: TeamBrain) -> PlayerIntent:
+static func intent_for(player: Player, delta: float, ctx: MatchContext, brain: TeamBrain) -> PlayerIntent:
 	var s := player.ai
 	var carrier := AttackRoles.carrier_of(player.team, ctx)
 	var target: Vector3
@@ -29,13 +29,13 @@ static func intent_for(player: Player, ctx: MatchContext, brain: TeamBrain) -> P
 			target = cover_spot(player.team, ctx, brain.forward_side)
 		else:
 			target = FormationPositions.slot_target(player, ctx, true)
-		target = get_open(target, player.team)
-	target = spaced(player, target, ctx)
+		target = get_open(target, player.team) if carrier == null or carrier.is_keeper else open_spot(player, target, carrier)
+	target = SteadyRun.spot(player, spaced(player, target, ctx), delta)
 	# Far from his spot (the ball just changed sides, or the carrier ran away): he sprints there.
 	if s.attack_role != AiPlayerState.AttackRole.NONE \
 			and player.flat_distance_to(target) > Steering.num("job_sprint_distance", 4.5):
 		sprint = true
-	var intent := Steering.seek(player, around_carrier(player, target, carrier))
+	var intent := SteadyRun.seek(player, around_carrier(player, target, carrier))
 	if sprint and intent.move != Vector3.ZERO:
 		intent.sprint = true
 	return intent
@@ -167,6 +167,29 @@ static func last_defender_frac(team: Team, ctx: MatchContext) -> float:
 	for opp in team.opponent.outfield():
 		best = maxf(best, team.to_frac(opp.position.x, ctx.court))
 	return best if best >= 0.0 else Steering.num("slot_frac_max", 0.9)
+
+
+## The place around `base` (up to open_step away) where the carrier can best find him: a clear lane, far
+## from opponents, near `base` and near where he is already going (so he does not hesitate).
+static func open_spot(player: Player, base: Vector3, carrier: Player) -> Vector3:
+	var step := Steering.num("open_step", 3.5)
+	var team := player.team
+	var best := base
+	var best_score := -INF
+	for way: Vector3 in [Vector3.ZERO, Vector3.FORWARD, Vector3.BACK, Vector3.RIGHT, Vector3.LEFT]:
+		var at := base + way * step
+		var score := minf(team.opponent.nearest_distance_to(at), Steering.num("pass_open_cap", 5.0)) \
+			* Steering.num("open_room_weight", 0.5)
+		if CarrierAI.lane_clear(carrier.position, at, team.opponent):
+			score += Steering.num("support_lane_bonus", 2.0)
+		if way != Vector3.ZERO:
+			score -= Steering.num("open_move_cost", 0.6)
+		if player.ai.has_spot:
+			score -= minf(player.ai.spot.distance_to(at), step * 2.0) * Steering.num("open_change_weight", 0.15)
+		if score > best_score:
+			best_score = score
+			best = at
+	return best
 
 
 ## Steps away from the nearest opponent standing within get_open_distance of the spot.

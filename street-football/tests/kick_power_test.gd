@@ -94,7 +94,7 @@ static func _flat_speed(v: Vector3) -> float:
 
 
 func _test_pass_power() -> void:
-	var auto_speed := clampf(7.0 + 0.6 * 10.0, 8.0, 18.0)
+	var auto_speed := clampf(8.5 + 0.85 * 10.0, 10.0, 24.0)
 	var setup := _setup(Vector3(10.0, 0.0, 0.0))
 	var tap := _flat_speed(_held_kick(setup, "pass", 3, Vector3.RIGHT))
 	_free(setup)

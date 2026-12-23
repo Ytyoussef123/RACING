@@ -34,6 +34,27 @@ The user wants to improve the movements a lot, by looking at each one separately
 #### Next
 - The user looks at the cases and says which to redo. Then merge with 0.9.1 and balance again.
 
+### 2026-12-23 — Smoothness, speed, passes and placement (0.9.1)
+
+#### Why
+The user's phone feedback on 0.9.0: movement not smooth, players "quite slow", passes weak, player placement to improve. Approved plan: "apply the modifications". No APK for now: the user asked not to generate one until told, so commits carry `[skip ci]`.
+
+#### Done
+- Branch `claude/project-thread-pg22pv`, commit: see git log. Version 0.9.1 (code 10). All 11 test suites pass locally. No APK; phone test pending.
+- Smooth drawing: new `scripts/physics/step_glide.gd` (StepGlide): players, ball and camera are drawn between two 60 Hz game steps, at most one step behind. Simulation untouched (same match results before and after). At 90 pictures/s the drawn player speed change per picture is 0.12 m/s (3.95 without). New `scripts/gameplay/player_tag.gd` and `stamina.gd` (moved code, same rules).
+- Bodies' recorded movements are read on every picture; below 54 FPS for 3 s, every 2 pictures again for the rest of the match. About +0.5 ms per picture on the PC for 10 players.
+- Steadier AI: new `scripts/ai/steady_run.gd` (SteadyRun). Per AI outfield player per minute: direction jumps over 20 degrees 85 -> 13, over 60 degrees 51 -> 9, sprint switches 65 -> 51.
+- Speeds, at the user's request (replaces their numbers of 2026-11-15): run 3.5 -> 4.5, sprint 5.8 -> 7.2, walk 1.55 -> 1.8; acceleration 15 -> 20, deceleration 17 -> 20. Turning unchanged.
+- Passes: automatic (tap) speed 7 + 0.6/m (8..18) -> 8.5 + 0.85/m (10..24): +27 % at 5 m, +31 % at 10 m. Held, into-space and through passes faster too; control limit 17 -> 21 so receivers can take them. 3 AI matches (small sample, before the placement change): a 10 to 15 m ground pass 1.51 -> 1.01 s; completed 6 to 10 m passes 83 -> 92 %.
+- Placement: a player without the ball picks the place around his job spot with a clear lane and room (`AttackShape.open_spot`); defenders keep 2 m on our side of the ball and 4 m from each other. See `docs/features/team-movement.md`.
+- Tests: `tests/kick_power_test` (new automatic speed), `tests/team_ai_test` (`intent_for` takes delta).
+
+#### Balance (6 AI matches, before -> after)
+- Goals 3.67 -> 3.50, shots 12.5 -> 14.2, saves 4.7 -> 5.3 per match: about the same, keepers not changed. More goals is step 3.
+
+#### Next
+- Phone test of 0.9.1 (no APK until the user asks). Then step 3, match and controls.
+
 ### 2026-12-22 — Rebuild step 2 of 5: movement (0.9.0)
 
 #### Why

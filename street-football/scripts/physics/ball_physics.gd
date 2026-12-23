@@ -17,6 +17,9 @@ var controlled: bool = false
 var last_hit: String = ""
 var last_hit_speed: float = 0.0
 
+## Set by the ball node to draw it between two steps (look only); null: none.
+var glide: StepGlide = null
+
 var radius: float
 var _gravity: float
 var _air_drag: float
@@ -56,6 +59,11 @@ func place(new_position: Vector3) -> void:
 	velocity = Vector3.ZERO
 	spin = 0.0
 	controlled = false
+
+
+## Where to draw it, `part` (0..1) of the way through the last step.
+func shown(part: float) -> Vector3:
+	return position if glide == null else glide.place(position, part)
 
 
 ## Court surface (sand, rooftop...): rolling friction and bounce multipliers from the court data.

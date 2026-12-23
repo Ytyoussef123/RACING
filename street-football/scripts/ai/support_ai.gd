@@ -10,14 +10,30 @@ static func intent_for(player: Player, delta: float, ctx: MatchContext, brain: T
 	if possession.holder == null and possession.pass_target == player:
 		return Steering.seek(player, ReceiveAssist.intercept_point(player, ctx))
 	if AttackRoles.in_possession(player.team, ctx):
-		return AttackShape.intent_for(player, ctx, brain)
+		return AttackShape.intent_for(player, delta, ctx, brain)
 	if player == brain.chaser:
 		return _chase(player, delta, ctx)
 	if player == brain.cover:
-		return Steering.seek(player, _apart(player, cover_point(player.team, ctx), ctx))
+		return _hold(player, _apart(player, cover_point(player.team, ctx), ctx), delta)
 	if player.ai.mark != null:
-		return Steering.seek(player, _apart(player, _keep_room(player, _mark_point(player, player.ai.mark, ctx), ctx), ctx))
-	return Steering.seek(player, _apart(player, _keep_room(player, FormationPositions.slot_target(player, ctx, false), ctx), ctx))
+		return _hold(player, _apart(player, _keep_room(player, _goal_side(player, _mark_point(player, player.ai.mark, ctx), ctx), ctx), ctx), delta)
+	return _hold(player, _apart(player, _keep_room(player, _goal_side(player, FormationPositions.slot_target(player, ctx, false), ctx), ctx), ctx), delta)
+
+
+## Goes to a defending spot and stays there (SteadyRun).
+static func _hold(player: Player, target: Vector3, delta: float) -> PlayerIntent:
+	return SteadyRun.seek(player, SteadyRun.spot(player, target, delta))
+
+
+## Keeps a defending spot between the ball and our goal: at least goal_side_gap (m) nearer our goal
+## line than the ball, unless the ball is itself deeper than goal_side_min_frac of the court.
+static func _goal_side(player: Player, spot: Vector3, ctx: MatchContext) -> Vector3:
+	var team := player.team
+	var gap := Steering.num("goal_side_gap", 2.0) / ctx.court.length
+	var line := maxf(team.to_frac(ctx.ball.position.x, ctx.court) - gap, Steering.num("goal_side_min_frac", 0.15))
+	if team.to_frac(spot.x, ctx.court) <= line:
+		return spot
+	return Vector3(team.frac_to_x(line, ctx.court), 0.0, spot.z)
 
 
 ## A defending spot kept defend_spacing_min from teammates: two defenders never stand on top of
