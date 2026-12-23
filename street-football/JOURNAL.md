@@ -19,6 +19,11 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
+### 2026-12-23 — APK 0.9.2
+
+- The user asked for the APK. Version 0.9.2 (code 11), branch `claude/project-thread-1r8xez`: 0.9.1 (speed, pass power, positioning, smoothness; never built as an APK) plus the movement rounds 1 to 6 below.
+- To test on the phone: new movements, delay between PASS and the ball (0.28 s, long pass 0.30 s), smoothness.
+
 ### 2026-12-23 — Long pass, from a video (case by case, round 6)
 
 #### Why
