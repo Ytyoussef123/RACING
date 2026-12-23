@@ -91,7 +91,7 @@ const GROUPS=[
 const MARKS={pass:1,shot:1,tackle_won:1,shoulder_won:1,save:1};
 const $=i=>document.getElementById(i),T=THREE,cases={};
 GROUPS.forEach(g=>g[1].forEach(c=>cases[c[0]]=c));
-let lab,assets,id="tackle_won",version="before",time=0,playing=true,rate=.5,view="side",actors=[],focus=[],frames=1;
+let lab,assets,id="pass",version="before",time=0,playing=true,rate=.5,view="side",actors=[],focus=[],frames=1;
 let orbit={yaw:0,pitch:.16,dist:4.6},saved={};
 try{saved=JSON.parse(localStorage.getItem("motion-notes")||"{}")}catch{}
 
@@ -210,7 +210,7 @@ const cam=v=>{view=v;const c=CAMS.find(c=>c[0]==v);orbit={yaw:c[2],pitch:c[3],di
 const actorsWide=()=>(cases[id][3]||[1,2]).length>1;
 const drawCam=()=>seg("cam",CAMS,()=>view,cam),drawSpeed=()=>seg("speed",[[1,"×1"],[.5,"×½"],[.2,"×⅕"]],()=>rate,v=>rate=v);
 function drawWhich(){const has=!!lab.after[id];$("which").hidden=!has;if(!has)version="before";seg("which",[["before","Avant"],["after","Nouveau"]],()=>version,v=>{version=v;time=0;load();tag()});tag()}
-function tag(){const has=!!lab.after[id];$("tag").hidden=false;$("tag").className="tag"+(has&&version=="after"?" new":"");$("tag").textContent=has?(version=="after"?"Nouveau mouvement":"Avant (0.9.0)"):"Actuel (0.9.0)"}
+function tag(){const has=!!lab.after[id];$("tag").hidden=false;$("tag").className="tag"+(has&&version=="after"?" new":"");$("tag").textContent=has?(version=="after"?"Nouveau mouvement":"Avant"):"Actuel"}
 function setPlay(p){playing=p;$("play").textContent=p?"Pause":"Lecture"}
 function marks(){const b=$("bar");b.replaceChildren(...["i","b"].map(t=>document.createElement(t)));const len=(frames-1)/lab.fps;
  current.events.filter(e=>MARKS[e[1]]&&e[0]>0&&e[0]<len).forEach(e=>{const u=document.createElement("u");u.style.left=e[0]/len*100+"%";b.append(u)});b.append(document.createElement("s"))}
