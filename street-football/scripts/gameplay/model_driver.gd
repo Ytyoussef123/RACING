@@ -38,7 +38,7 @@ func update(delta: float, speed: float, forward: float, sideways: float, facing:
 	limbs.lean_forward = deg_to_rad(clampf(_a.accel * _n("accel_lean_per_ms2", 0.8), -_n("brake_lean_max_degrees", 9.0),
 		_n("accel_lean_max_degrees", 12.0)))
 	limbs.lean_side = deg_to_rad(_a.turn_lean) - deg_to_rad(_duel_lean()) * _a.side
-	if _a.action in ["pass", "pass_long", "roulette"]:
+	if _a.action in ["pass", "pass_long", "roulette", "tackle_stand", "tackled"]:
 		# These movements hold the body as they should.
 		var own := RigPose.envelope(clampf(_a.action_time / _a.action_duration, 0.0, 1.0), 0.12, 0.6)
 		limbs.lean_forward *= 1.0 - own
@@ -102,7 +102,7 @@ func _reach_for_ball() -> void:
 	limbs.foot_weight = 0.0
 	limbs.hands_weight = 0.0
 	limbs.foot_on_top = false
-	limbs.foot_inside = _a.kick_way if _a.action == "pass" or _a.action == "pass_long" else Vector3.ZERO
+	limbs.foot_inside = _a.kick_way if _a.action in ["pass", "pass_long", "tackle_stand"] else Vector3.ZERO
 	if not _a.ball_known:
 		return
 	var contact := -1.0

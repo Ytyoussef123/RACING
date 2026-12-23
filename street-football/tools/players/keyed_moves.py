@@ -7,6 +7,9 @@ The roulette: the right foot sends the ball to his left, the left foot lands bes
 stops it while he spins to his left, the left sole drags it to his right, and he goes that way.
 The sharp turn (to his right): the right foot goes round the ball and brings it back, the left leg stretches
 out to brake, chest up, then he pushes off it. The game turns the player, the feet are in his own frame.
+The standing tackle (0 is the contact): a long stride, the inside of the right foot goes through the ball,
+arms wide, chest up; he lands on that foot and runs on. The one who loses the ball leans back away from him,
+on his left leg, the right leg left in front, the right arm out, then steps back into his run.
 
 A body looks along +Z, his left is +X, the ground is y = 0. Meters, degrees, seconds (pass: 0 is the contact)."""
 import json
@@ -132,6 +135,50 @@ TURN = {
     "right_fore": [[0, -.4, .9], [-.26, -.44, .8], [-.42, -.5, .7], [-.44, -.5, .7], [-.36, -.46, .8], [-.24, -.4, .88], [-.1, -.32, .94], [0, -.24, .96],
                    [0, -.4, .9]],
 }
+STAB = {
+    "time": [-.20, -.12, -.06, 0, .06, .13, .22, .32, .45],
+    "hips": [[0, y, 0] for y in (.96, .92, .88, .86, .87, .89, .92, .95, .97)],
+    "pelvis": [[0, 6, 0], [6, 2, 2], [12, -2, 3], [14, -4, 3], [10, -1, 2], [4, 4, 0], [0, 7, 0], [0, 8, 0], [0, 8, 0]],
+    "chest": [[0, 10, 0], [-4, 8, 0], [-8, 5, 0], [-10, 4, 0], [-6, 7, 0], [0, 11, 0], [4, 13, 0], [2, 13, 0], [0, 12, 0]],
+    "left_foot": [[.10, .10, .06], [.10, .10, -.12], [.11, .13, -.30], [.11, .17, -.42], [.11, .24, -.44], [.11, .34, -.30], [.10, .30, .06],
+                  [.10, .16, .36], [.10, .10, .10]],
+    "left_knee": [[.15, 1]] * 9,
+    "left_turn": [[4, 0, 0], [6, 14, 0], [8, 34, 0], [8, 46, 0], [6, 60, 0], [4, 70, 0], [2, 30, 0], [2, -6, 0], [2, 0, 0]],
+    "right_foot": [[-.10, .22, -.30], [-.12, .24, .08], [-.14, .17, .42], [-.12, .13, .58], [-.10, .12, .60], [-.10, .10, .36], [-.10, .10, .02],
+                   [-.10, .20, -.36], [-.10, .36, -.34]],
+    "right_knee": [[-.1, 1], [-.3, 1], [-.5, 1], [-.6, 1], [-.4, 1], [-.2, 1], [-.1, 1], [-.1, 1], [-.1, 1]],
+    "right_turn": [[-4, 50, 0], [-20, 20, 0], [-46, -4, 0], [-58, -8, 0], [-44, -10, 0], [-20, 0, 0], [-6, 4, 0], [-4, 40, 0], [-4, 70, 0]],
+    "left_arm": [[.40, -.86, .2], [.62, -.72, .2], [.78, -.56, .2], [.84, -.48, .16], [.78, -.58, .1], [.62, -.76, -.1], [.44, -.84, -.3],
+                 [.34, -.88, .0], [.30, -.92, .2]],
+    "left_fore": [[0, -.3, .95], [.3, -.3, .85], [.5, -.28, .8], [.56, -.26, .76], [.44, -.3, .82], [.24, -.34, .88], [.06, -.36, .92], [0, -.3, .95],
+                  [0, -.3, .95]],
+    "right_arm": [[-.40, -.84, -.3], [-.58, -.74, -.3], [-.74, -.58, -.3], [-.80, -.52, -.28], [-.74, -.62, -.2], [-.58, -.78, .1], [-.42, -.84, .3],
+                  [-.34, -.90, .1], [-.32, -.90, -.2]],
+    "right_fore": [[0, -.3, .95], [-.26, -.36, .86], [-.44, -.4, .78], [-.46, -.4, .76], [-.36, -.38, .82], [-.2, -.32, .9], [-.04, -.26, .96],
+                   [0, -.3, .95], [0, -.34, .94]],
+}
+ROBBED = {
+    "time": [0, .07, .15, .25, .35, .47, .62, .80],
+    "hips": [[0, y, 0] for y in (.95, .91, .88, .87, .88, .91, .94, .97)],
+    # Leaning back and to his left, away from the leg that comes through.
+    "pelvis": [[0, 2, 0], [6, -6, 3], [10, -12, 5], [10, -13, 6], [8, -9, 5], [4, -1, 2], [0, 5, 0], [0, 6, 0]],
+    "chest": [[0, 8, 0], [4, -2, 4], [8, -9, 7], [8, -10, 7], [6, -5, 5], [2, 5, 2], [0, 11, 0], [0, 11, 0]],
+    "left_foot": [[.10, .10, .02], [.13, .09, -.06], [.15, .09, -.12], [.15, .09, -.12], [.14, .09, -.12], [.12, .12, -.20], [.10, .28, -.16],
+                  [.10, .12, .26]],
+    "left_knee": [[.25, 1]] * 8,
+    "left_turn": [[4, 0, 0], [12, 0, 0], [16, 0, 0], [16, 0, 0], [14, 4, 0], [8, 28, 0], [4, 50, 0], [4, 0, 0]],
+    "right_foot": [[-.10, .12, .20], [-.13, .15, .36], [-.14, .13, .42], [-.14, .11, .40], [-.13, .10, .34], [-.11, .10, .20], [-.10, .10, .0],
+                   [-.10, .18, -.30]],
+    "right_knee": [[-.15, 1]] * 8,
+    "right_turn": [[-4, 0, 0], [-10, -12, 0], [-12, -14, 0], [-12, -10, 0], [-10, -4, 0], [-6, 0, 0], [-4, 4, 0], [-4, 36, 0]],
+    "left_arm": [[.40, -.88, -.1], [.56, -.78, -.2], [.64, -.70, -.28], [.64, -.70, -.28], [.58, -.76, -.2], [.46, -.86, .0], [.36, -.90, .1],
+                 [.32, -.92, -.1]],
+    "left_fore": [[0, -.4, .9], [.2, -.4, .86], [.3, -.42, .82], [.3, -.42, .82], [.24, -.42, .84], [.1, -.4, .9], [0, -.38, .92], [0, -.4, .9]],
+    "right_arm": [[-.42, -.86, .1], [-.70, -.62, .24], [-.86, -.40, .30], [-.88, -.38, .28], [-.80, -.52, .2], [-.58, -.78, .1], [-.38, -.90, .0],
+                  [-.32, -.92, .1]],
+    "right_fore": [[0, -.4, .9], [-.46, -.3, .82], [-.70, -.2, .68], [-.70, -.2, .68], [-.54, -.28, .78], [-.24, -.38, .88], [-.04, -.4, .9],
+                   [0, -.4, .9]],
+}
 SKILLS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../data/config/skills.json")
 START_SPEED = 3.6  # how fast he usually comes (m/s)
 
@@ -190,9 +237,11 @@ def long_pass(skeleton, joint):
     return _posed({k: _smooth(LONG["time"], v, at) for k, v in LONG.items() if k != "time"}, skeleton, joint)
 
 
-def sharp_turn(skeleton, joint):
-    at = np.arange(0, TURN["time"][-1], 1 / FPS)
-    return _posed({k: _smooth(TURN["time"], v, at) for k, v in TURN.items() if k != "time"}, skeleton, joint)
+def _played(keys):
+    def movement(skeleton, joint):
+        at = np.arange(keys["time"][0], keys["time"][-1], 1 / FPS)
+        return _posed({k: _smooth(keys["time"], v, at) for k, v in keys.items() if k != "time"}, skeleton, joint)
+    return movement
 
 
 def roulette(skeleton, joint):
@@ -239,4 +288,5 @@ def _posed(key, skeleton, joint):
     return {b: np.stack(m) for b, m in turns.items()}, hips, FPS
 
 
-MOVEMENTS = {"passe_interieur": ground_pass, "passe_longue": long_pass, "roulette_complete": roulette, "demi_tour": sharp_turn}
+MOVEMENTS = {"passe_interieur": ground_pass, "passe_longue": long_pass, "roulette_complete": roulette, "demi_tour": _played(TURN),
+             "tacle_passe": _played(STAB), "ballon_perdu": _played(ROBBED)}

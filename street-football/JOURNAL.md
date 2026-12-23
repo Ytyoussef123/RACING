@@ -19,6 +19,20 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
+### 2026-12-23 — Winning the ball, from a video, and a smaller ball (case by case, round 8)
+
+#### Why
+Second point of the round 7 audit: in our standing tackle both players bent over and the defender stopped on the ball. The user also asked if the ball should be smaller: it was drawn 1.5x its real size.
+
+#### What was done
+- New clips posed by hand from the video's three camera angles (`keyed_moves.py`): `tacle_passe` (STAB; replaces the recorded `tacle_debout`): long stride, inside of the foot through the ball, chest up, he lands on that foot and runs on. `ballon_perdu` (ROBBED), new action "tackled": the one who loses the ball leans back on one leg, arm out. "stumble" stays for the shoulder charge.
+- Game rule (standing tackle won only, not the slide): the ball goes past the carrier at 4.0 m/s (`tackle_through_speed`, `tackle_through_aside`) instead of 2.5 m/s into him, and the carrier is held up 0.3 s (`tackle_victim_stun`). The chance to win the ball did not change.
+- Ball drawn 1.2x instead of 1.5x (`ball_visual_scale`); feet and hands come closer to it (`reach_*`). Its physics did not change.
+- Motion lab page: the new size, the old one only under "Avant".
+
+#### Checks
+All 11 suites 0 failures, motion lab 0 failures. Balance (6 AI matches, a small sample): 3.33 goals / 15.0 shots / 6.5 saves (before 2.83 / 15.0 / 6.5). No new APK, not seen on the phone: check there that the smaller ball stays easy to follow.
+
 ### 2026-12-23 — Turning back with the ball, from a video (case by case, round 7)
 
 #### Why

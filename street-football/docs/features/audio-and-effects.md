@@ -16,7 +16,7 @@ Last change: 2026-11-14, Phase 6 part 1: animation, effects, sound and music (br
 - Code: `scripts/gameplay/match_camera.gd` (MatchCamera): `shake(strength, seconds)`.
 - Tool: `tools/generate_audio.py`; output `assets/audio/*.wav`.
 - Numbers: `data/config/audio.json` -> `sounds` (file, `volume_db`, `pitch_jitter`, `full_at` for each sound), `event_sounds` (event -> sound), `min_ground_bounce_speed` 2.0, `min_volume` 0.15, `music_file`, `music_volume_db` -12, `music_in_match` false, `pool_size` 8.
-- Numbers: `data/config/animation.json` -> effects: `ball_trail_min_speed` 14, `ball_visual_scale` 1.5, `goal_shake_strength` 0.35, `goal_shake_seconds` 0.5, `hit_shake_strength` 0.12, `hit_shake_seconds` 0.2, `message_pop_scale` 1.6, `message_pop_seconds` 0.35.
+- Numbers: `data/config/animation.json` -> effects: `ball_trail_min_speed` 14, `ball_visual_scale` 1.2, `goal_shake_strength` 0.35, `goal_shake_seconds` 0.5, `hit_shake_strength` 0.12, `hit_shake_seconds` 0.2, `message_pop_scale` 1.6, `message_pop_seconds` 0.35.
 - Tests: `tests/ui_flow_test.gd` (sound and music settings); look checked on the screenshots (`tests/screenshot_tour.gd`). No automatic test of the sound itself.
 
 ## History (newest first)

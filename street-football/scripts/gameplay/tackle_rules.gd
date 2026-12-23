@@ -16,7 +16,7 @@ static func attempt(tackler: Player, ctx: MatchContext, slide: bool = true) -> b
 			return false
 		# The leg swings first (tackle_swing_seconds): it is decided when the foot is there (stab_update).
 		tackler.handling.stab_left = _cfg("tackle_swing_seconds", 0.12)
-		tackler.animate_kick("tackle_stand", 0.0, tackler.handling.stab_left)
+		tackler.animate_kick("tackle_stand", 0.0, tackler.handling.stab_left, tackler.motion.facing)
 		return false
 	# TACKLE is a slide: a running slide at speed, a slide tackle from slow or standing. He slides
 	# on along his way, and the ball is his if it comes in reach during the slide (slide_update).
@@ -71,12 +71,26 @@ static func _resolve(tackler: Player, ctx: MatchContext) -> bool:
 		return false
 	possession.release(ball)
 	carrier.handling.block_control(_cfg("tackle_victim_cooldown", 0.6))
-	carrier.animate("stumble", -1.0 if tackler.preferred_foot == "left" else 1.0)
-	ball.kick(tackler.motion.facing * _cfg("tackle_ball_speed", 2.5), 0.0)
+	carrier.animate("tackled", -1.0 if tackler.preferred_foot == "left" else 1.0)
+	if tackler.slide_time > 0.0:
+		ball.kick(tackler.motion.facing * _cfg("tackle_ball_speed", 2.5), 0.0)
+	else:
+		ball.kick(_way_past(tackler, carrier, ball) * _cfg("tackle_through_speed", 4.0), 0.0)
+		carrier.stun_timer = maxf(carrier.stun_timer, _cfg("tackle_victim_stun", 0.3))
 	possession.touched(tackler)
 	ctx.stats.balls_won[tackler.team.index] += 1
 	ctx.emit_event("tackle_won", ball.position)
 	return true
+
+
+## Where a standing tackle sends the ball: on along his run, past the carrier on the side it is already.
+static func _way_past(tackler: Player, carrier: Player, ball: BallPhysics) -> Vector3:
+	var ahead := tackler.motion.facing
+	var right := Vector3(-ahead.z, 0.0, ahead.x)
+	var off := (ball.position - carrier.position).dot(right)
+	if absf(off) < 0.08:
+		off = (tackler.position - carrier.position).dot(right)
+	return (ahead + right * (1.0 if off >= 0.0 else -1.0) * _cfg("tackle_through_aside", 0.6)).normalized()
 
 
 ## Tackler's tackling, the AI difficulty bonus, and the carrier's balance (harder to knock over).

@@ -65,7 +65,7 @@ textarea{width:100%;min-height:76px;font-size:16px;border:1px solid var(--line);
 {
 const GROUPS=[
 ["Prendre le ballon à un adversaire",[
- ["tackle_won","Tacle debout réussi","Le défenseur tend le pied et sort le ballon.",["A","D"]],
+ ["tackle_won","Tacle debout réussi","Le défenseur passe à travers le ballon en courant et part le chercher.",["A","D"]],
  ["tackle_missed","Tacle debout raté","Même geste, mais l'attaquant garde le ballon.",["A","D"]],
  ["tackle_slide","Tacle glissé","Le défenseur arrive de côté et glisse sur le ballon.",["A","D"]],
  ["shoulder_won","Duel d'épaule gagné","Côte à côte en course, le défenseur pousse l'attaquant.",["A","D"]],
@@ -94,7 +94,7 @@ const GROUPS=[
 const MARKS={pass:1,shot:1,tackle_won:1,shoulder_won:1,save:1};
 const $=i=>document.getElementById(i),T=THREE,cases={};
 GROUPS.forEach(g=>g[1].forEach(c=>cases[c[0]]=c));
-let lab,assets,id="pass_long",version="before",time=0,playing=true,rate=.5,view="side",actors=[],focus=[],frames=1;
+let lab,assets,id="tackle_won",version="before",time=0,playing=true,rate=.5,view="side",actors=[],focus=[],frames=1;
 let orbit={yaw:0,pitch:.16,dist:4.6},saved={};
 try{saved=JSON.parse(localStorage.getItem("motion-notes")||"{}")}catch{}
 
@@ -200,7 +200,7 @@ function pose(t){
  const q=(o,d,a,b)=>{qa.set(d[a],d[a+1],d[a+2],d[a+3]).normalize();qb.set(d[b],d[b+1],d[b+2],d[b+3]).normalize();o.quaternion.copy(qa.slerp(qb,k))};
  for(const a of actors){const d=a.data,p=i*a.w,n=j*a.w;a.root.position.set(mix(d,p,n,1000),mix(d,p+1,n+1,1000),mix(d,p+2,n+2,1000));a.root.scale.setScalar(a.scale);q(a.root,d,p+3,n+3);
   a.hips.position.set(mix(d,p+7,n+7,10000),mix(d,p+8,n+8,10000),mix(d,p+9,n+9,10000));a.bones.forEach((b,m)=>q(b,d,p+10+m*4,n+10+m*4))}
- const d=current.live,p=i*7,n=j*7;ball.position.set(mix(d,p,n,1000),mix(d,p+1,n+1,1000)+.055,mix(d,p+2,n+2,1000));q(ball,d,p+3,n+3);
+ const d=current.live,p=i*7,n=j*7;const big=version=="before"&&lab.after[id];ball.scale.setScalar(big?1:.8);ball.position.set(mix(d,p,n,1000),mix(d,p+1,n+1,1000)+(big?.055:.022),mix(d,p+2,n+2,1000));q(ball,d,p+3,n+3);
  const s=focus[i],e=focus[j],x=s[0]+(e[0]-s[0])*k,z=s[1]+(e[1]-s[1])*k;
  const wide=camera.aspect<1?1.25:1,r=orbit.dist*wide;va.set(x,.85,z);
  camera.position.set(x+Math.sin(orbit.yaw)*Math.cos(orbit.pitch)*r,Math.max(.15,.85+Math.sin(orbit.pitch)*r),z+Math.cos(orbit.yaw)*Math.cos(orbit.pitch)*r);camera.lookAt(va);
