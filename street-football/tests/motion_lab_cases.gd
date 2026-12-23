@@ -103,7 +103,7 @@ func _to_mate(cast: Dictionary, ctx: MatchContext, i: int, lofted: bool) -> void
 		# A long ball controlled, he runs on with it.
 		if not b.has_meta("took"):
 			b.set_meta("took", i)
-		b.intent.move = Vector3.LEFT if lofted and i - int(b.get_meta("took")) > 36 else Vector3.ZERO
+		b.intent.move = Vector3.LEFT if lofted and i - int(b.get_meta("took")) > 24 else Vector3.ZERO
 
 
 ## A runs with the ball and passes to B on his left without stopping.

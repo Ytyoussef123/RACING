@@ -19,6 +19,25 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
+### 2026-12-23 — Movement taken from a video image by image (round 10, trial on one movement)
+
+#### Why
+The user: better, but not realistic, no "wow". Pass, long pass, roulette, sharp turn, standing tackle and long ball control were posed by hand from stills; runs, shots, side steps and stops are recorded.
+
+#### What was done
+- `tools/players/track_video.py`: follows the joints of the person in a video, every image (MediaPipe Pose Landmarker, Apache 2.0; nothing is sent anywhere). `tools/players/video_moves.py`: puts them on the players' skeleton, smoothed, with the clock changed to the game's.
+- `controle_aerien` now comes from the user's second video (`tools/players/video/controle_aerien.json`, joints only). The video itself was made with AI, so it is as real as that video. The foot goes up at most 0.5 s before the contact (was 0.34).
+- Limits: with one camera the depth is a guess (`WIDER`, `HEAD_TURN` correct it); it needs one person, whole body in the image, fixed camera.
+
+#### What else holds the realism back (seen on close pictures)
+Kit edges are jagged, the shorts open at a raised knee, shirt and shorts do not move like cloth, light and ground are plain.
+
+#### Next
+The free recorded pack of Anderson Rohr (Gumroad, mocap_pack5; its page allows commercial games, not redistribution as a pack): asked the user to download it. This repository is public: never commit its raw files.
+
+#### Checks
+All 11 suites 0 failures, motion lab `pass_long` 0 failures, balance as in 0.9.4 (3.17 / 10.7 / 4.5). Not in an APK yet.
+
 ### 2026-12-23 — APK 0.9.4
 
 - Version 0.9.4 (code 13), branch `claude/project-thread-1r8xez`: 0.9.3 plus round 9 below (long ball control). Asked by the coordinator; the user has not yet given an opinion on the movement. The shielding and tackle rules of `claude/project-thread-92bdny` are not in it.

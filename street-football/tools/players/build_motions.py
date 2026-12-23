@@ -9,7 +9,8 @@ is: "kick" or "throw" the way the right foot or hand goes at the frame "contact"
 start, "right" the way that makes him move to his right, "body" the way his hips look
 (during the frames "turned" if given), "end" the way he goes at the end, "follow" the way his hips look
 at every moment (the game turns the player).
-The passes, the roulette, the sharp turn, the standing tackle and the control of a falling ball are not recorded but posed by hand (keyed_moves.py)."""
+The passes, the roulette, the sharp turn and the standing tackle are posed by hand (keyed_moves.py), the control of a falling
+ball is followed image by image in a video (video_moves.py)."""
 import os
 import sys
 
@@ -21,6 +22,7 @@ sys.dont_write_bytecode = True
 import glb_io  # noqa: E402
 import keyed_moves  # noqa: E402
 import mocap  # noqa: E402
+import video_moves  # noqa: E402
 
 PACK = os.path.join(HERE, "../../assets/art/players/motionforge/mouvements.glb")
 OUT = os.path.join(HERE, "../../assets/art/players/motions/motions.glb")
@@ -123,7 +125,7 @@ def main(folder):
         world[:3, :3], world[:3, 3] = skeleton[b][2], joint[b]
         bones.append((b, index[p] if p else -1, glb_io.matrix_quat((up.T @ skeleton[b][2])[None])[0], shift, world))
     out = {}
-    for name, setup in {**MOVEMENTS, **keyed_moves.MOVEMENTS}.items():
+    for name, setup in {**MOVEMENTS, **keyed_moves.MOVEMENTS, **video_moves.MOVEMENTS}.items():
         print(name)
         turns, hips, fps = setup(skeleton, joint) if callable(setup) else movement(folder, setup, skeleton, joint)
         keep = np.arange(0, len(hips), STEP)

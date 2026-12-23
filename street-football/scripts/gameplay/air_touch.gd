@@ -57,7 +57,7 @@ static func seconds_to_foot(player: Player, ctx: MatchContext) -> float:
 	var to := Steering.flat(ball.position - player.position)
 	var speed := Steering.flat(ball.velocity - player.motion.velocity)
 	var t := 0.0
-	while t <= _n("air_touch_lead", 0.34):
+	while t <= _n("air_touch_lead", 0.5):
 		var height := ball.position.y + ball.velocity.y * t - 0.5 * gravity * t * t
 		var away := (to + speed * t).length()
 		if height <= low:
