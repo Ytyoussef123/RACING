@@ -19,6 +19,11 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
+### 2026-12-23 — APK 0.9.4
+
+- Version 0.9.4 (code 13), branch `claude/project-thread-1r8xez`: 0.9.3 plus round 9 below (long ball control). Asked by the coordinator; the user has not yet given an opinion on the movement. The shielding and tackle rules of `claude/project-thread-92bdny` are not in it.
+- To test on the phone: the long ball control, alone and with an opponent close.
+
 ### 2026-12-23 — Receiving a long ball, from two videos (case by case, round 9)
 
 #### Why
