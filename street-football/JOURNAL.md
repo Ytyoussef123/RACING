@@ -19,6 +19,13 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
+### 2026-12-24 — "Séries" part of the 3D page, and smoother links between movements
+
+- User request: see several movements in a row (pass, control, run, cross, control...), between the movements and the tactics, to judge how they chain. Three series agreed with him. Details in `docs/features/motion-series.md`.
+- Playing them showed faults, now corrected in the look only: a leg that jumped when a movement interrupted another, a body that trembled while waiting for a ball, a foot away from the ball at a touch just after a control, a keeper on his feet in one picture. The page shows "Avant" and "Nouveau".
+- Checks: 11 suites, 0 failures; matches played with the same seeds give the same results as before. Not tested on a phone, no APK.
+- Next: the user looks at the series and says which link is still wrong.
+
 ### 2026-12-24 — 0.9.10 (code 19): APK with the new players, passes, reception and tactics
 
 - User request: an APK now. It holds everything since 0.9.9: photographed skin and stronger bodies, passes to the end of the leg, one turn to receive, the through pass between defenders. No other change.

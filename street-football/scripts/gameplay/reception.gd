@@ -20,6 +20,11 @@ func reset() -> void:
 	_look = Vector3.ZERO
 
 
+## A pass is on its way to him.
+func expecting() -> bool:
+	return _expecting
+
+
 ## Every step, once the intent is known (after DribbleAssist) and before he moves.
 func guide(player: Player, ctx: MatchContext, delta: float) -> void:
 	player.motion.turn_factor = 1.0

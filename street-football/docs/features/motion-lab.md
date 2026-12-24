@@ -10,7 +10,7 @@ Last change: 2026-12-24, second part "Tactiques" (branch `claude/project-thread-
 - Shows each movement alone: 24 situations played by the real game code with only the players they need (dribble, turn, pass and control, long pass, three shots, save, feint, roulette, standing tackle won / missed, slide, shoulder duel won / lost, MATCH-UP), in a 3D page: slow motion, frame by frame, free camera, before / new.
 - The user looks at a case, says what is wrong, and that case is improved.
 
-- Two tabs: "Mouvements" (this file) and "Tactiques" (`tactics.md`: `tactics.js`, `tactics.json`).
+- Three tabs: "Mouvements" (this file), "Séries" (`motion-series.md`: `series.js`, `series.json`) and "Tactiques" (`tactics.md`: `tactics.js`, `tactics.json`).
 
 ## Where it lives
 - `tests/motion_lab.tscn` + `motion_lab.gd` (plays and records bones and ball, 30 per second), `tests/motion_lab_cases.gd` (`MotionLabCases.ALL`: who, where, how long, what each player wants; `want` = the event it must end with, seeds are tried until it does). Not in the APK.
@@ -25,5 +25,6 @@ Last change: 2026-12-24, second part "Tactiques" (branch `claude/project-thread-
 - Keep the recordings and the packed page out of the project folder (`*.json` goes into the APK). The page holds finished poses only, never the Mixamo source files.
 
 ## History
+- 2026-12-24: tab "Séries". Why: user request. See `motion-series.md`.
 - 2026-12-24: tab "Tactiques". Why: user request. See `tactics.md`.
 - 2026-12-23: created. Why: the user asked to see the animations one by one, and cases such as a player trying to take the ball from another, before going on case by case.
