@@ -88,7 +88,8 @@ static func _chase(player: Player, delta: float, ctx: MatchContext) -> PlayerInt
 	var state := player.ai
 	state.tackle_timer -= delta
 	var reach := float(Config.get_value("player", "tackle_reach", 1.3)) * Steering.num("tackle_reach_factor", 0.9)
-	if player.flat_distance_to(ctx.ball.position) <= reach and state.tackle_timer <= 0.0:
+	if player.flat_distance_to(ctx.ball.position) <= reach and state.tackle_timer <= 0.0 \
+			and carrier.handling.time_on_ball >= player.team.tuning.steal_wait:
 		state.tackle_timer = Steering.num("tackle_check_interval", 0.4)
 		# With the carrier's body in the way he mostly waits, and goes round him.
 		var way_in := minf(1.0, TackleRules.way_in(player, carrier, ctx.ball))

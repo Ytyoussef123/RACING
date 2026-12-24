@@ -1,9 +1,13 @@
 {
 	"_note": "AI tuning. 'difficulties' change how well the AI plays (its aim error adds to the players' own stat-based error); the rest shapes positioning and decisions. Distances in meters, times in seconds.",
-	"teammates_difficulty": "normal",
+	"teammates_difficulty": "teammates",
 	"opponent_formation": "1-2-1",
+	"_fairness": "Per difficulty: pass_reaction = seconds before a side reacts to a pass of the other one (its players keep running as they were); steal_wait = seconds an opponent has the ball before this side may steal it or try a tackle; intercept_reach = share of the interception reach. 'teammates' is the human's own side, not a choice in the menu.",
 	"difficulties": {
 		"easy": {
+			"pass_reaction": 0.45,
+			"steal_wait": 1.1,
+			"intercept_reach": 0.7,
 			"decision_interval": 0.45,
 			"speed_factor": 0.9,
 			"shot_error_degrees": 6.0,
@@ -24,7 +28,10 @@
 			"low_tendency": 0.2,
 			"shot_power_error": 0.15
 		},
-		"normal": {
+		"teammates": {
+			"pass_reaction": 0.0,
+			"steal_wait": 0.4,
+			"intercept_reach": 1.0,
 			"decision_interval": 0.28,
 			"speed_factor": 0.97,
 			"shot_error_degrees": 3.0,
@@ -45,7 +52,34 @@
 			"low_tendency": 0.25,
 			"shot_power_error": 0.08
 		},
+		"normal": {
+			"pass_reaction": 0.3,
+			"steal_wait": 0.8,
+			"intercept_reach": 0.85,
+			"decision_interval": 0.28,
+			"speed_factor": 0.97,
+			"shot_error_degrees": 3.0,
+			"shoot_range": 9.5,
+			"pass_tendency": 0.25,
+			"pass_pressure_distance": 2.2,
+			"tackle_attempt_chance": 0.35,
+			"tackle_success_bonus": 0.0,
+			"keeper_save_chance": 0.6,
+			"skill_tendency": 0.15,
+			"run_rate": 0.5,
+			"through_tendency": 0.55,
+			"give_go_chance": 0.6,
+			"lofted_tendency": 0.35,
+			"lofted_power_error": 0.07,
+			"chip_tendency": 0.2,
+			"curl_tendency": 0.2,
+			"low_tendency": 0.25,
+			"shot_power_error": 0.08
+		},
 		"hard": {
+			"pass_reaction": 0.1,
+			"steal_wait": 0.4,
+			"intercept_reach": 1.0,
 			"decision_interval": 0.15,
 			"speed_factor": 1.03,
 			"shot_error_degrees": 1.5,

@@ -190,7 +190,7 @@ func _play_step(i: int, look: bool) -> void:
 		DribbleAssist.adjust(p, _ctx)
 		p.reception.guide(p, _ctx, DT)
 		p.move(DT, _ctx.court, _ctx.possession.holder == p)
-	PlayerCollisions.resolve(_ctx.all_players, _ctx.court)
+	PlayerCollisions.resolve(_ctx)
 	for team in _ctx.teams:
 		KeeperAI.try_save(team.keeper, _ctx)
 	var count := _ctx.all_players.size()

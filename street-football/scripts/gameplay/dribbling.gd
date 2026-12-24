@@ -186,10 +186,13 @@ static func _reach_for(mode: Mode) -> float:
 	return _cfg("dribble_touch_reach", 0.75)
 
 
-## True when `player` (an opponent of the dribbler) is closer to a ball knocked ahead of him.
+## True when `player` (an opponent of the dribbler) is closer to a ball knocked ahead of him, once
+## the dribbler has had it for steal_wait seconds (AiTuning of the player's side).
 static func can_steal(player: Player, ctx: MatchContext) -> bool:
 	var holder := ctx.possession.holder
 	if holder == null or holder.team == player.team:
+		return false
+	if player.team.tuning != null and holder.handling.time_on_ball < player.team.tuning.steal_wait:
 		return false
 	var holder_dist := holder.flat_distance_to(ctx.ball.position)
 	var exposed := holder.stat("dribble_exposed_distance", _cfg("dribble_exposed_distance", 0.8))

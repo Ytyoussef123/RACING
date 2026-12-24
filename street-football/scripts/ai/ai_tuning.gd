@@ -29,6 +29,11 @@ var chip_tendency: float = 0.2
 var curl_tendency: float = 0.2
 var low_tendency: float = 0.25
 var shot_power_error: float = 0.08
+## Room given to the other side: seconds before reacting to its pass, seconds one of its players has
+## the ball before it may be stolen or tackled, and the share of the interception reach.
+var pass_reaction: float = 0.0
+var steal_wait: float = 0.0
+var intercept_reach: float = 1.0
 
 
 static func for_difficulty(difficulty_name: String) -> AiTuning:
@@ -55,4 +60,7 @@ static func for_difficulty(difficulty_name: String) -> AiTuning:
 	t.curl_tendency = float(d.get("curl_tendency", t.curl_tendency))
 	t.low_tendency = float(d.get("low_tendency", t.low_tendency))
 	t.shot_power_error = float(d.get("shot_power_error", t.shot_power_error))
+	t.pass_reaction = float(d.get("pass_reaction", t.pass_reaction))
+	t.steal_wait = float(d.get("steal_wait", t.steal_wait))
+	t.intercept_reach = float(d.get("intercept_reach", t.intercept_reach))
 	return t

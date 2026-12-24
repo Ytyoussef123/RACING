@@ -19,6 +19,8 @@ var shot_charge: float = 0.0
 var held_kick: HeldKick = HeldKick.new()
 var dribbling: Dribbling = Dribbling.new()
 
+## Seconds he has had the ball (0 without it): just taken, it cannot be stolen yet (Dribbling.can_steal).
+var time_on_ball: float = 0.0
 ## Standing tackle: seconds until his foot reaches the ball (< 0: none), see TackleRules.
 var stab_left: float = -1.0
 
@@ -62,6 +64,7 @@ func reset() -> void:
 	_first_touch.reset()
 	_air_touch.reset()
 	stab_left = -1.0
+	time_on_ball = 0.0
 	dribbling.reset()
 
 
@@ -91,6 +94,7 @@ func after_kick() -> void:
 
 func update(delta: float, player: Player, ctx: MatchContext) -> void:
 	player.ball = ctx.ball
+	time_on_ball = time_on_ball + delta if ctx.possession.holder == player else 0.0
 	TackleRules.stab_update(player, ctx, delta)
 	TackleRules.slide_update(player, ctx)
 	_tick_timers(delta)
@@ -299,6 +303,8 @@ func _can_take(player: Player, ctx: MatchContext) -> bool:
 	var last := ctx.possession.last_touch_team
 	if ctx.possession.holder == null and last >= 0 and last != player.team.index:
 		radius = player.stat("intercept_radius", radius)
+		if player.team.tuning != null:
+			radius *= player.team.tuning.intercept_reach
 	if player.flat_distance_to(ball.position) > radius:
 		return false
 	var rel := Vector2(ball.velocity.x - player.motion.velocity.x, ball.velocity.z - player.motion.velocity.z)
