@@ -19,6 +19,15 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
+### 2026-12-24 — Two crosses from the user's videos: standing and on the run
+
+- User request: a cross is not the same standing still and running, so one video for each. He sent both (made with AI, prompts written for him). Until now a cross played the long pass.
+- Both videos followed image by image: clips `centre_arret` and `centre_course`. He kicks with the left foot in them and they are about 4 times too slow: they are turned over, and the clock is the game's.
+- The game picks the movement (`CrossKick`): a lofted pass from the wing, near the goal, toward the middle; under 2 m/s it is the standing one. Look only, the ball is the same. Details in `docs/features/crossing.md`.
+- Added to `motions.glb` without the source recordings: `build_motions.py --add <name>`.
+- Checks: the 10 other suites, 0 failures. Matches: seeds 44, 55 and 66 give the same score as the version before, 44 and 55 down to every statistic. Found on the way: a seed of `match_sim_test` does not always give the same match (seed 33 gives 4-3 or 5-3 with the old code too), so compare several runs before saying that a change moved the balance.
+- Not tested on a phone, no APK. The rest of the plan for the links of the series waits for his answer.
+
 ### 2026-12-24 — "Séries" part of the 3D page, and smoother links between movements
 
 - User request: see several movements in a row (pass, control, run, cross, control...), between the movements and the tactics, to judge how they chain. Three series agreed with him. Details in `docs/features/motion-series.md`.

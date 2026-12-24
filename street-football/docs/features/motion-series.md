@@ -1,6 +1,6 @@
 # Animation series (links between movements, and the "Séries" page)
 
-Last change: 2026-12-24, created (branch `claude/project-thread-uxabsz`).
+Last change: 2026-12-24, the cross has its own movements (`crossing.md`). Before that: created (branch `claude/project-thread-uxabsz`).
 
 ## What it does now
 - **3D page, part "Séries"** (between "Mouvements" and "Tactiques"): three series played by the real game code. Players only get orders (run there, pass now).
@@ -8,7 +8,7 @@ Last change: 2026-12-24, created (branch `claude/project-thread-uxabsz`).
   - `series_turn`: pass, control, turn, through pass, control, shot, goal.
   - `series_roulette`: run, roulette, long pass, control.
 - A step tapped plays its link in a loop (0.7 s before, 0.8 s after); "Avant / Nouveau" keeps the same link.
-- The cross is the game's lofted pass (`passe_longue_video`): there is no movement of its own for it.
+- The cross plays `centre_course` (see `crossing.md`).
 - **Links (look only):**
   - `PoseCarry`: a new movement or touch starts from the pose the body is in; the gap fades (`carry_*`), sooner when the foot has to meet the ball. A foot standing on the ground stays there.
   - `ModelDriver._steady`: while a pass comes, the body does not show hesitations under `steady_degrees`.
@@ -35,4 +35,5 @@ The LINK lines give the worst turn of a bone in one picture around each step.
 - `tests/feet_test.tscn` (planted feet), then the series on the page, slowly.
 
 ## History (newest first)
+- 2026-12-24: the cross of `series_cross` is the new movement on the run. Why: the user's video.
 - 2026-12-24: created. Why: the user wants to judge how the movements chain.

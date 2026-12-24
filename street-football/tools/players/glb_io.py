@@ -131,3 +131,41 @@ def write_glb(path, bones, meshes, movements=None):
         f.write(struct.pack("<III", 0x46546C67, 2, 28 + len(text) + len(blob)))
         f.write(struct.pack("<II", len(text), 0x4E4F534A) + text)
         f.write(struct.pack("<II", len(blob), 0x004E4942) + bytes(blob))
+
+
+def add_movement(path, name, times, turns, hips):
+    """Puts one movement (as in write_glb) in a GLB written by write_glb. The others are not
+    touched, so the recordings they come from are not needed."""
+    with open(path, "rb") as f:
+        f.read(12)
+        size, _ = struct.unpack("<II", f.read(8))
+        doc = json.loads(f.read(size))
+        size, _ = struct.unpack("<II", f.read(8))
+        blob = bytearray(f.read(size))
+
+    def add(array, kind):
+        array = np.asarray(array, dtype="<f4")
+        doc["bufferViews"].append({"buffer": 0, "byteOffset": len(blob), "byteLength": array.nbytes})
+        blob.extend(array.tobytes())
+        acc = {"bufferView": len(doc["bufferViews"]) - 1, "componentType": 5126, "count": len(array), "type": kind}
+        if kind == "SCALAR":
+            acc["min"], acc["max"] = [float(array.min())], [float(array.max())]
+        doc["accessors"].append(acc)
+        return len(doc["accessors"]) - 1
+
+    if any(a["name"] == name for a in doc["animations"]):
+        raise SystemExit("%s is already in %s: take the file of the last commit first" % (name, path))
+    clock = add(times.reshape(-1, 1), "SCALAR")
+    samplers = [{"input": clock, "output": add(hips, "VEC3")}]
+    channels = [{"sampler": 0, "target": {"node": 0, "path": "translation"}}]
+    for bone, turn in turns.items():
+        channels.append({"sampler": len(samplers), "target": {"node": bone, "path": "rotation"}})
+        samplers.append({"input": clock, "output": add(turn, "VEC4")})
+    doc["animations"].append({"name": name, "samplers": samplers, "channels": channels})
+    doc["buffers"][0]["byteLength"] = len(blob)
+    text = json.dumps(doc, separators=(",", ":")).encode()
+    text += b" " * (-len(text) % 4)
+    with open(path, "wb") as f:
+        f.write(struct.pack("<III", 0x46546C67, 2, 28 + len(text) + len(blob)))
+        f.write(struct.pack("<II", len(text), 0x4E4F534A) + text)
+        f.write(struct.pack("<II", len(blob), 0x004E4942) + bytes(blob))

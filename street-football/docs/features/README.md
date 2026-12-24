@@ -19,6 +19,7 @@ feature, so the last change to one feature is found in one place.
 | Passing, through passes, receiving | [passing-and-receiving.md](passing-and-receiving.md) |
 | Tactics: through pass between defenders, "Tactiques" page | [tactics.md](tactics.md) |
 | Animation series: links between movements, "Séries" page | [motion-series.md](motion-series.md) |
+| Crosses: standing and on the run, from videos | [crossing.md](crossing.md) |
 | Shooting | [shooting.md](shooting.md) |
 | Defending: press, match-up, tackle, shoulder charge | [defending.md](defending.md) |
 | Skill moves | [skill-moves.md](skill-moves.md) |

@@ -60,6 +60,8 @@ var ball_known: bool = false
 var ball_speed: Vector3 = Vector3.ZERO
 ## How fast it goes up (+) or falls (-).
 var ball_rise: float = 0.0
+## The recorded movement the action plays: its own name, or a variant of it (CrossKick).
+var clip: String = ""
 ## Where the kick in progress sends the ball (flat), ZERO when unknown.
 var kick_way: Vector3 = Vector3.ZERO
 ## The ball is at his feet; where he wants to run (flat).
@@ -88,6 +90,7 @@ func _init(rig: PlayerRig) -> void:
 ## lead: seconds until the key moment of the movement (the foot meets the ball).
 func play(new_action: String, new_side: float = 1.0, reach: float = 0.0, contact: float = 0.0, way: Vector3 = Vector3.ZERO) -> void:
 	action = new_action
+	clip = new_action
 	# The first sole of a roulette is on the ball at once.
 	_joins(-_n("carry_roulette_seconds", 0.07) if action == "roulette" else contact)
 	kick_way = way
@@ -96,6 +99,13 @@ func play(new_action: String, new_side: float = 1.0, reach: float = 0.0, contact
 	side = 1.0 if new_side >= 0.0 else -1.0
 	_reach = reach
 	action_duration = maxf(0.05, _n(action + "_seconds", 0.3))
+
+
+## Plays the action with another recorded movement, which has its own length.
+func use_clip(which: String) -> void:
+	if which != clip:
+		clip = which
+		action_duration = maxf(0.05, _n(clip + "_seconds", action_duration))
 
 
 ## Another pose begins: the body goes to it from the one it is in (PoseCarry).

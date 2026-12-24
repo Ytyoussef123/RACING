@@ -72,7 +72,7 @@ func update(delta: float, speed: float, forward: float, sideways: float, facing:
 	if _a.action in ["pass", "pass_long"]:
 		# Standing, the leg goes on after the ball to the end; running, his legs run again sooner.
 		_model.action_weight = 1.0 - smoothstep(1.2, 3.5, speed) * smoothstep(_n("kick_run_through", 0.16), _n("kick_run_out", 0.4), _a.action_time - _a.lead)
-	_model.apply(delta, _a.pose, _a.action, _a.action_time, _a.action_duration, _a.side if not _a.action.is_empty() else _a.windup_side,
+	_model.apply(delta, _a.pose, "" if _a.action.is_empty() else _a.clip, _a.action_time, _a.action_duration, _a.side if not _a.action.is_empty() else _a.windup_side,
 		_a.keeper, _a.windup, _a.windup_amount, _a.lead)
 
 

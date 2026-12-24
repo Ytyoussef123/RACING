@@ -24,6 +24,8 @@ static var ALL: Dictionary = {
 	"control_side": {"play": "_control_side", "frames": 130, "skip": 40, "cast": {"A": _at(TEO, -5.0, 0.0), "B": _at(YANIS, 3.0, 0.0, Vector3.LEFT)}},
 	"control_turn": {"play": "_control_turn", "frames": 150, "skip": 30, "cast": {"A": _at(TEO, -6.0, 0.0), "B": _at(YANIS, 2.0, 1.0)}},
 	"pass_long": {"play": "_pass_long", "frames": 230, "cast": {"A": _at(TEO, -8.0, 0.0), "B": _at(YANIS, 8.0, -1.0, Vector3.LEFT)}},
+	"cross_stand": {"play": "_cross_stand", "frames": 230, "cast": {"A": _at(TEO, 13.0, -7.0), "B": _at(YANIS, 13.0, 3.0, Vector3.FORWARD)}},
+	"cross_run": {"play": "_cross_run", "frames": 230, "skip": 20, "cast": {"A": _at(TEO, 3.0, -7.0), "B": _at(YANIS, 8.0, 2.0)}},
 	"shot_power": {"play": "_shot_power", "frames": 150, "skip": 10, "cast": {"A": _at(TEO, 6.0, 1.0), "K": _at(KEEPER, 20.2, 0.0, Vector3.LEFT)}},
 	"shot_curl": {"play": "_shot_curl", "frames": 150, "skip": 10, "cast": {"A": _at(TEO, 7.0, -4.0), "K": _at(KEEPER, 20.2, 0.0, Vector3.LEFT)}},
 	"chip": {"play": "_chip", "frames": 170, "skip": 10, "cast": {"A": _at(TEO, 8.0, 0.0), "K": _at(KEEPER, 16.5, 0.3, Vector3.LEFT)}},
@@ -111,6 +113,31 @@ func _pass(cast: Dictionary, ctx: MatchContext, i: int) -> void:
 
 func _pass_long(cast: Dictionary, ctx: MatchContext, i: int) -> void:
 	_to_mate(cast, ctx, i, true)
+
+
+## A stands on the wing with the ball, then crosses it to B in front of the goal.
+func _cross_stand(cast: Dictionary, ctx: MatchContext, i: int) -> void:
+	var a: Player = cast["A"]
+	var b: Player = cast["B"]
+	a.intent.move = Steering.flat(b.position - a.position).normalized() * 0.3 if i < 12 else Vector3.ZERO
+	a.intent.aim = Steering.flat(b.position - a.position).normalized()
+	a.intent.pass_pressed = i == 50
+	a.intent.pass_lofted = true
+	if ctx.possession.pass_target == b:
+		b.intent = ReceiveAssist.apply(b, b.intent, ctx)
+
+
+## A runs down the wing and crosses without stopping; B comes in front of the goal.
+func _cross_run(cast: Dictionary, ctx: MatchContext, i: int) -> void:
+	var a: Player = cast["A"]
+	var b: Player = cast["B"]
+	a.intent.move = Vector3.RIGHT if i < 170 else Vector3.ZERO
+	a.intent.aim = Steering.flat(b.position - a.position).normalized()
+	a.intent.pass_pressed = i == 90
+	a.intent.pass_lofted = true
+	b.intent.move = Vector3.RIGHT * 0.6
+	if ctx.possession.pass_target == b:
+		b.intent = ReceiveAssist.apply(b, b.intent, ctx)
 
 
 ## A passes to B, who comes to the ball and controls it.

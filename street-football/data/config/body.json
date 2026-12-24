@@ -64,6 +64,8 @@
 		"kick_power": {"scene": "res://assets/art/players/motions/motions.glb", "anim": "frappe_puissante", "start": 0.45},
 		"kick_long": {"scene": "res://assets/art/players/motions/motions.glb", "anim": "frappe_longue", "start": 0.45},
 		"pass_long": {"scene": "res://assets/art/players/motions/motions.glb", "anim": "passe_longue_video", "start": 0.45, "in": 0.12, "out": 0.68},
+		"cross_stand": {"scene": "res://assets/art/players/motions/motions.glb", "anim": "centre_arret", "start": 0.45, "in": 0.09, "out": 0.72},
+		"cross_run": {"scene": "res://assets/art/players/motions/motions.glb", "anim": "centre_course", "start": 0.45, "in": 0.1, "out": 0.7},
 		"kick_placed": {"scene": "res://assets/art/players/motions/motions.glb", "anim": "frappe_placee", "start": 0.45},
 		"celebrate": {"scene": "res://assets/art/players/motions/motions.glb", "anim": "joie_bras", "in": 0.06, "out": 0.88},
 		"celebrate_jump": {"scene": "res://assets/art/players/motions/motions.glb", "anim": "joie_saut", "in": 0.06, "out": 0.85},

@@ -131,6 +131,7 @@ func animate_kick(action: String, reach: float, lead: float = 0.0, way: Vector3 
 	if lead <= 0.0 and _animator.striking():
 		return
 	_animator.play(action, KickStance.foot(self, action, way), reach, lead, way)
+	_animator.use_clip(CrossKick.movement(self, action, way))
 
 
 ## Dribble touch with the right (+1) or left (-1) foot: the foot reaches the ball in `lead` seconds.

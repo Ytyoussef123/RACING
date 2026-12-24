@@ -14,12 +14,20 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 # "ahead": the way he looks in the image (1 right, -1 left). "stand": the foot that holds him.
 # "face": a video of the same movement seen from the front and how many seconds later it happens there: it gives
 # what goes to his left or right, which the side view can only guess.
+# "kicker_ahead": seconds of the video when the right leg is the one in front: the tracker takes one leg for the
+# other when they cross, this puts them right.
 # "clock": [seconds in the movement, seconds in the video].
 TAKES = {
     # Contact at 0.5 s, the ball is let go at 0.8 s, then he walks on.
     "controle_aerien": dict(ahead=1, stand="Left", clock=[[0, 1.75], [.5, 3.45], [.8, 4.25], [1.2, 5.3]]),
     # At the speed of the video, contact at 1.8 s; a kick is fast, so it is smoothed much less.
     "passe_longue_video": dict(ahead=1, stand="Left", soft=5, face=("passe_longue_face", 2.9), clock=[[0, 1.35], [.45, 1.8], [1.3, 2.65]]),
+    # A cross of a ball that lies still (the video turned left to right: he kicks with the left foot in it). It is a
+    # slow motion, 4 times too slow until the contact at 2.42 s; the foot is put down 0.24 s before it.
+    "centre_arret": dict(ahead=1, stand="Left", soft=5, kicker_ahead=(2.3, 4.9),
+                         clock=[[0, .75], [.21, 1.38], [.45, 2.42], [.62, 2.8], [.95, 3.7], [1.3, 4.6]]),
+    # A cross on the run (turned and slowed down like the one above), contact at 4.25 s of the video.
+    "centre_course": dict(ahead=1, stand="Left", soft=5, clock=[[0, 2.85], [.24, 3.57], [.45, 4.25], [.62, 4.7], [.95, 5.55], [1.3, 6.4]]),
 }
 SOFT = 13  # images of the smoothing window (cubic, so the peaks stay), unless "soft" is given
 WIDER = 1.35  # the tracker's hips and shoulders are farther apart than the joints of the players
@@ -62,11 +70,22 @@ def _between(a, b, share):
     return _frame(mix[:, 0], mix[:, 1])
 
 
-def _joints(name, clock, soft):
+def _legs_right(images, names, first, last):
+    """The right leg is the one whose foot is in front between these images; the whole leg is exchanged."""
+    right, left = ([names.index(s + n) for n in ("UpLeg", "Leg", "Foot", "Heel", "ToeBase")] for s in ("Right", "Left"))
+    for f in range(first, min(last, len(images))):
+        if images[f, right[2], 0] < images[f, left[2], 0]:
+            images[f, right + left] = images[f, left + right]
+
+
+def _joints(name, clock, soft, ahead=None):
     """Places in the image (up is +) and guessed places in space of the joints at these seconds of a video."""
     with open(os.path.join(HERE, "video", name + ".json"), encoding="utf-8") as f:
         seen = json.load(f)
-    images = _calm(np.array(seen["images"], dtype=float), soft)
+    images = np.array(seen["images"], dtype=float)
+    if ahead:
+        _legs_right(images, seen["joints"], *(int((t - seen["first"]) * seen["fps"]) for t in ahead))
+    images = _calm(images, soft)
     frame = (clock - seen["first"]) * seen["fps"]
     images = np.stack([np.stack([np.interp(frame, np.arange(len(images)), images[:, j, k]) for k in range(5)], -1)
                        for j in range(images.shape[1])], 1)
@@ -80,7 +99,7 @@ def play(name):
     def movement(skeleton, joint):
         at = np.arange(0, take["clock"][-1][0], 1 / FPS)
         clock = _clock(take["clock"], at)
-        flat, deep = _joints(name, clock, take.get("soft", SOFT))
+        flat, deep = _joints(name, clock, take.get("soft", SOFT), take.get("kicker_ahead"))
         size = {s: [np.linalg.norm(joint[s + a] - joint[s + b]) for a, b in (("UpLeg", "Leg"), ("Leg", "Foot"))] for s in ("Left", "Right")}
         # Meters per pixel: the leg he stands on is as long as the player's.
         stand = take["stand"]

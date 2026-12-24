@@ -12,7 +12,9 @@ start, "right" the way that makes him move to his right, "body" the way his hips
 (during the frames "turned" if given), "end" the way he goes at the end, "follow" the way his hips look
 at every moment (the game turns the player).
 The roulette and the player who loses the ball are posed by hand (keyed_moves.py), the control of a falling
-ball is followed image by image in a video (video_moves.py)."""
+ball is followed image by image in a video (video_moves.py).
+Without the recordings, one more movement of keyed_moves.py or video_moves.py is added to the file with
+    python -I tools/players/build_motions.py --add <name>"""
 import os
 import sys
 
@@ -28,7 +30,7 @@ import video_moves  # noqa: E402
 
 PACK = os.path.join(HERE, "../../assets/art/players/motionforge/mouvements.glb")
 OUT = os.path.join(HERE, "../../assets/art/players/motions/motions.glb")
-PACK_TAKES = sys.argv[2] if len(sys.argv) > 2 else ""
+PACK_TAKES = sys.argv[2] if len(sys.argv) > 2 and sys.argv[1] != "--add" else ""
 STEP = 4  # one frame kept out of 4: 30 per second
 MOVEMENTS = {
     "debout_calme": dict(take="82_08", frames=(60, 900), face="body", loop=60),
@@ -138,7 +140,7 @@ def movement(folder, setup, skeleton, joint):
     return turns, hips, recording.fps
 
 
-def main(folder):
+def main(folder, only=""):
     skeleton = glb_io.read_skeleton(PACK)
     joint = {b: v[3] for b, v in skeleton.items()}
     order = sorted(mocap.BONES, key=lambda b: mocap.depth(b, skeleton))
@@ -154,6 +156,8 @@ def main(folder):
         bones.append((b, index[p] if p else -1, glb_io.matrix_quat((up.T @ skeleton[b][2])[None])[0], shift, world))
     out = {}
     for name, setup in {**MOVEMENTS, **keyed_moves.MOVEMENTS, **video_moves.MOVEMENTS}.items():
+        if only and name != only:
+            continue
         print(name)
         turns, hips, fps = setup(skeleton, joint) if callable(setup) else movement(folder, setup, skeleton, joint)
         keep = np.arange(0, len(hips), STEP)
@@ -162,6 +166,9 @@ def main(folder):
         local = {index[b]: glb_io.matrix_quat(((np.swapaxes(turns[parent[b]], 1, 2) if parent[b] else np.eye(3)) @ turns[b])[keep])
                  for b in order}
         out[name] = dict(times=np.arange(len(keep)) * STEP / fps, turns=local, hips=hips[keep])
+    if only:
+        glb_io.add_movement(OUT, only, **out[only])
+        return
     # Godot makes a skeleton only of bones that hold a skin: one tiny triangle wears it.
     dot = dict(pos=np.array([[0, 0, 0], [.001, 0, 0], [0, .001, 0]]), nrm=np.tile([0, 0, 1.0], (3, 1)), uv=np.zeros((3, 2)),
                col=np.ones((3, 4)), joints=np.zeros((3, 4)), weights=np.tile([1.0, 0, 0, 0], (3, 1)), idx=np.array([0, 1, 2]))
@@ -171,4 +178,7 @@ def main(folder):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1])
+    if sys.argv[1] == "--add":
+        main("", sys.argv[2])
+    else:
+        main(sys.argv[1])
