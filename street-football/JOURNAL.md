@@ -23,6 +23,7 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 #### What was done
 - The user's first video (side view, right foot, 4 s) followed image by image: clip `passe_longue_video`, at the speed of the video. `video_moves.py` has a "soft" number per take, and drops the single images where the tracker jumps.
+- His third video (from the front, right foot, another take): `"face"` in `TAKES` lines it up on the contact and takes from it what goes left or right (arms, hips, lean, leg swinging out); the side video keeps the timing and the rest.
 - His second video (from behind) shows another kick, with the left foot: used only to look at the arms, not combined.
 - The game still plays the recorded long pass (0.9.8). The 3D page shows both, the user chooses.
 

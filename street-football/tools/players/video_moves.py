@@ -12,12 +12,14 @@ from keyed_moves import FPS, _leg, _unit
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 # "ahead": the way he looks in the image (1 right, -1 left). "stand": the foot that holds him.
+# "face": a video of the same movement seen from the front and how many seconds later it happens there: it gives
+# what goes to his left or right, which the side view can only guess.
 # "clock": [seconds in the movement, seconds in the video].
 TAKES = {
     # Contact at 0.5 s, the ball is let go at 0.8 s, then he walks on.
     "controle_aerien": dict(ahead=1, stand="Left", clock=[[0, 1.75], [.5, 3.45], [.8, 4.25], [1.2, 5.3]]),
     # At the speed of the video, contact at 1.8 s; a kick is fast, so it is smoothed much less.
-    "passe_longue_video": dict(ahead=1, stand="Left", soft=5, clock=[[0, 1.35], [.45, 1.8], [1.3, 2.65]]),
+    "passe_longue_video": dict(ahead=1, stand="Left", soft=5, face=("passe_longue_face", 2.9), clock=[[0, 1.35], [.45, 1.8], [1.3, 2.65]]),
 }
 SOFT = 13  # images of the smoothing window (cubic, so the peaks stay), unless "soft" is given
 WIDER = 1.35  # the tracker's hips and shoulders are farther apart than the joints of the players
@@ -60,36 +62,55 @@ def _between(a, b, share):
     return _frame(mix[:, 0], mix[:, 1])
 
 
+def _joints(name, clock, soft):
+    """Places in the image (up is +) and guessed places in space of the joints at these seconds of a video."""
+    with open(os.path.join(HERE, "video", name + ".json"), encoding="utf-8") as f:
+        seen = json.load(f)
+    images = _calm(np.array(seen["images"], dtype=float), soft)
+    frame = (clock - seen["first"]) * seen["fps"]
+    images = np.stack([np.stack([np.interp(frame, np.arange(len(images)), images[:, j, k]) for k in range(5)], -1)
+                       for j in range(images.shape[1])], 1)
+    return ({n: images[:, j, :2] * [1, -1] for j, n in enumerate(seen["joints"])},
+            {n: images[:, j, 2:] for j, n in enumerate(seen["joints"])})
+
+
 def play(name):
     take = TAKES[name]
 
     def movement(skeleton, joint):
-        with open(os.path.join(HERE, "video", name + ".json"), encoding="utf-8") as f:
-            seen = json.load(f)
-        images = _calm(np.array(seen["images"], dtype=float), take.get("soft", SOFT))
         at = np.arange(0, take["clock"][-1][0], 1 / FPS)
-        frame = (_clock(take["clock"], at) - seen["first"]) * seen["fps"]
-        images = np.stack([np.stack([np.interp(frame, np.arange(len(images)), images[:, j, k]) for k in range(5)], -1)
-                           for j in range(images.shape[1])], 1)
-        flat = {n: images[:, j, :2] * [1, -1] for j, n in enumerate(seen["joints"])}
-        deep = {n: images[:, j, 2:] for j, n in enumerate(seen["joints"])}
+        clock = _clock(take["clock"], at)
+        flat, deep = _joints(name, clock, take.get("soft", SOFT))
         size = {s: [np.linalg.norm(joint[s + a] - joint[s + b]) for a, b in (("UpLeg", "Leg"), ("Leg", "Foot"))] for s in ("Left", "Right")}
         # Meters per pixel: the leg he stands on is as long as the player's.
         stand = take["stand"]
-        long = sum(np.linalg.norm(flat[stand + a] - flat[stand + b], axis=1) for a, b in (("UpLeg", "Leg"), ("Leg", "Foot")))
-        meters = sum(size[stand]) / np.percentile(long, 90)
+
+        def scale(flat):
+            long = sum(np.linalg.norm(flat[stand + a] - flat[stand + b], axis=1) for a, b in (("UpLeg", "Leg"), ("Leg", "Foot")))
+            return sum(size[stand]) / np.percentile(long, 90)
+
+        meters = scale(flat)
+        face = None
+        if "face" in take:
+            face = _joints(take["face"][0], clock + take["face"][1], take.get("soft", SOFT))[0]
+            face = {n: v[:, 0] * scale(face) for n, v in face.items()}
 
         def way(a, b, sure=True):
             """From joint a to joint b. The image is surer than the depth: it gives the plane it shows."""
             d = deep[b] - deep[a]
             if sure:
                 d[:, :2] = (flat[b] - flat[a]) * meters
-            return np.stack([-d[:, 2], d[:, 1], d[:, 0]], 1) * [take["ahead"], 1, take["ahead"]]
+            out = np.stack([-d[:, 2], d[:, 1], d[:, 0]], 1) * [take["ahead"], 1, take["ahead"]]
+            if sure and face:
+                out[:, 0] = face[b] - face[a]
+            return out
 
         def line(k, wide):
             """From the right to the left hip or shoulder. The tracker sees them too flat: how narrow they look
             in the image tells how far they are turned."""
             d = way("Right" + k, "Left" + k)
+            if face:
+                return d
             d[:, 0] = np.sign(np.median(d[:, 0])) * np.sqrt(np.maximum(wide**2 - d[:, 1]**2 - d[:, 2]**2, (.3 * wide)**2))
             return d
 
@@ -97,6 +118,8 @@ def play(name):
         flat_middle = {k: (flat["Left" + k] + flat["Right" + k]) / 2 for k in ("Arm", "UpLeg", "Ear")}
         for k in middle:
             deep["Middle" + k], flat["Middle" + k] = middle[k], flat_middle[k]
+            if face:
+                face["Middle" + k] = (face["Left" + k] + face["Right" + k]) / 2
         spine, nose = way("MiddleUpLeg", "MiddleArm"), way("MiddleEar", "Nose", False)
         hip_line, shoulder_line = (line(k, WIDER * np.linalg.norm(joint["Left" + k] - joint["Right" + k])) for k in ("UpLeg", "Arm"))
         ear_line = way("RightEar", "LeftEar", False)
@@ -111,9 +134,9 @@ def play(name):
             chest = _frame(shoulder_line[f], spine[f])
             pelvis = _frame(hip_line[f], _unit(spine[f]) + np.array([0, 1.0, 0]))
             drop = mocap.axis_turn("X", np.array(-float(NOSE_DROP)))
-            face = _frame(ear_line[f], np.cross(nose[f], ear_line[f])) @ drop
+            head = _frame(ear_line[f], np.cross(nose[f], ear_line[f])) @ drop
             world = {"Hips": pelvis, "Spine": _between(pelvis, chest, .35), "Spine1": _between(pelvis, chest, .7), "Spine2": chest,
-                     "Neck": _between(chest, face, .5), "Head": face, "LeftShoulder": chest, "RightShoulder": chest}
+                     "Neck": _between(chest, head, .5), "Head": head, "LeftShoulder": chest, "RightShoulder": chest}
             feet = {}
             for s in ("Left", "Right"):
                 knee, ankle, sole = (w[f] for w in legs[s])
