@@ -303,7 +303,7 @@ class Shade:
 
 
 def finish(h, name, part, shade, neck, shoulder):
-    """Per-corner vertices: region, uv, trim, shade, four strongest bones."""
+    """Per-corner vertices: region, uv, trim, shade, depth, four strongest bones."""
     nrm = part.normals()
     light = shade.at(part.pos, nrm)
     edge = part.border().astype(float)
@@ -347,7 +347,7 @@ def finish(h, name, part, shade, neck, shoulder):
     tw[tw.sum(1) < 1e-6, 0] = 1
     tw /= tw.sum(1, keepdims=True)
     top[tw == 0] = 0
-    col = np.stack([np.array([r[2] for r in rows]) / 15.0, edge[ids], light[ids], np.ones(len(rows))], 1)
+    col = np.stack([np.array([r[2] for r in rows]) / 15.0, edge[ids], light[ids], .5 + 2 * part.pos[ids][:, 2]], 1)
     return dict(pos=part.pos[ids], nrm=nrm[ids], uv=np.array([r[1] for r in rows]), col=col, joints=top,
                 weights=tw, idx=np.array(index).reshape(-1, 3))
 

@@ -19,6 +19,20 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
+### 2026-12-24 — A more real look: kit, light, ground (APK 0.9.5)
+
+#### Why
+The user finds the game not realistic; the coordinator asked for the look next. Real match pictures showed: clothes without relief and too bright in the sun, jagged pattern edges, one flat ambient color, a hard grey band at the horizon, dust drawn as squares.
+
+#### What was done
+- Kit: folds (`cloth.png`, `tools/players/cloth_map.py`), smooth edges, white limited, clothes that follow the run (`ClothSway`).
+- Light (`court_look.json`, `CourtLight`): warmer sun, less exposure, ambient light from the sky (bluer shadows), hazy horizon. AgX tones were tried and dropped: they turned the red-orange kit into orange.
+- Soft shade under each player, soft dust. The motion lab page draws the same kit.
+- Version 0.9.5 (code 14); it also holds round 10 (long ball control from the video), on which the user has not given an opinion.
+
+#### Checks
+All 11 suites 0 failures, balance unchanged. Pictures of the 4 courts looked at. Time per picture on a software renderer: 287 ms before, 295 to 321 ms in three runs after, 55 draw calls instead of 48. **To check on the phone: smoothness.**
+
 ### 2026-12-23 — Movement taken from a video image by image (round 10, trial on one movement)
 
 #### Why

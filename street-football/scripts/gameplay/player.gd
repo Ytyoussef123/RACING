@@ -72,8 +72,10 @@ func _ready() -> void:
 	_animator = PlayerAnimator.new(_rig)
 	_scale_body()
 	set_selected(false)
-	# The round shadow stands in for the sun's when shadows are off (Settings).
-	_shadow.visible = not Settings.shadows_on
+	# The soft shade under him sets him on the ground; darker when it stands in for the sun's shadow
+	# (switched off in Settings). All players share the material.
+	var shade: StandardMaterial3D = (_shadow as MeshInstance3D).mesh.surface_get_material(0)
+	shade.albedo_color.a = CourtMaterials.number("foot_shade", 0.34) if Settings.shadows_on else CourtMaterials.number("foot_shade_alone", 0.55)
 
 
 func _process(delta: float) -> void:

@@ -125,6 +125,11 @@ func place() -> Vector3:
 	return _model.global_position
 
 
+## How the body is turned in the world.
+func way() -> Basis:
+	return _model.global_basis
+
+
 ## Turns the body by `yaw` from where the player faces (a kick to the side).
 func turn(yaw: float) -> void:
 	_model.rotation.y = yaw

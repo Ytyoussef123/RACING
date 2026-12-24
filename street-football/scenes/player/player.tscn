@@ -14,18 +14,27 @@ outer_radius = 0.58
 rings = 32
 ring_segments = 4
 
+[sub_resource type="Gradient" id="soft_edge"]
+offsets = PackedFloat32Array(0, 0.35, 0.7, 1)
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0.6, 1, 1, 1, 0.16, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="soft_disc"]
+gradient = SubResource("soft_edge")
+width = 64
+height = 64
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
 [sub_resource type="StandardMaterial3D" id="mat_shadow"]
 transparency = 1
 shading_mode = 0
-albedo_color = Color(0, 0, 0, 0.22)
+albedo_color = Color(0, 0, 0, 0.55)
+albedo_texture = SubResource("soft_disc")
 
-[sub_resource type="CylinderMesh" id="mesh_shadow"]
+[sub_resource type="PlaneMesh" id="mesh_shadow"]
 material = SubResource("mat_shadow")
-top_radius = 0.3
-bottom_radius = 0.3
-height = 0.002
-radial_segments = 16
-rings = 1
+size = Vector2(1.1, 1.1)
 
 [node name="Player" type="Node3D"]
 script = ExtResource("1_player")

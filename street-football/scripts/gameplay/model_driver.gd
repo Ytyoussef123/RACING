@@ -26,6 +26,8 @@ func update(delta: float, speed: float, forward: float, sideways: float, facing:
 	var limbs := _model.limbs
 	_stance.update(delta, _a, limbs, _model.place(), facing, velocity)
 	_model.turn(_stance.turn)
+	if _model.dress != null:
+		_model.dress.blow(delta, velocity, _model.way())
 	_cut.update(delta, _a, limbs, _model.place(), facing, velocity)
 	var side_steps := 0.0
 	if _a.strafing and speed > _n("side_step_min_speed", 0.4) and speed < _n("side_step_max_speed", 3.6) \

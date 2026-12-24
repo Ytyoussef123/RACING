@@ -9,10 +9,16 @@ const TEXTURES := {
 	"skin_detail": preload("res://assets/art/players/bodies/skin_detail.png"),
 	"skin_hair": preload("res://assets/art/players/bodies/skin_hair.png"),
 	"digits": preload("res://assets/art/players/bodies/digits.png"),
+	"cloth_map": preload("res://assets/art/players/bodies/cloth.png"),
 	"folds": preload("res://assets/art/players/bodies/folds.png"),
 }
 
+## Shader numbers of the cloth: key in body.json, fallback.
+const CLOTH := {"fold_slope": ["cloth_fold_slope", 0.9], "fold_shade": ["cloth_fold_shade", 0.3], "sheen": ["cloth_sheen", 0.5],
+	"cloth_white": ["cloth_white", 0.8]}
+
 var _material: ShaderMaterial
+var _sway: ClothSway = ClothSway.new()
 var _hair_meshes: Array[MeshInstance3D] = []
 
 
@@ -28,6 +34,8 @@ static func body_scene(player_id: String, skin: Color) -> String:
 func wear(meshes: Array[MeshInstance3D]) -> void:
 	_material = ShaderMaterial.new()
 	_material.shader = SHADER
+	for key: String in CLOTH:
+		_material.set_shader_parameter(key, float(_cfg(CLOTH[key][0], CLOTH[key][1])))
 	for key: String in TEXTURES:
 		_material.set_shader_parameter(key, TEXTURES[key])
 	for mesh in meshes:
@@ -58,6 +66,13 @@ func set_kit(kit: Dictionary, number: int, keeper: bool) -> void:
 	_material.set_shader_parameter("number", number)
 	_material.set_shader_parameter("gloves", keeper)
 	_material.set_shader_parameter("glove_color", Color.html(str(_cfg("glove_color", "#f4f4f0"))))
+
+
+## Every frame: his clothes follow his run. `body`: how the model is turned in the world.
+func blow(delta: float, velocity: Vector3, body: Basis) -> void:
+	_sway.update(delta, velocity)
+	_material.set_shader_parameter("sway", body.orthonormalized().inverse() * _sway.away)
+	_material.set_shader_parameter("flutter", _sway.flutter)
 
 
 static func _cfg(key: String, fallback: Variant) -> Variant:

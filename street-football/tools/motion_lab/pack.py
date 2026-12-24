@@ -100,7 +100,7 @@ def main(out, sources):
         hairs = {"hair_" + l["hair_style"] for l in looks.values() if l["body"] == name}
         bodies[name] = body(os.path.join(ART, name + ".glb"), hairs)
     textures = {"skin_detail": picture("skin_detail.png", (1024, 1024)), "skin_hair": picture("skin_hair.png", (512, 512)),
-                "folds": picture("folds.png", (512, 512)), "digits": picture("digits.png", (1280, 192))}
+                "folds": picture("folds.png", (512, 512)), "cloth": picture("cloth.png", (512, 512)), "digits": picture("digits.png", (1280, 192))}
     json.dump({"bodies": bodies, "textures": textures}, open(os.path.join(out, "bodies.json"), "w"), separators=(",", ":"))
     shutil.copy(os.path.join(HERE, "index.html"), out)
     for f in sorted(os.listdir(out)):
