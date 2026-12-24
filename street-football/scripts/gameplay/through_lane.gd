@@ -50,7 +50,7 @@ static func run_time(player: Player, spot: Vector3, reach: float, ahead: float =
 		return 0.0
 	var top := maxf(1.0, player.motion.top_speed(true))
 	var already := Steering.flat(player.motion.velocity).dot(to / distance)
-	return (distance - reach) / top + (top - clampf(already, -top, top)) * _n("through_lane_start_seconds", 0.06)
+	return (distance - reach) / top + (top - clampf(already, -top, top)) * _n("through_lane_start_seconds", 0.1)
 
 
 ## Where he will be in `ahead` seconds if he keeps running.
@@ -62,12 +62,11 @@ static func _judge(from: Vector3, spot: Vector3, runner: Player, ctx: MatchConte
 		least: float) -> Dictionary:
 	var distance := from.distance_to(spot)
 	var runner_time := run_time(runner, spot, 0.0, ahead)
-	var speed := clampf(ctx.ball.speed_to_roll(distance, maxf(0.2, runner_time)),
+	var speed := clampf(ctx.ball.speed_to_roll(distance, maxf(0.2, runner_time + _n("through_lane_slack_seconds", 0.1))),
 		_n("through_speed_min", 9.0), _n("through_speed_max", 20.0))
 	var way := (spot - from) / distance
 	var body := _n("through_lane_body", 1.0)
-	var reach := _n("control_radius", 0.9)
-	var react := _n("through_lane_react_seconds", 0.2)
+	var react := _n("through_lane_react_seconds", 0.12)
 	var step := _n("through_lane_step", 1.0)
 	var margin := INF
 	var rolled := 0.0
@@ -77,10 +76,11 @@ static func _judge(from: Vector3, spot: Vector3, runner: Player, ctx: MatchConte
 		# How late (s) the best placed opponent comes to this point of the ball's way.
 		var at := from + way * rolled
 		for opp in runner.team.opponent.players:
+			var reach := opp.stat("intercept_radius", _n("control_radius", 0.9))
 			var gap := _later(opp, ahead).distance_to(at) - stray * rolled
-			if gap < body:
+			if gap < maxf(body, reach):
 				# In the way: the more, the worse.
-				margin = minf(margin, gap - body - 0.5)
+				margin = minf(margin, gap - maxf(body, reach) - 0.5)
 			elif react + (gap - reach) / maxf(1.0, opp.motion.top_speed(true)) - ball_time < margin:
 				margin = minf(margin, react + run_time(opp, at, reach + stray * rolled, ahead) - ball_time)
 		if margin < least:
@@ -93,6 +93,9 @@ static func _judge(from: Vector3, spot: Vector3, runner: Player, ctx: MatchConte
 		ball_time += 2.0 * minf(step, distance - rolled) / (ball_speed + next)
 		ball_speed = next
 		rolled = minf(distance, rolled + step)
+	# Too fast to be taken in his run: it would go past him and out.
+	if ball_speed > _n("through_lane_arrive_speed", 13.0):
+		return {}
 	var team := runner.team
 	var goal := Vector3(team.target_goal_x(ctx.court), 0.0, 0.0)
 	var wait := absf(ball_time - runner_time)

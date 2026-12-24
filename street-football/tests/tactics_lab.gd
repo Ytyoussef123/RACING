@@ -70,7 +70,7 @@ func _study(name: String, times: int) -> void:
 		_run(name, number + 1, JITTER, {})
 		var end := str(_first_through.get("end", "none played" if _first_through.is_empty() else "nobody"))
 		ends[end] = int(ends.get(end, 0)) + 1
-		if OS.get_cmdline_user_args().has("detail"):
+		if OS.get_cmdline_user_args().has("detail") and end in ["lost", "nobody"]:
 			print("DETAIL %d %s %s" % [number, end, _marks])
 		shots += int(_marks.any(func(m: Array) -> bool: return m[1] == "shot" and str(m[2]) in "ABCD"))
 		goals += int(_marks.any(func(m: Array) -> bool: return m[1] == "goal"))

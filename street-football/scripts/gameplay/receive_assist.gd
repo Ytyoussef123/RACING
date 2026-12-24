@@ -42,9 +42,11 @@ static func intercept_point(player: Player, ctx: MatchContext) -> Vector3:
 static func run_onto(player: Player, ctx: MatchContext) -> PlayerIntent:
 	var intent := PlayerIntent.new()
 	var goal := Vector3(player.team.target_goal_x(ctx.court), 0.0, 0.0)
-	var meet := meeting_point(player, ctx)
-	var on := Steering.flat(goal - meet).normalized() * _cfg("receive_run_on_distance", 1.5)
-	intent.move = Steering.flat(meet + on - player.position).normalized()
+	var to := Steering.flat(intercept_point(player, ctx) - player.position)
+	if to.length() < _cfg("receive_run_on_distance", 0.4):
+		# On the ball's way already: he keeps running toward the goal, it comes to his foot.
+		to = Steering.flat(goal - player.position)
+	intent.move = to.normalized()
 	intent.sprint = true
 	return intent
 

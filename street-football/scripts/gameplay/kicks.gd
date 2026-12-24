@@ -51,7 +51,15 @@ static func through_ball(handling: BallHandling, player: Player, ctx: MatchConte
 			_cfg("through_power_speed_max", 17.0))
 		kick(handling, player, ctx, KickAccuracy.with_error(aim * speed, error, ctx), 0.0, null, "pass")
 		return
-	var lane := ThroughLane.best(player, target, ctx, 0.0, _cfg("through_lane_kick_margin", -0.3)) if power < 0.0 else {}
+	var lane := ThroughLane.best(player, target, ctx, 0.0, _cfg("through_lane_kick_margin", 0.0)) if power < 0.0 else {}
+	if lane.is_empty() and mate != null:
+		# The way closed while his leg was swinging: the computer plays a plain pass instead.
+		ctx.stats.passes[player.team.index] -= 1
+		var open := CarrierAI.best_pass(player, ctx)
+		pass_ball(handling, player, ctx, Steering.flat((open if open != null else mate).position - player.position).normalized(), AUTO)
+		return
+	# The ball is for him now: he may sprint even just after his own pass (AfterPass).
+	target.ai.after_pass = 0.0
 	if not lane.is_empty():
 		var to_spot := Steering.flat(lane["spot"] - ctx.ball.position).normalized() * float(lane["speed"])
 		kick(handling, player, ctx, KickAccuracy.with_error(to_spot, error, ctx), 0.0, target, "pass")
