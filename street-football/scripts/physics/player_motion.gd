@@ -16,6 +16,8 @@ var turn_rate: float = 0.0
 var speed_factor: float = 1.0
 ## Multiplies the top speed: tiredness (1.0 = fresh), set by Player every frame.
 var energy_mult: float = 1.0
+## Multiplies the turning speed: calmer while receiving a pass (Reception).
+var turn_factor: float = 1.0
 
 var _run_speed: float
 var _sprint_speed: float
@@ -24,6 +26,7 @@ var _acceleration: float
 var _deceleration: float
 var _turn_speed: float
 var _dribble_turn_speed: float
+var _turn_ease: float
 var _walk_speed: float
 var _grip_walk: float
 var _grip_sprint: float
@@ -44,6 +47,7 @@ func _init() -> void:
 	_deceleration = _cfg("deceleration", 20.0)
 	_turn_speed = deg_to_rad(_cfg("turn_speed_degrees", 720.0))
 	_dribble_turn_speed = deg_to_rad(_cfg("dribble_turn_speed_degrees", 540.0))
+	_turn_ease = _cfg("turn_ease", 16.0)
 	_walk_speed = _cfg("walk_speed", 1.8)
 	_grip_walk = _cfg("turn_grip_walk", 1.3)
 	_grip_sprint = _cfg("turn_grip_sprint", 0.6)
@@ -143,8 +147,11 @@ func _turn(delta: float, wanted: Vector3, dribbling: bool, grip: float = 1.0) ->
 	if wanted.length() > 0.1:
 		var target_yaw := atan2(wanted.x, wanted.z)
 		var turn_speed := _dribble_turn_speed * _dribble_turn_mult if dribbling else _turn_speed * _turn_mult
-		var max_turn := turn_speed * grip * delta
+		var max_turn := turn_speed * turn_factor * grip * delta
 		var diff := wrapf(target_yaw - old_yaw, -PI, PI)
+		if turn_factor < 1.0:
+			# The last degrees come softly: small changes of mind do not shake the body.
+			max_turn = minf(max_turn, absf(diff) * (1.0 - exp(-_turn_ease * delta)))
 		var new_yaw := old_yaw + clampf(diff, -max_turn, max_turn)
 		facing = Vector3(sin(new_yaw), 0.0, cos(new_yaw))
 	var turned := wrapf(atan2(facing.x, facing.z) - old_yaw, -PI, PI)

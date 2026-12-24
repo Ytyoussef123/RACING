@@ -33,7 +33,7 @@ var stand_goal: Vector3 = Vector3.ZERO
 var stand_weight: float = 0.0
 ## Hips lowered by this much (m).
 var crouch: float = 0.0
-## Hips carried this far over the standing foot (world, flat).
+## Hips carried this far over the standing foot (world, flat); a foot in the air goes with them.
 var shift: Vector3 = Vector3.ZERO
 ## Hands on the ball (world), how much (0..1).
 var hands_goal: Vector3 = Vector3.ZERO
@@ -110,11 +110,11 @@ func place(delta: float, locals: Array[Quaternion], hips_at: Vector3) -> void:
 		var sole := minf(toe.y - _toe_rest, ankle.y - _ankle_rest) * unit
 		var planter := _feet[i]
 		if plant > 0.01:
-			planter.update(delta, to_world * toe, sole, yaw, standing, _feet[1 - i].step_left > 0.0)
+			planter.update(delta, to_world * toe + shift, sole, yaw, standing, _feet[1 - i].step_left > 0.0)
 		else:
 			planter.reset()
 		var twist := Basis(Vector3.UP, planter.twist * plant)
-		var goal := to_world * (toe + twist * (ankle - toe)) + planter.offset * plant
+		var goal := to_world * (toe + twist * (ankle - toe)) + shift + planter.offset * plant
 		goal.y += (planter.lift + maxf(0.0, -sole) - maxf(0.0, sole) * planter.press) * plant
 		foot = twist * foot
 		if stand_weight > 0.001 and (foot_side < 0.0) != (i == 0):
@@ -128,7 +128,7 @@ func place(delta: float, locals: Array[Quaternion], hips_at: Vector3) -> void:
 			goal = goal.lerp(spot, stand_weight)
 			goal.y += sqrt(maxf(0.0, sin(stand_weight * PI))) * minf(_n("stance_step_lift", 0.09), far * 0.5)
 			if stand_weight > 0.95:
-				planter.hold(to_world * toe, spot - to_world * ankle, yaw)
+				planter.hold(to_world * toe + shift, spot - to_world * ankle - shift, yaw)
 			elif stand_weight > 0.5:
 				planter.reset()
 		if foot_weight > 0.001 and (foot_side < 0.0) == (i == 0):

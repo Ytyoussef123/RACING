@@ -2,6 +2,7 @@
 
 Last change: 2026-12-23, 4 pass and control cases added. Before that: created (branch `claude/project-thread-1r8xez`).
 
+- 2026-12-24: case "control_turn"; the page draws the photographed skin (`uOld`: the drawn skin of 0.9.9 on the "before" side, `old=` its bodies).
 - 2026-12-24: case "head", camera "Tête", and `old=<folder>` in `pack.py`: the bodies and skins of the version before, shown on the "before" side (the shader copy has `uOld`).
 - 2026-12-24: the page draws the kit like the game (same folds and edges; `cloth.png` packed by `pack.py`). The clothes do not move there.
 

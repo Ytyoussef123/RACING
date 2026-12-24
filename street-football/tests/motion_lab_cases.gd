@@ -22,6 +22,7 @@ static var ALL: Dictionary = {
 	"pass_first": {"play": "_pass_first", "frames": 160, "skip": 20, "cast": {"A": _at(TEO, -5.0, 0.0), "B": _at(YANIS, 0.5, 0.5, Vector3.LEFT)}},
 	"control_run": {"play": "_control_run", "frames": 130, "skip": 40, "cast": {"A": _at(TEO, -6.0, 3.0), "B": _at(YANIS, -3.0, -2.5)}},
 	"control_side": {"play": "_control_side", "frames": 130, "skip": 40, "cast": {"A": _at(TEO, -5.0, 0.0), "B": _at(YANIS, 3.0, 0.0, Vector3.LEFT)}},
+	"control_turn": {"play": "_control_turn", "frames": 150, "skip": 30, "cast": {"A": _at(TEO, -6.0, 0.0), "B": _at(YANIS, 2.0, 1.0)}},
 	"pass_long": {"play": "_pass_long", "frames": 230, "cast": {"A": _at(TEO, -8.0, 0.0), "B": _at(YANIS, 8.0, -1.0, Vector3.LEFT)}},
 	"shot_power": {"play": "_shot_power", "frames": 150, "skip": 10, "cast": {"A": _at(TEO, 6.0, 1.0), "K": _at(KEEPER, 20.2, 0.0, Vector3.LEFT)}},
 	"shot_curl": {"play": "_shot_curl", "frames": 150, "skip": 10, "cast": {"A": _at(TEO, 7.0, -4.0), "K": _at(KEEPER, 20.2, 0.0, Vector3.LEFT)}},
@@ -172,6 +173,12 @@ func _control_side(cast: Dictionary, ctx: MatchContext, i: int) -> void:
 func _feed(cast: Dictionary, i: int) -> void:
 	cast["A"].intent.aim = Steering.flat(cast["B"].position - cast["A"].position).normalized()
 	cast["A"].intent.pass_pressed = i == 34
+
+
+## His back to the passer, he opens his body and goes on forward with the ball in one turn.
+func _control_turn(cast: Dictionary, ctx: MatchContext, i: int) -> void:
+	_feed(cast, i)
+	_receive(cast["B"], ctx, Vector3.RIGHT if i > 0 else Vector3.ZERO)
 
 
 ## Goes to the pass aimed at him; once he has the ball, runs along `then`.

@@ -2,9 +2,9 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dcdi8cpavcs12"
-path.s3tc="res://.godot/imported/skin_hair.png-e6b1f70cb5ab4c4749854080d70b109f.s3tc.ctex"
-path.etc2="res://.godot/imported/skin_hair.png-e6b1f70cb5ab4c4749854080d70b109f.etc2.ctex"
+uid="uid://c4thgs11qqf26"
+path.s3tc="res://.godot/imported/head_3.png-59f7d0975ec91f644e3060754d7aac3a.s3tc.ctex"
+path.etc2="res://.godot/imported/head_3.png-59f7d0975ec91f644e3060754d7aac3a.etc2.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
@@ -12,8 +12,8 @@ metadata={
 
 [deps]
 
-source_file="res://assets/art/players/bodies/skin_hair.png"
-dest_files=["res://.godot/imported/skin_hair.png-e6b1f70cb5ab4c4749854080d70b109f.s3tc.ctex", "res://.godot/imported/skin_hair.png-e6b1f70cb5ab4c4749854080d70b109f.etc2.ctex"]
+source_file="res://assets/art/players/bodies/head_3.png"
+dest_files=["res://.godot/imported/head_3.png-59f7d0975ec91f644e3060754d7aac3a.s3tc.ctex", "res://.godot/imported/head_3.png-59f7d0975ec91f644e3060754d7aac3a.etc2.ctex"]
 
 [params]
 

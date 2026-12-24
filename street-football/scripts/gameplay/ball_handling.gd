@@ -258,6 +258,11 @@ func _kick_way(player: Player, ctx: MatchContext) -> Vector3:
 	return KickSwing.way_for(_queued, _queued_aim, _queued_point, player, ctx)
 
 
+## Where the pass, shot or clearance that waits for the ball will go (ZERO: none).
+func waiting_kick_way(player: Player, ctx: MatchContext) -> Vector3:
+	return Vector3.ZERO if _movement().is_empty() else _kick_way(player, ctx)
+
+
 func _play_queued(player: Player, ctx: MatchContext) -> void:
 	match _queued:
 		"pass":

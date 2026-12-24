@@ -1,7 +1,7 @@
 shader_type spatial;
 // One footballer in one material: skin, eyes, kit, socks, boots or hair, picked by the region baked
 // in the mesh (tools/players/outfit.py: REGIONS). COLOR: r region / 15, g trim (edges of the
-// clothes, boot soles; hair: 0 thick .. 1 skin), b ambient shade, a how far ahead of the middle of the body (0.5 + 2 x meters).
+// clothes, boot soles; hair: 0 thick .. 1 skin; skin: 1 on the head), b ambient shade, a how far ahead of the middle of the body (0.5 + 2 x meters).
 render_mode cull_disabled, diffuse_burley, specular_schlick_ggx;
 
 // Numbers: data/config/body.json (cloth_*), set by BodyDress.
@@ -32,8 +32,20 @@ uniform int number = 0;
 // Painted scalp hair (0 bald .. 1) and beard (0 .. 1).
 uniform float scalp = 0.9;
 uniform float beard = 0.0;
-uniform sampler2D skin_detail : source_color, filter_linear_mipmap, repeat_enable;
-uniform sampler2D skin_hair : filter_linear_mipmap, repeat_enable;
+// Photographs of skin divided by their own tone, for the body and for the head (HEAD: its place in the uv
+// layout: x, y, width, height), hair painted on the head (r scalp, g beard, b eyebrows), an eye
+// (tools/players/skin_photos.py).
+const vec4 HEAD = vec4(0.63, 0.17, 0.37, 0.69);
+const float PHOTO_TONE = 4.67; // 1 / the linear value of 0.5
+uniform sampler2D body_skin : source_color, filter_linear_mipmap, repeat_enable;
+uniform sampler2D head_skin : source_color, filter_linear_mipmap, repeat_disable;
+uniform sampler2D head_marks : filter_linear_mipmap, repeat_disable;
+uniform sampler2D eye_map : source_color, filter_linear_mipmap, repeat_disable;
+// Lightens the iris (1: dark brown).
+uniform vec3 eye_tint = vec3(1.0);
+// He blinks every so many seconds, in this long.
+uniform float blink_period = 3.7;
+uniform float blink_seconds = 0.16;
 uniform sampler2D digits : filter_linear_mipmap, repeat_disable;
 // Slope and height of the folds (tools/players/cloth_map.py), of short curly hair (refine_bodies.py).
 uniform sampler2D cloth_map : filter_linear_mipmap, repeat_enable;
@@ -44,6 +56,8 @@ uniform float hair_slope = 0.8;
 uniform float hair_stretch = 1.0;
 // Light that comes through the skin at the outline of the face and arms.
 uniform float skin_glow = 0.35;
+// The photographs are darkened by this much for the sun of the courts.
+uniform float skin_light = 0.6;
 
 varying flat int region;
 
@@ -115,8 +129,13 @@ float shirt_number(vec2 uv, vec2 center, float size) {
 	return at.x < 0.0 ? digit(vec2(at.x + 0.97, at.y), number / 10) : digit(vec2(at.x + 0.03, at.y), number % 10);
 }
 
-float pattern_mask(vec2 uv) {
+// `ahead`: meters in front of the middle of the body. On his sides the stripes go on around him.
+float pattern_mask(vec2 uv, float ahead) {
 	float x = uv.x - 0.5;
+	if (pattern == 1) {
+		float around = max(0.0, 0.11 - abs(ahead - 0.015)) * smoothstep(0.10, 0.17, abs(x)) * smoothstep(0.20, 0.30, uv.y);
+		x += sign(x) * around;
+	}
 	if (pattern == 1) {
 		return cut(0.19 - abs(fract(x / 0.075) - 0.5));
 	} else if (pattern == 2) {
@@ -139,17 +158,22 @@ void fragment() {
 	vec2 flat_at = on_cloth(UV, (COLOR.a - 0.5) * 0.5);
 	vec3 fold = vec3(0.5, 0.5, -1.0);
 	if (region <= 1) {
-		vec3 detail = texture(skin_detail, UV).rgb;
-		vec2 hair = texture(skin_hair, UV).rg;
-		color = skin_color * detail.r;
-		// Warmer where the skin is thin, lips redder.
-		color = mix(color, color * vec3(0.98, 0.62, 0.60), detail.g * 0.75);
-		color = mix(color, hair_color * 0.75, clamp(detail.b, 0.0, 0.92));
+		vec3 hair = vec3(0.0);
+		vec3 photo;
+		if (region == 0 && COLOR.g > 0.5) {
+			vec2 at = (UV - HEAD.xy) / HEAD.zw;
+			photo = texture(head_skin, at).rgb;
+			hair = texture(head_marks, at).rgb;
+		} else {
+			photo = texture(body_skin, UV).rgb;
+		}
+		color = skin_color * photo * PHOTO_TONE * skin_light;
+		color = mix(color, hair_color * 0.7, clamp(hair.b * 0.95, 0.0, 1.0));
 		color = mix(color, hair_color, clamp(hair.g * beard, 0.0, 0.85));
 		color = mix(color, hair_color, hair.r * scalp);
 		// The skin is softer and warmer where it turns away; short hair does not shine.
 		color *= 1.0 + skin_glow * vec3(1.0, 0.72, 0.6) * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.5);
-		rough = mix(0.56, 0.85, hair.r * scalp) + detail.r * 0.08;
+		rough = mix(0.58, 0.85, hair.r * scalp);
 		shine = mix(0.4, 0.15, hair.r * scalp);
 		if (region == 1 && gloves) {
 			color = glove_color;
@@ -157,14 +181,22 @@ void fragment() {
 		}
 	} else if (region == 2) {
 		float r = length(UV - vec2(0.5)) * 2.0;
-		color = mix(vec3(0.03, 0.02, 0.015), vec3(0.17, 0.09, 0.045), smoothstep(0.16, 0.22, r));
-		color = mix(color, vec3(0.62, 0.59, 0.56), smoothstep(0.42, 0.48, r));
-		rough = 0.15;
+		color = texture(eye_map, UV).rgb * mix(eye_tint, vec3(0.8), smoothstep(0.40, 0.46, r));
+		// In the shadow of the upper lid.
+		color *= 1.0 - 0.55 * smoothstep(0.0, 0.4, (UV.y - 0.5) * 2.0);
+		rough = 0.12;
 		shine = 0.6;
+		// Each one blinks at his own time.
+		float shut = 1.0 - abs(mod(TIME + float(number) * 1.37, blink_period) / blink_seconds * 2.0 - 1.0);
+		if (shut > 0.0 && UV.y - 0.5 > mix(0.4, -0.4, shut)) {
+			color = skin_color * 0.8;
+			rough = 0.6;
+			shine = 0.3;
+		}
 	} else if (region <= 5) {
 		// The pattern stops at the seam of the sleeves, a thin darker line.
 		float seam = abs(UV.x - 0.5) - sleeve_seam;
-		float second = region == 5 ? 0.0 : pattern_mask(UV) * cut(-seam);
+		float second = region == 5 ? 0.0 : pattern_mask(UV, (COLOR.a - 0.5) * 0.5) * cut(-seam);
 		if (region == 4) {
 			// A plain panel behind the number keeps it readable on striped shirts.
 			second *= 1.0 - cut(0.15 - abs(UV.x - 0.5)) * cut(0.14 - abs(UV.y - 0.24));
@@ -187,16 +219,32 @@ void fragment() {
 		// Ribs, gone when they are thinner than a pixel.
 		color *= 1.0 - 0.10 * (0.5 + 0.5 * sin(UV.x * 900.0)) * (1.0 - smoothstep(1.0, 3.0, fwidth(UV.x * 900.0)));
 	} else if (region == 8) {
-		color = mix(boots_color, vec3(0.82), edge);
-		rough = 0.35;
+		// Uv: across the foot (0.5 + 5 x meters), up from the ground (10 x meters).
+		vec2 at = vec2(abs(UV.x - 0.5) * 0.2, UV.y * 0.1);
+		float ahead = (COLOR.a - 0.5) * 0.5;
+		vec3 second = dot(boots_color, vec3(0.33)) > 0.35 ? vec3(0.03) : vec3(0.8);
+		// Two slanted bands on the sides, laces on the tongue, the lining at the ankle, the sole.
+		float slant = ahead - at.y * 0.7;
+		float bands = max(cut(0.006 - abs(slant - 0.030)), cut(0.004 - abs(slant - 0.050))) * cut(at.x - 0.020) * cut(0.055 - at.y);
+		float tongue = cut(0.014 - at.x) * cut(ahead - 0.005) * cut(0.095 - ahead);
+		float laces = tongue * cut(0.0022 - abs(mod(ahead, 0.013) - 0.0065));
+		color = mix(boots_color, second, bands);
+		color = mix(color, boots_color * 0.45, tongue);
+		color = mix(color, vec3(0.8), laces);
+		color = mix(color, vec3(0.03), cut(at.y - 0.074));
+		color = mix(color, second, cut(0.013 - at.y));
+		rough = 0.38;
 		shine = 0.5;
 	} else {
 		vec2 at = UV * hair_tiles * vec2(1.0, hair_stretch);
 		vec3 curl = texture(hair_map, at).rgb;
 		// Thinner and thinner toward its edge, the hollows between the curls first.
 		float skin = smoothstep(0.0, 0.35, COLOR.g * 1.35 - 0.7 * curl.z);
-		vec3 shaved = mix(hair_color, skin_color * 0.8, 0.2 + 0.8 * smoothstep(0.45, 1.0, COLOR.g));
-		color = mix(hair_color * (0.5 + 0.9 * curl.z), shaved, skin);
+		// Past its edge there is only the head under it, with its short hair.
+		if (skin > 0.6) {
+			discard;
+		}
+		color = hair_color * (0.5 + 0.9 * curl.z);
 		NORMAL = relief(NORMAL, VERTEX, at, (curl.xy * 2.0 - 1.0) * hair_slope * (1.0 - skin));
 		rough = 0.8;
 		shine = 0.2;

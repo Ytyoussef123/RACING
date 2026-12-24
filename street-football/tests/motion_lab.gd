@@ -134,6 +134,8 @@ func _describe(p: Player, id: String, kit: Dictionary, out: Dictionary) -> void:
 	look["scalp"] = float(scalps.get(look["hair_style"], 0.9))
 	var beards: Array = Config.get_value("body", "human_beards", [0.0])
 	look["beard"] = float(beards[absi(hash(id + "beard")) % beards.size()])
+	var eye := BodyDress.eye_tint(id, p._skin())
+	look["eye"] = [eye.x, eye.y, eye.z]
 	out["looks"][id] = look
 	if (out["bones"] as Array).is_empty():
 		var s := _skeleton(p)
@@ -148,6 +150,7 @@ func _step(play: String, i: int) -> void:
 	_cases.call(play, _cast, _ctx, i)
 	for p in _ctx.all_players:
 		DribbleAssist.adjust(p, _ctx)
+		p.reception.guide(p, _ctx, DT)
 		p.move(DT, _ctx.court, _ctx.possession.holder == p)
 	PlayerCollisions.resolve(_ctx.all_players, _ctx.court)
 	for team in _ctx.teams:

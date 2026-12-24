@@ -11,6 +11,8 @@ var _cfg: Dictionary
 var _contact_at: Vector3 = Vector3.ZERO
 ## Highest recent speed, to see when he brakes.
 var _peak_speed: float = 0.0
+## Where the ball he controls comes from (flat).
+var _from: Vector3 = Vector3.ZERO
 var _stance: KickStance = KickStance.new()
 var _cut: CutStance = CutStance.new()
 var _head: HeadLook = HeadLook.new()
@@ -62,6 +64,9 @@ func update(delta: float, speed: float, forward: float, sideways: float, facing:
 	limbs.look_hold = _head.hold
 	# Controlling the ball on the run, his legs keep running and only the foot goes to it.
 	_model.action_weight = 1.0 if not _a.action in ["receive", "receive_air"] else lerpf(1.0, _n("receive_run_weight", 0.3), smoothstep(1.2, 3.5, speed))
+	if _a.action in ["pass", "pass_long"]:
+		# Standing, the leg goes on after the ball to the end; running, his legs run again sooner.
+		_model.action_weight = 1.0 - smoothstep(1.2, 3.5, speed) * smoothstep(_n("kick_run_through", 0.16), _n("kick_run_out", 0.4), _a.action_time - _a.lead)
 	_model.apply(delta, _a.pose, _a.action, _a.action_time, _a.action_duration, _a.side if not _a.action.is_empty() else _a.windup_side,
 		_a.keeper, _a.windup, _a.windup_amount, _a.lead)
 
@@ -109,6 +114,11 @@ func _reach_for_ball() -> void:
 	limbs.foot_on_top = false
 	limbs.foot_under = _a.action == "receive_air"
 	limbs.foot_inside = _a.kick_way if _a.action in ["pass", "pass_long", "tackle_stand"] else Vector3.ZERO
+	if _a.action == "receive":
+		# The inside of the foot faces the ball that comes; it keeps that when the ball is dead.
+		if _a.action_time <= _a.lead and _a.ball_speed.length() > 1.0:
+			_from = -_a.ball_speed.normalized()
+		limbs.foot_inside = _from
 	if not _a.ball_known:
 		return
 	var contact := -1.0

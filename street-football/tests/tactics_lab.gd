@@ -150,6 +150,7 @@ func _play_step(i: int, look: bool) -> void:
 		team.brain.update(DT, _ctx, null)
 	for p in _ctx.all_players:
 		DribbleAssist.adjust(p, _ctx)
+		p.reception.guide(p, _ctx, DT)
 		p.move(DT, _ctx.court, _ctx.possession.holder == p)
 	PlayerCollisions.resolve(_ctx.all_players, _ctx.court)
 	for team in _ctx.teams:
