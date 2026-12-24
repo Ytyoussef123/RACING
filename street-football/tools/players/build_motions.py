@@ -11,7 +11,7 @@ is: "kick" or "throw" the way the right foot or hand goes at the frame "contact"
 start, "right" the way that makes him move to his right, "body" the way his hips look
 (during the frames "turned" if given), "end" the way he goes at the end, "follow" the way his hips look
 at every moment (the game turns the player).
-The long pass, the roulette and the sharp turn are posed by hand (keyed_moves.py), the control of a falling
+The roulette and the player who loses the ball are posed by hand (keyed_moves.py), the control of a falling
 ball is followed image by image in a video (video_moves.py)."""
 import os
 import sys
@@ -44,6 +44,8 @@ MOVEMENTS = {
     "joie_bras": dict(take="13_Goal_Celebration_02", frames=(24, 414), face="body"),
     "joie_saut": dict(take="14_Goal_Celebration_03", frames=(60, 372), face="body"),
     "joie_genoux": dict(take="12_Goal_Celebration_01", frames=(14, 390), face="body"),
+    "passe_longue": dict(take="10_05", contact=301, frames=(247, 400), face="kick"),
+    "crochet": dict(take="78_33", frames=(74, 172), face="follow"),
     "frappe_longue": dict(take="10_06", contact=412, frames=(358, 490), face="kick"),
     "frappe_placee": dict(take="10_Penalty_Kick_01", contact=785, frames=(731, 877), face="kick"),
     "lancer_bras_bas": dict(take="33_01", contact=289, frames=(235, 360), face="throw"),

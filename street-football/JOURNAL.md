@@ -19,6 +19,18 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
+### 2026-12-24 — Recordings for the long pass and the sharp turns
+
+#### Why
+The user approved the recorded movements and asked to look for recordings of the ones still posed by hand.
+
+#### What was done
+- Long pass: CMU 10_05 (a football player kicking). Sharp turns (side and back): CMU 78_33 (a basketball player cutting right). The code adds less lean and no crouch: the recording has its own.
+- Searched for the roulette and the player who loses the ball: no free recording found that may be used directly. Mixamo lists them ("Soccer 360 Spin", "Tripping over a soccer tackle"), but it needs the user's account, so he is asked to download them. The paid packs found (110 to 390 dollars) were not taken.
+
+#### Checks
+All 11 suites 0 failures. Not run on a phone; no new APK yet.
+
 ### 2026-12-24 — Movements recorded on a real player (APK 0.9.6)
 
 #### Why
