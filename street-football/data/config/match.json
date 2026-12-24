@@ -1,6 +1,6 @@
 {
 	"default_court": "cage_concrete",
-	"goal_message_seconds": 2.0,
+	"goal_message_seconds": 2.8,
 	"match_seconds": 180.0,
 	"full_time_message_seconds": 4.0,
 	"restart_message_seconds": 1.5,

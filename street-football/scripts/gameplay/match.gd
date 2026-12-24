@@ -247,7 +247,8 @@ func _notification(what: int) -> void:
 func _record_goal(scorer_team: Team) -> void:
 	var kicker := ctx.possession.last_kicker
 	if kicker != null and kicker.team == scorer_team:
-		kicker.animate("celebrate")
+		var ways: Array = Config.get_value("animation", "celebrations", ["celebrate"])
+		kicker.animate(str(ways[(_goals.size() + absi(hash(kicker.display_name))) % ways.size()]))
 	var goal_x := scorer_team.target_goal_x(ctx.court)
 	var colors: Array[Color] = [scorer_team.color, scorer_team.keeper_color, Color.WHITE]
 	_effects.confetti(Vector3(goal_x, 0.0, 0.0), colors)

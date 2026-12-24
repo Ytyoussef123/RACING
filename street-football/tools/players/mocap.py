@@ -100,6 +100,36 @@ class Recording:
         return out
 
 
+class Take(Recording):
+    """The same from a take written by fbx_takes.py (T-pose, 60 per second), brought to 120 per second.
+    `mirror`: seen in a mirror, a left-footed movement becomes right-footed."""
+
+    def __init__(self, path, mirror=False):
+        data = np.load(path)
+        flip = np.diag([-1.0, 1, 1])
+        self.fps, self.names = 2 * float(data["fps"]), list(BONES.values())
+        self.turns, self.places, self.rest = {}, {}, {}
+        for bone, name in BONES.items():
+            source = bone
+            if mirror:
+                source = bone.replace("Left", "Right") if "Left" in bone else bone.replace("Right", "Left")
+            turn, at, rest = (data[k + source].astype(float) for k in ("turn_", "at_", "rest_"))
+            if mirror:
+                turn, at, rest = flip @ turn @ flip, at @ flip, flip @ rest
+            between = turn[:-1] + turn[1:]
+            u, _, v = np.linalg.svd(between)
+            self.turns[name] = np.empty((2 * len(turn) - 1, 3, 3))
+            self.turns[name][::2], self.turns[name][1::2] = turn, u @ v
+            self.places[name] = np.empty((2 * len(at) - 1, 3))
+            self.places[name][::2], self.places[name][1::2] = at, (at[:-1] + at[1:]) / 2
+            self.rest[name] = rest
+        # As in the BVH files, the hips joint is between the thighs' joints.
+        self.count = len(self.places[BONES["Hips"]])
+
+    def standing_hips(self):
+        return self.rest["Hips"][1]
+
+
 def play(turns, hips, skeleton, joint):
     """Places of the joints of a body (`joint`: rest places) for world turns and hips places."""
     out = {"Hips": hips}

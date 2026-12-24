@@ -22,7 +22,7 @@ static func apply(p: RigPose, action: String, t: float, side: float, reach: floa
 			_dive(p, t, side, cfg)
 		"skill":
 			_skill(p, t, side, cfg)
-		"celebrate":
+		"celebrate", "celebrate_jump", "celebrate_knees":
 			_celebrate(p, t, cfg)
 
 

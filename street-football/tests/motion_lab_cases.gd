@@ -34,6 +34,7 @@ static var ALL: Dictionary = {
 	"tackle_slide": {"play": "_tackle_slide", "frames": 170, "skip": 10, "want": "tackle_won", "cast": {"A": _at(TEO, -5.0, 0.0), "D": _at(DEFENDER, 1.0, 4.2, Vector3.FORWARD)}},
 	"shoulder_won": {"play": "_shoulder", "frames": 160, "skip": 20, "want": "shoulder_won", "cast": {"A": _at(TEO, -6.0, 0.0), "D": _at(DEFENDER, -6.3, 1.5)}},
 	"shoulder_lost": {"play": "_shoulder", "frames": 160, "skip": 20, "want": "!shoulder_won", "cast": {"A": _at(TEO, -6.0, 0.0), "D": _at(DEFENDER, -6.3, 1.5)}},
+	"celebrate": {"play": "_celebrate", "frames": 210, "skip": 10, "cast": {"A": _at(TEO, 0.0, 0.0), "B": _at(YANIS, -1.0, -3.0), "C": _at(JAYLEN, -1.0, 3.0)}},
 	"jockey": {"play": "_jockey", "frames": 210, "skip": 20, "cast": {"A": _at(TEO, -6.0, 0.0), "D": _at(DEFENDER, -3.6, 0.0, Vector3.LEFT)}},
 }
 
@@ -79,6 +80,14 @@ func _cut_defender(cast: Dictionary, ctx: MatchContext, i: int) -> void:
 		d.intent.face = Steering.flat(ctx.ball.position - d.position)
 	else:
 		d.intent.move = Steering.flat(ctx.ball.position - d.position).normalized() * 0.8
+
+
+## After a goal: the three celebrations, side by side.
+func _celebrate(cast: Dictionary, _ctx: MatchContext, i: int) -> void:
+	var ways: Array = Config.get_value("animation", "celebrations", ["celebrate"])
+	if i == 30:
+		for k in cast.size():
+			(cast.values()[k] as Player).animate(str(ways[k % ways.size()]))
 
 
 func _pass(cast: Dictionary, ctx: MatchContext, i: int) -> void:

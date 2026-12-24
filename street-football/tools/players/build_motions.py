@@ -3,13 +3,15 @@ pack (standing, stopping, side steps, shots, throws), on the pack's skeleton.
 
 Source: CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu), free to use, BVH conversion by
 B. Hahne. From street-football/, with a clone of https://github.com/una-dinosauria/cmu-mocap:
-    python -I tools/players/build_motions.py <clone>/data   (needs numpy)
-Frames are those of the recordings (120 per second). "face" turns the movement so that ahead (+Z)
+    python -I tools/players/build_motions.py <clone>/data <takes>   (needs numpy)
+<takes>: the "Mocap Pack 05 Soccer" of Anderson Rohr (free for commercial projects, not to be shared as a
+pack: keep its files out of the repo), written by fbx_takes.py. "mirror": his left foot becomes the right one.
+Frames are 120 per second (the takes of the pack, recorded at 60, are doubled when read). "face" turns the movement so that ahead (+Z)
 is: "kick" or "throw" the way the right foot or hand goes at the frame "contact", "travel" the way he moves at the
 start, "right" the way that makes him move to his right, "body" the way his hips look
 (during the frames "turned" if given), "end" the way he goes at the end, "follow" the way his hips look
 at every moment (the game turns the player).
-The passes, the roulette, the sharp turn and the standing tackle are posed by hand (keyed_moves.py), the control of a falling
+The long pass, the roulette and the sharp turn are posed by hand (keyed_moves.py), the control of a falling
 ball is followed image by image in a video (video_moves.py)."""
 import os
 import sys
@@ -26,15 +28,24 @@ import video_moves  # noqa: E402
 
 PACK = os.path.join(HERE, "../../assets/art/players/motionforge/mouvements.glb")
 OUT = os.path.join(HERE, "../../assets/art/players/motions/motions.glb")
+PACK_TAKES = sys.argv[2] if len(sys.argv) > 2 else ""
 STEP = 4  # one frame kept out of 4: 30 per second
 MOVEMENTS = {
     "debout_calme": dict(take="82_08", frames=(60, 900), face="body", loop=60),
     "debout_attente": dict(take="40_10", frames=(4640, 5120), face="body", loop=60),
     "arret_course": dict(take="16_57", frames=(72, 240), face="travel"),
     "pas_cote": dict(take="78_29", frames=(87, 149), face="right", loop=4),
-    "frappe_puissante": dict(take="11_01", contact=407, frames=(353, 490), face="kick"),
+    "frappe_puissante": dict(take="09_Power_Kick", mirror=True, contact=310, frames=(256, 402), face="kick"),
+    "frappe_appuyee": dict(take="11_Penalty_Kick_02", contact=587, frames=(533, 679), face="kick"),
+    "passe_interieur": dict(take="08_Side_Foot_Kick", contact=169, frames=(126, 246), face="kick"),
+    "tacle_passe": dict(take="18_Defending_01", contact=573, frames=(537, 645), face="kick"),
+    "ramassage_pack": dict(take="17_Goalkeeper_Save_03", frames=(816, 1020), face="body"),
+    "gardien_pret": dict(take="17_Goalkeeper_Save_03", frames=(360, 600), face="body"),
+    "joie_bras": dict(take="13_Goal_Celebration_02", frames=(24, 414), face="body"),
+    "joie_saut": dict(take="14_Goal_Celebration_03", frames=(60, 372), face="body"),
+    "joie_genoux": dict(take="12_Goal_Celebration_01", frames=(14, 390), face="body"),
     "frappe_longue": dict(take="10_06", contact=412, frames=(358, 490), face="kick"),
-    "frappe_placee": dict(take="10_03", contact=138, frames=(84, 216), face="kick"),
+    "frappe_placee": dict(take="10_Penalty_Kick_01", contact=785, frames=(731, 877), face="kick"),
     "lancer_bras_bas": dict(take="33_01", contact=289, frames=(235, 360), face="throw"),
     "epaule": dict(take="78_29", frames=(8, 100), face="right"),
     "desequilibre": dict(take="104_13", frames=(84, 300), face="travel"),
@@ -68,7 +79,10 @@ def close_loop(turns, hips, blend):
 
 def movement(folder, setup, skeleton, joint):
     take = setup["take"]
-    recording = mocap.Recording(os.path.join(folder, take.split("_")[0].zfill(3), take + ".bvh"))
+    if os.path.exists(os.path.join(PACK_TAKES, take + ".npz")):
+        recording = mocap.Take(os.path.join(PACK_TAKES, take + ".npz"), setup.get("mirror", False))
+    else:
+        recording = mocap.Recording(os.path.join(folder, take.split("_")[0].zfill(3), take + ".bvh"))
     turns = recording.onto(skeleton)
     hips = recording.places["Hips"] * joint["Hips"][1] / recording.standing_hips()
     places = mocap.play(turns, hips, skeleton, joint)

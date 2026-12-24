@@ -19,6 +19,21 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
+### 2026-12-24 — Movements recorded on a real player (APK 0.9.6)
+
+#### Why
+The user found the hand-posed movements not realistic, and gave a free recorded football pack (Mocap Pack 05 Soccer, 21 takes).
+
+#### What was done
+- `tools/players/fbx_takes.py` reads the takes, `mocap.Take` puts them on our skeleton. The raw files are not in the repository: the licence allows use in a game, not sharing the pack.
+- From the pack: ground pass, strong, normal and placed shots, standing tackle, keeper waiting and picking up, three goal celebrations (arms up, jump, knees). The coded celebration stays only under them. The hand-posed pass and tackle were removed.
+- Goal message 2.8 s (was 2.0), `tackle_stand_seconds` 0.75 (was 0.6), so the recordings can be seen.
+- New motion lab case "celebrate". The page compares with 0.9.4 / 0.9.5.
+- Still posed by hand: long pass, roulette, sharp turn, the player who loses the ball. The pack has no recording of them.
+
+#### Checks
+All 11 suites 0 failures. Balance 3.83 goals, 14.0 shots, 6.2 saves on 6 matches (3.17 / 10.7 / 4.5 at 0.9.5; 24 other matches gave 14.0 shots before, so within the usual spread). Not run on a phone.
+
 ### 2026-12-24 — A more real look: kit, light, ground (APK 0.9.5)
 
 #### Why
