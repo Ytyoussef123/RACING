@@ -13,6 +13,8 @@ var last_kicker: Player = null
 var pass_target: Player = null
 ## Kind of the last kick: "pass" (passes and through passes), "shot" or "" (anything else).
 var last_kick_kind: String = ""
+## The last kick was a through pass on the ground (into a teammate's run).
+var last_through: bool = false
 ## Type of the last shot (ShotTypes): "" normal, "low", "chip" or "curl".
 var last_shot_type: String = ""
 ## Match counters (passes completed are counted here); may be null in tests.
@@ -41,6 +43,7 @@ func kicked(player: Player, target: Player, ball: BallPhysics, kind: String = ""
 	last_kicker = player
 	pass_target = target
 	last_kick_kind = kind
+	last_through = false
 	kick_count += 1
 
 

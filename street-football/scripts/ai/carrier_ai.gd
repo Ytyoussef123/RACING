@@ -31,11 +31,12 @@ static func _decide(player: Player, ctx: MatchContext) -> PlayerIntent:
 	if dist_to_goal < tuning.shoot_range and frac > Steering.num("shot_min_frac", 0.6) and _good_shot(player, ctx, dist_to_goal):
 		_start_shot(player, ctx, dist_to_goal)
 		return _continue_shot(player, 0.0)
-	var runner := _runner(player, ctx)
-	if runner != null and ctx.rng.randf() < tuning.through_tendency:
+	var lane := _through_lane(player, ctx)
+	if not lane.is_empty() and ctx.rng.randf() < tuning.through_tendency:
 		var through := PlayerIntent.new()
-		through.move = Steering.flat(runner.position - player.position).normalized()
+		through.move = Steering.flat(lane["spot"] - player.position).normalized()
 		through.through_pressed = true
+		through.through_to = lane["runner"]
 		state.action = AiPlayerState.Action.NONE
 		return through
 	var pressure := team.opponent.nearest_distance_to(player.position)
@@ -169,13 +170,14 @@ static func _dribble_intent(player: Player, ctx: MatchContext) -> PlayerIntent:
 	return intent
 
 
-## A teammate on a run in behind or a give-and-go that a through pass can find: moving fast,
-## further up than the carrier, in passing range, with a clear lane to the space in front of him.
-static func _runner(player: Player, ctx: MatchContext) -> Player:
+## The through pass (ThroughLane, with its "runner") to a teammate on a run in behind or a give-and-go: moving fast,
+## further up than the carrier, in passing range, with a way for the ball between the defenders into
+## the space in front of him (ThroughLane); the best placed one.
+static func _through_lane(player: Player, ctx: MatchContext) -> Dictionary:
 	var team := player.team
 	var court := ctx.court
 	var my_frac := team.to_frac(player.position.x, court)
-	var ahead := Vector3(team.attack_sign, 0.0, 0.0) * Steering.num("through_lead_check", 3.0)
+	var best := {}
 	for mate in team.outfield():
 		if mate == player or (mate.ai.run_left <= 0.0 and mate.ai.go_left <= 0.0):
 			continue
@@ -186,9 +188,11 @@ static func _runner(player: Player, ctx: MatchContext) -> Player:
 		var d := player.flat_distance_to(mate.position)
 		if d < Steering.num("pass_min_distance", 3.0) or d > Steering.num("run_max_pass_distance", 20.0):
 			continue
-		if lane_clear(player.position, mate.position + ahead, team.opponent):
-			return mate
-	return null
+		var lane := ThroughLane.best(player, mate, ctx, KickSwing.seconds_for("pass"))
+		if not lane.is_empty() and float(lane["score"]) > float(best.get("score", -INF)):
+			best = lane
+			best["runner"] = mate
+	return best
 
 
 ## Best open teammate further up the court with a clear lane, or null.

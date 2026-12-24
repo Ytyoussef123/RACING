@@ -179,6 +179,7 @@
 	"detour_margin": 1.2,
 	"run_seconds": 2.4,
 	"run_cooldown": 2.5,
+	"run_open_lane_mult": 5.0,
 	"run_depth": 3.0,
 	"run_max_frac": 0.88,
 	"run_min_space": 5.0,

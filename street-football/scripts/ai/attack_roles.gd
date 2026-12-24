@@ -146,8 +146,15 @@ static func _maybe_run(team: Team, off: Array[Player], carrier: Player, ctx: Mat
 		if s.attack_role != AiPlayerState.AttackRole.FORWARD or s.run_left > 0.0 or s.run_cooldown > 0.0:
 			continue
 		s.run_z = AttackShape.run_lane(p, ctx)
-		if AttackShape.may_run(p, carrier, ctx) \
-				and ctx.rng.randf() < team.tuning.run_rate * team.tuning.decision_interval:
+		if not AttackShape.may_run(p, carrier, ctx):
+			continue
+		# A way for a through pass is open right now: he goes for it, and much sooner.
+		var rate := team.tuning.run_rate
+		var lane := ThroughLane.best(carrier, p, ctx)
+		if not lane.is_empty() and int(lane["beaten"]) > 0:
+			s.run_z = (lane["spot"] as Vector3).z
+			rate *= Steering.num("run_open_lane_mult", 5.0)
+		if ctx.rng.randf() < rate * team.tuning.decision_interval:
 			s.run_left = Steering.num("run_seconds", 2.4)
 
 

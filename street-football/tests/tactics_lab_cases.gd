@@ -1,0 +1,23 @@
+class_name TacticsLabCases
+extends RefCounted
+## The situations of the tactics lab (tactics_lab.gd): where the ten players stand at the start.
+## Ids: A has the ball, B to D are his teammates, G his keeper; 1 to 4 defend, K is their keeper.
+## Each entry is [x, z] (home attacks +x; the court is 42 x 25 m), then the speed he starts with.
+## "seconds": how long it lasts. "want": what must happen to be shown (TacticsLab.done).
+## "act": orders of play; the computer players do all the rest with their usual rules.
+
+const HOME := {"G": ["rui_calvanteo", 1], "A": ["yanis_belkaroun", 8], "B": ["dayo_fenwick_ashe", 9],
+	"C": ["teo_varmanetti", 7], "D": ["malik_obadunmi", 4]}
+const AWAY := {"K": ["idrissa_kambale", 1], "1": ["piotr_wrzesniak", 3], "2": ["emre_kaltakci", 8],
+	"3": ["jaylen_marchbanks", 17], "4": ["thiago_ferraduz", 10]}
+
+const ALL: Dictionary = {
+	# Two defenders in line, a gap between them, the striker just in front of it.
+	"through_middle": {"seconds": 7.0, "want": "through", "at": {
+		"G": [-19, 0], "A": [-3, 0.5, 3.0], "B": [6.5, -1.5, 2.0], "C": [-1, 8, 2.0], "D": [-10, -3],
+		"K": [20, 0], "1": [9, -3.6], "2": [8.6, 3.4], "3": [2.2, 1.2, -1.0], "4": [1, 7]}},
+	# The ball on the side, the striker runs across behind the last defender.
+	"through_side": {"seconds": 7.0, "want": "through", "at": {
+		"G": [-19, 0], "A": [0, 7.5, 3.0], "B": [8, -2.5, 2.0], "C": [-2, -4, 2.0], "D": [-9, 2],
+		"K": [20, 0], "1": [10, 0.5], "2": [6.5, 6], "3": [3.5, 9, -1.0], "4": [1, -4]}},
+}

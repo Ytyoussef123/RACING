@@ -34,6 +34,8 @@ var _queued: String = ""
 var _queued_charge: float = 0.0
 var _queued_lofted: bool = false
 var _queued_aim: Vector3 = Vector3.ZERO
+## The runner a waiting through pass is meant for (computer players), or null.
+var _queued_mate: Player = null
 ## For a queued shot: the point in the goal it is aimed at (ShotAim), and its type (ShotTypes).
 var _queued_point: Vector3 = Vector3.ZERO
 var _queued_shot_type: String = ""
@@ -108,6 +110,7 @@ func update(delta: float, player: Player, ctx: MatchContext) -> void:
 		_queue("pass", intent.kick_power, aim, has_ball, intent.pass_lofted)
 	elif intent.through_pressed:
 		_queue("through", intent.kick_power, aim, has_ball, intent.through_lofted)
+		_queued_mate = intent.through_to
 	elif intent.clear_pressed:
 		_queue("clear", Kicks.AUTO, aim, has_ball)
 	elif intent.skill != Vector3.ZERO and has_ball and _skill_cooldown <= 0.0:
@@ -230,6 +233,7 @@ func _queue(kind: String, charge: float, aim: Vector3, dribbling_now: bool, loft
 	_queued_charge = charge
 	_queued_lofted = lofted
 	_queued_aim = aim
+	_queued_mate = null
 	_queued_shot_type = ""
 	_queue_timer = _cfg("kick_buffer_dribble_seconds", 1.2) if dribbling_now else _cfg("kick_buffer_seconds", 0.5)
 
@@ -249,6 +253,8 @@ func _movement() -> String:
 
 
 func _kick_way(player: Player, ctx: MatchContext) -> Vector3:
+	if _queued_mate != null:
+		return _queued_aim
 	return KickSwing.way_for(_queued, _queued_aim, _queued_point, player, ctx)
 
 
@@ -263,7 +269,7 @@ func _play_queued(player: Player, ctx: MatchContext) -> void:
 			if _queued_lofted and not player.ball_in_hands:
 				Kicks.lofted(self, player, ctx, _queued_aim, _queued_charge, true)
 			else:
-				Kicks.through_ball(self, player, ctx, _queued_aim, _queued_charge)
+				Kicks.through_ball(self, player, ctx, _queued_aim, _queued_charge, _queued_mate)
 		"shot":
 			Kicks.shoot(self, player, ctx, _queued_point, _queued_charge, _queued_shot_type)
 		"clear":

@@ -9,7 +9,8 @@ extends Node
 
 const MATCH_SCENE := preload("res://scenes/match/match.tscn")
 const MATCH_SECONDS := 150.0
-const SEEDS: Array[int] = [11, 22, 33, 44, 55, 66]
+## All six by default; "-- seeds=11,22" plays only those (to run them side by side).
+var SEEDS: Array[int] = [11, 22, 33, 44, 55, 66]
 const MIN_TOTAL_GOALS := 3
 const STUCK_SECONDS := 8.0
 ## Team spacing sample: every SPACING_SAMPLE_SECONDS of play, the distance from each outfielder
@@ -64,11 +65,17 @@ var _crowd_kinds: Dictionary = {}
 var _type_shots: Dictionary = {}
 var _type_saves: Dictionary = {}
 var _type_goals: Dictionary = {}
+## Through passes on the ground: played, taken by a teammate, taken by the other side.
+var _through := [0, 0, 0]
+var _through_team := -1
 var _seen_kick := -1
 var _seen_saves := 0
 
 
 func _ready() -> void:
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("seeds="):
+			SEEDS.assign(Array(arg.trim_prefix("seeds=").split(",")).map(func(v: String) -> int: return int(v)))
 	Engine.max_fps = 0
 	MatchSetup.test_mode = true
 	MatchSetup.test_match_seconds = MATCH_SECONDS
@@ -224,8 +231,14 @@ func _on_goal(_team: int) -> void:
 
 func _count_shot_types(ctx: MatchContext) -> void:
 	var possession := ctx.possession
+	if _through_team >= 0 and possession.holder != null:
+		_through[1 if possession.holder.team.index == _through_team else 2] += 1
+		_through_team = -1
 	if possession.kick_count != _seen_kick:
 		_seen_kick = possession.kick_count
+		_through_team = possession.last_kicker.team.index if possession.last_through else -1
+		if possession.last_through:
+			_through[0] += 1
 		if possession.last_kick_kind == "shot":
 			_bump(_type_shots, _shot_name(possession.last_shot_type))
 	var saves := ctx.stats.saves[0] + ctx.stats.saves[1]
@@ -285,7 +298,8 @@ func _report() -> void:
 		if _type_shots.has(type) or _type_goals.has(type):
 			parts.append("%s %d shots, %d saved, %d goals" % [type, int(_type_shots.get(type, 0)),
 				int(_type_saves.get(type, 0)), int(_type_goals.get(type, 0))])
-	print("MATCH SHOT TYPES (6 matches): " + "; ".join(parts))
+	print("MATCH SHOT TYPES (%d matches): " % SEEDS.size() + "; ".join(parts))
+	print("MATCH THROUGH (%d matches): %d through passes, %d to a teammate, %d lost" % [SEEDS.size(), _through[0], _through[1], _through[2]])
 	_check("every match reaches full time", _all_finished)
 	_check("goals are scored", _total_goals >= MIN_TOTAL_GOALS, "total=%d" % _total_goals)
 	_check("score matches goals", not _score_mismatch)

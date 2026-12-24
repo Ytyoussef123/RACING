@@ -25,7 +25,7 @@ func ready(player: Player, ctx: MatchContext, action: String, way: Vector3, delt
 			return false
 		cancel()
 		return true
-	var seconds: float = float((Config.get_value("player", "kick_swing_seconds", {}) as Dictionary).get(action, 0.0))
+	var seconds := seconds_for(action)
 	var closing := Steering.flat(ctx.ball.velocity - player.motion.velocity).length()
 	if seconds <= 0.0 or player.ball_in_hands or closing > _n("kick_swing_max_ball_speed", 5.0) \
 			or ctx.ball.position.y > _n("kick_swing_max_height", 0.35):
@@ -34,6 +34,11 @@ func ready(player: Player, ctx: MatchContext, action: String, way: Vector3, delt
 	_left = seconds
 	player.animate_kick(action, player.flat_distance_to(ctx.ball.position), seconds, way)
 	return false
+
+
+## Seconds from the start of the movement until the foot meets the ball.
+static func seconds_for(action: String) -> float:
+	return float((Config.get_value("player", "kick_swing_seconds", {}) as Dictionary).get(action, 0.0))
 
 
 ## The movement for a kick waiting in BallHandling: its kind, in the air or not, the power (0..1) and

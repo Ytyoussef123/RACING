@@ -98,6 +98,18 @@ func kick(new_velocity: Vector3, new_spin: float) -> void:
 	spin = clampf(new_spin, -_max_spin, _max_spin)
 
 
+## The speed (m/s) to give a ball on the ground so that it has rolled `distance` after `seconds`.
+func speed_to_roll(distance: float, seconds: float) -> float:
+	var drag := maxf(0.001, _rolling_drag)
+	var brake := _rolling_friction / drag
+	return (distance + brake * seconds) * drag / (1.0 - exp(-drag * seconds)) - brake
+
+
+## The speed left to a ball rolling at `speed` after `distance` more (0: it stops before).
+func speed_after(speed: float, distance: float) -> float:
+	return sqrt(maxf(0.0, speed * speed - 2.0 * (_rolling_friction + _rolling_drag * speed) * distance))
+
+
 func is_on_ground() -> bool:
 	return position.y <= radius + GROUND_EPSILON and absf(velocity.y) < GROUND_EPSILON
 

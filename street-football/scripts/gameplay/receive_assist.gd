@@ -29,6 +29,17 @@ static func intercept_point(player: Player, ctx: MatchContext) -> Vector3:
 	return Vector3(sim.position.x, 0.0, sim.position.z)
 
 
+## A through pass is on its way to him: he runs onto it at full speed, without slowing down for it.
+static func run_onto(player: Player, ctx: MatchContext) -> PlayerIntent:
+	var intent := PlayerIntent.new()
+	var goal := Vector3(player.team.target_goal_x(ctx.court), 0.0, 0.0)
+	var meet := intercept_point(player, ctx)
+	var on := Steering.flat(goal - meet).normalized() * _cfg("receive_run_on_distance", 1.5)
+	intent.move = Steering.flat(meet + on - player.position).normalized()
+	intent.sprint = true
+	return intent
+
+
 static func apply(player: Player, intent: PlayerIntent, ctx: MatchContext) -> PlayerIntent:
 	var assisted := PlayerIntent.new()
 	var stick := Steering.flat(intent.move)

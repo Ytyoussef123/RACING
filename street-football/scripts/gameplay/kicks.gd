@@ -33,9 +33,12 @@ static func pass_ball(handling: BallHandling, player: Player, ctx: MatchContext,
 
 
 ## Ground pass into the space in front of the receiver, toward the opponent's goal; held, the bar
-## sets how far in front of him (through_power_lead_*). From the keeper's hands: a long kick.
-static func through_ball(handling: BallHandling, player: Player, ctx: MatchContext, aim: Vector3, power: float) -> void:
-	var target := PassTargeting.choose(player, aim, ctx)
+## sets how far in front of him (through_power_lead_*); a tap finds the way between the defenders
+## (ThroughLane) when there is one. From the keeper's hands: a long kick.
+## `mate`: the runner the computer chose (the human's is the teammate nearest his aim).
+static func through_ball(handling: BallHandling, player: Player, ctx: MatchContext, aim: Vector3, power: float,
+		mate: Player = null) -> void:
+	var target := mate if mate != null else PassTargeting.choose(player, aim, ctx)
 	var error := player.stat("keeper_kick_error_degrees" if player.is_keeper else "through_error_degrees", 0.0)
 	error *= KickAccuracy.weak_foot_mult(player, aim) * KickAccuracy.pace_mult(player) * red_zone_mult(power)
 	ctx.stats.passes[player.team.index] += 1
@@ -48,9 +51,16 @@ static func through_ball(handling: BallHandling, player: Player, ctx: MatchConte
 			_cfg("through_power_speed_max", 17.0))
 		kick(handling, player, ctx, KickAccuracy.with_error(aim * speed, error, ctx), 0.0, null, "pass")
 		return
+	var lane := ThroughLane.best(player, target, ctx, 0.0, _cfg("through_lane_kick_margin", -0.3)) if power < 0.0 else {}
+	if not lane.is_empty():
+		var to_spot := Steering.flat(lane["spot"] - ctx.ball.position).normalized() * float(lane["speed"])
+		kick(handling, player, ctx, KickAccuracy.with_error(to_spot, error, ctx), 0.0, target, "pass")
+		ctx.possession.last_through = true
+		return
 	var lead := by_power(power, AUTO, _cfg("through_power_lead_min", 2.0), _cfg("through_power_lead_max", 10.0))
 	kick(handling, player, ctx, KickAccuracy.with_error(PassTargeting.through_velocity(player, target, ctx, lead),
 		error, ctx), 0.0, target, "pass")
+	ctx.possession.last_through = true
 
 
 ## A shot at `target`, a point in the opponent's goal (ShotAim); `charge` 0..1 from the bar;
