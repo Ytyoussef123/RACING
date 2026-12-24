@@ -19,6 +19,18 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
+### 2026-12-24 — Match camera like a usual football game (APK 0.9.7)
+
+#### Why
+Phone feedback on the Camera setting: Normal is too zoomed, Wide looks from above and is not practical to play.
+
+#### What was done
+- `camera.json`: the three views are now the same side view (28 to 30 degrees down, 32 degree lens), only the size changes: 11.5 / 15.5 / 19 m of court from top to bottom at the ball. Before: Normal 38 degrees and 11.6 m, Wide 55 degrees and 15.7 m.
+- Every court's `apron` is 40 m: at the lower angle the edge of the ground was visible on the beach, rooftop and open lot courts.
+
+#### Checks
+Pictures of the views at midfield and in front of a goal, on the four courts. Look only: no gameplay number changed. Not run on a phone.
+
 ### 2026-12-24 — Movements recorded on a real player (APK 0.9.6)
 
 #### Why

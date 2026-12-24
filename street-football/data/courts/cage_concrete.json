@@ -13,7 +13,7 @@
 	"goal_area_depth": 3.5,
 	"goal_area_width": 8.0,
 	"line_width": 0.1,
-	"apron": 7.0,
+	"apron": 40.0,
 	"worn": 1,
 	"wall_texture": "brick",
 	"scenery": "street",

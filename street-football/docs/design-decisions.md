@@ -2,7 +2,7 @@
 
 ## View: 3D low-poly, fixed angled camera (decided Phase 1, 2026-11-14)
 
-- 3D scene with a fixed camera about 55° above the pitch, looking along the long side and following the ball with a little lag.
+- 3D scene with a fixed-angle camera on the side of the pitch (about 55° down at first; about 29° since 0.9.7, like a TV broadcast), following the ball with a little lag.
 - **Why not 2D isometric sprites:** the ball needs real height (lobs, chips, headers, bounces off cage walls). In 2D, height is faked and wall bounces and lobs feel wrong. Sprites also need every animation drawn for 8 directions, which is far more art than one low-poly rigged model.
 - **Performance:** the court is small and flat, with 10 players, few lights and baked or blob shadows, so it stays light on mid-range phones.
 - Gameplay logic runs on the ground plane (x, z), with height only for the ball. That keeps the AI simple and makes later online sync easier.

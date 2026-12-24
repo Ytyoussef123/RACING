@@ -33,8 +33,8 @@ func build(court: CourtData) -> void:
 func _build_ground() -> void:
 	var repeat := CourtMaterials.meters("ground_meters", 7.0)
 	var around := CourtMaterials.ground(_court.color("surround", Color(0.23, 0.24, 0.26)))
-	# Beyond the apron there is nothing to see on courts without scenery.
-	var apron := _court.number("apron", 6.0) if _court.text("scenery", "").is_empty() else 40.0
+	# Wide enough for the ground to fill the picture in every camera view (camera.json).
+	var apron := _court.number("apron", 40.0)
 	_batch.box(Vector3(_court.length + apron * 2.0, 0.1, _court.width + apron * 2.0), Vector3(0.0, -0.07, 0.0), around, false, repeat * 1.3)
 	var ground_color := _court.color("ground", Color(0.36, 0.38, 0.4))
 	var pitch := CourtMaterials.ground(ground_color)

@@ -1,9 +1,9 @@
 {
-	"_note": "Match camera above the near long side, following the ball. Three views, picked in Settings: pitch = angle down from horizontal (degrees), distance = meters from the followed point, fov = vertical field of view (degrees), z_follow_factor = how much it follows the ball across the court (0 = stays on the halfway line). 'wide' is the original Phase 2 view; since 0.9.0 the two others are closer and lower (the players looked small on the phone).",
+	"_note": "Match camera above the near long side, following the ball. Three views, picked in Settings: pitch = angle down from horizontal (degrees), distance = meters from the followed point, fov = vertical field of view (degrees), z_follow_factor = how much it follows the ball across the court (0 = stays on the halfway line). Since 0.9.7 all three are the same TV view from the side (low angle, far away, narrow lens): only the size changes. Meters seen from top to bottom at the ball = 2 x distance x tan(fov / 2): close 11.5, normal 15.5, wide 19.",
 	"presets": {
-		"close": {"pitch_degrees": 34.0, "distance": 11.5, "fov": 45.0, "z_follow_factor": 0.75},
-		"normal": {"pitch_degrees": 38.0, "distance": 14.0, "fov": 45.0, "z_follow_factor": 0.65},
-		"wide": {"pitch_degrees": 55.0, "distance": 19.0, "fov": 45.0, "z_follow_factor": 0.4}
+		"close": {"pitch_degrees": 28.0, "distance": 20.0, "fov": 32.0, "z_follow_factor": 0.6},
+		"normal": {"pitch_degrees": 29.0, "distance": 27.0, "fov": 32.0, "z_follow_factor": 0.45},
+		"wide": {"pitch_degrees": 30.0, "distance": 33.0, "fov": 32.0, "z_follow_factor": 0.35}
 	},
 	"default_preset": "normal",
 	"follow_speed": 4.0,
