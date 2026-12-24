@@ -16,6 +16,7 @@ func _ready() -> void:
 	_test_pass_power()
 	_test_bar_shows_after_tap()
 	_test_through_lead()
+	_test_through_between()
 	_test_clear_power()
 	_test_keeper_kicks()
 	_test_shot_red_zone()
@@ -152,15 +153,35 @@ func _test_bar_shows_after_tap() -> void:
 func _test_through_lead() -> void:
 	var aim := Vector3(2.0, 0.0, 6.0).normalized()
 	var setup := _setup(Vector3(2.0, 0.0, 6.0))
-	var tap := _held_kick(setup, "through", 3, aim)
+	# A tap picks its own spot (ThroughLane), so the bar is checked between a short and a full hold.
+	var short := _held_kick(setup, "through", 25, aim)
 	_free(setup)
 	setup = _setup(Vector3(2.0, 0.0, 6.0))
 	var full := _held_kick(setup, "through", 70, aim)
 	_free(setup)
-	var tap_dir := Vector2(tap.x, tap.z).normalized()
+	var short_dir := Vector2(short.x, short.z).normalized()
 	var full_dir := Vector2(full.x, full.z).normalized()
-	_check("through: holding longer plays the ball further in front of the runner", full_dir.x > tap_dir.x + 0.1,
-		"tap=%s full=%s" % [tap_dir, full_dir])
+	_check("through: holding longer plays the ball further in front of the runner", full_dir.x > short_dir.x + 0.1,
+		"short=%s full=%s" % [short_dir, full_dir])
+
+
+## Two defenders stand in front of the runner: a tap finds the way between them, on the ground.
+func _test_through_between() -> void:
+	var setup := _setup(Vector3(6.0, 0.0, 4.0))
+	var ctx: MatchContext = setup[0]
+	var them: Team = ctx.teams[1]
+	var defenders := [_spawn(them, Vector3(6.0, 0.0, 0.0)), _spawn(them, Vector3(6.0, 0.0, 7.0))]
+	var velocity := _held_kick(setup, "through", 3, Vector3(6.0, 0.0, 3.0).normalized())
+	var way := Vector3(velocity.x, 0.0, velocity.z).normalized()
+	var nearest := INF
+	for d: Player in defenders:
+		var from := d.position - ctx.ball.position
+		nearest = minf(nearest, (from - way * from.dot(way)).length())
+		d.queue_free()
+	_free(setup)
+	_check("through: a tap plays the ball on the ground between two defenders",
+		velocity.length() > 5.0 and way.z > 0.0 and nearest > 1.0 and velocity.y < 0.5,
+		"velocity=%s nearest=%.2f" % [velocity, nearest])
 
 
 func _test_clear_power() -> void:

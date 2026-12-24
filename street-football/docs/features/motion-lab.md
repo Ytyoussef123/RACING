@@ -1,6 +1,6 @@
 # Motion lab
 
-Last change: 2026-12-23, 4 pass and control cases added. Before that: created (branch `claude/project-thread-1r8xez`).
+Last change: 2026-12-24, second part "Tactiques" (branch `claude/project-thread-uu7uho`). Before that: 2026-12-23, 4 pass and control cases added. Before that: created (branch `claude/project-thread-1r8xez`).
 
 - 2026-12-24: case "control_turn"; the page draws the photographed skin (`uOld`: the drawn skin of 0.9.9 on the "before" side, `old=` its bodies).
 - 2026-12-24: case "head", camera "Tête", and `old=<folder>` in `pack.py`: the bodies and skins of the version before, shown on the "before" side (the shader copy has `uOld`).
@@ -9,6 +9,8 @@ Last change: 2026-12-23, 4 pass and control cases added. Before that: created (b
 ## What it does now
 - Shows each movement alone: 24 situations played by the real game code with only the players they need (dribble, turn, pass and control, long pass, three shots, save, feint, roulette, standing tackle won / missed, slide, shoulder duel won / lost, MATCH-UP), in a 3D page: slow motion, frame by frame, free camera, before / new.
 - The user looks at a case, says what is wrong, and that case is improved.
+
+- Two tabs: "Mouvements" (this file) and "Tactiques" (`tactics.md`: `tactics.js`, `tactics.json`).
 
 ## Where it lives
 - `tests/motion_lab.tscn` + `motion_lab.gd` (plays and records bones and ball, 30 per second), `tests/motion_lab_cases.gd` (`MotionLabCases.ALL`: who, where, how long, what each player wants; `want` = the event it must end with, seeds are tried until it does). Not in the APK.
@@ -23,4 +25,5 @@ Last change: 2026-12-23, 4 pass and control cases added. Before that: created (b
 - Keep the recordings and the packed page out of the project folder (`*.json` goes into the APK). The page holds finished poses only, never the Mixamo source files.
 
 ## History
+- 2026-12-24: tab "Tactiques". Why: user request. See `tactics.md`.
 - 2026-12-23: created. Why: the user asked to see the animations one by one, and cases such as a player trying to take the ball from another, before going on case by case.

@@ -20,4 +20,16 @@ const ALL: Dictionary = {
 	"through_side": {"seconds": 7.0, "want": "through", "at": {
 		"G": [-19, 0], "A": [0, 7.5, 3.0], "B": [8, -2.5, 2.0], "C": [-2, -4, 2.0], "D": [-9, 2],
 		"K": [20, 0], "1": [10, 0.5], "2": [6.5, 6], "3": [3.5, 9, -1.0], "4": [1, -4]}},
+	# A teammate close by, a defender coming at the carrier, room behind him.
+	"one_two": {"seconds": 6.0, "want": "one_two", "at": {
+		"G": [-19, 0], "A": [-4, -1, 3.0], "B": [9, 5], "C": [1.5, 3.5], "D": [-12, 1],
+		"K": [20, 0], "1": [11, 2], "2": [4.5, 5], "3": [0.8, -0.8, -1.0], "4": [7, -6]}},
+	# Everybody on one side, a teammate alone on the other.
+	"switch_play": {"seconds": 7.0, "want": "lofted", "at": {
+		"G": [-19, 0], "A": [-2, 8.5, 1.5], "B": [5, 6], "C": [4, -9], "D": [-9, 5],
+		"K": [20, 0], "1": [7.5, 4], "2": [2.5, 5], "3": [0.6, 8.6, -1.0], "4": [-1.5, 4.8]}},
+	# The other side's four defenders: one presses, one covers him, the others mark.
+	"defend_block": {"seconds": 7.0, "want": "won", "at": {
+		"G": [-19, 0], "A": [-1, 1, 2.5], "B": [9, -4], "C": [3, 8], "D": [-9, -3],
+		"K": [20, 0], "1": [12, 0], "2": [7, 5], "3": [4, 0], "4": [6, -6]}},
 }

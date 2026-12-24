@@ -2,8 +2,11 @@ extends "res://tests/motion_lab.gd"
 ## Tactics lab: one tactical situation at a time, five against five, played by the real team brains,
 ## and written to a JSON file for the "Tactiques" part of the 3D page (see docs/features/tactics.md).
 ##
-##   godot --headless --path . res://tests/tactics_lab.tscn -- out=/tmp/tactics.json [only=a,b] [seed=N]
+##   godot --headless --path . res://tests/tactics_lab.tscn -- out=/tmp/tactics.json [only=a,b] [seed=N] [any=1]
 ##   godot --headless --path . res://tests/tactics_lab.tscn -- study=60 [only=a,b]
+##
+## A situation is played with other seeds until it shows what it is about ("want"); "any" keeps the
+## first one, whatever happens (the "before" side of the page).
 ##
 ## "study" plays each situation that many times, the players moved a little each time, and prints how
 ## the through pass ends; nothing is written.
@@ -11,9 +14,13 @@ extends "res://tests/motion_lab.gd"
 ## One picture out of three is kept: 20 a second.
 const KEEP := 3
 const JITTER := 1.2
+## Seeds tried for a situation.
+const TRIES := 300
 
 var _marks: Array = []
 var _running: Dictionary = {}
+var _jobs: Dictionary = {}
+var _job_list: Array = []
 var _kicks := 0
 var _holder: Player = null
 var _first_through := {}
@@ -35,14 +42,19 @@ func _ready() -> void:
 	var out := {"fps": 60 / KEEP, "bones": [], "looks": {}, "cases": {}}
 	var failures := 0
 	for name: String in names:
-		var record := {}
-		var first := int(options.get("seed", 1))
-		for number in range(first, first + MAX_SEEDS):
-			record = _run(name, number, 0.0, out)
-			if done(str(TacticsLabCases.ALL[name].get("want", ""))):
-				print("LAB %s: seed %d, %s" % [name, number, _marks])
+		# Looks for a seed that shows the situation, without the bodies (quick), then plays it again
+		# with them. The same seed gives the same start in another version of the game.
+		var number := int(options.get("seed", 1))
+		var last := number + (0 if options.has("any") else TRIES - 1)
+		while number <= last:
+			_run(name, number, JITTER, {})
+			if options.has("any") or done(str(TacticsLabCases.ALL[name].get("want", ""))):
 				break
-			record = {}
+			number += 1
+		var record := {}
+		if number <= last:
+			record = _run(name, number, JITTER, out)
+			print("LAB %s: seed %d, %s" % [name, number, _marks])
 		if record.is_empty():
 			failures += 1
 			print("LAB %s: never happened" % name)
@@ -55,11 +67,33 @@ func _ready() -> void:
 	get_tree().quit(1 if failures > 0 else 0)
 
 
-## What the situation had to show has happened.
+## What the situation had to show has happened (marks: [time, kind, who, to, x, z]).
 func done(want: String) -> bool:
-	if want == "through":
-		return _first_through.get("end", "") == "runner" and _marks.any(func(m: Array) -> bool: return m[1] == "shot")
-	return want.is_empty() or _marks.any(func(m: Array) -> bool: return m[1] == want)
+	var marks := _marks.filter(func(m: Array) -> bool: return m[1] != "run")
+	for k in range(marks.size()):
+		var next: Array = marks.slice(k, k + 5)
+		while next.size() < 5:
+			next.append([INF, "", "", "", 0.0, 0.0])
+		if want == "won":
+			# Two seconds of defending at least, then one of the four (not the keeper) wins it.
+			if next[0][1] in ["lofted", "shot", "goal"]:
+				return false
+			if not str(next[0][2]) in "ABCD":
+				return next[0][1] == "take" and str(next[0][2]) in "1234" and float(next[0][0]) > 2.5
+		elif not str(next[0][2]) in "ABCD" or next[1][1] != "take" or next[1][2] != next[0][3]:
+			if want == "through" and next[0][1] == "through":
+				return false
+		elif want == "through" and next[0][1] == "through":
+			# The runner takes it and shoots.
+			return next[2][1] == "shot" and next[2][2] == next[1][2] and (_first_through.get("between", false) or float(next[0][0]) > 3.0)
+		elif want == "one_two" and next[0][1] == "pass" and next[2][1] in ["pass", "through"] and next[2][3] == next[0][2] \
+				and next[3][1] == "take" and next[3][2] == next[0][2]:
+			# Given back at once, and he is further up.
+			if float(next[2][0]) - float(next[1][0]) < 1.2 and float(next[3][4]) - float(next[0][4]) > 5.0:
+				return true
+		elif want == "lofted" and next[0][1] == "lofted" and absf(float(next[1][5]) - float(next[0][5])) > 9.0:
+			return float(next[2][0]) - float(next[1][0]) > 0.7
+	return want.is_empty()
 
 
 func _study(name: String, times: int) -> void:
@@ -119,6 +153,8 @@ func _run(name: String, number: int, jitter: float, out: Dictionary) -> Dictiona
 		team.brain.kick_seen = _ctx.possession.kick_count
 	_marks = []
 	_running = {}
+	_jobs = {}
+	_job_list = []
 	_kicks = _ctx.possession.kick_count
 	# Everybody is already moving when the carrier makes up his mind.
 	holder.ai.think_timer = 0.6
@@ -141,6 +177,8 @@ func _run(name: String, number: int, jitter: float, out: Dictionary) -> Dictiona
 		elif out.is_empty() and _first_through.has("end") and _ctx.possession.last_kick_kind == "shot" and _ctx.possession.holder != null:
 			break
 	record["events"] = _marks
+	record["jobs"] = _job_list
+	record["seed"] = number
 	return record
 
 
@@ -175,14 +213,22 @@ func _watch(i: int) -> void:
 		if runs and not _running.get(id, false):
 			_mark(i, "run", p)
 		_running[id] = runs
+		var job := _job(p)
+		if job != _jobs.get(id, ""):
+			_jobs[id] = job
+			_job_list.append([snappedf(i * DT, 0.01), id, job])
 	var possession := _ctx.possession
 	if possession.kick_count != _kicks:
 		_kicks = possession.kick_count
 		var kind := "through" if possession.last_through else possession.last_kick_kind
-		if kind in ["pass", "through", "shot"]:
+		if kind == "pass" and _ctx.ball.velocity.y > 3.0:
+			kind = "lofted"
+		if kind in ["pass", "through", "lofted", "shot"]:
 			_mark(i, kind, possession.last_kicker, possession.pass_target)
-		if _first_through.is_empty() and possession.last_through:
-			_first_through = {"target": possession.pass_target, "kick": _kicks}
+		if _first_through.is_empty() and possession.last_through and possession.last_kicker.team.index == 0:
+			var from := Vector2(_ctx.ball.position.x, _ctx.ball.position.z)
+			_first_through = {"target": possession.pass_target, "from": from, "defenders": _cast["1"].team.outfield().map(
+				func(p: Player) -> Vector2: return Vector2(p.position.x, p.position.z))}
 		_holder = null
 	if possession.holder != null and possession.holder != _holder:
 		_holder = possession.holder
@@ -190,9 +236,46 @@ func _watch(i: int) -> void:
 		if not _first_through.is_empty() and not _first_through.has("end"):
 			_first_through["end"] = "runner" if _holder == _first_through["target"] else \
 				"teammate" if _holder.team.index == 0 else "lost"
+			_first_through["between"] = _went_between(_first_through["from"], Vector2(_ctx.ball.position.x, _ctx.ball.position.z),
+				_first_through["defenders"])
+
+
+## The pass went between two defenders: one on each side of its way, less than 5 m from it.
+static func _went_between(from: Vector2, to: Vector2, defenders: Array) -> bool:
+	var way := (to - from).normalized()
+	var left := false
+	var right := false
+	for at: Vector2 in defenders:
+		var along := (at - from).dot(way)
+		var aside := (at - from).dot(way.orthogonal())
+		if along > 1.0 and along < from.distance_to(to) and absf(aside) < 5.0:
+			left = left or aside > 0.0
+			right = right or aside <= 0.0
+	return left and right
+
+
+## What he is doing for his side, for the labels of the page.
+func _job(p: Player) -> String:
+	if p.is_keeper:
+		return ""
+	var possession := _ctx.possession
+	if possession.holder == p:
+		return "ball"
+	if possession.holder == null and possession.pass_target == p:
+		return "receive"
+	if AttackRoles.in_possession(p.team, _ctx):
+		if p.ai.run_left > 0.0 or p.ai.go_left > 0.0:
+			return "run"
+		return ["", "support", "forward", "cover_back"][int(p.ai.attack_role)]
+	if p == p.team.brain.chaser:
+		return "press"
+	if p == p.team.brain.cover:
+		return "cover"
+	return "mark" if p.ai.mark != null else "zone"
 
 
 func _mark(i: int, kind: String, who: Player, to: Player = null) -> void:
 	if kind == "goal" and _marks.any(func(m: Array) -> bool: return m[1] == "goal"):
 		return
-	_marks.append([snappedf(i * DT, 0.01), kind, _cast.find_key(who) if who != null else "", _cast.find_key(to) if to != null else ""])
+	_marks.append([snappedf(i * DT, 0.01), kind, _cast.find_key(who) if who != null else "", _cast.find_key(to) if to != null else "",
+		snappedf(_ctx.ball.position.x, 0.01), snappedf(_ctx.ball.position.z, 0.01)])

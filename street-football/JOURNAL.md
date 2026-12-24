@@ -19,6 +19,20 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
+### 2026-12-24 — Tactics: the through pass between defenders, and a "Tactiques" part in the 3D page
+
+#### What was done
+- User request: improve the players' tactics, first the long pass on the ground between two or three defenders, in front of the running teammate; and a second part of the web page for tactics, with about ten players. No APK for now, so no new version number.
+- `ThroughLane` (new) finds the spot and the speed; the runner starts into the open lane and takes the ball in his stride. Details in `docs/features/tactics.md`.
+- `tests/tactics_lab.tscn` records five situations; the page shows them with the ways, the jobs and the steps.
+- Special passers (his idea, fictional players only) come later; the stats already allow it.
+
+#### Checks
+- 12 computer matches, same seeds before and after: through passes to a teammate 54 of 90 -> 78 of 87, all passes 69 -> 73 %, goals 4.50 -> 4.08. All 11 suites: 0 failures (one check of `kick_power_test` rewritten: it compared the bar with the old fixed tap). Page looked at in a computer browser, large and phone size. Not tested on a phone.
+
+#### Next
+- The user looks at the page and says which tactic to improve. Then special passers.
+
 ### 2026-12-24 — Real skin, stronger bodies, passes to the end, one turn to receive
 
 #### What was done
