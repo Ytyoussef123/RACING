@@ -2,22 +2,20 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cn7u3775p4va0"
-path.s3tc="res://.godot/imported/folds.png-fb34539c8d01ff1c29451c44cab774af.s3tc.ctex"
-path.etc2="res://.godot/imported/folds.png-fb34539c8d01ff1c29451c44cab774af.etc2.ctex"
+uid="uid://dbillrygnbkgl"
+path="res://.godot/imported/hair.png-c9e5b33eea5e7db77b5be9a7e6999bd7.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc", "etc2_astc"],
-"vram_texture": true
+"vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/art/players/bodies/folds.png"
-dest_files=["res://.godot/imported/folds.png-fb34539c8d01ff1c29451c44cab774af.s3tc.ctex", "res://.godot/imported/folds.png-fb34539c8d01ff1c29451c44cab774af.etc2.ctex"]
+source_file="res://assets/art/players/bodies/hair.png"
+dest_files=["res://.godot/imported/hair.png-c9e5b33eea5e7db77b5be9a7e6999bd7.ctex"]
 
 [params]
 
-compress/mode=2
+compress/mode=0
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

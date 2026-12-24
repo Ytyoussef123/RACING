@@ -10,12 +10,13 @@ const TEXTURES := {
 	"skin_hair": preload("res://assets/art/players/bodies/skin_hair.png"),
 	"digits": preload("res://assets/art/players/bodies/digits.png"),
 	"cloth_map": preload("res://assets/art/players/bodies/cloth.png"),
-	"folds": preload("res://assets/art/players/bodies/folds.png"),
+	"hair_map": preload("res://assets/art/players/bodies/hair.png"),
 }
 
-## Shader numbers of the cloth: key in body.json, fallback.
+## Shader numbers of the cloth, hair and skin: key in body.json, fallback.
 const CLOTH := {"fold_slope": ["cloth_fold_slope", 0.9], "fold_shade": ["cloth_fold_shade", 0.3], "sheen": ["cloth_sheen", 0.5],
-	"cloth_white": ["cloth_white", 0.8]}
+	"cloth_white": ["cloth_white", 0.8], "hair_tiles": ["hair_tiles", 9.0], "hair_slope": ["hair_slope", 0.8],
+	"skin_glow": ["skin_glow", 0.35]}
 
 var _material: ShaderMaterial
 var _sway: ClothSway = ClothSway.new()
@@ -29,6 +30,13 @@ static func body_scene(player_id: String, skin: Color) -> String:
 	if list.is_empty():
 		return ""
 	return str(list[absi(hash(player_id)) % list.size()])
+
+
+## The darkest skins are lifted a little: in the shade the face would be a black shape without relief.
+static func lit_skin(skin: Color) -> Color:
+	var low := float(_cfg("skin_lift_below", 0.3))
+	var lift := maxf(0.0, low - skin.get_luminance()) * float(_cfg("skin_lift", 0.9))
+	return Color(skin.r + lift, skin.g + lift * 0.74, skin.b + lift * 0.55, skin.a)
 
 
 func wear(meshes: Array[MeshInstance3D]) -> void:
@@ -46,9 +54,10 @@ func wear(meshes: Array[MeshInstance3D]) -> void:
 
 
 func set_look(player_id: String, skin: Color, hair: Color, style: String, boots: Color) -> void:
-	_material.set_shader_parameter("skin_color", skin)
+	_material.set_shader_parameter("skin_color", lit_skin(skin))
 	_material.set_shader_parameter("hair_color", hair)
 	_material.set_shader_parameter("boots_color", boots)
+	_material.set_shader_parameter("hair_stretch", float(_cfg("hair_stretch_long", 0.3)) if style == "long" else 1.0)
 	var scalps: Dictionary = _cfg("human_scalp", {})
 	_material.set_shader_parameter("scalp", float(scalps.get(style, 0.9)))
 	var beards: Array = _cfg("human_beards", [0.0])

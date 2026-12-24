@@ -125,7 +125,7 @@ func _spawn(id: String, who: Dictionary, teams: Array[Team], out: Dictionary) ->
 func _describe(p: Player, id: String, kit: Dictionary, out: Dictionary) -> void:
 	var look := {"name": p.display_name, "number": p.number, "keeper": p.is_keeper, "height": p.height,
 		"body": BodyDress.body_scene(id, p._skin()).get_file().get_basename(),
-		"skin": p._skin().to_html(false), "hair": p.profile.look_color("hair", Color.BLACK).to_html(false),
+		"skin": BodyDress.lit_skin(p._skin()).to_html(false), "hair": p.profile.look_color("hair", Color.BLACK).to_html(false),
 		"hair_style": str(p.profile.look.get("hair_style", "short")), "boots": PlayerRig.boot_color_for(id).to_html(false),
 		"pattern": maxi(0, (Config.get_value("body", "kit_patterns", ["plain"]) as Array).find(str(kit.get("pattern", "plain"))))}
 	for part in ["shirt", "trim", "shorts", "socks"]:

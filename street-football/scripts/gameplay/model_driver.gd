@@ -13,6 +13,7 @@ var _contact_at: Vector3 = Vector3.ZERO
 var _peak_speed: float = 0.0
 var _stance: KickStance = KickStance.new()
 var _cut: CutStance = CutStance.new()
+var _head: HeadLook = HeadLook.new()
 
 
 func _init(model: ModelBody, animator: PlayerAnimator) -> void:
@@ -55,8 +56,10 @@ func update(delta: float, speed: float, forward: float, sideways: float, facing:
 	var loose: Array = _cfg.get("plant_free_actions", [])
 	limbs.plant = move_toward(limbs.plant, 0.0 if loose.has(_a.action) else 1.0, delta * _n("plant_weight_rate", 8.0))
 	_reach_for_ball()
-	limbs.look_at = _a.ball_at
-	limbs.look_weight = 1.0 if _a.ball_known and not _a.holding and not loose.has(_a.action) else 0.0
+	_head.update(delta, _a, _model.place(), _model.way(), loose.has(_a.action))
+	limbs.look_yaw = _head.yaw
+	limbs.look_pitch = _head.pitch
+	limbs.look_hold = _head.hold
 	# Controlling the ball on the run, his legs keep running and only the foot goes to it.
 	_model.action_weight = 1.0 if not _a.action in ["receive", "receive_air"] else lerpf(1.0, _n("receive_run_weight", 0.3), smoothstep(1.2, 3.5, speed))
 	_model.apply(delta, _a.pose, _a.action, _a.action_time, _a.action_duration, _a.side if not _a.action.is_empty() else _a.windup_side,

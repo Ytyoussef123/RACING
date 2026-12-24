@@ -1,9 +1,10 @@
 """Packs the files of the motion lab page (index.html) from the recordings of tests/motion_lab.tscn.
 
-    python3 tools/motion_lab/pack.py <out folder> before=<lab.json> [after=<lab.json>]   (numpy, Pillow)
+    python3 tools/motion_lab/pack.py <out folder> before=<lab.json> [after=<lab.json>] [old=<bodies folder>]   (numpy, Pillow)
 
 Writes moves.json (bones, looks, frames as base64 int16), bodies.json (the human bodies that are
-used) and the skin and cloth textures as small JPEG data. Only the finished poses of the players go in
+used) and the skin and cloth textures as small JPEG data. old=: the bodies and maps of the version
+before, shown on the "before" side. Only the finished poses of the players go in
 the page, never the source movement files."""
 import base64
 import io
@@ -75,33 +76,42 @@ def moves(path):
     return lab
 
 
-def picture(name, size):
-    im = Image.open(os.path.join(ART, name)).convert("RGB").resize(size, Image.LANCZOS)
+def picture(name, size, art=ART):
+    im = Image.open(os.path.join(art, name)).convert("RGB").resize(size, Image.LANCZOS)
     out = io.BytesIO()
     im.save(out, "JPEG", quality=88)
     return "data:image/jpeg;base64," + base64.b64encode(out.getvalue()).decode()
 
 
+def bodies(looks, art):
+    out = {}
+    for name in sorted({l["body"] for l in looks.values()}):
+        hairs = {"hair_" + l["hair_style"] for l in looks.values() if l["body"] == name}
+        out[name] = body(os.path.join(art, name + ".glb"), hairs)
+    return out
+
+
 def main(out, sources):
     os.makedirs(out, exist_ok=True)
+    old = sources.pop("old", None)
     data = {k: moves(p) for k, p in sources.items()}
     first = data["before"]
     looks = first["looks"]
+    old_looks = {k: dict(v) for k, v in looks.items()}
     for other in data.values():
         looks.update(other["looks"])
     # Only the situations that changed are shown twice.
     after = {k: c for k, c in data.get("after", {}).get("cases", {}).items() if c["cast"] != first["cases"][k]["cast"]}
     print("changed:", ", ".join(after))
     page = {"fps": first["fps"], "bones": first["bones"], "looks": looks, "before": first["cases"],
-            "after": after}
+            "after": after, "old": {"looks": old_looks}}
     json.dump(page, open(os.path.join(out, "moves.json"), "w"), separators=(",", ":"))
-    bodies = {}
-    for name in sorted({l["body"] for l in looks.values()}):
-        hairs = {"hair_" + l["hair_style"] for l in looks.values() if l["body"] == name}
-        bodies[name] = body(os.path.join(ART, name + ".glb"), hairs)
-    textures = {"skin_detail": picture("skin_detail.png", (1024, 1024)), "skin_hair": picture("skin_hair.png", (512, 512)),
-                "folds": picture("folds.png", (512, 512)), "cloth": picture("cloth.png", (512, 512)), "digits": picture("digits.png", (1280, 192))}
-    json.dump({"bodies": bodies, "textures": textures}, open(os.path.join(out, "bodies.json"), "w"), separators=(",", ":"))
+    now = {"skin_detail": (1024, 1024), "skin_hair": (512, 512), "hair": (256, 256), "cloth": (512, 512), "digits": (1280, 192)}
+    pack = {"bodies": bodies(looks, ART), "textures": {k: picture(k + ".png", v) for k, v in now.items()}}
+    if old:
+        sizes = {"skin_detail": (1024, 1024), "skin_hair": (512, 512), "folds": (512, 512)}
+        pack["old"] = {"bodies": bodies(old_looks, old), "textures": {k: picture(k + ".png", v, old) for k, v in sizes.items()}}
+    json.dump(pack, open(os.path.join(out, "bodies.json"), "w"), separators=(",", ":"))
     shutil.copy(os.path.join(HERE, "index.html"), out)
     for f in sorted(os.listdir(out)):
         print("%s: %d kB" % (f, os.path.getsize(os.path.join(out, f)) // 1024))

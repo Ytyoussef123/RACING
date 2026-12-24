@@ -19,6 +19,20 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
+### 2026-12-24 — 0.9.9: better bodies and heads, and players who look around
+
+#### What was done
+- User request: improve the players' body, head and head movement. Close-ups first, to list what looked fake: hair like a smooth helmet, collar up to the chin, broken stripes on the shoulders, very dark faces without relief, head always bowed on the ball.
+- `tools/players/refine_bodies.py` (new, works on the finished bodies): lower collar, straight trims and stripes, rounder heads, hair that fades into the skin, more depth in the face. Shader: curls, skin light at the outline, seam of the sleeves.
+- `HeadLook` (new): eyes up the court with the ball, down at each touch, glances at teammates and opponents, a look at the target before a kick. Look only.
+- Motion lab: case "head", camera on the head, the old bodies on the "before" side.
+
+#### Checks
+- All 11 suites: 0 failures. Balance unchanged: 3.83 goals, 14.0 shots, 6.2 saves. Pictures of the real game looked at. Bodies have about 20 % more triangles; the picture time on the PC went from 288 to 300 ms (no graphics card there). Not tested on a phone yet.
+
+#### Next
+- The user tests 0.9.9 on the phone (look and smoothness), and chooses the long pass.
+
 ### 2026-12-24 — Long pass from the user's video, to choose from
 
 #### What was done

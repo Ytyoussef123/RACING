@@ -6,7 +6,7 @@ extends RefCounted
 ##  - the body leans over its feet when it speeds up, brakes or turns;
 ##  - moving at an angle to where he looks, the hips and legs turn that way, not the chest;
 ##  - a foot meets the ball (touch, pass, shot, tackle), the keeper's hands reach it;
-##  - the head follows the ball.
+##  - the head turns to what he looks at (HeadLook).
 ## Works in the skeleton's space. Numbers: data/config/animation.json (plant_*, reach_*, look_*).
 
 ## Radians: + forward, and + to his left.
@@ -38,9 +38,10 @@ var shift: Vector3 = Vector3.ZERO
 ## Hands on the ball (world), how much (0..1).
 var hands_goal: Vector3 = Vector3.ZERO
 var hands_weight: float = 0.0
-## What he looks at (world); look_weight 0: straight ahead.
-var look_at: Vector3 = Vector3.ZERO
-var look_weight: float = 0.0
+## Where the head is turned (HeadLook): radians to his left, down, and how much it is held there.
+var look_yaw: float = 0.0
+var look_pitch: float = 0.0
+var look_hold: float = 0.0
 
 ## Where the middle of each foot is (world; left, right), and whether it stands there.
 var foot_at: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
@@ -56,8 +57,7 @@ var _trunk: Array[int] = []
 var _toe_rest: float = 0.0
 var _ankle_rest: float = 0.0
 var _hips_drop: float = 0.0
-var _look_yaw: float = 0.0
-var _look_pitch: float = 0.0
+var _face_rest: Vector3 = Vector3.BACK
 
 
 func setup(clips: ClipBlender) -> void:
@@ -73,6 +73,7 @@ func setup(clips: ClipBlender) -> void:
 		if b.has(key):
 			_trunk.append(b[key])
 	_toe_rest = _s.get_bone_global_rest(_legs[0][3]).origin.y
+	_face_rest = _s.get_bone_global_rest(_trunk[_trunk.size() - 1]).basis.orthonormalized().inverse() * Vector3.BACK
 	_ankle_rest = _s.get_bone_global_rest(_legs[0][2]).origin.y
 
 
@@ -154,14 +155,21 @@ func place(delta: float, locals: Array[Quaternion], hips_at: Vector3) -> void:
 		1.0 - exp(-_n("plant_hips_rate", 18.0) * delta))
 	_s.set_bone_pose_position(hips_bone, hips_pos)
 	_s.set_bone_pose_rotation(hips_bone, hips_basis.get_rotation_quaternion())
-	_place_trunk(delta, locals, hips_turn, hips_basis, hips_pos, lean, to_skeleton)
+	_place_trunk(locals, hips_turn, hips_basis, hips_pos, lean, to_skeleton)
 
 
 ## Chest, neck and head: the chest keeps looking ahead, the head goes toward the ball. Then the hands.
-func _place_trunk(delta: float, locals: Array[Quaternion], hips_turn: Basis, hips_basis: Basis, hips_pos: Vector3,
+func _place_trunk(locals: Array[Quaternion], hips_turn: Basis, hips_basis: Basis, hips_pos: Vector3,
 		lean: Basis, to_skeleton: Transform3D) -> void:
-	_follow_look(delta, to_skeleton)
 	var recorded := hips_turn
+	# The recorded head already looks somewhere: only the difference is added.
+	var face := hips_turn
+	for k in range(1, _trunk.size()):
+		face = face * Basis(locals[_trunk[k]])
+	var ahead := face * _face_rest
+	var keep := look_hold * _n("look_steady", 0.8)
+	var yaw := look_yaw - atan2(ahead.x, ahead.z) * keep
+	var pitch := look_pitch - atan2(-ahead.y, Vector2(ahead.x, ahead.z).length()) * keep
 	var parent := hips_basis
 	var at := hips_pos
 	var chest := hips_basis
@@ -174,11 +182,14 @@ func _place_trunk(delta: float, locals: Array[Quaternion], hips_turn: Basis, hip
 		var is_head := k == _trunk.size() - 1
 		if k >= _trunk.size() - 2:
 			var share := 1.0 if is_head else _n("look_neck_share", 0.4)
-			wanted = Basis(Vector3.UP, _look_yaw * share) * Basis(wanted.x.normalized(), _look_pitch * share) * recorded
+			wanted = Basis(Vector3.UP, yaw * share) * Basis(Basis(Vector3.UP, look_yaw * share) * Vector3.RIGHT, pitch * share) * recorded
 		elif k == 1:
 			# Half the turn between hips and chest here, the rest above.
 			wanted = Basis(parent.get_rotation_quaternion().slerp(wanted.get_rotation_quaternion(), 0.5)) \
 				if absf(travel) > 0.05 else wanted
+		if k == _trunk.size() - 3:
+			# The shoulders come along a little.
+			wanted = Basis(Vector3.UP, look_yaw * look_hold * _n("look_chest_share", 0.12)) * wanted
 		at += parent * origin
 		_pose(bone, parent, wanted)
 		parent = wanted
@@ -231,22 +242,6 @@ func _ankle_at_ball(to_world: Transform3D, toe_from_ankle: Vector3, unit: float)
 	var goal := foot_goal - ahead * _n("reach_ball_gap", 0.12) - way * _n("reach_foot_share", 0.75)
 	goal.y = maxf(goal.y, _ankle_rest * unit)
 	return goal
-
-
-func _follow_look(delta: float, to_skeleton: Transform3D) -> void:
-	var yaw := 0.0
-	var pitch := 0.0
-	if look_weight > 0.01:
-		var to := to_skeleton * look_at - (_s.get_bone_global_rest(_trunk[_trunk.size() - 1]).origin)
-		var side := atan2(to.x, to.z)
-		var limit := deg_to_rad(_n("look_yaw_max", 65.0))
-		# Behind him, he does not try to see it.
-		yaw = clampf(side, -limit, limit) * look_weight * (1.0 - smoothstep(2.0, 2.8, absf(side)))
-		pitch = clampf(atan2(-to.y, Vector2(to.x, to.z).length()), deg_to_rad(-25.0), deg_to_rad(_n("look_pitch_max", 28.0))) \
-			* look_weight * _n("look_pitch_share", 0.6)
-	var rate := 1.0 - exp(-_n("look_rate", 7.0) * delta)
-	_look_yaw = lerpf(_look_yaw, yaw, rate)
-	_look_pitch = lerpf(_look_pitch, pitch, rate)
 
 
 func _pose(bone: int, parent: Basis, turned: Basis) -> void:

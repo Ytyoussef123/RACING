@@ -187,15 +187,6 @@ def digits():
     sheet.save(PLAYERS + "digits.png")
 
 
-def folds():
-    a = noise(1, (512, 512)) * 0
-    for sx, sy, k in ((9, 34, .5), (22, 12, .4), (40, 40, .35)):
-        b = gaussian_filter(RNG.standard_normal((512, 512)), (sy, sx), mode="wrap")
-        a += k * b / b.std()
-    weave = .012 * noise(.7, (512, 512))
-    Image.fromarray((np.clip(.80 + .055 * a + weave, 0, 1) * 255).astype("u1")).save(PLAYERS + "folds.png")
-
-
 def ball():
     """Classic 32-panel ball: panels of a truncated icosahedron."""
     g = (1 + 5 ** .5) / 2
@@ -220,6 +211,6 @@ def ball():
     save(np.stack([a, a, a * 1.01], -1), "assets/art/courts/ball.png")
 
 
-for draw in (ground, court_wear, brick, facade, fence_and_net, digits, folds, ball):
+for draw in (ground, court_wear, brick, facade, fence_and_net, digits, ball):
     if not sys.argv[1:] or draw.__name__ in sys.argv[1:]:
         draw()

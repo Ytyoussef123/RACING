@@ -100,6 +100,8 @@ func update_look(delta: float, part: float = 1.0) -> void:
 	_animator.strafing = intent.face.length() > 0.1 or is_keeper
 	_animator.guarding = intent.match_up_held and intent.face.length() > 0.1
 	_animator.ball_known = ball != null
+	_animator.team = team
+	_animator.beat = float(number + (team.index * 7 if team != null else 0))
 	if ball != null:
 		_animator.ball_at = ball.shown(part)
 		_animator.ball_speed = Vector3(ball.velocity.x, 0.0, ball.velocity.z)

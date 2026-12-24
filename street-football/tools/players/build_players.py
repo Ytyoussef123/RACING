@@ -7,6 +7,7 @@ MotionForge pack and gets that pack's bone directions, so its movements play on 
   python3 -m venv venv && venv/bin/pip install bpy numpy pillow
   git clone --depth 1 https://github.com/makehumancommunity/mpfb2
   venv/bin/python tools/players/build_players.py <path to mpfb2>   (from street-football/)
+Then run refine_bodies.py on the result: the game uses its files.
 """
 import os
 import shutil

@@ -35,6 +35,7 @@ static var ALL: Dictionary = {
 	"shoulder_won": {"play": "_shoulder", "frames": 160, "skip": 20, "want": "shoulder_won", "cast": {"A": _at(TEO, -6.0, 0.0), "D": _at(DEFENDER, -6.3, 1.5)}},
 	"shoulder_lost": {"play": "_shoulder", "frames": 160, "skip": 20, "want": "!shoulder_won", "cast": {"A": _at(TEO, -6.0, 0.0), "D": _at(DEFENDER, -6.3, 1.5)}},
 	"celebrate": {"play": "_celebrate", "frames": 210, "skip": 10, "cast": {"A": _at(TEO, 0.0, 0.0), "B": _at(YANIS, -1.0, -3.0), "C": _at(JAYLEN, -1.0, 3.0)}},
+	"head": {"play": "_head", "frames": 330, "skip": 20, "cast": {"A": _at(TEO, -9.0, 0.0), "B": _at(YANIS, -7.0, -6.0), "D": _at(DEFENDER, 6.0, 3.0, Vector3.LEFT)}},
 	"jockey": {"play": "_jockey", "frames": 210, "skip": 20, "cast": {"A": _at(TEO, -6.0, 0.0), "D": _at(DEFENDER, -3.6, 0.0, Vector3.LEFT)}},
 }
 
@@ -44,6 +45,19 @@ static func _at(who: Dictionary, x: float, z: float, facing: Vector3 = Vector3.R
 	placed["at"] = Vector3(x, 0.0, z)
 	placed["facing"] = facing
 	return placed
+
+
+## Jogs with the ball while a teammate runs beside him, then gives it to him.
+func _head(cast: Dictionary, ctx: MatchContext, i: int) -> void:
+	var a: Player = cast["A"]
+	var b: Player = cast["B"]
+	a.intent.move = Vector3.RIGHT
+	a.intent.aim = Steering.flat(b.position - a.position).normalized()
+	a.intent.pass_pressed = i == 230
+	b.intent.move = Vector3.RIGHT
+	if i > 230:
+		_receive(b, ctx, Vector3.ZERO)
+	cast["D"].intent.move = Vector3.LEFT if i < 60 else Vector3.ZERO
 
 
 ## Jogs, then sprints with the ball.
