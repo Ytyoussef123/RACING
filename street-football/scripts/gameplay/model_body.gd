@@ -25,6 +25,10 @@ var _setups: Dictionary = {}
 var _blender: ClipBlender = ClipBlender.new()
 ## Feet, hands, leans and look: set by PlayerAnimator before apply().
 var limbs: LimbPlacer = LimbPlacer.new()
+## Each new movement starts from the pose he is in; `started` changes when one starts (ModelDriver).
+var started: int = 0
+var started_lead: float = 0.0
+var _carry: PoseCarry = PoseCarry.new()
 ## The pose of the movements (bones' local turns, place of the hips), before `limbs`.
 var _locals: Array[Quaternion] = []
 var _hips_at: Vector3 = Vector3.ZERO
@@ -232,7 +236,7 @@ func apply(delta: float, p: RigPose, action: String, time: float, duration: floa
 	_tick += 1
 	if not FrameRate.full_motion and action.is_empty() and windup_amount <= 0.01 and _stop_time < 0.0 and _tick > 1 \
 			and _tick % maxi(1, int(_cfg("model_pose_every", 2))) != 0:
-		limbs.place(delta, _locals, _hips_at)
+		_place_limbs(delta)
 		return
 	_coded_pose(p)
 	var coded := _locals.duplicate()
@@ -265,7 +269,12 @@ func apply(delta: float, p: RigPose, action: String, time: float, duration: floa
 	_blender.slope_shoulders(_locals, deg_to_rad(float(_cfg("model_shoulder_slope_degrees", 11.0))))
 	for i in _blender.active:
 		_skeleton.set_bone_pose_rotation(i, _locals[i])
+	_place_limbs(delta)
+
+
+func _place_limbs(delta: float) -> void:
 	limbs.place(delta, _locals, _hips_at)
+	_carry.finish(delta, _skeleton, _blender.active, _bones["Hips"], started, started_lead, limbs.standing_legs())
 
 
 ## The jointed body's pose (RigPose): each joint angle turns the matching bone from its T-pose.

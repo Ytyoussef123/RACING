@@ -16,6 +16,9 @@ var _from: Vector3 = Vector3.ZERO
 var _stance: KickStance = KickStance.new()
 var _cut: CutStance = CutStance.new()
 var _head: HeadLook = HeadLook.new()
+## The way the body is shown (radians): see _steady.
+var _shown_way: float = 0.0
+var _steady_off: float = 0.0
 
 
 func _init(model: ModelBody, animator: PlayerAnimator) -> void:
@@ -28,7 +31,7 @@ func _init(model: ModelBody, animator: PlayerAnimator) -> void:
 func update(delta: float, speed: float, forward: float, sideways: float, facing: Vector3, velocity: Vector3) -> void:
 	var limbs := _model.limbs
 	_stance.update(delta, _a, limbs, _model.place(), facing, velocity)
-	_model.turn(_stance.turn)
+	_model.turn(_stance.turn + _steady(delta, facing))
 	if _model.dress != null:
 		_model.dress.blow(delta, velocity, _model.way())
 	_cut.update(delta, _a, limbs, _model.place(), facing, velocity)
@@ -62,6 +65,8 @@ func update(delta: float, speed: float, forward: float, sideways: float, facing:
 	limbs.look_yaw = _head.yaw
 	limbs.look_pitch = _head.pitch
 	limbs.look_hold = _head.hold
+	_model.started = _a.started
+	_model.started_lead = _a.started_lead
 	# Controlling the ball on the run, his legs keep running and only the foot goes to it.
 	_model.action_weight = 1.0 if not _a.action in ["receive", "receive_air"] else lerpf(1.0, _n("receive_run_weight", 0.3), smoothstep(1.2, 3.5, speed))
 	if _a.action in ["pass", "pass_long"]:
@@ -69,6 +74,20 @@ func update(delta: float, speed: float, forward: float, sideways: float, facing:
 		_model.action_weight = 1.0 - smoothstep(1.2, 3.5, speed) * smoothstep(_n("kick_run_through", 0.16), _n("kick_run_out", 0.4), _a.action_time - _a.lead)
 	_model.apply(delta, _a.pose, _a.action, _a.action_time, _a.action_duration, _a.side if not _a.action.is_empty() else _a.windup_side,
 		_a.keeper, _a.windup, _a.windup_amount, _a.lead)
+
+
+## Waiting for a ball he hesitates by a few degrees, several times a second: the body does not show it.
+## It stays within steady_degrees of where he faces, and comes back to it slowly.
+func _steady(delta: float, facing: Vector3) -> float:
+	var way := atan2(facing.x, facing.z)
+	var most := deg_to_rad(_n("steady_degrees", 7.0))
+	if not _a.awaiting:
+		# What is left of it goes away.
+		most = minf(most, absf(_steady_off) * exp(-_n("steady_out_rate", 10.0) * delta))
+	var off := clampf(wrapf(_shown_way - way, -PI, PI), -most, most) * exp(-_n("steady_rate", 3.0) * delta)
+	_shown_way = way + off
+	_steady_off = off
+	return off
 
 
 ## Running with the ball, his stride is stretched or shortened a little so that a foot is swinging
@@ -127,16 +146,21 @@ func _reach_for_ball() -> void:
 		contact = _a.touch_lead
 		time = _a.touch_time
 		limbs.foot_side = _a.touch_side
-	if not _a.action.is_empty() and (_a.lead > 0.0 or _a.action == "tackle_stand"):
+	# He pushes the ball on before the end of his control or kick: that touch has the foot.
+	var touch_again := contact >= 0.0 and _a.lead > 0.0 and _a.action_time - _a.touch_time > _a.lead + _n("reach_touch_again", 0.1)
+	if touch_again:
+		limbs.foot_under = false
+		limbs.foot_inside = Vector3.ZERO
+	if not _a.action.is_empty() and not touch_again and (_a.lead > 0.0 or _a.action == "tackle_stand"):
 		contact = _a.lead if _a.lead > 0.0 else _a.action_duration * 0.4
 		time = _a.action_time
 		limbs.foot_side = _a.side
 	if contact >= 0.0:
 		# Controlling it, the foot stays on the ball while it dies.
-		var with_ball := _n("receive_hold_seconds", 0.18) if _a.action == "receive" else _n("receive_air_hold_seconds", 0.3) if _a.action == "receive_air" else 0.0
+		var with_ball := 0.0 if touch_again else _n("receive_hold_seconds", 0.18) if _a.action == "receive" else _n("receive_air_hold_seconds", 0.3) if _a.action == "receive_air" else 0.0
 		if time <= contact + with_ball:
 			_contact_at = _a.ball_at
-			if _a.action in ["receive", "receive_air"] and time < contact:
+			if not touch_again and _a.action in ["receive", "receive_air"] and time < contact:
 				# It waits where the ball comes, not running after it.
 				_contact_at += _a.ball_speed * (contact - time)
 				if _a.action == "receive_air":
@@ -145,7 +169,7 @@ func _reach_for_ball() -> void:
 		var w := smoothstep(0.0, 1.0, time / contact) if time < contact else 1.0 - smoothstep(0.0, out, time - contact - with_ball)
 		var ground := Vector3(_contact_at.x, 0.0, _contact_at.z).distance_to(Vector3(_model.place().x, 0.0, _model.place().z))
 		limbs.foot_goal = _contact_at
-		if _a.action == "pass" or _a.action == "pass_long":
+		if not touch_again and (_a.action == "pass" or _a.action == "pass_long"):
 			# The foot swings back first, comes faster and faster, and goes on a little after the ball.
 			var through := maxf(0.0, time - contact)
 			var long := _a.action == "pass_long"
@@ -168,9 +192,10 @@ func _reach_for_ball() -> void:
 		limbs.hands_weight = 1.0
 
 
-## A roulette: one sole after the other holds and drags the ball.
+## A roulette: one sole after the other holds and drags the ball; the touch that follows starts before its end.
 func _soles_on_ball(limbs: LimbPlacer) -> void:
-	limbs.foot_weight = 0.0
+	if _a.touch_time < 0.0 or _a.action_time < _a.touch_time:
+		limbs.foot_weight = 0.0
 	var blend := _n("reach_sole_blend", 0.08)
 	for touch: Array in _cfg.get("reach_soles", []):
 		var w := smoothstep(float(touch[0]) - blend, float(touch[0]), _a.action_time) \

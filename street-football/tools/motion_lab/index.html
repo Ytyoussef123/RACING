@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8">
 <title>Mouvements des joueurs</title>
-<meta name="claude:search" content="Visionneuse 3D des mouvements et des tactiques du jeu de football de rue. Partie Tactiques : des actions à dix joueurs avec les trajets au sol et le rôle de chacun. Partie Mouvements : on choisit un cas (passe, tir, feinte, tacle, duel d'épaule, arrêt du gardien), on le regarde seul, au ralenti, de tous les côtés, et on compare la version actuelle avec la version proposée. On peut noter ses remarques pour chaque cas.">
+<meta name="claude:search" content="Visionneuse 3D des mouvements, des séries et des tactiques du jeu de football de rue. Partie Séries : plusieurs gestes de plusieurs joueurs qui s'enchaînent, avec chaque liaison à revoir en boucle. Partie Tactiques : des actions à dix joueurs avec les trajets au sol et le rôle de chacun. Partie Mouvements : on choisit un cas (passe, tir, feinte, tacle, duel d'épaule, arrêt du gardien), on le regarde seul, au ralenti, de tous les côtés, et on compare la version actuelle avec la version proposée. On peut noter ses remarques pour chaque cas.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
 <style>
@@ -40,10 +40,10 @@ p{margin:0;max-width:68ch}.soft{color:var(--soft)}
 textarea{width:100%;min-height:76px;font-size:16px;border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:10px 12px;resize:vertical}
 .note{display:grid;gap:8px}
 [hidden]{display:none!important}
-.tabs{display:flex}.tabs button{flex:1;border:0;border-radius:0;min-height:52px;font:700 22px/1 "Barlow Condensed",sans-serif}
+.tabs{display:flex}.tabs button{flex:1;padding:0 6px;border:0;border-radius:0;min-height:52px;font:700 22px/1 "Barlow Condensed",sans-serif}
 .job{position:absolute;left:0;top:0;padding:1px 6px;border-radius:4px;font:600 13px/1.35 Barlow,sans-serif;white-space:nowrap;pointer-events:none;opacity:.8}
 .job.home{background:#ff5c1a;color:#1c1a18}.job.away{background:#157a42;color:#fff}.job.on{opacity:1;outline:2px solid #fff;z-index:1}
-.steps{display:flex;gap:8px;overflow-x:auto;padding:3px}.steps button{flex:none}
+.steps{display:flex;gap:8px;overflow-x:auto;padding:3px}.steps button{flex:none}.steps button.now{border-color:var(--hot);box-shadow:inset 0 -3px var(--hot)}
 </style></head><body>
 <nav class="tabs" id="tabs"></nav>
 <section class="stage" id="stage"><canvas id="view" aria-label="Vue 3D du mouvement"></canvas>
@@ -58,6 +58,7 @@ textarea{width:100%;min-height:76px;font-size:16px;border:1px solid var(--line);
 <div class="seg" id="cam"></div>
 </div>
 <div class="steps" id="steps" hidden></div>
+<p class="soft" id="linkHint" hidden></p>
 <button id="ways" hidden></button>
 <p id="about"></p>
 <div class="groups" id="groups"></div>
@@ -69,6 +70,7 @@ textarea{width:100%;min-height:76px;font-size:16px;border:1px solid var(--line);
 </div>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script src="series.js"></script>
 <script src="tactics.js"></script>
 <script>
 {
@@ -110,7 +112,12 @@ const $=i=>document.getElementById(i),T=THREE,cases={};
 GROUPS.forEach(g=>g[1].forEach(c=>cases[c[0]]=c));
 /* the "Tactiques" part: tactics.js */
 const tactic={};Tactics.GROUPS.forEach(g=>g[1].forEach(c=>tactic[c[0]]=cases[c[0]]=c));
-let moves,tactics;const shownLast={moves:"head",tactics:"through_middle"};
+/* the "Séries" part: series.js */
+const serie={};Series.GROUPS.forEach(g=>g[1].forEach(c=>serie[c[0]]=cases[c[0]]=c));
+const PARTS=[["moves","Mouvements"],["series","Séries"],["tactics","Tactiques"]],part=c=>tactic[c]?"tactics":serie[c]?"series":"moves";
+const groups=()=>({moves:GROUPS,series:Series.GROUPS,tactics:Tactics.GROUPS})[part(id)];
+/* the recordings of each part, read when it is opened; link: the moment of a series played in a loop */
+const data={};let link=null;const shownLast={moves:"head",series:"series_cross",tactics:"through_middle"};
 let lab,assets,id="head",version="before",time=0,playing=true,rate=.5,view="side",actors=[],focus=[],frames=1;
 let orbit={yaw:0,pitch:.16,dist:4.6},saved={};
 try{saved=JSON.parse(localStorage.getItem("motion-notes")||"{}")}catch{}
@@ -220,9 +227,11 @@ function actor(who,old){const l=(old?lab.old:lab).looks?.[who]??lab.looks[who],b
 const pool={},qa=new T.Quaternion,qb=new T.Quaternion,va=new T.Vector3;
 function load(){
  const c=(version=="after"&&lab.after[id])||lab.before[id];Object.values(pool).forEach(a=>a.root.visible=false);
- actors=Object.entries(c.cast).map(([k,o])=>{const old=!!assets.old&&version=="before"&&!cases[id][5],a=pool[(tactic[id]?"t:":"")+o.who+old]??=actor(o.who,old);a.root.visible=true;return Object.assign(a,{key:k,scale:o.scale,data:o.live??=new Int16Array(raw(o.data)),w:10+lab.bones.length*4})});
+ actors=Object.entries(c.cast).map(([k,o])=>{const old=!!assets.old&&version=="before"&&!cases[id][5],a=pool[(part(id)=="moves"?"":part(id)+":")+o.who+old]??=actor(o.who,old);a.root.visible=true;return Object.assign(a,{key:k,scale:o.scale,data:o.live??=new Int16Array(raw(o.data)),w:10+lab.bones.length*4})});
  c.live??=new Int16Array(raw(c.ball));frames=c.live.length/7;current=c;
- Tactics.clear();if(tactic[id]){focus=Tactics.focus(c,lab.fps,lab.bones.length);Tactics.load(c,lab,scene,$("stage"),t=>{setPlay(false);time=t;dirty=true});marks();dirty=true;return}
+ link=null;Series.clear();Tactics.clear();
+ if(serie[id]){focus=Series.focus(c,lab.fps,lab.bones.length);Series.load(c,lab,l=>{link=l;time=l?l[0]:0;setPlay(true);dirty=true});marks();dirty=true;return}
+ if(tactic[id]){focus=Tactics.focus(c,lab.fps,lab.bones.length);Tactics.load(c,lab,scene,$("stage"),t=>{setPlay(false);time=t;dirty=true});marks();dirty=true;return}
  const who=cases[id][3],spots=[];
  for(let f=0;f<frames;f++){let x=0,z=0,n=0;let nx=0,nz=0;
   for(const a of actors){if(who&&who.includes(a.key)){x+=a.data[f*a.w]/1000;z+=a.data[f*a.w+2]/1000;n++}}
@@ -237,39 +246,40 @@ function pose(t){clock.value=t;
  for(const a of actors){const d=a.data,p=i*a.w,n=j*a.w;a.root.position.set(mix(d,p,n,1000),mix(d,p+1,n+1,1000),mix(d,p+2,n+2,1000));a.root.scale.setScalar(a.scale);q(a.root,d,p+3,n+3);
   a.hips.position.set(mix(d,p+7,n+7,10000),mix(d,p+8,n+8,10000),mix(d,p+9,n+9,10000));a.bones.forEach((b,m)=>q(b,d,p+10+m*4,n+10+m*4))}
  const d=current.live,p=i*7,n=j*7;ball.scale.setScalar(.8);ball.position.set(mix(d,p,n,1000),mix(d,p+1,n+1,1000)+.022,mix(d,p+2,n+2,1000));q(ball,d,p+3,n+3);
- const s=focus[i],e=focus[j],x=s[0]+(e[0]-s[0])*k,z=s[1]+(e[1]-s[1])*k;
- if(view=="head"){const a=actors.find(a=>(cases[id][3]||"A").includes(a.key))||actors[0],h=a.bones[lab.bones.indexOf("Head")];a.root.updateMatrixWorld(true);h.getWorldPosition(va);va.y+=.05;
+ const s=focus[i],e=focus[j],x=s[0]+(e[0]-s[0])*k,z=s[1]+(e[1]-s[1])*k,more=n=>serie[id]?s[n]+(e[n]-s[n])*k:0,up=more(2);
+ if(view=="head"){const a=actors.find(a=>serie[id]?a.key==Series.active(current,t):(cases[id][3]||"A").includes(a.key))||actors[0],h=a.bones[lab.bones.indexOf("Head")];a.root.updateMatrixWorld(true);h.getWorldPosition(va);va.y+=.05;
   const y=orbit.yaw+Math.atan2(a.root.matrixWorld.elements[8],a.root.matrixWorld.elements[10]),r=orbit.dist;camera.position.set(va.x+Math.sin(y)*Math.cos(orbit.pitch)*r,va.y+Math.sin(orbit.pitch)*r,va.z+Math.cos(y)*Math.cos(orbit.pitch)*r);camera.lookAt(va);
   sun.target.position.set(x,0,z);sun.position.set(x-5,8.5,z+6);return}
- const wide=camera.aspect<1?1.25:1,r=orbit.dist*wide;va.set(x,.85,z);
- camera.position.set(x+Math.sin(orbit.yaw)*Math.cos(orbit.pitch)*r,Math.max(.15,.85+Math.sin(orbit.pitch)*r),z+Math.cos(orbit.yaw)*Math.cos(orbit.pitch)*r);camera.lookAt(va);
+ const wide=camera.aspect<1?1.25:1,r=orbit.dist*wide*(1+up*.35+more(3));va.set(x,.85+up,z);
+ camera.position.set(x+Math.sin(orbit.yaw)*Math.cos(orbit.pitch)*r,Math.max(.15,.85+up+Math.sin(orbit.pitch)*r),z+Math.cos(orbit.yaw)*Math.cos(orbit.pitch)*r);camera.lookAt(va);
  sun.target.position.set(x,0,z);sun.position.set(x-5,8.5,z+6)}
 
 /* controls */
 const CAMS=[["side","Côté",0,.16],["front","Face",1.45,.14],["back","Arrière",-1.35,.2],["top","Match",0,.76],["head","Tête",.5,.06]];
 const seg=(box,list,get,set)=>{$(box).replaceChildren(...list.map(([v,n])=>{const b=document.createElement("button");b.textContent=n;b.onclick=()=>{set(v);seg(box,list,get,set)};b.setAttribute("aria-pressed",get()===v);return b}))};
-const cam=v=>{const all=cams();view=all.some(c=>c[0]==v)?v:all[0][0];const c=all.find(c=>c[0]==view);far(!!tactic[id]);orbit={yaw:c[2],pitch:c[3],dist:c[4]||(view=="head"?1.25:view=="top"?9:(cases[id][4]||(actorsWide()?5.6:4.6)))};dirty=true};
-const cams=()=>tactic[id]?Tactics.CAMS:CAMS;
-/* ten players: the whole court in the light, no haze */
-function far(on){scene.fog.near=on?45:18;scene.fog.far=on?110:46;const s=on?17:7;Object.assign(sun.shadow.camera,{left:-s,right:s,top:s,bottom:-s,far:on?50:30});sun.shadow.camera.updateProjectionMatrix();most=on?34:16}
+const cam=v=>{const all=cams();view=all.some(c=>c[0]==v)?v:all[0][0];const c=all.find(c=>c[0]==view);far(part(id));orbit={yaw:c[2],pitch:c[3],dist:c[4]||(view=="head"?1.25:view=="top"?9:(cases[id][4]||(actorsWide()?5.6:4.6)))};dirty=true};
+const cams=()=>({moves:CAMS,series:Series.CAMS,tactics:Tactics.CAMS})[part(id)];
+/* ten players: the whole court in the light, no haze; a series: a pass across the court */
+function far(p){const on=p!="moves";scene.fog.near=on?45:18;scene.fog.far=on?110:46;const s={moves:7,series:12,tactics:17}[p];Object.assign(sun.shadow.camera,{left:-s,right:s,top:s,bottom:-s,far:on?50:30});sun.shadow.camera.updateProjectionMatrix();most=on?34:16}
 let most=16;
 const actorsWide=()=>(cases[id][3]||[1,2]).length>1;
 const drawCam=()=>seg("cam",cams(),()=>view,cam),drawSpeed=()=>seg("speed",[[1,"×1"],[.5,"×½"],[.2,"×⅕"]],()=>rate,v=>rate=v);
-function drawWhich(){const has=!!lab.after[id];$("which").hidden=!has;if(!has)version="before";seg("which",[["before","Avant"],["after","Nouveau"]],()=>version,v=>{version=v;time=0;load();tag()});tag()}
+function drawWhich(){const has=!!lab.after[id];$("which").hidden=!has;if(!has)version="before";seg("which",[["before","Avant"],["after","Nouveau"]],()=>version,v=>{const same=Series.picked();version=v;time=0;load();Series.pick(same);tag()});tag()}
 function tag(){const has=!!lab.after[id];$("tag").hidden=false;$("tag").className="tag"+(has&&version=="after"?" new":"");$("tag").textContent=has?(version=="after"?"Nouveau":"Avant"):"Actuel"}
 function setPlay(p){playing=p;$("play").textContent=p?"Pause":"Lecture"}
 function marks(){const b=$("bar");b.replaceChildren(...["i","b"].map(t=>document.createElement(t)));const len=(frames-1)/lab.fps;
- current.events.filter(e=>MARKS[e[1]]&&e[0]>0&&e[0]<len).forEach(e=>{const u=document.createElement("u");u.style.left=e[0]/len*100+"%";b.append(u)});b.append(document.createElement("s"))}
+ current.events.filter(e=>(serie[id]||MARKS[e[1]])&&e[0]>0&&e[0]<len).forEach(e=>{const u=document.createElement("u");u.style.left=e[0]/len*100+"%";b.append(u)});b.append(document.createElement("s"))}
 function showTime(){const p=time/((frames-1)/lab.fps)*100;$("bar").querySelector("b").style.width=p+"%";$("bar").querySelector("s").style.left=p+"%";$("bar").setAttribute("aria-valuenow",Math.round(p))}
+const free=()=>{if(link){link=null;Series.release()}};
 const step=n=>{setPlay(false);const len=(frames-1)/lab.fps;time=Math.min(len,Math.max(0,time+n/lab.fps));dirty=true};
-function drawList(){$("groups").replaceChildren(...(tactic[id]?Tactics.GROUPS:GROUPS).map(([g,l])=>{const s=document.createElement("section"),h=document.createElement("h2"),d=document.createElement("div");h.textContent=g;d.className="list";
+function drawList(){$("groups").replaceChildren(...groups().map(([g,l])=>{const s=document.createElement("section"),h=document.createElement("h2"),d=document.createElement("div");h.textContent=g;d.className="list";
  l.forEach(c=>{const b=document.createElement("button");b.append(c[1]);b.setAttribute("aria-pressed",c[0]==id);if(lab.after[c[0]]){const e=document.createElement("em");e.textContent="nouveau";b.append(e)}b.onclick=()=>{pick(c[0]);$("stage").scrollIntoView({behavior:"smooth"})};d.append(b)});s.append(h,d);return s}))}
-function drawTabs(){$("tabs").replaceChildren(...[["moves","Mouvements"],["tactics","Tactiques"]].map(([v,n])=>{const b=document.createElement("button");b.textContent=n;b.setAttribute("aria-pressed",(tactic[id]?"tactics":"moves")==v);b.onclick=()=>pick(shownLast[v]);return b}))}
+function drawTabs(){$("tabs").replaceChildren(...PARTS.map(([v,n])=>{const b=document.createElement("button");b.textContent=n;b.setAttribute("aria-pressed",part(id)==v);b.onclick=()=>pick(shownLast[v]);return b}))}
 const drawWays=()=>{$("ways").hidden=!tactic[id];$("ways").textContent=Tactics.isShown()?"Cacher les trajets et les rôles":"Montrer les trajets et les rôles"};
 $("ways").onclick=()=>{Tactics.show(!Tactics.isShown());drawWays();dirty=true};
-/* tactics.json is only read when the part is opened */
-async function openTactics(){if(!tactics){$("wait").hidden=false;try{const t=await get("tactics.json","des tactiques");for(const[n,b]of Object.entries(t.extra.bodies)){const o=assets.bodies[n];if(o)o.meshes={...b.meshes,...o.meshes};else assets.bodies[n]=b}assets.textures={...t.extra.textures,...assets.textures};tactics=t}catch(e){$("wait").textContent="Le chargement a échoué. Recharge la page.";throw e}$("wait").hidden=true}}
-async function pick(c){if(tactic[c])await openTactics();lab=tactic[c]?tactics:moves;shownLast[tactic[c]?"tactics":"moves"]=c;id=c;drawTabs();drawWays();time=0;version=lab.after[c]?"after":"before";$("name").textContent=cases[c][1];$("about").textContent=cases[c][2];if(location.hash.slice(1)!=c)history.replaceState(null,"","#"+c);load();cam(view);drawCam();drawWhich();drawList();drawNote();setPlay(true)}
+/* series.json and tactics.json are only read when their part is opened */
+async function open(p){if(data[p])return;$("wait").hidden=false;try{const t=await get(p+".json",p=="series"?"des séries":"des tactiques");for(const[n,b]of Object.entries(t.extra.bodies)){const o=assets.bodies[n];if(o)o.meshes={...b.meshes,...o.meshes};else assets.bodies[n]=b}assets.textures={...t.extra.textures,...assets.textures};data[p]=t}catch(e){$("wait").textContent="Le chargement a échoué. Recharge la page.";throw e}$("wait").hidden=true}
+async function pick(c){await open(part(c));lab=data[part(c)];shownLast[part(c)]=c;id=c;drawTabs();drawWays();time=0;version=lab.after[c]?"after":"before";$("name").textContent=cases[c][1];$("about").textContent=cases[c][2];if(location.hash.slice(1)!=c)history.replaceState(null,"","#"+c);load();cam(view);drawCam();drawWhich();drawList();drawNote();setPlay(true)}
 function drawNote(){const n=saved[id]||{};$("noteTitle").textContent="Ta remarque sur « "+cases[id][1]+" »";$("note").value=n.text||"";
  $("verdict").replaceChildren(...["Bien","À revoir"].map(v=>{const b=document.createElement("button");b.textContent=v;b.setAttribute("aria-pressed",n.verdict==v);b.onclick=()=>{keep({verdict:n.verdict==v?"":v});drawNote()};return b}))}
 function keep(o){saved[id]={...saved[id],...o};try{localStorage.setItem("motion-notes",JSON.stringify(saved))}catch{}$("copied").textContent=""}
@@ -279,7 +289,7 @@ $("copy").onclick=async()=>{const t=Object.entries(saved).filter(([k,n])=>cases[
  try{await navigator.clipboard.writeText(t);$("copied").textContent="Copié. Colle-les dans la conversation."}catch{$("note").value=t;$("note").select();$("copied").textContent="Copie le texte ci-dessus."}};
 $("play").onclick=()=>setPlay(!playing);$("back").onclick=()=>step(-1);$("next").onclick=()=>step(1);
 $("bar").onkeydown=e=>{const d={ArrowLeft:-1,ArrowRight:1}[e.key];if(d){e.preventDefault();step(d)}};
-{const b=$("bar"),to=e=>{const r=b.getBoundingClientRect();setPlay(false);time=Math.min(1,Math.max(0,(e.clientX-r.left)/r.width))*(frames-1)/lab.fps;dirty=true};b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);to(e)};b.onpointermove=e=>{if(b.hasPointerCapture(e.pointerId))to(e)}}
+{const b=$("bar"),to=e=>{const r=b.getBoundingClientRect();setPlay(false);free();time=Math.min(1,Math.max(0,(e.clientX-r.left)/r.width))*(frames-1)/lab.fps;dirty=true};b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);to(e)};b.onpointermove=e=>{if(b.hasPointerCapture(e.pointerId))to(e)}}
 {const c=$("view"),on=new Map();let gap=0;c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);on.set(e.pointerId,[e.clientX,e.clientY]);gap=0};c.onpointerup=c.onpointercancel=e=>{on.delete(e.pointerId);gap=0};
  c.onpointermove=e=>{const o=on.get(e.pointerId);if(!o)return;if(on.size==1){orbit.yaw-=(e.clientX-o[0])*.008;orbit.pitch=Math.min(1.5,Math.max(-.12,orbit.pitch+(e.clientY-o[1])*.006))}
   on.set(e.pointerId,[e.clientX,e.clientY]);if(on.size==2){const[a,b]=[...on.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(gap)orbit.dist=Math.min(most,Math.max(view=="head"?.7:1.6,orbit.dist*gap/d));gap=d}dirty=true};
@@ -288,12 +298,12 @@ function size(){const s=$("stage"),w=s.clientWidth,h=s.clientHeight;renderer.set
 const sizes=new ResizeObserver(size);sizes.observe($("stage"));
 let last=0,rest=0;
 function tick(now){requestAnimationFrame(tick);const dt=Math.min(.1,(now-last)/1000);last=now;const len=(frames-1)/lab.fps;
- if(playing){if(time>=len){rest+=dt;if(rest>.7){time=0;rest=0}}else time=Math.min(len,time+dt*rate);dirty=true}
- if(dirty){dirty=false;pose(time);showTime();renderer.render(scene,camera);Tactics.draw(time,camera,$("stage").clientWidth,$("stage").clientHeight)}}
+ if(playing){if(link&&time>=Math.min(len,link[1])){rest+=dt;if(rest>.35){time=link[0];rest=0}}else if(time>=len){rest+=dt;if(rest>.7){time=0;rest=0}}else time=Math.min(link?link[1]:len,len,time+dt*rate);dirty=true}
+ if(dirty){dirty=false;pose(time);showTime();renderer.render(scene,camera);Series.draw(time);Tactics.draw(time,camera,$("stage").clientWidth,$("stage").clientHeight)}}
 const get=async(f,name)=>{const r=await fetch(f);if(!r.ok)throw Error(f);const s=r.body.getReader(),parts=[];let n=0;for(;;){const{done,value}=await s.read();if(done)break;parts.push(value);n+=value.length;$("wait").textContent=`Chargement ${name} : ${(n/1e6).toFixed(1).replace(".",",")} Mo`}return JSON.parse(await new Blob(parts).text())};
-(async()=>{try{assets=await get("bodies.json","des joueurs");lab=moves=await get("moves.json","des mouvements");size();drawSpeed();
+(async()=>{try{assets=await get("bodies.json","des joueurs");lab=data.moves=await get("moves.json","des mouvements");size();drawSpeed();
  const h=location.hash.slice(1);await pick(cases[h]?h:id);$("wait").hidden=true;
- window.motionLab={pick,at(t){setPlay(false);time=t;pose(t);showTime();renderer.render(scene,camera);Tactics.draw(t,camera,$("stage").clientWidth,$("stage").clientHeight)},cam,shot(c,v,t,y,p,d,w="side"){setPlay(false);id=c;version=v;view=w;load();orbit={yaw:y,pitch:p,dist:d};time=t;pose(t);renderer.render(scene,camera);return $("view").toDataURL("image/jpeg",.85)},length:()=>(frames-1)/lab.fps};
+ window.motionLab={pick,at(t){setPlay(false);time=t;pose(t);showTime();renderer.render(scene,camera);Series.draw(t);Tactics.draw(t,camera,$("stage").clientWidth,$("stage").clientHeight)},cam,shot(c,v,t,y,p,d,w="side"){setPlay(false);id=c;version=v;view=w;load();orbit={yaw:y,pitch:p,dist:d};time=t;pose(t);renderer.render(scene,camera);return $("view").toDataURL("image/jpeg",.85)},length:()=>(frames-1)/lab.fps};
  if(!window.noLoop)requestAnimationFrame(tick);
  addEventListener("hashchange",()=>{const h=location.hash.slice(1);if(cases[h]&&h!=id)pick(h)})}
 catch(e){$("wait").textContent="Le chargement a échoué. Recharge la page.";console.error(e)}})();

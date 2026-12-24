@@ -96,6 +96,7 @@ func update_look(delta: float, part: float = 1.0) -> void:
 	_rig.refresh()
 	_animator.keeper = is_keeper
 	_animator.holding = ball_in_hands
+	_animator.awaiting = reception.expecting()
 	_animator.has_ball = handling.dribbling.active
 	_animator.wanted = Vector3(intent.move.x, 0.0, intent.move.z) if not is_keeper and stun_timer <= 0.0 and slide_time <= 0.0 else Vector3.ZERO
 	_animator.strafing = intent.face.length() > 0.1 or is_keeper

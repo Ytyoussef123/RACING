@@ -18,6 +18,7 @@ feature, so the last change to one feature is found in one place.
 | Dribbling (touches, turns, ball at the feet, steals) | [dribbling.md](dribbling.md) |
 | Passing, through passes, receiving | [passing-and-receiving.md](passing-and-receiving.md) |
 | Tactics: through pass between defenders, "Tactiques" page | [tactics.md](tactics.md) |
+| Animation series: links between movements, "Séries" page | [motion-series.md](motion-series.md) |
 | Shooting | [shooting.md](shooting.md) |
 | Defending: press, match-up, tackle, shoulder charge | [defending.md](defending.md) |
 | Skill moves | [skill-moves.md](skill-moves.md) |

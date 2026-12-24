@@ -48,12 +48,11 @@ def read(paths):
     return done
 
 
-def main(out, sources):
-    now = read(sources["now"])
-    old = read(sources["old"]) if "old" in sources else {"cases": {}}
+def extra_for(out, looks):
+    """The bodies, hair and heads these players need and bodies.json does not have."""
     have = json.load(open(os.path.join(out, "bodies.json")))
     extra = {"bodies": {}, "textures": {}}
-    for name, body in pack.bodies(now["looks"], pack.ART).items():
+    for name, body in pack.bodies(looks, pack.ART).items():
         there = have["bodies"].get(name)
         if there:
             body = {"meshes": {k: v for k, v in body["meshes"].items() if k not in there["meshes"]}}
@@ -62,6 +61,13 @@ def main(out, sources):
         head = "head_" + name[-1]
         if head not in have["textures"]:
             extra["textures"][head] = pack.picture(head + ".png", (768, 1408))
+    return extra
+
+
+def main(out, sources):
+    now = read(sources["now"])
+    old = read(sources["old"]) if "old" in sources else {"cases": {}}
+    extra = extra_for(out, now["looks"])
     both = [k for k in now["cases"] if k in old["cases"]]
     page = {"fps": now["fps"], "bones": now["bones"], "looks": now["looks"], "extra": extra,
             "before": {k: old["cases"][k] if k in both else c for k, c in now["cases"].items()},

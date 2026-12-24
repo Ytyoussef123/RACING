@@ -1,0 +1,38 @@
+# Animation series (links between movements, and the "Séries" page)
+
+Last change: 2026-12-24, created (branch `claude/project-thread-uxabsz`).
+
+## What it does now
+- **3D page, part "Séries"** (between "Mouvements" and "Tactiques"): three series played by the real game code. Players only get orders (run there, pass now).
+  - `series_cross`: pass, control, run, cross, control.
+  - `series_turn`: pass, control, turn, through pass, control, shot, goal.
+  - `series_roulette`: run, roulette, long pass, control.
+- A step tapped plays its link in a loop (0.7 s before, 0.8 s after); "Avant / Nouveau" keeps the same link.
+- The cross is the game's lofted pass (`passe_longue_video`): there is no movement of its own for it.
+- **Links (look only):**
+  - `PoseCarry`: a new movement or touch starts from the pose the body is in; the gap fades (`carry_*`), sooner when the foot has to meet the ball. A foot standing on the ground stays there.
+  - `ModelDriver._steady`: while a pass comes, the body does not show hesitations under `steady_degrees`.
+  - A touch that comes just after a control or a kick has the foot (`reach_touch_again`); so does the touch at the end of a roulette.
+
+## Where it lives
+- Code: `scripts/gameplay/pose_carry.gd`, `model_body.gd`, `model_driver.gd`, `player_animator.gd` (`_joins`), `limb_placer.gd` (`standing_legs`), `reception.gd` (`expecting`). Numbers: `data/config/animation.json` (`carry_*`, `steady_*`, `reach_touch_again`).
+- Recording: `tests/series_lab.tscn`, `series_lab_cases.gd` (`SERIES`; a series is replayed until all its `steps` happen in order). Page: `tools/motion_lab/series.js`, `pack_series.py`, `index.html`.
+
+## How to use
+    godot --headless --path . res://tests/series_lab.tscn -- out=/tmp/now.json [only=series_cross] [seed=1]
+    python3 tools/motion_lab/pack_series.py <page folder with bodies.json> now=/tmp/now.json [old=/tmp/before.json]
+The LINK lines give the worst turn of a bone in one picture around each step.
+
+## Do not undo
+- `ReceiveAssist.meeting_point` hesitates between two points of the ball's way, which made the body tremble. Computing it at 60 per second cured that, but over 6 matches passes went from 344 of 460 to 337 of 469 and through passes from 50 of 55 to 37 of 45: the cure is in the look only.
+- Contacts come first: `carry_roulette_seconds` is short because the ball leaves at once at the start of a roulette.
+
+## Known faults
+- Start of the roulette: the foot goes to the ball very fast (the ball moves at once).
+- End of the roulette: the first touch is about 25 cm from the foot.
+
+## How to check after a change
+- `tests/feet_test.tscn` (planted feet), then the series on the page, slowly.
+
+## History (newest first)
+- 2026-12-24: created. Why: the user wants to judge how the movements chain.

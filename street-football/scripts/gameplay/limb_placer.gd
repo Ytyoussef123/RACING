@@ -82,6 +82,12 @@ func reset() -> void:
 		foot.reset()
 
 
+## The legs (thigh, shin, foot, toes) whose foot is held on the ground.
+func standing_legs() -> Array:
+	return range(2).filter(func(i: int) -> bool: return foot_down[i] or stand_weight > 0.95 and (foot_side < 0.0) != (i == 0)) \
+		.map(func(i: int) -> Array: return _legs[i])
+
+
 ## Finishes the pose: `locals` and `hips_at` come from the movements and are left untouched.
 func place(delta: float, locals: Array[Quaternion], hips_at: Vector3) -> void:
 	var to_world := _s.global_transform

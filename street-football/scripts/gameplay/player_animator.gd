@@ -41,6 +41,10 @@ var windup_side: float = 1.0
 var model: ModelBody = null
 var _driver: ModelDriver = null
 var action_time: float = 0.0
+## Changes each time a movement or a touch starts (PoseCarry), and seconds from there to the ball (0: none;
+## below 0: how long to take to join it).
+var started: int = 0
+var started_lead: float = 0.0
 var action_duration: float = 0.3
 var side: float = 1.0
 var _reach: float = 0.0
@@ -61,6 +65,8 @@ var kick_way: Vector3 = Vector3.ZERO
 ## The ball is at his feet; where he wants to run (flat).
 var has_ball: bool = false
 var wanted: Vector3 = Vector3.ZERO
+## A pass is on its way to him.
+var awaiting: bool = false
 ## He moves without turning, looking elsewhere (side steps).
 var strafing: bool = false
 ## MATCH-UP: he backs off in front of the carrier, low on his legs.
@@ -82,12 +88,20 @@ func _init(rig: PlayerRig) -> void:
 ## lead: seconds until the key moment of the movement (the foot meets the ball).
 func play(new_action: String, new_side: float = 1.0, reach: float = 0.0, contact: float = 0.0, way: Vector3 = Vector3.ZERO) -> void:
 	action = new_action
+	# The first sole of a roulette is on the ball at once.
+	_joins(-_n("carry_roulette_seconds", 0.07) if action == "roulette" else contact)
 	kick_way = way
 	lead = contact
 	action_time = 0.0
 	side = 1.0 if new_side >= 0.0 else -1.0
 	_reach = reach
 	action_duration = maxf(0.05, _n(action + "_seconds", 0.3))
+
+
+## Another pose begins: the body goes to it from the one it is in (PoseCarry).
+func _joins(seconds: float) -> void:
+	started += 1
+	started_lead = seconds
 
 
 func playing(which: String) -> bool:
@@ -104,6 +118,7 @@ func striking() -> bool:
 func play_touch(foot: float, seconds: float, turning: bool = false) -> void:
 	touch_time = 0.0
 	touch_lead = maxf(0.0, seconds)
+	_joins(touch_lead)
 	touch_side = 1.0 if foot >= 0.0 else -1.0
 	# Running, the foot that is swinging forward anyway takes the ball.
 	if model != null and move > 0.5 and not turning:
@@ -129,12 +144,17 @@ func update(delta: float, velocity: Vector3, facing: Vector3, turn_rate: float, 
 	if not action.is_empty():
 		action_time += delta
 		# Up from a dive and already running: the end of the movement is cut short.
-		if action == "dive" and action_time > _n("dive_down_seconds", 1.1) and speed > _n("dive_cancel_speed", 1.3):
-			action_time = maxf(action_time, action_duration * 0.88)
+		if action == "dive" and action_time > _n("dive_down_seconds", 1.1) and speed > _n("dive_cancel_speed", 1.3) \
+				and action_time < action_duration * 0.88:
+			action_time = action_duration * 0.88
+			_joins(-_n("carry_up_seconds", 0.35))
 		var t := clampf(action_time / action_duration, 0.0, 1.0)
 		PlayerActions.apply(pose, action, t, side, _reach, _cfg)
 		if t >= 1.0:
 			action = ""
+			# The touch hidden by the movement shows now.
+			if touch_time >= 0.0:
+				_joins(maxf(0.0, touch_lead - touch_time))
 	if holding:
 		for arm: float in [-1.0, 1.0]:
 			pose.blend_arm(arm, _n("hold_arm_forward", 55.0), _n("hold_arm_out", 14.0), _n("hold_elbow", 70.0), 1.0)
