@@ -19,6 +19,22 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
+### 2026-12-24 — 0.9.11 (code 20): fairer balance for the human's side
+
+#### What was done
+- User request (2026-12-24): matches are too hard, opponents take the ball too fast, too many passes are lost.
+- New per-difficulty numbers in `data/config/ai.json`, read by `AiTuning` (easy / normal / hard). `steal_wait` 1.1 / 0.8 / 0.4 s: an opponent cannot steal, and the computer does not try a tackle, until the carrier has had the ball this long; it also holds for steals by the human's side (0.4 s). `pass_reaction` 0.45 / 0.3 / 0.1 s: after a pass of the other side the players keep running as they were. `intercept_reach` 0.7 / 0.85 / 1.0: share of the interception radius.
+- Normal `tackle_attempt_chance` 0.45 -> 0.35. The human's teammates have their own set "teammates" (the old normal numbers, not in the menu).
+- Merged in the duel rules of branch `claude/project-thread-92bdny` (shielding, tackles by position); alone they did not change the measured losses. Merged the animation links of `claude/project-thread-uxabsz`.
+- The menu shows the real version instead of "v0.7".
+- New `tests/balance_lab.tscn` with `BalanceBot`, a stand-in for a person (sees 0.25 s late, aims roughly) that drives the human's side. It is not calibrated on a real person.
+
+#### Checks
+- 8 matches of 120 s, same seeds, normal, before / after: ball taken from the human by tackle or steal 9.6 -> about 4 per match; human passes lost 31 -> 22 %; computer goals 1.75 -> 1.1 to 1.5. Easy about 2 losses per match, hard about 9. All 11 suites: 0 failures. Not tested on a phone.
+
+#### Next
+- The user plays it and says if it is too easy or too hard.
+
 ### 2026-12-24 — "Séries" part of the 3D page, and smoother links between movements
 
 - User request: see several movements in a row (pass, control, run, cross, control...), between the movements and the tactics, to judge how they chain. Three series agreed with him. Details in `docs/features/motion-series.md`.
