@@ -16,16 +16,19 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 TAKES = {
     # Contact at 0.5 s, the ball is let go at 0.8 s, then he walks on.
     "controle_aerien": dict(ahead=1, stand="Left", clock=[[0, 1.75], [.5, 3.45], [.8, 4.25], [1.2, 5.3]]),
+    # At the speed of the video, contact at 1.8 s; a kick is fast, so it is smoothed much less.
+    "passe_longue_video": dict(ahead=1, stand="Left", soft=5, clock=[[0, 1.35], [.45, 1.8], [1.3, 2.65]]),
 }
-SOFT = 13  # images of the smoothing window (cubic, so the peaks stay)
+SOFT = 13  # images of the smoothing window (cubic, so the peaks stay), unless "soft" is given
 WIDER = 1.35  # the tracker's hips and shoulders are farther apart than the joints of the players
 HEAD_TURN = .5  # the tracker turns a head seen from the side too much toward the camera
 NOSE_DROP = 14  # degrees the nose is lower than the ears when he looks straight ahead
 
 
-def _calm(values):
-    """Savitzky-Golay smoothing along the images."""
-    half = SOFT // 2
+def _calm(values, soft):
+    """Without the images where the tracker jumps for an instant, then Savitzky-Golay smoothing."""
+    values = np.concatenate([values[:1], np.median([values[:-2], values[1:-1], values[2:]], axis=0), values[-1:]])
+    half = soft // 2
     x = np.arange(-half, half + 1)
     kernel = np.linalg.pinv(np.vander(x, 4, increasing=True))[0]
     wide = np.concatenate([2 * values[:1] - values[half:0:-1], values, 2 * values[-1:] - values[-2:-half - 2:-1]])
@@ -63,7 +66,7 @@ def play(name):
     def movement(skeleton, joint):
         with open(os.path.join(HERE, "video", name + ".json"), encoding="utf-8") as f:
             seen = json.load(f)
-        images = _calm(np.array(seen["images"], dtype=float))
+        images = _calm(np.array(seen["images"], dtype=float), take.get("soft", SOFT))
         at = np.arange(0, take["clock"][-1][0], 1 / FPS)
         frame = (_clock(take["clock"], at) - seen["first"]) * seen["fps"]
         images = np.stack([np.stack([np.interp(frame, np.arange(len(images)), images[:, j, k]) for k in range(5)], -1)

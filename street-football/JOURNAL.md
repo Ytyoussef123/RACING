@@ -19,6 +19,16 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
+### 2026-12-24 — Long pass from the user's video, to choose from
+
+#### What was done
+- The user's first video (side view, right foot, 4 s) followed image by image: clip `passe_longue_video`, at the speed of the video. `video_moves.py` has a "soft" number per take, and drops the single images where the tracker jumps.
+- His second video (from behind) shows another kick, with the left foot: used only to look at the arms, not combined.
+- The game still plays the recorded long pass (0.9.8). The 3D page shows both, the user chooses.
+
+#### Checks
+Motion lab pictures from the side and the front. No gameplay change, no new APK.
+
 ### 2026-12-24 — Recordings for the long pass and the sharp turns
 
 #### Why
