@@ -1,6 +1,6 @@
 class_name MatchCamera
 extends Camera3D
-## Fixed-angle camera above the near long side, following the ball smoothly, with a short shake
+## TV-style camera, low angle above the near long side, following the ball smoothly, with a short shake
 ## on big moments (goal, post). Three views (Close, Normal, Wide) picked in Settings.
 ## Numbers: data/config/camera.json (presets) and animation.json.
 
@@ -26,10 +26,10 @@ func _ready() -> void:
 ## Uses one of the views of camera.json -> presets: "close", "normal" or "wide".
 func apply_preset(preset_name: String) -> void:
 	var view := MatchCamera.preset(preset_name)
-	fov = float(view.get("fov", 45.0))
-	_pitch = deg_to_rad(float(view.get("pitch_degrees", 44.0)))
-	_distance = float(view.get("distance", 17.0))
-	_z_follow = float(view.get("z_follow_factor", 0.5))
+	fov = float(view.get("fov", 32.0))
+	_pitch = deg_to_rad(float(view.get("pitch_degrees", 29.0)))
+	_distance = float(view.get("distance", 27.0))
+	_z_follow = float(view.get("z_follow_factor", 0.45))
 
 
 ## The numbers of a view; an unknown name gives the default view.

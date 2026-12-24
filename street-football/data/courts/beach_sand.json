@@ -13,7 +13,7 @@
 	"goal_area_depth": 3.2,
 	"goal_area_width": 7.5,
 	"line_width": 0.14,
-	"apron": 8.0,
+	"apron": 40.0,
 	"ball_friction_mult": 1.9,
 	"ball_bounce_mult": 0.7,
 	"colors": {

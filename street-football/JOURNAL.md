@@ -29,7 +29,18 @@ The user approved the recorded movements and asked to look for recordings of the
 - Searched for the roulette and the player who loses the ball: no free recording found that may be used directly. Mixamo lists them ("Soccer 360 Spin", "Tripping over a soccer tackle"), but it needs the user's account, so he is asked to download them. The paid packs found (110 to 390 dollars) were not taken.
 
 #### Checks
-All 11 suites 0 failures. Not run on a phone; no new APK yet.
+All 11 suites 0 failures. Not run on a phone. APK 0.9.8 holds these and the new match camera (0.9.7, other branch, merged).
+### 2026-12-24 — Match camera like a usual football game (APK 0.9.7)
+
+#### Why
+Phone feedback on the Camera setting: Normal is too zoomed, Wide looks from above and is not practical to play.
+
+#### What was done
+- `camera.json`: the three views are now the same side view (28 to 30 degrees down, 32 degree lens), only the size changes: 11.5 / 15.5 / 19 m of court from top to bottom at the ball. Before: Normal 38 degrees and 11.6 m, Wide 55 degrees and 15.7 m.
+- Every court's `apron` is 40 m: at the lower angle the edge of the ground was visible on the beach, rooftop and open lot courts.
+
+#### Checks
+Pictures of the views at midfield and in front of a goal, on the four courts. Look only: no gameplay number changed. Not run on a phone.
 
 ### 2026-12-24 — Movements recorded on a real player (APK 0.9.6)
 
