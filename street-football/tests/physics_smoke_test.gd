@@ -469,11 +469,15 @@ func _test_steal_ball_knocked_ahead() -> void:
 	ctx.possession.take(holder, ctx.ball)
 	defender.intent = PlayerIntent.new()
 	defender.handling.update(DT, defender, ctx)
+	_check("steal: a ball just taken cannot be stolen yet", ctx.possession.holder == holder)
+	holder.handling.time_on_ball = defender.team.tuning.steal_wait
+	defender.handling.update(DT, defender, ctx)
 	_check("steal: ball knocked ahead is taken by the closer opponent", ctx.possession.holder == defender)
 	ctx.ball.place(Vector3(0.5, ball_radius(), 0.0))
 	holder.handling.reset()
 	defender.handling.reset()
 	ctx.possession.take(holder, ctx.ball)
+	holder.handling.time_on_ball = defender.team.tuning.steal_wait
 	defender.reset_to(Vector3(1.0, 0.0, 0.3), Vector3.LEFT)
 	defender.handling.update(DT, defender, ctx)
 	_check("steal: ball at the dribbler's feet is safe", ctx.possession.holder == holder)
