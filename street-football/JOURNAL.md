@@ -19,6 +19,11 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
+### 2026-12-24 — 0.9.10 (code 19): APK with the new players, passes, reception and tactics
+
+- User request: an APK now. It holds everything since 0.9.9: photographed skin and stronger bodies, passes to the end of the leg, one turn to receive, the through pass between defenders. No other change.
+- Next: the user tests it on the phone (first: is the game still smooth, then the through pass). Then special passers.
+
 ### 2026-12-24 — Tactics: the through pass between defenders, and a "Tactiques" part in the 3D page
 
 #### What was done
