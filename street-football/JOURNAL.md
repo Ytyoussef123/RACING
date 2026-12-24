@@ -30,6 +30,7 @@ The user approved the recorded movements and asked to look for recordings of the
 
 #### Checks
 All 11 suites 0 failures. Not run on a phone. APK 0.9.8 holds these and the new match camera (0.9.7, other branch, merged).
+
 ### 2026-12-24 — Match camera like a usual football game (APK 0.9.7)
 
 #### Why
