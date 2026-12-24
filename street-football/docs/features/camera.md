@@ -27,7 +27,7 @@ Last change: 2026-12-24, 0.9.7: the three views are the same TV view from the si
 - 2026-11-14: first camera: fixed angle 55 degrees, following the ball. Branch `main` (`feature/core-match`), commit `19add2a`.
 
 ## Do not undo
-- `wide` stays the original Phase 2 view (55 degrees, 19 m).
+- No view from above: `wide` was the steep Phase 2 view (55 degrees) until 0.9.7, and the user found it not practical to play.
 - The default is Normal (29 degrees, 27 m). Views differ by size only, never by angle: the user wants a usual football game view in every setting (2026-12-24). The default can be changed in `camera.json` -> `default_preset`.
 - The near-side fence is not drawn (it would hide the play); the physics walls are still there.
 - The camera is look only: it must not change balance.
