@@ -2,7 +2,7 @@
 the neck shows, calmer cloth on the shoulders, straight hems, hair that fades into the skin, and a face
 with more depth in the skin maps. Works on the finished files, so it does not need MPFB:
 
-    python -I tools/players/refine_bodies.py <folder of build_players.py's files> <out folder>
+    python -I tools/players/refine_bodies.py <folder of build_players.py's files> <folder of the photographs> <out folder>
 
 (needs bpy for its ray tests, numpy, scipy, pillow). Run it on its own result and it does everything twice:
 always start from the files of build_players.py."""
@@ -16,12 +16,13 @@ import bpy  # noqa: F401 (brings mathutils)
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 from PIL import Image
-from scipy.ndimage import distance_transform_edt, gaussian_filter
+from scipy.ndimage import gaussian_filter
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.dont_write_bytecode = True
 import glb_io  # noqa: E402
+import skin_photos  # noqa: E402
 
 SKIN, HANDS, EYES, FRONT, BACK, SLEEVES, SHORTS, SOCKS, BOOTS, HAIR = range(10)
 PARTS = {"skin": (SKIN, HANDS), "eyes": (EYES,), "shirt": (FRONT, BACK, SLEEVES), "shorts": (SHORTS,), "socks": (SOCKS,), "boots": (BOOTS,)}
@@ -30,6 +31,9 @@ PARTS = {"skin": (SKIN, HANDS), "eyes": (EYES,), "shirt": (FRONT, BACK, SLEEVES)
 TRIM_AT, TRIM_SLOPE = .72, 4.0
 TRIM_WIDE = {"shirt": .013, "shorts": .012, "socks": .014}
 COLLAR_SHARE = .3  # what is left of the height of the collar above the root of the neck
+LID_UP = .0018  # meters
+LOOSE = .013  # meters between the limb and the end of the sleeve or shorts
+TUCK = (.008, .022)  # meters: under the sleeves, under the shorts
 # Meters over which the hair fades into the skin: at the forehead, at the sides and the nape.
 FADE = {"hair_short": (.016, .055), "hair_mohawk": (.014, .014), "hair_afro": (.014, .02), "hair_long": (.014, .016)}
 
@@ -126,6 +130,99 @@ def trim(distance, wide):
     return np.clip(TRIM_AT + (wide - distance) * TRIM_SLOPE, 0, 1)
 
 
+# Muscles: the limb, from joint to joint; its middle and half length (share of the limb), how much wider
+# there, and the side it is on (up/down for the arms held out, z: + front; None: all around).
+MUSCLES = [("Arm", "ForeArm", .50, .30, .10, None), ("Arm", "ForeArm", .55, .24, .08, (0, .3, 1)),
+           ("ForeArm", "Hand", .26, .26, .17, None),
+           ("Leg", "Foot", .27, .22, .10, (0, 0, -1)), ("Leg", "Foot", .30, .24, .05, None),
+           ("UpLeg", "Leg", .82, .14, .06, (0, 0, 1))]
+
+
+def strengthen(mesh, joint, bones):
+    """The arms and legs of a man who trains, and shoulders that fill the sleeves."""
+    for name in ("skin", "shirt", "socks"):
+        part = Cloth(mesh, PARTS[name], bones)
+        before = part.pos.copy()
+        for side in ("Left", "Right"):
+            for top, end, middle, half, wider, way in MUSCLES:
+                if (name == "socks") != (top == "Leg") and name != "skin" or name == "shirt" and top != "Arm":
+                    continue
+                a, b = joint[side + top], joint[side + end]
+                along = b - a
+                p = before
+                t = ((p - a) @ along) / (along @ along)
+                out = p - a - t[:, None] * along
+                far = np.linalg.norm(out, axis=1)
+                swell = np.clip(1 - ((t - middle) / half) ** 2, 0, 1) ** 1.5 * (far < .11) * (t > 0)
+                if way is not None:
+                    swell *= np.clip(out @ np.array(way, float) / np.maximum(far, 1e-6) / np.linalg.norm(way), 0, 1)
+                part.pos += out * (swell * wider)[:, None]
+        keep = mesh["nrm"].copy()
+        moved = np.linalg.norm(part.pos - before, axis=1) > 1e-5
+        trims = mesh["col"].copy()
+        part.store()
+        still = part.corners[~moved[part.at[part.corners]]]
+        mesh["nrm"][still] = keep[still]
+        mesh["col"][:, 1] = trims[:, 1]
+
+
+def shoes(mesh):
+    """Boots: uv across the foot from its middle (0.5 + 5 x meters) and up from the ground (10 x meters)."""
+    boots = np.round(mesh["col"][:, 0] * 15) == BOOTS
+    for side in (1, -1):
+        one = np.nonzero(boots & (mesh["pos"][:, 0] * side > 0))[0]
+        p = mesh["pos"][one]
+        line = np.polyfit(p[:, 2], p[:, 0], 1)
+        mesh["uv"][one] = np.stack([.5 + 5 * side * (p[:, 0] - np.polyval(line, p[:, 2])), 10 * p[:, 1]], 1)
+
+
+def loose_hems(mesh, joint, bones):
+    """The ends of the sleeves and of the shorts stand off the limb all around and move with it."""
+    skin = Cloth(mesh, PARTS["skin"], bones)
+    tree = BVHTree.FromPolygons(skin.pos.tolist(), skin.tri.tolist())
+    for name, top, end, high in (("shirt", "Arm", "ForeArm", .10), ("shorts", "UpLeg", "Leg", .13)):
+        part = Cloth(mesh, PARTS[name], bones)
+        trims = mesh["col"][:, 1].copy()
+        for side in ("Left", "Right"):
+            a, b = joint[side + top], joint[side + end]
+            way = (b - a) / np.linalg.norm(b - a)
+            t = (part.pos - a) @ way
+            out = part.pos - a - t[:, None] * way
+            far = np.linalg.norm(out, axis=1)
+            mine = (t > .02) & (far < .16) & (part.pos[:, 0] * a[0] > 0)
+            last = np.median(t[mine & part.border])
+            for i in np.nonzero(mine & (t > last - high))[0]:
+                near = np.clip((t[i] - last + high) / (high * .6), 0, 1)
+                if name == "shorts":  # Between the legs the cloth is shared.
+                    near *= np.clip((abs(part.pos[i, 0]) - .035) / .035, 0, 1)
+                on, u = a + way * t[i], out[i] / far[i]
+                hit, _, _, reach = tree.ray_cast(Vector(on + u * .2), Vector(-u), .2)
+                if hit is not None:
+                    part.pos[i] = on + u * max(far[i], (.2 - reach + LOOSE) * near + far[i] * (1 - near))
+                close = np.linalg.norm(skin.pos - part.pos[i], axis=1).argmin()
+                part.weights[i] = near * skin.weights[close] + (1 - near) * part.weights[i]
+        part.store()
+        mesh["col"][:, 1] = trims
+
+
+def tuck(mesh, joint, bones):
+    """Skin under the sleeves and the shorts goes in a little: it does not come through when he bends."""
+    skin, shirt, shorts = (Cloth(mesh, PARTS[k], bones) for k in ("skin", "shirt", "shorts"))
+    p, shoulder, hip = skin.pos, joint["LeftArm"][0], joint["Hips"][1]
+    cuff = np.abs(shirt.pos[shirt.border & (np.abs(shirt.pos[:, 0]) > shoulder + .05), 0]).min()
+    hem = np.median(shorts.pos[shorts.border & (shorts.pos[:, 1] < hip - .1), 1])
+    arm = np.clip((cuff - np.abs(p[:, 0])) / .03, 0, 1) * (np.abs(p[:, 0]) > shoulder - .02) * (p[:, 1] > hip + .2)
+    leg = np.clip((p[:, 1] - hem + .01) / .02, 0, 1) * (p[:, 1] < hip) * (np.abs(p[:, 0]) < shoulder)
+    keep = mesh["nrm"].copy()
+    skin.pos = p - (np.maximum(arm * TUCK[0], leg * TUCK[1]))[:, None] * skin.normals()
+    skin.store()
+    mesh["nrm"][:] = keep
+    # Higher on the thigh nobody sees it.
+    gone = np.zeros(len(mesh["pos"]), bool)
+    gone[skin.corners] = ((p[:, 1] > hem + .035) & (p[:, 1] < hip) & (np.abs(p[:, 0]) < shoulder))[skin.at[skin.corners]]
+    mesh["idx"] = mesh["idx"][~gone[mesh["idx"]].all(1)]
+
+
 def tailor(mesh, joint, bones):
     """Shirt, shorts and socks."""
     neck, shoulder, hip = joint["Neck"], joint["LeftArm"][0], joint["Hips"][1]
@@ -187,6 +284,15 @@ def tailor(mesh, joint, bones):
     hem = shorts.border & (shorts.pos[:, 1] < hip - .1)
     shorts.store(trim(np.maximum(shorts.pos[:, 1] - np.median(shorts.pos[hem, 1]), 0), TRIM_WIDE["shorts"]))
     socks = Cloth(mesh, PARTS["socks"], bones)
+    # Their top is level: the uneven edge of the cut goes.
+    for side in (1, -1):
+        rim = np.nonzero(socks.border & (socks.pos[:, 0] * side > 0) & (socks.pos[:, 1] > joint["LeftLeg"][1] - .2))[0]
+        level = socks.pos[rim, 1].mean()
+        for i in np.nonzero((socks.pos[:, 0] * side > 0) & (socks.pos[:, 1] > level - .05))[0]:
+            near = rim[np.linalg.norm(socks.pos[rim][:, [0, 2]] - socks.pos[i, [0, 2]], axis=1).argmin()]
+            if i != near:
+                socks.pos[i, 1] += (level - socks.pos[near, 1]) * np.clip((socks.pos[i, 1] - level + .05) / .05, 0, 1)
+        socks.pos[rim, 1] = level
     up = socks.rim[(socks.pos[socks.rim][:, :, 1] > joint["LeftLeg"][1] - .2).all(1)]
     socks.store(trim(socks.from_rim(up), TRIM_WIDE["socks"]))
 
@@ -277,75 +383,34 @@ def tidy_skin(mesh, joint, bones):
     mesh["nrm"][still] = keep[still]
 
 
-def skin_places(mesh, size):
-    """The place on the body of every texel of the skin maps."""
+def head_of(mesh):
+    """The corners of the head and neck: their own island in the uv layout. COLOR.g tells the shader."""
     region = np.round(mesh["col"][:, 0] * 15).astype(int)
-    out, done = np.zeros((size, size, 3)), np.zeros((size, size), bool)
-    for t in mesh["idx"][np.isin(region[mesh["idx"]], (SKIN, HANDS)).all(1)]:
-        uv, v = mesh["uv"][t] * size, mesh["pos"][t]
-        a, b, c = uv
-        den = (b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1])
-        if abs(den) < 1e-9:
-            continue
-        lo, hi = np.maximum(np.floor(uv.min(0)).astype(int), 0), np.minimum(np.ceil(uv.max(0)).astype(int), size - 1)
-        gx, gy = np.meshgrid(np.arange(lo[0], hi[0] + 1), np.arange(lo[1], hi[1] + 1))
-        px, py = gx + .5 - a[0], gy + .5 - a[1]
-        s, u = (px * (c[1] - a[1]) - py * (c[0] - a[0])) / den, (py * (b[0] - a[0]) - px * (b[1] - a[1])) / den
-        ok = (s > -.02) & (u > -.02) & (s + u < 1.02)
-        out[gy[ok], gx[ok]] = v[0] + s[ok, None] * (v[1] - v[0]) + u[ok, None] * (v[2] - v[0])
-        done[gy[ok], gx[ok]] = True
-    near = distance_transform_edt(~done, return_distances=False, return_indices=True)
-    return out[near[0], near[1]], done
+    group = np.arange(len(region))
+    tri = mesh["idx"][(region[mesh["idx"]] == SKIN).all(1)]
+    while True:
+        low = group[tri].min(1)
+        new = group.copy()
+        for k in range(3):
+            np.minimum.at(new, tri[:, k], low)
+        if (new == group).all():
+            break
+        group = new
+    top = np.argmax(np.where(region == SKIN, mesh["pos"][:, 1], -9))
+    head = (group == group[top]) & (region == SKIN)
+    mesh["col"][region == SKIN, 1] = head[region == SKIN]
+    return head
 
 
-def face(mesh, source, target):
-    """More depth in the face, fuller eyebrows, and hair that thins out toward the hairline."""
-    detail = np.asarray(Image.open(os.path.join(source, "skin_detail.png")).convert("RGB")) / 255.0
-    hair = np.asarray(Image.open(os.path.join(source, "skin_hair.png")).convert("RGB")) / 255.0
-    size = len(detail)
-    place, _ = skin_places(mesh, size)
-    eyes = mesh["pos"][np.round(mesh["col"][:, 0] * 15) == EYES]
-    eye = eyes[eyes[:, 0] > 0].mean(0)
-    x, y, z = np.abs(place[..., 0]), place[..., 1], place[..., 2]
-    rng = np.random.default_rng(3)
-    noise = lambda s: (lambda a: a / a.std())(gaussian_filter(rng.standard_normal((size, size)), s))
-    blob = lambda cx, cy, wx, wy: np.exp(-(((x - cx) / wx) ** 2 + ((y - cy) / wy) ** 2))
-    step = lambda a, b, v: np.clip((v - a) / (b - a), 0, 1) ** 2 * (3 - 2 * np.clip((v - a) / (b - a), 0, 1))
-    front = step(-.05, -.02, z - eye[2])
-    head = step(eye[1] - .13, eye[1] - .11, y) * step(.12, .09, x)
-    lip = detail[..., 1]
-    mouth = place[(lip > .8) & (z > eye[2] - .02) & (y > eye[1] - .12) & (y < eye[1] - .03)].mean(0)
-    shade = detail[..., 0]
-    shade = np.where(head > 0, shade.mean() + (shade - gaussian_filter(shade, 5)) * 1.3 + (gaussian_filter(shade, 5) - gaussian_filter(shade, 25)) * .25
-                     + (gaussian_filter(shade, 25) - shade.mean()) * .6, shade)
-    ex, ey, my = eye[0], eye[1], mouth[1]
-    shade -= front * (.10 * blob(ex, ey + .010, .019, .006) + .07 * blob(ex, ey - .016, .017, .006)  # lids, under the eyes
-                      + .09 * blob(ex - .016, ey + .004, .006, .010)  # beside the nose
-                      + .10 * blob(.009, my + .024, .006, .004) + .07 * blob(0, my - .013, .018, .004)  # nostrils, under the lip
-                      + .05 * blob(.030, my + .012, .006, .018) + .06 * blob(.052, my + .012, .012, .024)  # folds, hollow cheeks
-                      + .16 * blob(0, my, .024, .0016))  # between the lips
-    shade += front * (.06 * blob(0, ey - .012, .005, .026) + .05 * blob(.043, ey - .020, .014, .009) + .04 * blob(0, ey + .045, .03, .016)
-                      + .04 * blob(0, my - .032, .012, .008))  # light on the nose, cheekbones, forehead, chin
-    shade += head * .012 * noise(.7)
-    warm = np.maximum(lip * front, .30 * front * (blob(.040, ey - .035, .018, .014) + .8 * blob(0, ey - .036, .010, .009)))
-    warm = np.where(head > .5, np.maximum(warm, .35 * step(.066, .074, x) * step(ey - .05, ey - .03, y) * step(ey + .03, ey + .01, y)), lip)
-    dx = x - ex
-    arc = ey + .0205 + .0045 * np.cos(dx * 60) - .10 * np.clip(dx - .008, 0, 1)
-    thick = np.maximum(.0066 - .09 * np.clip(dx, 0, .05), .0016)
-    hairs = .72 + .28 * np.sin((dx * 1500 + (y - arc) * 1500 * np.sign(dx + .004)) + 2 * noise(2))
-    brow = np.exp(-((y - arc) / thick) ** 2) * step(-.025, -.015, dx) * step(.033, .022, dx) * front * hairs
-    # The hairline of outfit.py, thinner and thinner on the sides and the nape.
-    back = step(.035, .135, eye[2] - z)
-    side = step(.035, .065, x) * (1 - back)
-    line = ey + .062 - .10 * back - .018 * side
-    fade = .010 + .045 * np.maximum(side, back)
-    grain = np.clip(.5 + .33 * noise(.9), 0, 1)
-    dense = step(-.004, 1, (y - line) / fade)
-    scalp = np.where(head > 0, np.clip(dense * 1.5 - (1 - dense) * grain * .5, 0, 1), hair[..., 0]) * step(ey - .06, ey - .045, y)
-    beard = hair[..., 1] * (.55 + .45 * grain)
-    save = lambda name, *c: Image.fromarray((np.clip(np.stack(c, -1), 0, 1) * 255).astype("u1")).save(os.path.join(target, name))
-    save("skin_detail.png", shade, warm, brow)
-    save("skin_hair.png", scalp, beard, beard * 0)
+def open_eyes(mesh):
+    """The upper lids a little higher: he looks awake."""
+    region = np.round(mesh["col"][:, 0] * 15).astype(int)
+    eyes, skin = mesh["pos"][region == EYES], np.nonzero(region == SKIN)[0]
+    for side in (1, -1):
+        eye = eyes[eyes[:, 0] * side > 0].mean(0)
+        away = mesh["pos"][skin] - eye
+        near = np.exp(-(away[:, 0] / .013) ** 2 - ((away[:, 1] - .005) / .0045) ** 2) * (away[:, 2] > 0) * (away[:, 1] > .001)
+        mesh["pos"][skin, 1] += LID_UP * near
 
 
 def curls(target, size=256):
@@ -359,16 +424,21 @@ def curls(target, size=256):
     Image.fromarray((np.stack([slope(1), slope(0), high], -1) * 255).astype("u1")).save(os.path.join(target, "hair.png"))
 
 
-def main(source, target):
-    for number in range(4):
+def main(source, photos, target):
+    read = [read_glb(os.path.join(source, "body_%d.glb" % number)) for number in range(4)]
+    bodies = [meshes["body"] for _, meshes in read]
+    skin_photos.paint(bodies, [head_of(b) for b in bodies], photos, target)
+    for number, (bones, meshes) in enumerate(read):
         name = "body_%d.glb" % number
-        bones, meshes = read_glb(os.path.join(source, name))
         joint = {b[0]: b[4][:3, 3] for b in bones}
         body = meshes["body"]
-        if number == 0:
-            face(body, source, target)
+        open_eyes(body)
+        strengthen(body, joint, len(bones))
+        shoes(body)
         tailor(body, joint, len(bones))
+        loose_hems(body, joint, len(bones))
         tidy_skin(body, joint, len(bones))
+        tuck(body, joint, len(bones))
         part = np.round(body["col"][:, 0] * 15).astype(int)
         body = meshes["body"] = finer(body, (part == SKIN) & (body["pos"][:, 1] > joint["Neck"][1] + .04), .0135)
         eyes = body["pos"][np.round(body["col"][:, 0] * 15) == EYES]
@@ -382,4 +452,4 @@ def main(source, target):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1], sys.argv[2])
+    main(*sys.argv[1:4])

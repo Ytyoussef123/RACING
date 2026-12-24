@@ -38,6 +38,9 @@ MOVEMENTS = {
     "frappe_puissante": dict(take="09_Power_Kick", mirror=True, contact=310, frames=(256, 402), face="kick"),
     "frappe_appuyee": dict(take="11_Penalty_Kick_02", contact=587, frames=(533, 679), face="kick"),
     "passe_interieur": dict(take="08_Side_Foot_Kick", contact=169, frames=(126, 246), face="kick"),
+    # A control is the same leg movement the other way round: the open foot goes to the ball and comes back with it.
+    "controle_sol": dict(take="08_Side_Foot_Kick", contact=169, frames=(126, 246), face="kick",
+                         clock=[(0, 176), (.12, 178), (.24, 171), (.42, 160), (.62, 150), (.9, 146)]),
     "tacle_passe": dict(take="18_Defending_01", contact=573, frames=(537, 645), face="kick"),
     "ramassage_pack": dict(take="17_Goalkeeper_Save_03", frames=(816, 1020), face="body"),
     "gardien_pret": dict(take="17_Goalkeeper_Save_03", frames=(360, 600), face="body"),
@@ -118,6 +121,15 @@ def movement(folder, setup, skeleton, joint):
     places = mocap.play(turns, hips, skeleton, joint)
     low = min(np.percentile(places[s + "Foot"][:, 1], 5) for s in ("Left", "Right"))
     hips[:, 1] += joint["LeftFoot"][1] - low
+    if "clock" in setup:
+        # (seconds, frame of the take) pairs: when each moment is played.
+        at, frame = np.array(setup["clock"], float).T
+        when = np.interp(np.arange(0, at[-1], 1 / recording.fps), at, frame - first)
+        soft = np.ones(9) / 9
+        when = np.convolve(np.pad(when, 4, mode="edge"), soft, "valid")
+        near = np.clip(np.round(when).astype(int), 0, len(hips) - 1)
+        hips = hips[near]
+        turns = {b: m[near] for b, m in turns.items()}
     speed = (hips[-1] - hips[0]) / (len(hips) / recording.fps)
     if "loop" in setup:
         hips[:, [0, 2]] = 0.0

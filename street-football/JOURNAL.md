@@ -19,6 +19,20 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
+### 2026-12-24 — Real skin, stronger bodies, passes to the end, one turn to receive
+
+#### What was done
+- User request: a deep audit of the passes, fix the receiver who turns twice, and a character "like a real man". No APK for now (his words), so no new version number.
+- Passes compared frame by frame with the recordings: the foot was held at the ball and the hips were carried without the leg. Fixed; the leg now goes through. The long pass from his videos is the one of the game.
+- Reception: `Reception` and `ReceiveAssist.meeting_point` (one turn), control with the inside of the foot (`controle_sol`).
+- Skin, eyebrows and eyes from MakeHuman's CC0 photographs (`skin_photos.py`), blinking, muscles, boots with laces, clean hems. The drawn skin maps and `skin_maps.py` are gone.
+
+#### Checks
+- All 11 suites: 0 failures. Balance of one run: 5.00 goals, 16.2 shots, 6.0 saves (3.83 / 14.0 / 6.2 before; runs of the same day went from 2.67 to 5.00). Real game pictures looked at; picture time on the PC 303 to 311 ms (300 before). Not tested on a phone.
+
+#### Next
+- The user looks at the 3D page. APK when he asks (code 19).
+
 ### 2026-12-24 — 0.9.9: better bodies and heads, and players who look around
 
 #### What was done

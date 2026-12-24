@@ -2,9 +2,9 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c2k22uytpc5m6"
-path.s3tc="res://.godot/imported/skin_detail.png-5653e7416e5afdf6abcc0111d0e8efbd.s3tc.ctex"
-path.etc2="res://.godot/imported/skin_detail.png-5653e7416e5afdf6abcc0111d0e8efbd.etc2.ctex"
+uid="uid://xm3pwupuahmg"
+path.s3tc="res://.godot/imported/skin_light.png-14a3c00d7e435fbf68e8d8345646a397.s3tc.ctex"
+path.etc2="res://.godot/imported/skin_light.png-14a3c00d7e435fbf68e8d8345646a397.etc2.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
@@ -12,8 +12,8 @@ metadata={
 
 [deps]
 
-source_file="res://assets/art/players/bodies/skin_detail.png"
-dest_files=["res://.godot/imported/skin_detail.png-5653e7416e5afdf6abcc0111d0e8efbd.s3tc.ctex", "res://.godot/imported/skin_detail.png-5653e7416e5afdf6abcc0111d0e8efbd.etc2.ctex"]
+source_file="res://assets/art/players/bodies/skin_light.png"
+dest_files=["res://.godot/imported/skin_light.png-14a3c00d7e435fbf68e8d8345646a397.s3tc.ctex", "res://.godot/imported/skin_light.png-14a3c00d7e435fbf68e8d8345646a397.etc2.ctex"]
 
 [params]
 

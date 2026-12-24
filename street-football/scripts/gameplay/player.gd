@@ -13,6 +13,7 @@ var role: String = "MID"
 var is_keeper: bool = false
 var intent: PlayerIntent = PlayerIntent.new()
 var handling: BallHandling = BallHandling.new()
+var reception: Reception = Reception.new()
 ## The roulette he is doing, if any: it moves him and the ball.
 var roulette: RouletteMove = RouletteMove.new()
 var ai: AiPlayerState = AiPlayerState.new()
@@ -213,6 +214,7 @@ func reset_to(ground_position: Vector3, facing: Vector3) -> void:
 	handling.reset()
 	roulette.cancel()
 	ai.reset()
+	reception.reset()
 	slide_time = 0.0
 	tackle_pending = false
 	_update_visual()

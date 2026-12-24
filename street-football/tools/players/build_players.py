@@ -20,7 +20,6 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import glb_io  # noqa: E402
 import outfit  # noqa: E402
-import skin_maps  # noqa: E402
 
 GAME = os.path.dirname(os.path.dirname(HERE))
 PACK = os.path.join(GAME, "assets/art/players/motionforge/mouvements.glb")
@@ -180,8 +179,6 @@ def main():
         glb_io.write_glb(os.path.join(OUT, "body_%d.glb" % number), skeleton, meshes)
         print("body", number, "height %.2f" % pos[body, 1].max(), "toe %.3f" % joint["LeftToeBase"][1],
               {k: len(m["idx"]) for k, m in meshes.items()})
-        if number == 0:
-            skin_maps.paint(human, OUT)
 
 
 main()

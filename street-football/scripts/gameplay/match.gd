@@ -95,6 +95,7 @@ func _physics_process(delta: float) -> void:
 	var playing := flow.state == MatchFlow.State.PLAYING
 	for p in ctx.all_players:
 		DribbleAssist.adjust(p, ctx)
+		p.reception.guide(p, ctx, delta)
 		p.move(delta, ctx.court, ctx.possession.holder == p)
 	PlayerCollisions.resolve(ctx.all_players, ctx.court)
 	if playing:

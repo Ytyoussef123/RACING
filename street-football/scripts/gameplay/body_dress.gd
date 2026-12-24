@@ -6,17 +6,27 @@ extends RefCounted
 
 const SHADER := preload("res://assets/shaders/footballer.gdshader")
 const TEXTURES := {
-	"skin_detail": preload("res://assets/art/players/bodies/skin_detail.png"),
-	"skin_hair": preload("res://assets/art/players/bodies/skin_hair.png"),
+	"head_marks": preload("res://assets/art/players/bodies/head_marks.png"),
+	"eye_map": preload("res://assets/art/players/bodies/eye.png"),
 	"digits": preload("res://assets/art/players/bodies/digits.png"),
 	"cloth_map": preload("res://assets/art/players/bodies/cloth.png"),
 	"hair_map": preload("res://assets/art/players/bodies/hair.png"),
 }
 
+## The photographed skin of each body (body_N.glb): its head, its arms and legs.
+const HEADS: Array[Texture2D] = [
+	preload("res://assets/art/players/bodies/head_0.png"), preload("res://assets/art/players/bodies/head_1.png"),
+	preload("res://assets/art/players/bodies/head_2.png"), preload("res://assets/art/players/bodies/head_3.png"),
+]
+const SKINS: Array[Texture2D] = [
+	preload("res://assets/art/players/bodies/skin_light.png"), preload("res://assets/art/players/bodies/skin_dark.png"),
+]
+
 ## Shader numbers of the cloth, hair and skin: key in body.json, fallback.
 const CLOTH := {"fold_slope": ["cloth_fold_slope", 0.9], "fold_shade": ["cloth_fold_shade", 0.3], "sheen": ["cloth_sheen", 0.5],
 	"cloth_white": ["cloth_white", 0.8], "hair_tiles": ["hair_tiles", 9.0], "hair_slope": ["hair_slope", 0.8],
-	"skin_glow": ["skin_glow", 0.35]}
+	"skin_glow": ["skin_glow", 0.35], "skin_light": ["skin_light", 0.6],
+	"blink_period": ["blink_period", 3.7], "blink_seconds": ["blink_seconds", 0.16]}
 
 var _material: ShaderMaterial
 var _sway: ClothSway = ClothSway.new()
@@ -36,16 +46,31 @@ static func body_scene(player_id: String, skin: Color) -> String:
 static func lit_skin(skin: Color) -> Color:
 	var low := float(_cfg("skin_lift_below", 0.3))
 	var lift := maxf(0.0, low - skin.get_luminance()) * float(_cfg("skin_lift", 0.9))
-	return Color(skin.r + lift, skin.g + lift * 0.74, skin.b + lift * 0.55, skin.a)
+	# The lightest ones would burn out in the sun.
+	var calm := 1.0 - maxf(0.0, skin.get_luminance() - float(_cfg("skin_calm_above", 0.45))) * float(_cfg("skin_calm", 0.6))
+	return Color((skin.r + lift) * calm, (skin.g + lift * 0.74) * calm, (skin.b + lift * 0.55) * calm, skin.a)
 
 
-func wear(meshes: Array[MeshInstance3D]) -> void:
+## How much lighter than dark brown his eyes are, per color.
+static func eye_tint(player_id: String, skin: Color) -> Vector3:
+	var eyes: Array = _cfg("human_eyes", ["#ffffff"])
+	var eye := Color.html(str(eyes[absi(hash(player_id + "eyes")) % eyes.size()]))
+	if eye == Color.WHITE or skin.get_luminance() < float(_cfg("human_light_eyes_above", 0.6)):
+		return Vector3.ONE * float(_cfg("human_eyes_dark", 2.2))
+	return Vector3(eye.r, eye.g, eye.b) * float(_cfg("human_eyes_light", 4.0))
+
+
+## `body`: the scene they come from (body_scene).
+func wear(meshes: Array[MeshInstance3D], body: String) -> void:
+	var which := clampi(body.get_basename().right(1).to_int(), 0, HEADS.size() - 1)
 	_material = ShaderMaterial.new()
 	_material.shader = SHADER
 	for key: String in CLOTH:
 		_material.set_shader_parameter(key, float(_cfg(CLOTH[key][0], CLOTH[key][1])))
 	for key: String in TEXTURES:
 		_material.set_shader_parameter(key, TEXTURES[key])
+	_material.set_shader_parameter("head_skin", HEADS[which])
+	_material.set_shader_parameter("body_skin", SKINS[which / 2])
 	for mesh in meshes:
 		mesh.material_override = _material
 		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
@@ -62,6 +87,7 @@ func set_look(player_id: String, skin: Color, hair: Color, style: String, boots:
 	_material.set_shader_parameter("scalp", float(scalps.get(style, 0.9)))
 	var beards: Array = _cfg("human_beards", [0.0])
 	_material.set_shader_parameter("beard", float(beards[absi(hash(player_id + "beard")) % beards.size()]))
+	_material.set_shader_parameter("eye_tint", eye_tint(player_id, skin))
 	for mesh in _hair_meshes:
 		mesh.visible = mesh.name == "hair_" + style
 

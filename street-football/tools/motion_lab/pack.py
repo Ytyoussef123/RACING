@@ -106,10 +106,13 @@ def main(out, sources):
     page = {"fps": first["fps"], "bones": first["bones"], "looks": looks, "before": first["cases"],
             "after": after, "old": {"looks": old_looks}}
     json.dump(page, open(os.path.join(out, "moves.json"), "w"), separators=(",", ":"))
-    now = {"skin_detail": (1024, 1024), "skin_hair": (512, 512), "hair": (256, 256), "cloth": (512, 512), "digits": (1280, 192)}
+    now = {"skin_light": (512, 512), "skin_dark": (512, 512), "head_marks": (768, 1408), "eye": (256, 256), "hair": (256, 256), "cloth": (512, 512), "digits": (1280, 192)}
     pack = {"bodies": bodies(looks, ART), "textures": {k: picture(k + ".png", v) for k, v in now.items()}}
+    for name in pack["bodies"]:
+        head = "head_" + name[-1]
+        pack["textures"][head] = picture(head + ".png", (768, 1408))
     if old:
-        sizes = {"skin_detail": (1024, 1024), "skin_hair": (512, 512), "folds": (512, 512)}
+        sizes = {"skin_detail": (1024, 1024), "skin_hair": (512, 512)}
         pack["old"] = {"bodies": bodies(old_looks, old), "textures": {k: picture(k + ".png", v, old) for k, v in sizes.items()}}
     json.dump(pack, open(os.path.join(out, "bodies.json"), "w"), separators=(",", ":"))
     shutil.copy(os.path.join(HERE, "index.html"), out)

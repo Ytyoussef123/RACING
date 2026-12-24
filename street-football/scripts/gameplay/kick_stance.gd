@@ -62,7 +62,8 @@ func update(delta: float, a: PlayerAnimator, limbs: LimbPlacer, place: Vector3, 
 ## A ground pass: his weight goes over the standing foot, then back over both feet.
 func _carry_hips(delta: float, a: PlayerAnimator, limbs: LimbPlacer, place: Vector3) -> void:
 	if (a.action == "pass" or a.action == "pass_long") and _set and a.action_time < a.lead + _n("stance_carry_seconds", 0.2):
-		var to := Vector3(_spot.x - place.x, 0.0, _spot.z - place.z) * _n("stance_carry_share", 0.85)
+		# The hips stay a little behind the standing foot, as a real player's do.
+		var to := (Vector3(_spot.x - place.x, 0.0, _spot.z - place.z) - a.kick_way * _n("stance_pass_back", 0.15)) * _n("stance_carry_share", 0.85)
 		var most := _n("stance_carry_max", 0.36)
 		if a.action == "pass_long":
 			var way := a.kick_way

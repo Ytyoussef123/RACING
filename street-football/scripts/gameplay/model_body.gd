@@ -98,7 +98,7 @@ func build(parent: Node3D, height: float, human: String = "") -> bool:
 	_collect_meshes(_model)
 	if is_human:
 		dress = BodyDress.new()
-		dress.wear(_meshes)
+		dress.wear(_meshes, human)
 	if bool(_cfg("model_hide_joints", false)):
 		for mesh in _meshes:
 			if mesh.name.to_lower().contains("joint"):
