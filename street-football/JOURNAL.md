@@ -19,6 +19,10 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
+### 2026-12-25: 0.9.16 (code 25): new bodies, kicks while running, celebrations, three DeepMotion movements
+- User: "Genere le. Apk". It holds everything since 0.9.15: rebuilt bodies and straight posture, pass and cross while running with the power bar, goal celebrations, long pass at real speed, control in front and cross on the run from his DeepMotion files.
+- Menu pictures kept: his three men already come from his own models. The other 44 were rendered again (`tests/menu_pictures.gd`) and compared: no better, so not replaced.
+
 ### 2026-12-25: one movement for every long pass on the run (no APK)
 - User: "for me the cross on the run is a long pass on the run", then "Ok". `CrossKick.movement` plays `cross_run` (his DeepMotion strike) for any lofted pass from 2 m/s on; standing, the long pass and the cross stay two movements. Look only. Lab situation `pass_long_run`. 14 suites 0 failures.
 
