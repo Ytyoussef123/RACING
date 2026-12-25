@@ -77,7 +77,7 @@ textarea{width:100%;min-height:76px;font-size:16px;border:1px solid var(--line);
 {
 const GROUPS=[
 ["Ton essai DeepMotion",[
- ["captured","Ta passe DeepMotion","Compare la passe longue du jeu et le mouvement de ta vidéo sorti de DeepMotion. DeepMotion ne donne pas le ballon : je l'ai posé là où le pied frappe. C'est un essai, il n'est pas dans le jeu.",["A"]]]],
+ ["captured","Ta passe DeepMotion","Compare l'ancienne passe longue du jeu et le mouvement de ta vidéo sorti de DeepMotion. DeepMotion ne donne pas le ballon : je l'ai posé là où le pied frappe. Ce mouvement est dans le jeu depuis la version 0.9.15.",["A"]]]],
 ["Le corps et la tête",[
  ["head","La tête vit","Il court ballon au pied, la tête levée. Il baisse les yeux quand il touche le ballon, cherche son coéquipier, puis lui donne. Vue « Tête » pour le voir de près.",["A"]]]],
 ["Après un but",[
@@ -301,8 +301,8 @@ function far(p){const on=p!="moves";scene.fog.near=on?45:18;scene.fog.far=on?110
 let most=16;
 const actorsWide=()=>(cases[id][3]||[1,2]).length>1;
 const drawCam=()=>seg("cam",cams(),()=>view,cam),drawSpeed=()=>seg("speed",[[1,"×1"],[.5,"×½"],[.2,"×⅕"]],()=>rate,v=>rate=v);
-function drawWhich(){const has=!!lab.after[id];$("which").hidden=!has;if(!has)version="before";seg("which",id=="captured"?[["before","Jeu actuel"],["after","DeepMotion"]]:[["before","Avant"],["after","Nouveau"]],()=>version,v=>{const same=Series.picked();version=v;time=0;load();Series.pick(same);tag()});tag()}
-function tag(){const has=!!lab.after[id];$("tag").hidden=false;$("tag").className="tag"+(has&&version=="after"?" new":"");$("tag").textContent=!has?"Actuel":id=="captured"?(version=="after"?"DeepMotion":"Jeu actuel"):version=="after"?"Nouveau":"Avant"}
+function drawWhich(){const has=!!lab.after[id];$("which").hidden=!has;if(!has)version="before";seg("which",id=="captured"?[["before","Ancienne passe"],["after","DeepMotion"]]:[["before","Avant"],["after","Nouveau"]],()=>version,v=>{const same=Series.picked();version=v;time=0;load();Series.pick(same);tag()});tag()}
+function tag(){const has=!!lab.after[id];$("tag").hidden=false;$("tag").className="tag"+(has&&version=="after"?" new":"");$("tag").textContent=!has?"Actuel":id=="captured"?(version=="after"?"DeepMotion":"Ancienne passe"):version=="after"?"Nouveau":"Avant"}
 function setPlay(p){playing=p;$("play").textContent=p?"Pause":"Lecture"}
 function marks(){const b=$("bar");b.replaceChildren(...["i","b"].map(t=>document.createElement(t)));const len=(frames-1)/lab.fps;
  current.events.filter(e=>(serie[id]||MARKS[e[1]])&&e[0]>0&&e[0]<len).forEach(e=>{const u=document.createElement("u");u.style.left=e[0]/len*100+"%";b.append(u)});b.append(document.createElement("s"))}
