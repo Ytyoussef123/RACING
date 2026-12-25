@@ -31,7 +31,7 @@ Attributes:
 
 ## Add a crew: `data/teams/<id>.json`
 
-`name`, `short_name` (3 letters for the score bar), `home_court` (a court id), `colors`
+`name`, `short_name` (3 letters for the score bar), `home_court` (a court id), `crest` (mark on the badge: crown, tower, bolt, star, paw, skull or sun), `colors`
 (`kit`, `keeper`, and `alt_kit` / `alt_keeper` used when the kits clash), and `players`: five
 entries `{"id": "<player id>", "number": <shirt number>}`, exactly one of them a goalkeeper.
 

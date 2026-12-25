@@ -2,7 +2,8 @@ class_name TouchControls
 extends Control
 ## On-screen controls: floating joystick on the left, four action buttons on the right
 ## (eFootball-style diamond; their meaning changes with possession, see HumanInput).
-## Handles every finger itself (multi-touch) and draws everything in one pass.
+## Handles every finger itself (multi-touch). The buttons are drawn on their own layer, again only when
+## one of them changes; the joystick is drawn every frame.
 ## Layout numbers: data/config/controls.json.
 
 const BUTTON_IDS: Array[String] = ["shoot", "pass", "sprint", "through"]
@@ -13,25 +14,33 @@ const DEFENSE_LABELS := {"shoot": "BTN_TACKLE", "pass": "BTN_SWITCH", "sprint": 
 const CLEAR_LABELS := {"shoot": "BTN_CLEAR", "pass": "BTN_PASS", "sprint": "BTN_SPRINT", "through": "BTN_THROUGH"}
 ## Our keeper with the ball in his hands: throw, long kick, clear.
 const HANDS_LABELS := {"shoot": "BTN_CLEAR", "pass": "BTN_THROW", "sprint": "BTN_SPRINT", "through": "BTN_LONG_KICK"}
-const BUTTON_COLORS := {
-	"shoot": Color(1.0, 0.36, 0.1),
-	"pass": Color(0.13, 0.77, 0.85),
-	"sprint": Color(1.0, 0.84, 0.1),
-	"through": Color(0.55, 0.42, 0.95),
+## Pictogram of each label (HudIcons).
+const ICONS := {
+	"BTN_SHOOT": "shoot", "BTN_PASS": "pass", "BTN_SPRINT": "sprint", "BTN_THROUGH": "through",
+	"BTN_TACKLE": "tackle", "BTN_SWITCH": "switch", "BTN_PRESS": "press", "BTN_MATCH_UP": "match_up",
+	"BTN_CLEAR": "clear", "BTN_THROW": "throw", "BTN_LONG_KICK": "long_kick",
 }
+## Filled with the accent color: the button that shoots or tackles.
+const MAIN_BUTTON := "shoot"
 
 var _joystick := FloatingStick.new()
 var _buttons: Dictionary = {}
 var _hit_scale: float = 1.25
+var _button_layer := Control.new()
+## What the buttons looked like when they were last drawn.
+var _drawn_state: Array = []
 
 
 func _ready() -> void:
 	mouse_filter = MOUSE_FILTER_IGNORE
 	for id in BUTTON_IDS:
 		var button := ActionButton.new()
-		button.label_key = ATTACK_LABELS[id]
-		button.color = BUTTON_COLORS[id]
 		_buttons[id] = button
+	_show_labels(ATTACK_LABELS)
+	_button_layer.mouse_filter = MOUSE_FILTER_IGNORE
+	_button_layer.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	_button_layer.draw.connect(_draw_buttons)
+	add_child(_button_layer)
 	resized.connect(_layout)
 	_layout()
 
@@ -89,8 +98,14 @@ func set_defense_layout(defense: bool, clearing: bool = false, hands: bool = fal
 	var labels: Dictionary = DEFENSE_LABELS
 	if not defense:
 		labels = HANDS_LABELS if hands else (CLEAR_LABELS if clearing else ATTACK_LABELS)
+	_show_labels(labels)
+
+
+func _show_labels(labels: Dictionary) -> void:
 	for id in BUTTON_IDS:
-		(_buttons[id] as ActionButton).label_key = str(labels[id])
+		var button: ActionButton = _buttons[id]
+		button.label_key = str(labels[id])
+		button.icon = str(ICONS[button.label_key])
 
 
 func release_all() -> void:
@@ -106,6 +121,13 @@ func _notification(what: int) -> void:
 
 func _process(_delta: float) -> void:
 	queue_redraw()
+	var state: Array = []
+	for id in BUTTON_IDS:
+		var button: ActionButton = _buttons[id]
+		state.append_array([button.label_key, button.is_held(), button.center, button.radius])
+	if state != _drawn_state:
+		_drawn_state = state
+		_button_layer.queue_redraw()
 
 
 func _input(event: InputEvent) -> void:
@@ -129,11 +151,21 @@ func _finger_down(index: int, pos: Vector2) -> void:
 	if _joystick.finger < 0 and _joystick.zone.has_point(pos):
 		_joystick.begin(index, pos, _now())
 		return
+	var button := _button_at(pos)
+	if button != null:
+		button.press(index, pos)
+
+
+## The free button under the finger; between two of them, the nearest.
+func _button_at(pos: Vector2) -> ActionButton:
+	var nearest: ActionButton = null
 	for id in BUTTON_IDS:
 		var button: ActionButton = _buttons[id]
-		if not button.is_held() and button.contains(pos, _hit_scale):
-			button.press(index, pos)
-			return
+		if button.is_held() or not button.contains(pos, _hit_scale):
+			continue
+		if nearest == null or button.distance(pos) < nearest.distance(pos):
+			nearest = button
+	return nearest
 
 
 func _finger_up(index: int) -> void:
@@ -169,17 +201,20 @@ func _layout() -> void:
 	_hit_scale = _num("button_hit_scale", 1.25)
 	for id in BUTTON_IDS:
 		var button: ActionButton = _buttons[id]
-		button.center = _screen_point(id + "_position", Vector2(0.85, 0.75), s)
+		# From the bottom-right corner, scaled with the buttons: the group keeps its shape on every
+		# phone and with every button size.
+		button.center = s - _pair(id + "_corner", Vector2(0.18, 0.19)) * short_side
 		button.radius = short_side * _num(id + "_radius", 0.09)
 
 
 func _draw() -> void:
 	_joystick.render(self)
-	var font := get_theme_default_font()
+
+
+func _draw_buttons() -> void:
 	for id in BUTTON_IDS:
 		var button: ActionButton = _buttons[id]
-		var font_size := int(button.radius * 0.38)
-		button.render(self, font, tr(button.label_key), font_size)
+		button.render(_button_layer, tr(button.label_key), id == MAIN_BUTTON)
 
 
 func _now() -> float:
@@ -191,8 +226,11 @@ func _num(key: String, fallback: float) -> float:
 
 
 func _screen_point(key: String, fallback: Vector2, screen: Vector2) -> Vector2:
+	return _pair(key, fallback) * screen
+
+
+func _pair(key: String, fallback: Vector2) -> Vector2:
 	var value: Variant = Config.get_value("controls", key, [fallback.x, fallback.y])
 	if value is Array and (value as Array).size() >= 2:
-		var pair: Array = value
-		return Vector2(float(pair[0]) * screen.x, float(pair[1]) * screen.y)
-	return fallback * screen
+		return Vector2(float(value[0]), float(value[1]))
+	return fallback

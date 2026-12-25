@@ -1,5 +1,5 @@
 {
-	"_units": "positions are fractions of the screen (x, y); radii are fractions of the screen's short side.",
+	"_units": "positions are fractions of the screen (x, y); radii and *_corner are fractions of the screen's short side.",
 	"joystick_zone_width": 0.45,
 	"joystick_zone_top": 0.18,
 	"joystick_rest_position": [
@@ -10,27 +10,27 @@
 	"joystick_dead_zone": 0.12,
 	"button_hit_scale": 1.25,
 	"button_slide_fraction": 0.5,
-	"shoot_position": [
-		0.925,
-		0.5
+	"shoot_corner": [
+		0.165,
+		0.432
 	],
-	"shoot_radius": 0.095,
-	"pass_position": [
-		0.765,
-		0.83
+	"shoot_radius": 0.096,
+	"pass_corner": [
+		0.415,
+		0.15
 	],
-	"pass_radius": 0.095,
-	"sprint_position": [
-		0.915,
-		0.8
+	"pass_radius": 0.092,
+	"sprint_corner": [
+		0.182,
+		0.19
 	],
-	"sprint_radius": 0.105,
-	"_layout": "eFootball-style diamond: through/match-up top-left, shoot/tackle top-right, pass/switch bottom-left, sprint/press bottom-right.",
-	"through_position": [
-		0.79,
-		0.56
+	"sprint_radius": 0.106,
+	"_layout": "eFootball-style diamond: through/match-up top-left, shoot/tackle top-right, pass/switch bottom-left, sprint/press bottom-right. *_corner = distance (x, y) from the bottom-right corner to the middle of the button, in fractions of the short side.",
+	"through_corner": [
+		0.385,
+		0.362
 	],
-	"through_radius": 0.085,
+	"through_radius": 0.08,
 	"double_tap_seconds": 0.3,
 	"tap_max_seconds": 0.25,
 	"double_tap_distance": 0.15,

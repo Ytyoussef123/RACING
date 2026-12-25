@@ -24,6 +24,8 @@ func _ready() -> void:
 	_test_squad_swap_and_upgrade()
 	_test_shop()
 	_test_settings()
+	_test_touch_buttons()
+	_test_match_hud()
 	print("UI TESTS DONE: %d failure(s)" % _failures)
 	get_tree().quit(1 if _failures > 0 else 0)
 
@@ -264,3 +266,74 @@ func _first_player_row(node: Node) -> Button:
 		if found != null:
 			return found
 	return null
+
+
+## The four buttons: inside the screen on narrow and wide phones and at every size, never on top of
+## each other; every label has a pictogram; a finger between two buttons presses the nearest.
+func _test_touch_buttons() -> void:
+	var saved_size := Settings.controls_size
+	var layout_ok := true
+	for size_key: String in ["small", "normal", "large"]:
+		Settings.controls_size = size_key
+		for screen: Vector2 in [Vector2(1440.0, 1080.0), Vector2(1920.0, 1080.0), Vector2(2400.0, 1080.0)]:
+			var controls := TouchControls.new()
+			controls.size = screen
+			add_child(controls)
+			controls._layout()
+			for id in TouchControls.BUTTON_IDS:
+				var a: ActionButton = controls._buttons[id]
+				layout_ok = layout_ok and Rect2(Vector2.ZERO, screen).grow(-a.radius).has_point(a.center)
+				for other in TouchControls.BUTTON_IDS:
+					var b: ActionButton = controls._buttons[other]
+					if other != id and a.center.distance_to(b.center) <= a.radius + b.radius:
+						layout_ok = false
+			remove_child(controls)
+			controls.free()
+	Settings.controls_size = saved_size
+	_check("touch buttons: on the screen and apart at every size", layout_ok)
+	var icons_ok := true
+	for labels: Dictionary in [TouchControls.ATTACK_LABELS, TouchControls.DEFENSE_LABELS, TouchControls.CLEAR_LABELS, TouchControls.HANDS_LABELS]:
+		for label in labels.values():
+			icons_ok = icons_ok and TouchControls.ICONS.has(label)
+	_check("touch buttons: every label has a pictogram", icons_ok)
+	var touch := TouchControls.new()
+	touch.size = Vector2(2400.0, 1080.0)
+	add_child(touch)
+	touch._layout()
+	var nearest_ok := true
+	for id in TouchControls.BUTTON_IDS:
+		for other in TouchControls.BUTTON_IDS:
+			if id == other:
+				continue
+			var from: ActionButton = touch._buttons[id]
+			var to: ActionButton = touch._buttons[other]
+			var edge := from.center + from.center.direction_to(to.center) * from.radius
+			nearest_ok = nearest_ok and touch._button_at(edge) == from
+	_check("touch buttons: a finger on a button's edge presses that button", nearest_ok)
+	remove_child(touch)
+	touch.free()
+
+
+## Score card, pause and formation at the top of the match.
+func _test_match_hud() -> void:
+	var hud: MatchHud = load("res://scenes/ui/match_hud.tscn").instantiate()
+	add_child(hud)
+	hud.size = Vector2(2400.0, 1080.0)
+	hud.set_score(2, 1)
+	hud.set_clock("1:24")
+	hud.set_formation_name("2-1-1")
+	_check("match hud: score and clock on the card", hud._score_card._scores == [2, 1] and hud._score_card._clock == "1:24")
+	var screen := Rect2(Vector2.ZERO, hud.size)
+	var card := hud._score_card.get_rect()
+	var pause := hud._menu_button.get_rect()
+	var formation := hud._formation_button.get_rect()
+	_check("match hud: card, formation and pause are on the screen and apart", screen.encloses(card) and screen.encloses(pause)
+		and screen.encloses(formation) and not card.intersects(formation) and not formation.intersects(pause),
+		"%s %s %s" % [card, formation, pause])
+	var pressed: Array[String] = []
+	hud.pause_pressed.connect(func() -> void: pressed.append("pause"))
+	hud.formation_pressed.connect(func() -> void: pressed.append("formation"))
+	_press(hud, "MenuButton")
+	_press(hud, "FormationButton")
+	_check("match hud: pause and formation buttons answer", pressed == ["pause", "formation"], str(pressed))
+	_close(hud)

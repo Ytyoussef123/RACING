@@ -19,8 +19,14 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
+### 2026-12-25: 0.9.13 (code 22): new match buttons and scoreboard
+- User request: the buttons' places and the score card "look a little bit cheap". Pictures first, on a real match screen, then the user chose: score card in the corner like TV, then the "dark capsule" design among three.
+- Buttons: same diamond order (eFootball), closer together and nearer the thumb, placed from the bottom-right corner; dark glass, a pictogram and a small name, only SHOOT / TACKLE in orange. A finger between two buttons presses the nearest.
+- Score card top-left: badge, short name and goals of each crew, clock on a yellow badge. Every crew has an invented mark (`crest`). Pause and formation are small, top-right. The court name fades after 3 seconds.
+- Font: Barlow Condensed (OFL), only in the match overlay. Branch `claude/project-thread-dpe3x2`, on top of the six topics below. Phone test pending. Details in `touch-controls-and-hud.md`.
+
 ### 2026-12-25: six topics from the phone test of 0.9.12
-- The user listed six points and approved the plan. Branch `claude/project-thread-uxabsz`, not in an APK yet.
+- The user listed six points and approved the plan. Branch `claude/project-thread-uxabsz`, in APK 0.9.13.
 - Keeper: nobody pushes him with the ball, charging him is a foul, he chooses his passes (`ai.md`).
 - Bad tackles: falls, fouls, free kicks, injuries that pass (`fouls.md`). No cards for now (agreed).
 - Face to face: opponents keep a natural distance and lean on each other (`defending.md`).

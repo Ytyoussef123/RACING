@@ -51,8 +51,9 @@ func _ready() -> void:
 	_pause_menu.quit_pressed.connect(func() -> void: Screens.go("main_menu"))
 	_hud.formation_pressed.connect(_on_formation_pressed)
 	_hud.set_court_name(ctx.court.name_key)
-	_hud.set_team_colors(ctx.teams[0].color, ctx.teams[1].color)
-	_hud.set_team_names(ctx.teams[0].short_name(), ctx.teams[1].short_name())
+	for side in range(2):
+		var team := ctx.teams[side]
+		_hud.set_crew(side, team.short_name(), team.data.crest if team.data != null else "", team.color)
 	_hud.set_formation_name(ctx.teams[0].formation.id)
 	flow.start(MatchSetup.get_match_seconds())
 	FrameRate.watch_match()

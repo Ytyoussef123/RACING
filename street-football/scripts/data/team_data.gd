@@ -12,6 +12,8 @@ var home_court: String = ""
 var colors: Dictionary = {}
 ## Shirt pattern: a name of body.json -> kit_patterns.
 var kit_pattern: String = "plain"
+## Mark on the crew's badge (CrewCrest): crown, tower, bolt, star, paw, skull or sun.
+var crest: String = "star"
 ## [{"id": player id, "number": shirt number}, ...]
 var players: Array = []
 
@@ -30,6 +32,7 @@ static func load_team(team_id: String) -> TeamData:
 	team.home_court = str(d.get("home_court", ""))
 	team.colors = d.get("colors", {})
 	team.kit_pattern = str(d.get("kit_pattern", "plain"))
+	team.crest = str(d.get("crest", "star"))
 	team.players = d.get("players", [])
 	return team
 

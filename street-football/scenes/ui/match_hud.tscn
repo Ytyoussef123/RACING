@@ -1,6 +1,8 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/match_hud.gd" id="1_hud"]
+[ext_resource type="Script" path="res://scripts/ui/score_card.gd" id="2_card"]
+[ext_resource type="Script" path="res://scripts/ui/hud_button.gd" id="3_button"]
 
 [node name="Hud" type="Control"]
 layout_mode = 3
@@ -38,9 +40,9 @@ anchors_preset = 5
 anchor_left = 0.5
 anchor_right = 0.5
 offset_left = -400.0
-offset_top = 118.0
+offset_top = 40.0
 offset_right = 400.0
-offset_bottom = 158.0
+offset_bottom = 84.0
 grow_horizontal = 2
 theme_override_colors/font_color = Color(0.9, 0.92, 0.95, 0.8)
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
@@ -48,82 +50,14 @@ theme_override_constants/outline_size = 8
 theme_override_font_sizes/font_size = 28
 horizontal_alignment = 1
 
-[node name="ScoreBar" type="HBoxContainer" parent="."]
-layout_mode = 1
-anchors_preset = 5
-anchor_left = 0.5
-anchor_right = 0.5
-offset_left = -460.0
-offset_top = 20.0
-offset_right = 460.0
-offset_bottom = 110.0
-grow_horizontal = 2
+[node name="ScoreCard" type="Control" parent="."]
+layout_mode = 0
+offset_left = 56.0
+offset_top = 24.0
+offset_right = 656.0
+offset_bottom = 136.0
 mouse_filter = 2
-theme_override_constants/separation = 14
-alignment = 1
-
-[node name="HomeName" type="Label" parent="ScoreBar"]
-custom_minimum_size = Vector2(130, 0)
-layout_mode = 2
-theme_override_colors/font_color = Color(1, 1, 1, 1)
-theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
-theme_override_constants/outline_size = 10
-theme_override_font_sizes/font_size = 44
-text = "HOME"
-horizontal_alignment = 2
-auto_translate_mode = 2
-
-[node name="HomeChip" type="ColorRect" parent="ScoreBar"]
-custom_minimum_size = Vector2(26, 60)
-layout_mode = 2
-size_flags_vertical = 4
-mouse_filter = 2
-
-[node name="HomeScore" type="Label" parent="ScoreBar"]
-custom_minimum_size = Vector2(70, 0)
-layout_mode = 2
-theme_override_colors/font_color = Color(1, 1, 1, 1)
-theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
-theme_override_constants/outline_size = 12
-theme_override_font_sizes/font_size = 64
-text = "0"
-horizontal_alignment = 1
-
-[node name="Clock" type="Label" parent="ScoreBar"]
-custom_minimum_size = Vector2(150, 0)
-layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.84, 0.1, 1)
-theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
-theme_override_constants/outline_size = 12
-theme_override_font_sizes/font_size = 48
-text = "3:00"
-horizontal_alignment = 1
-
-[node name="AwayScore" type="Label" parent="ScoreBar"]
-custom_minimum_size = Vector2(70, 0)
-layout_mode = 2
-theme_override_colors/font_color = Color(1, 1, 1, 1)
-theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
-theme_override_constants/outline_size = 12
-theme_override_font_sizes/font_size = 64
-text = "0"
-horizontal_alignment = 1
-
-[node name="AwayChip" type="ColorRect" parent="ScoreBar"]
-custom_minimum_size = Vector2(26, 60)
-layout_mode = 2
-size_flags_vertical = 4
-mouse_filter = 2
-
-[node name="AwayName" type="Label" parent="ScoreBar"]
-custom_minimum_size = Vector2(130, 0)
-layout_mode = 2
-theme_override_colors/font_color = Color(1, 1, 1, 1)
-theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
-theme_override_constants/outline_size = 10
-theme_override_font_sizes/font_size = 44
-text = "AWAY"
-auto_translate_mode = 2
+script = ExtResource("2_card")
 
 [node name="PlayerTag" type="VBoxContainer" parent="."]
 visible = false
@@ -195,22 +129,16 @@ color = Color(1, 0.36, 0.1, 1)
 
 [node name="MenuButton" type="Button" parent="."]
 layout_mode = 0
-offset_left = 32.0
-offset_top = 24.0
-offset_right = 252.0
-offset_bottom = 114.0
-theme_override_font_sizes/font_size = 40
-text = "BTN_PAUSE"
+offset_right = 120.0
+offset_bottom = 136.0
+focus_mode = 0
+script = ExtResource("3_button")
+look = "pause"
 
 [node name="FormationButton" type="Button" parent="."]
-layout_mode = 1
-anchors_preset = 1
-anchor_left = 1.0
-anchor_right = 1.0
-offset_left = -272.0
-offset_top = 24.0
-offset_right = -32.0
-offset_bottom = 114.0
-grow_horizontal = 0
-theme_override_font_sizes/font_size = 40
-text = "2-1-1"
+layout_mode = 0
+offset_right = 216.0
+offset_bottom = 136.0
+focus_mode = 0
+script = ExtResource("3_button")
+look = "formation"

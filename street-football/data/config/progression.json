@@ -51,6 +51,7 @@
 	},
 	"my_crew": {
 		"short_name": "YOU",
+		"crest": "crown",
 		"home_court": "cage_concrete",
 		"colors": {
 			"kit": "#ff5c1a",

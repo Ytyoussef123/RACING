@@ -145,12 +145,18 @@ func render(canvas: CanvasItem) -> void:
 	var active := finger >= 0
 	var base := _base if active else rest_position
 	var knob := _knob if active else rest_position
-	var alpha := 0.6 if active else 0.3
-	canvas.draw_circle(base, radius, Color(1.0, 1.0, 1.0, alpha * 0.25))
-	var ring := Color(1.0, 1.0, 1.0, alpha)
+	var ink := UiTheme.color("hud_paper")
+	HudDraw.disc(canvas, base, radius, UiTheme.color("hud_stick"))
+	var ring := UiTheme.color("hud_line_strong")
 	if active and knock_on_active:
 		ring = knock_on_color
 	elif active and value().length() >= walk_threshold:
 		ring = run_color
-	canvas.draw_arc(base, radius, 0.0, TAU, 48, ring, 4.0 if ring.a < 0.99 else 6.0, true)
-	canvas.draw_circle(knob, radius * 0.42, Color(1.0, 1.0, 1.0, alpha + 0.2))
+	elif active:
+		ring = Color(ink, 0.7)
+	HudDraw.ring(canvas, base, radius, ring, 6.0 if ring.a > 0.99 else 3.5)
+	for i in range(4):
+		var out := Vector2.RIGHT.rotated(TAU * i / 4.0)
+		HudDraw.arrow_head(canvas, base + out * radius * 0.88, out, radius * 0.13, Color(ink, 0.55))
+	HudDraw.disc(canvas, knob, radius * 0.44, Color(ink, 0.9 if active else 0.75))
+	HudDraw.ring(canvas, knob, radius * 0.34, UiTheme.color("hud_soft_shadow"), 3.0)

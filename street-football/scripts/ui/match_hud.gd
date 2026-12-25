@@ -1,29 +1,24 @@
 class_name MatchHud
 extends Control
-## Match overlay: team names, score and clock, big messages (GOAL!, OUT, FULL TIME), power bar
+## Match overlay: score card (ScoreCard, top-left), big messages (GOAL!, OUT, FULL TIME), power bar
 ## (shot, or a held pass, through pass or clearance) with its red end (player.json kick_red_zone),
-## name tag with stamina above the human's player, court name, formation and pause buttons.
+## name tag with stamina above the human's player, court name at the start, formation and pause buttons
+## (top-right). The top corners stay clear of the phone's camera hole.
 
 signal pause_pressed
 signal formation_pressed
 
 @onready var _message: Label = $Message
 @onready var _court_name: Label = $CourtName
-@onready var _home_score: Label = $ScoreBar/HomeScore
-@onready var _away_score: Label = $ScoreBar/AwayScore
-@onready var _home_chip: ColorRect = $ScoreBar/HomeChip
-@onready var _away_chip: ColorRect = $ScoreBar/AwayChip
-@onready var _clock: Label = $ScoreBar/Clock
-@onready var _home_name: Label = $ScoreBar/HomeName
-@onready var _away_name: Label = $ScoreBar/AwayName
+@onready var _score_card: ScoreCard = $ScoreCard
 @onready var _tag: Control = $PlayerTag
 @onready var _tag_name: Label = $PlayerTag/Name
 @onready var _energy_back: ColorRect = $PlayerTag/Energy/Back
 @onready var _energy_fill: ColorRect = $PlayerTag/Energy/Back/Fill
 @onready var _power_bar: Control = $PowerBar
 @onready var _power_fill: ColorRect = $PowerBar/Fill
-@onready var _menu_button: Button = $MenuButton
-@onready var _formation_button: Button = $FormationButton
+@onready var _menu_button: HudButton = $MenuButton
+@onready var _formation_button: HudButton = $FormationButton
 
 ## Red end of the power bar (too much power), and the fill color below it.
 var _red_zone: ColorRect
@@ -33,6 +28,9 @@ var _fill_color: Color
 func _ready() -> void:
 	_menu_button.pressed.connect(func() -> void: pause_pressed.emit())
 	_formation_button.pressed.connect(func() -> void: formation_pressed.emit())
+	_menu_button.accessibility_name = tr("BTN_PAUSE")
+	resized.connect(_place_corners)
+	_place_corners()
 	hide_message()
 	_power_bar.visible = false
 	_fill_color = _power_fill.color
@@ -42,6 +40,24 @@ func _ready() -> void:
 	_power_bar.add_child(_red_zone)
 	# Drawn above the background and under the fill.
 	_power_bar.move_child(_red_zone, _power_fill.get_index())
+
+
+## Score card on the left, pause and formation on the right, inside the screen's safe area.
+func _place_corners() -> void:
+	var margin := HudDraw.num("side_margin", 56.0)
+	var top := HudDraw.num("top_margin", 24.0)
+	var left := margin
+	var right := margin
+	var window := Vector2(DisplayServer.window_get_size())
+	if OS.has_feature("mobile") and window.x > 0.0:
+		var safe := Rect2(DisplayServer.get_display_safe_area())
+		var to_ui := size.x / window.x
+		var gap := HudDraw.num("camera_hole_gap", 12.0)
+		left = maxf(margin, safe.position.x * to_ui + gap)
+		right = maxf(margin, (window.x - safe.end.x) * to_ui + gap)
+	_score_card.position = Vector2(left, top)
+	_menu_button.position = Vector2(size.x - right - _menu_button.size.x + HudDraw.num("pause_overhang", 18.0), 0.0)
+	_formation_button.position = Vector2(_menu_button.position.x - _formation_button.size.x, 0.0)
 
 
 ## Shows an already translated text in big letters.
@@ -78,31 +94,30 @@ func hide_message() -> void:
 	_message.visible = false
 
 
+## Shown when the match starts, then it fades out.
 func set_court_name(key: String) -> void:
 	_court_name.text = tr(key)
+	var tween := create_tween()
+	tween.tween_interval(HudDraw.num("court_name_seconds", 3.0))
+	tween.tween_property(_court_name, "modulate:a", 0.0, HudDraw.num("court_name_fade_seconds", 0.6))
+	tween.tween_callback(_court_name.hide)
 
 
-func set_team_colors(home: Color, away: Color) -> void:
-	_home_chip.color = home
-	_away_chip.color = away
-
-
-func set_team_names(home: String, away: String) -> void:
-	_home_name.text = home
-	_away_name.text = away
+## side 0 = home, 1 = away.
+func set_crew(side: int, short_name: String, crest: String, color: Color) -> void:
+	_score_card.set_crew(side, short_name, crest, color)
 
 
 func set_score(home: int, away: int) -> void:
-	_home_score.text = str(home)
-	_away_score.text = str(away)
+	_score_card.set_score(home, away)
 
 
 func set_clock(text: String) -> void:
-	_clock.text = text
+	_score_card.set_clock(text)
 
 
 func set_formation_name(formation_name: String) -> void:
-	_formation_button.text = formation_name
+	_formation_button.formation = formation_name
 
 
 ## charge 0..1; screen_position is where the bar is centered (above the player's head).

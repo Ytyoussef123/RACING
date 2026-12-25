@@ -26,7 +26,20 @@
 		"good": "#4fd16b",
 		"bad": "#ff4f4f",
 		"power_red_zone": "#ff2a1a70",
-		"power_fill_red": "#ff2a1a"
+		"power_fill_red": "#ff2a1a",
+		"hud_dark": "#0d0f15",
+		"hud_dark_2": "#1c202b",
+		"hud_paper": "#f7f7f4",
+		"hud_glass": "#0e10169e",
+		"hud_glass_held": "#4a5268d9",
+		"hud_main": "#ff5c1ae6",
+		"hud_main_held": "#ff8a52ff",
+		"hud_stick": "#0e101657",
+		"hud_line": "#ffffff33",
+		"hud_line_strong": "#ffffff6b",
+		"hud_line_main": "#ffffffd9",
+		"hud_shadow": "#0000004d",
+		"hud_soft_shadow": "#00000029"
 	},
 	"font_sizes": {
 		"title": 112,
@@ -66,5 +79,17 @@
 			0,
 			"#ff4f4f"
 		]
-	]
+	],
+	"match_hud": {
+		"_note": "Match overlay, pixels of the base screen. dark_kit_*: a nearly black shirt color is drawn lighter on the dark score card. light_fill_luminance: above it, marks and letters on a color are dark.",
+		"side_margin": 56,
+		"top_margin": 24,
+		"camera_hole_gap": 12,
+		"pause_overhang": 18,
+		"court_name_seconds": 3.0,
+		"court_name_fade_seconds": 0.6,
+		"light_fill_luminance": 0.5,
+		"dark_kit_luminance": 0.16,
+		"dark_kit_lighten": 0.45
+	}
 }
