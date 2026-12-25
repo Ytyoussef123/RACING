@@ -22,6 +22,7 @@ static var ALL: Dictionary = {
 	"pass_first": {"play": "_pass_first", "frames": 160, "skip": 20, "cast": {"A": _at(TEO, -5.0, 0.0), "B": _at(YANIS, 0.5, 0.5, Vector3.LEFT)}},
 	"control_run": {"play": "_control_run", "frames": 130, "skip": 40, "cast": {"A": _at(TEO, -6.0, 3.0), "B": _at(YANIS, -3.0, -2.5)}},
 	"control_side": {"play": "_control_side", "frames": 130, "skip": 40, "cast": {"A": _at(TEO, -5.0, 0.0), "B": _at(YANIS, 3.0, 0.0, Vector3.LEFT)}},
+	"control_front": {"play": "_control_front", "frames": 130, "skip": 40, "cast": {"A": _at(TEO, 5.1, 3.2, Vector3(-5.1, 0.0, -3.2).normalized()), "B": _at(YANIS, 0.0, 0.0, Vector3(5.1, 0.0, 3.2).normalized())}},
 	"control_turn": {"play": "_control_turn", "frames": 150, "skip": 30, "cast": {"A": _at(TEO, -6.0, 0.0), "B": _at(YANIS, 2.0, 1.0)}},
 	"pass_long": {"play": "_pass_long", "frames": 230, "cast": {"A": _at(TEO, -8.0, 0.0), "B": _at(YANIS, 8.0, -1.0, Vector3.LEFT)}},
 	"cross_stand": {"play": "_cross_stand", "frames": 230, "cast": {"A": _at(TEO, 13.0, -7.0), "B": _at(YANIS, 13.0, 3.0, Vector3.FORWARD)}},
@@ -209,6 +210,15 @@ func _control_run(cast: Dictionary, ctx: MatchContext, i: int) -> void:
 func _control_side(cast: Dictionary, ctx: MatchContext, i: int) -> void:
 	_feed(cast, i)
 	_receive(cast["B"], ctx, Vector3(-0.3, 0.0, 1.0).normalized())
+
+
+## The ball comes from in front of him: he controls it and runs on at once, a little to his left.
+func _control_front(cast: Dictionary, ctx: MatchContext, i: int) -> void:
+	_feed(cast, i)
+	# The passer goes on ahead, out of the picture.
+	cast["A"].intent.move = Vector3.RIGHT if i > 60 else Vector3.ZERO
+	cast["A"].intent.sprint = true
+	_receive(cast["B"], ctx, Vector3.RIGHT)
 
 
 func _feed(cast: Dictionary, i: int) -> void:

@@ -1,10 +1,10 @@
 """Shows a captured movement (a BVH from DeepMotion or alike, Mixamo bone names) on the star of the motion lab
 page, beside the movement of the game it would replace. For looking only: nothing goes in the game.
 
-    python3 tools/motion_lab/bvh_case.py <page folder> <movement.bvh> [like=pass_long]     (after pack.py)
+    python3 tools/motion_lab/bvh_case.py <page folder> <movement.bvh> [captured | captured_control]     (after pack.py)
 
-Adds the situation "captured" to moves.json and moves_wing.json: before = the game's own, after = the capture.
-A capture has no ball: it lies where the kicking foot is fastest, and leaves from there."""
+Adds a situation of CASES to the recordings of the three men: before = the game's own, after = the capture.
+A capture has no ball. A kick: it lies where the kicking foot is fastest, and leaves from there. A control: see taken()."""
 import base64
 import json
 import os
@@ -19,6 +19,11 @@ from captured_moves import TAKES, about, world  # noqa: E402
 
 PACK = os.path.join(HERE, "../../assets/art/players/motionforge/mouvements.glb")
 RIGHT = np.array([1., 0., 0.])  # the way he plays on the page
+# like: the situation of the game it is shown beside. slowed: how many times slower than life the video is.
+# control: he takes a ball that comes to him: touch = when it meets his foot, hold = until when it stays on
+# it, push = when he pushes it on while running, run = from when he runs straight (seconds of the video).
+CASES = {"captured": dict(like="pass_long", slowed=TAKES["passe_longue_deepmotion"]["slowed"]),
+         "captured_control": dict(like="control_front", slowed=2.5, control=dict(touch=1.5, hold=1.75, push=3.36, run=2.9))}
 
 
 def quaternion(m):
@@ -35,7 +40,7 @@ def quaternion(m):
     return q
 
 
-def capture(path, page, body, scale, slowed):
+def capture(path, page, body, scale, slowed, control=None):
     """Rows of numbers as pack.py writes them, and the ball."""
     turn, place, step = world(path)
     step /= slowed
@@ -48,7 +53,8 @@ def capture(path, page, body, scale, slowed):
     def smooth(x):
         return np.stack([np.interp(t, old, x[:, k]) for k in range(x.shape[1])], 1)
     # Turned so that he plays along the page.
-    ahead = turn["Hips"][:, :, 2].mean(0) * [1, 0, 1]
+    video = np.arange(count) * step * slowed
+    ahead = turn["Hips"][video > (control["run"] if control else -1), :, 2].mean(0) * [1, 0, 1]
     angle = np.arctan2(RIGHT[0], RIGHT[2]) - np.arctan2(ahead[0], ahead[2])
     straight = about("Y", np.array([angle]))[0]
     whole = {b: straight @ turn[b] @ pack[b][2] if b in turn else None for b in bones}
@@ -100,31 +106,62 @@ def capture(path, page, body, scale, slowed):
     # The page follows the place of the player, so the way he goes is there and not in his hips.
     place = np.stack([hips[:, 0] * scale, 0 * t, 0 * t], 1)
     rows = np.concatenate([place * 1000, np.tile([0, 0, 0, 32000.], (len(t), 1)), hips * [0, 10000, 10000], np.concatenate(quats, 1) * 32000], 1)
+    if control:
+        faced = straight @ turn["Hips"][video < control["touch"] - .3, :, 2].mean(0) * [1, 0, 1]
+        frames = {k: int(round(control[k] / slowed * fps)) for k in ("touch", "hold", "push")}
+        ball = taken(t, toes["Right"] * scale, hips * scale, faced / np.linalg.norm(faced), frames, fps)
+        return rows, ball, [[round(frames["touch"] / fps, 2), "control"], [round(frames["push"] / fps, 2), "touch"]]
     # The ball: 13 cm radius on the page.
     spot = toes[kicking][hit] * scale + [.17, 0, 0]
     fly = np.maximum(0, np.arange(len(t)) - hit) / fps
     ball = np.stack([spot[0] + 13 * fly, .11 + np.maximum(0, 6.5 * fly - 4.9 * fly ** 2), np.full(len(t), spot[2])], 1)
     spin = np.stack([np.zeros(len(t)), np.zeros(len(t)), np.sin(-6 * fly), np.cos(-6 * fly)], 1)
-    return rows, np.concatenate([ball, spin], 1), hit / fps
+    return rows, np.concatenate([ball, spin], 1), [[round(hit / fps, 2), "kick"]]
 
 
-def main(folder, path, like="pass_long"):
+def taken(t, toe, hips, faced, at, fps):
+    """The ball of a control, which a capture does not have: it comes along `faced` with a small bounce, sinks
+    with his foot, rolls ahead of him and is pushed on."""
+    touch, hold, push = at["touch"], at["hold"], at["push"]
+    foot = toe + RIGHT * .13
+    foot[:, 1] = np.maximum(foot[:, 1], .11)
+    ball = foot.copy()
+    # It left the ground a quarter of a second before.
+    since, high = .25, foot[touch][1] - .11
+    up = (high + 4.9 * since ** 2) / since
+    before = np.arange(touch, 0, -1) / fps
+    ball[:touch] = foot[touch] + faced * 7 * before[:, None]
+    fly = (since - before) % (2 * up / 9.8)
+    ball[:touch, 1] = .11 + up * fly - 4.9 * fly ** 2
+    way = (np.arange(hold, push) - hold) / (push - hold)
+    ball[hold:push] = foot[hold] + (foot[push] - foot[hold]) * (1.3 * way - .3 * way ** 2)[:, None]
+    ball[hold:push, 1] = np.maximum(.11, foot[hold][1] - 4.9 * ((np.arange(hold, push) - hold) / fps) ** 2)
+    after = (np.arange(push, len(t)) - push) / fps
+    pace = (hips[-1] - hips[push])[0] / max(after[-1], .1)
+    ball[push:] = foot[push] + RIGHT * (pace * 1.25 * after - 1.2 * after ** 2)[:, None]
+    ball[push:, 1] = .11
+    roll = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(ball[:, [0, 2]], axis=0), axis=1) * np.sign(np.diff(ball[:, 0]) + 1e-9))]) / .11 / 2
+    return np.concatenate([ball, np.stack([0 * t, 0 * t, np.sin(-roll), np.cos(-roll)], 1)], 1)
+
+
+def main(folder, path, case="captured"):
+    setup = CASES[case]
     with open(os.path.join(folder, "bodies.json")) as f:
         bodies = json.load(f)["bodies"]
-    for name in ("moves.json", "moves_wing.json"):
+    for name in ("moves.json", "moves_wing.json", "moves_first.json"):
         file = os.path.join(folder, name)
         with open(file) as f:
             page = json.load(f)
-        before = page["before"][like]
-        star = next(o for o in before["cast"].values() if o["who"] == "star")
-        rows, ball, hit = capture(path, page, bodies[page["looks"]["star"]["body"]], star["scale"], TAKES["passe_longue_deepmotion"]["slowed"])
+        before = page["before"][setup["like"]]
+        key, star = next(o for o in before["cast"].items() if o[1]["who"] == "star")
+        rows, ball, events = capture(path, page, bodies[page["looks"]["star"]["body"]], star["scale"], setup["slowed"], setup.get("control"))
         pack = lambda a: base64.b64encode(np.round(a).astype("<i2").tobytes()).decode()
-        page["before"]["captured"] = before
-        page["after"]["captured"] = {"cast": {"A": {"who": "star", "scale": star["scale"], "frames": len(rows), "data": pack(rows)}},
-                                     "ball": pack(ball * 1000), "events": [[round(hit, 2), "kick"]]}
+        page["before"][case] = before
+        page["after"][case] = {"cast": {key: {"who": "star", "scale": star["scale"], "frames": len(rows), "data": pack(rows)}},
+                               "ball": pack(ball * 1000), "events": events}
         with open(file, "w") as f:
             json.dump(page, f, separators=(",", ":"))
 
 
 if __name__ == "__main__":
-    main(sys.argv[1], sys.argv[2], *[a.split("=", 1)[1] for a in sys.argv[3:]])
+    main(*sys.argv[1:])

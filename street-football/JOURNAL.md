@@ -19,6 +19,9 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
+### 2026-12-25: a control captured with DeepMotion, on the motion page only (no APK)
+- User: a player who receives a ball in front of him and runs on. His file: he cushions the ball with the right foot at 0.6 s, then runs about 30 degrees to his left; again 2.5 times slowed (one running stride 1.75 s). Shown on his three men beside the control of the game (`bvh_case.py ... captured_control`, new lab situation `control_front`). The ball is added by `taken()`. Not in the game: waiting for his choice.
+
 ### 2026-12-25: the DeepMotion long pass at the speed of life (no APK)
 - User: his video was in slow motion on purpose, to show the detail; the game must play it at normal speed. Measured: one step on the ground 1.0 s, the knee straight in 0.33 s, the foot at 5 m/s. `captured_moves.py` has `slowed` (2.5, as a film of 60 pictures a second played at 24): knee 0.13 s, foot 12.4 m/s, he lands 0.4 s after the ball leaves. The contact stays at the same moment of the clip, so the ball, the swing and the run-up keep their times. Clips are written at 60 pictures a second.
 - The motion page opens at normal speed (it was half speed); `bvh_case.py` uses the same `slowed`.
