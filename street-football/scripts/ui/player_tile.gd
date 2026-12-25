@@ -40,8 +40,8 @@ func _draw() -> void:
 		var side := (size.y - NAME_BAND * 0.8) * (0.96 if PlayerPictures.has_hero(_id) else 1.16)
 		UiDraw.picture(self, _picture, Rect2(size.x * 0.56 - side * 0.5, size.y - NAME_BAND * 0.8 - side, side, side), box, RADIUS)
 	UiDraw.fade(self, box, RADIUS, [[0.0, Color(shade, 0.0)], [0.55, Color(shade, 0.0)], [0.84, shade], [1.0, shade]])
-	UiDraw.text_left(self, UiTheme.FONT_STRONG, _rating, Vector2(24.0, 50.0), 80, UiTheme.color("text"))
-	UiDraw.text_left(self, UiTheme.FONT_STRONG, _position, Vector2(24.0, 104.0), 38, UiTheme.color("text"))
-	HudDraw.text(self, UiTheme.FONT, _name, Vector2(size.x * 0.5, size.y - 46.0), 42, UiTheme.color("text"), size.x - 32.0)
+	UiDraw.text_left(self, UiTheme.font_strong, _rating, Vector2(24.0, 50.0), 80, UiTheme.color("text"))
+	UiDraw.text_left(self, UiTheme.font_strong, _position, Vector2(24.0, 104.0), 38, UiTheme.color("text"))
+	HudDraw.text(self, UiTheme.font, _name, Vector2(size.x * 0.5, size.y - 46.0), 42, UiTheme.color("text"), size.x - 32.0)
 	if button_pressed and toggle_mode:
 		UiDraw.outline(self, box, RADIUS, UiTheme.color("selected"), 8.0)

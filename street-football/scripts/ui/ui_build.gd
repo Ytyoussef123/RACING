@@ -17,7 +17,7 @@ static func label(text: String, size_key: String = "body", color_key: String = "
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	l.add_theme_font_size_override("font_size", UiTheme.font_size(size_key))
 	if size_key == "title" or size_key == "heading":
-		l.add_theme_font_override("font", UiTheme.FONT_STRONG)
+		l.add_theme_font_override("font", UiTheme.font_strong)
 	l.add_theme_color_override("font_color", UiTheme.color(color_key))
 	return l
 
@@ -79,14 +79,14 @@ static func price_button(text: String, price: int, variation: String, min_width:
 	row.add_child(coin())
 	row.add_child(_strong(str(price), ink))
 	b.add_child(row)
-	var letters := UiTheme.FONT_STRONG.get_string_size(text + str(price), HORIZONTAL_ALIGNMENT_LEFT, -1, UiTheme.font_size("button")).x
+	var letters := UiTheme.font_strong.get_string_size(text + str(price), HORIZONTAL_ALIGNMENT_LEFT, -1, UiTheme.font_size("button")).x
 	b.custom_minimum_size.x = maxf(min_width, letters + COIN_SIZE + (128.0 if text.is_empty() else 144.0))
 	return b
 
 
 static func _strong(text: String, ink: String) -> Label:
 	var words := plain(text, "button", ink)
-	words.add_theme_font_override("font", UiTheme.FONT_STRONG)
+	words.add_theme_font_override("font", UiTheme.font_strong)
 	return words
 
 

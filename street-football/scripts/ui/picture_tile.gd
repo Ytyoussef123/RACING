@@ -59,8 +59,8 @@ func _draw() -> void:
 		UiDraw.picture(self, side_picture, Rect2(size * side_center - drawn * 0.5, drawn), box, RADIUS)
 	var line_size := UiTheme.font_size("small")
 	var line_y := size.y - PAD - line_size * 0.35
-	UiDraw.text_left(self, UiTheme.FONT, sub_text, Vector2(PAD, line_y), line_size, ink, size.x - PAD * 1.5)
-	UiDraw.text_left(self, UiTheme.FONT_STRONG, tr(text).to_upper(), Vector2(PAD, line_y - line_size * 0.55 - title_size * 0.62), title_size, ink, room)
+	UiDraw.text_left(self, UiTheme.font, sub_text, Vector2(PAD, line_y), line_size, ink, size.x - PAD * 1.5)
+	UiDraw.text_left(self, UiTheme.font_strong, tr(text).to_upper(), Vector2(PAD, line_y - line_size * 0.55 - title_size * 0.62), title_size, ink, room)
 	if price > 0:
 		_draw_price()
 	if button_pressed and toggle_mode:
@@ -72,8 +72,8 @@ func _draw() -> void:
 func _draw_price() -> void:
 	var value := str(price)
 	var text_size := UiTheme.font_size("body")
-	var width := UiTheme.FONT.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, text_size).x + 110.0
+	var width := UiTheme.font.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, text_size).x + 110.0
 	var pill := Rect2(size.x - width - 24.0, 24.0, width, 80.0)
 	HudDraw.box(self, pill, UiTheme.color("panel"), 40.0, UiTheme.color("panel_border"), 3)
 	draw_texture_rect(UiBuild.icon("coin"), Rect2(pill.position + Vector2(20.0, 16.0), Vector2(48.0, 48.0)), false)
-	UiDraw.text_left(self, UiTheme.FONT, value, pill.position + Vector2(82.0, 40.0), text_size, UiTheme.color("text"))
+	UiDraw.text_left(self, UiTheme.font, value, pill.position + Vector2(82.0, 40.0), text_size, UiTheme.color("text"))

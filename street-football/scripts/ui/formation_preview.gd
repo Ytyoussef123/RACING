@@ -80,15 +80,15 @@ func _draw_man(man: Dictionary, picture: Rect2) -> void:
 func _draw_tag(man: Dictionary, picture: Rect2) -> void:
 	var feet := _on_picture(man["spot"], picture)
 	var letters := UiTheme.font_size("small")
-	var name_width := UiTheme.FONT.get_string_size(str(man["name"]), HORIZONTAL_ALIGNMENT_LEFT, -1, letters).x
+	var name_width := UiTheme.font.get_string_size(str(man["name"]), HORIZONTAL_ALIGNMENT_LEFT, -1, letters).x
 	var width := name_width + 140.0
 	var tag := Rect2(clampf(feet.x - width * 0.5, 16.0, maxf(16.0, size.x - width - 16.0)), feet.y + 22.0, width, TAG_HEIGHT)
 	var middle := tag.get_center().y
 	HudDraw.box(self, tag, Color(UiTheme.color("tile_shade"), 0.93), TAG_HEIGHT * 0.5)
 	HudDraw.disc(self, Vector2(tag.position.x + 31.0, middle), 23.0, UiTheme.color("accent"))
-	HudDraw.text(self, UiTheme.FONT, str(man["number"]), Vector2(tag.position.x + 31.0, middle), 34, UiTheme.color("text"), 34.0)
-	UiDraw.text_left(self, UiTheme.FONT, str(man["name"]), Vector2(tag.position.x + 66.0, middle), letters, UiTheme.color("text"))
-	UiDraw.text_left(self, UiTheme.FONT_STRONG, str(man["rating"]), Vector2(tag.position.x + 80.0 + name_width, middle), letters, UiTheme.color("accent_3"))
+	HudDraw.text(self, UiTheme.font, str(man["number"]), Vector2(tag.position.x + 31.0, middle), 34, UiTheme.color("text"), 34.0)
+	UiDraw.text_left(self, UiTheme.font, str(man["name"]), Vector2(tag.position.x + 66.0, middle), letters, UiTheme.color("text"))
+	UiDraw.text_left(self, UiTheme.font_strong, str(man["rating"]), Vector2(tag.position.x + 80.0 + name_width, middle), letters, UiTheme.color("accent_3"))
 
 
 ## A point of the court on the drawn picture: x, y, and z = pixels per meter there.

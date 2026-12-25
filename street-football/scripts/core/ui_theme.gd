@@ -7,8 +7,9 @@ extends Node
 ## another control (the match HUD and pause menu live in CanvasLayers, which stop theme
 ## inheritance).
 
-const FONT: Font = preload("res://assets/fonts/BarlowCondensed-Bold.ttf")
-const FONT_STRONG: Font = preload("res://assets/fonts/BarlowCondensed-ExtraBold.ttf")
+# Loaded, not preloaded: the first import of a fresh copy reads this autoload before the fonts are ready.
+var font: Font = load("res://assets/fonts/BarlowCondensed-Bold.ttf")
+var font_strong: Font = load("res://assets/fonts/BarlowCondensed-ExtraBold.ttf")
 const BORDER := 3
 
 var theme: Theme
@@ -19,7 +20,7 @@ func _ready() -> void:
 	var base := ThemeDB.get_default_theme()
 	if base != null:
 		base.merge_with(theme)
-		base.default_font = FONT
+		base.default_font = font
 		base.default_font_size = font_size("body")
 	get_tree().root.theme = theme
 
@@ -36,7 +37,7 @@ func font_size(key: String) -> int:
 
 func _build() -> Theme:
 	var t := Theme.new()
-	t.default_font = FONT
+	t.default_font = font
 	t.default_font_size = font_size("body")
 	# More than half of any button: the ends are always round.
 	var pill := 200
@@ -46,7 +47,7 @@ func _build() -> Theme:
 	# Buttons: dark glass pills.
 	_buttons(t, "Button", [_box(glass, line, pill), _box(color("button_hover"), line, pill), _box(color("accent"), color("selected"), pill),
 		_box(Color(glass, 0.5), line, pill)], color("text"), color("text"))
-	t.set_font("font", "Button", FONT_STRONG)
+	t.set_font("font", "Button", font_strong)
 	t.set_font_size("font_size", "Button", font_size("button"))
 	t.set_constant("h_separation", "Button", 16)
 	t.set_stylebox("focus", "Button", StyleBoxEmpty.new())
@@ -66,7 +67,7 @@ func _build() -> Theme:
 	var picked := _box(color("accent"), clear, pill)
 	_buttons(t, "SegmentButton", [_box(clear, clear, pill), _box(clear, clear, pill), picked, _box(clear, clear, pill)], color("text_dim"), color("text"))
 	t.set_stylebox("hover_pressed", "SegmentButton", picked)
-	t.set_font("font", "SegmentButton", FONT)
+	t.set_font("font", "SegmentButton", font)
 	t.set_font_size("font_size", "SegmentButton", font_size("body"))
 	t.set_type_variation("RoundButton", "Button")
 	for state: String in ["normal", "hover", "pressed", "disabled"]:

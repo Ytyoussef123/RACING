@@ -117,7 +117,7 @@ func _draw_row(row: Button, profile: PlayerProfile) -> void:
 	var letters := UiTheme.font_size("body")
 	var middle := ROW_HEIGHT * 0.5
 	var ink := UiTheme.color("text")
-	UiDraw.text_left(row, UiTheme.FONT, UiBuild.position_name(str(profile.positions[0])), Vector2(0.0, middle), letters, Color(ink, 0.75))
-	UiDraw.text_left(row, UiTheme.FONT, profile.short_name, Vector2(104.0, middle), letters, ink, row.size.x - 164.0)
-	UiDraw.text_left(row, UiTheme.FONT_STRONG, str(Ratings.best_overall(profile)), Vector2(row.size.x - 44.0, middle), letters, ink)
+	UiDraw.text_left(row, UiTheme.font, UiBuild.position_name(str(profile.positions[0])), Vector2(0.0, middle), letters, Color(ink, 0.75))
+	UiDraw.text_left(row, UiTheme.font, profile.short_name, Vector2(104.0, middle), letters, ink, row.size.x - 164.0)
+	UiDraw.text_left(row, UiTheme.font_strong, str(Ratings.best_overall(profile)), Vector2(row.size.x - 44.0, middle), letters, ink)
 	row.draw_rect(Rect2(0.0, ROW_HEIGHT - 3.0, row.size.x, 3.0), Color(ink, 0.17))

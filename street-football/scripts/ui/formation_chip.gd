@@ -23,7 +23,7 @@ func _init(formation_id: String, group: ButtonGroup, narrow: bool = false) -> vo
 	toggle_mode = true
 	button_group = group
 	alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	var letters := UiTheme.FONT_STRONG.get_string_size(formation_id, HORIZONTAL_ALIGNMENT_LEFT, -1, UiTheme.font_size("button")).x
+	var letters := UiTheme.font_strong.get_string_size(formation_id, HORIZONTAL_ALIGNMENT_LEFT, -1, UiTheme.font_size("button")).x
 	custom_minimum_size = Vector2(_edge * 2.0 + _dots_width + 24.0 + letters, 120.0)
 	_slots = FormationData.load_formation(formation_id).slots
 	for state: String in ["normal", "hover", "pressed", "hover_pressed"]:

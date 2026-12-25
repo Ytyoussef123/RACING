@@ -70,7 +70,7 @@ func _versus() -> Control:
 	badge.draw.connect(func() -> void:
 		var middle := Vector2(VS_SIDE, VS_SIDE) * 0.5
 		HudDraw.disc(badge, middle, VS_SIDE * 0.5, UiTheme.color("go"))
-		HudDraw.text(badge, UiTheme.FONT_STRONG, tr("LABEL_VS"), middle, 72, UiTheme.color("go_ink")))
+		HudDraw.text(badge, UiTheme.font_strong, tr("LABEL_VS"), middle, 72, UiTheme.color("go_ink")))
 	return badge
 
 
