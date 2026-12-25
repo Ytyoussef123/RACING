@@ -19,6 +19,9 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
+### 2026-12-25: a cross on the run captured with DeepMotion, on the motion page only (no APK)
+- User's file, made from the prompt he asked for: he runs, plants the left foot, crosses with the right and runs on; 2.5 times slowed again. Shown beside the cross of the game played from the same side (`captured_cross`, lab situation `cross_run_right`). On the page the ball of a captured kick now leaves when the foot is lowest, not when it is fastest.
+
 ### 2026-12-25: a control captured with DeepMotion, on the motion page only (no APK)
 - User: a player who receives a ball in front of him and runs on. His file: he cushions the ball with the right foot at 0.6 s, then runs about 30 degrees to his left; again 2.5 times slowed (one running stride 1.75 s). Shown on his three men beside the control of the game (`bvh_case.py ... captured_control`, new lab situation `control_front`). The ball is added by `taken()`. Not in the game: waiting for his choice.
 

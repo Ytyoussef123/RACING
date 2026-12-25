@@ -78,6 +78,7 @@ textarea{width:100%;min-height:76px;font-size:16px;border:1px solid var(--line);
 {
 const GROUPS=[
 ["Tes mouvements DeepMotion",[
+ ["captured_cross","Ton centre en course DeepMotion","Il court, pose le pied gauche, centre du pied droit et continue sa course. Compare avec le centre en course du jeu actuel. DeepMotion ne donne pas le ballon : je l'ai ajouté. Ta vidéo était au ralenti : je l'ai remise à la vitesse réelle. Pas encore dans le jeu.",["A"]],
  ["captured_control","Ton contrôle DeepMotion","Le ballon arrive devant lui, il l'amortit du pied droit et repart en courant, un peu sur sa gauche. Compare avec le contrôle du jeu actuel. DeepMotion ne donne pas le ballon : je l'ai ajouté. Ta vidéo était au ralenti : je l'ai remise à la vitesse réelle. Pas encore dans le jeu.",["B"]],
  ["captured","Ta passe DeepMotion","Compare l'ancienne passe longue du jeu et le mouvement de ta vidéo sorti de DeepMotion. DeepMotion ne donne pas le ballon : je l'ai posé là où le pied frappe. Ta vidéo était au ralenti : le mouvement est remis à la vitesse réelle, 2,5 fois plus vite.",["A"]]]],
 ["Le corps et la tête",[
@@ -133,7 +134,7 @@ const groups=()=>({moves:GROUPS,series:Series.GROUPS,tactics:Tactics.GROUPS})[pa
 const data={};let link=null;
 /* the men of the user: each plays the situations of "Mouvements", in his own recording */
 /* movements captured from his videos, beside those of the game */
-const GAME={captured:"Ancienne passe",captured_control:"Contrôle du jeu"},own=c=>c.startsWith("captured");
+const GAME={captured:"Ancienne passe",captured_control:"Contrôle du jeu",captured_cross:"Centre du jeu"},own=c=>c.startsWith("captured");
 const STARS=[["moves","Défenseur"],["moves_wing","Ailier"],["moves_first","1er joueur"]];let star="moves",era="";const file=p=>p=="moves"?star+(own(id)?"":era):p;
 const shownLast={moves:"head",series:"series_cross",tactics:"through_middle"};
 let lab,assets,id="head",version="before",time=0,playing=true,rate=1,view="side",actors=[],focus=[],frames=1;

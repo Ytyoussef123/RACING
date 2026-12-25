@@ -27,6 +27,7 @@ static var ALL: Dictionary = {
 	"pass_long": {"play": "_pass_long", "frames": 230, "cast": {"A": _at(TEO, -8.0, 0.0), "B": _at(YANIS, 8.0, -1.0, Vector3.LEFT)}},
 	"cross_stand": {"play": "_cross_stand", "frames": 230, "cast": {"A": _at(TEO, 13.0, -7.0), "B": _at(YANIS, 13.0, 3.0, Vector3.FORWARD)}},
 	"cross_run": {"play": "_cross_run", "frames": 230, "skip": 20, "cast": {"A": _at(TEO, 3.0, -7.0), "B": _at(YANIS, 8.0, 2.0)}},
+	"cross_run_right": {"play": "_cross_run", "frames": 230, "skip": 20, "cast": {"A": _at(TEO, 3.0, 7.0), "B": _at(YANIS, 8.0, -2.0)}},
 	"shot_power": {"play": "_shot_power", "frames": 150, "skip": 10, "cast": {"A": _at(TEO, 6.0, 1.0), "K": _at(KEEPER, 20.2, 0.0, Vector3.LEFT)}},
 	"shot_curl": {"play": "_shot_curl", "frames": 150, "skip": 10, "cast": {"A": _at(TEO, 7.0, -4.0), "K": _at(KEEPER, 20.2, 0.0, Vector3.LEFT)}},
 	"chip": {"play": "_chip", "frames": 170, "skip": 10, "cast": {"A": _at(TEO, 8.0, 0.0), "K": _at(KEEPER, 16.5, 0.3, Vector3.LEFT)}},

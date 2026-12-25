@@ -22,7 +22,9 @@ RIGHT = np.array([1., 0., 0.])  # the way he plays on the page
 # like: the situation of the game it is shown beside. slowed: how many times slower than life the video is.
 # control: he takes a ball that comes to him: touch = when it meets his foot, hold = until when it stays on
 # it, push = when he pushes it on while running, run = from when he runs straight (seconds of the video).
-CASES = {"captured": dict(like="pass_long", slowed=TAKES["passe_longue_deepmotion"]["slowed"]),
+# kick: the ball rolls "ahead" meters in front of him when it begins, and leaves "left" degrees to his left.
+CASES = {"captured_cross": dict(like="cross_run_right", slowed=2.5, kick=dict(ahead=.75, left=30)),
+         "captured": dict(like="pass_long", slowed=TAKES["passe_longue_deepmotion"]["slowed"]),
          "captured_control": dict(like="control_front", slowed=2.5, control=dict(touch=1.5, hold=1.75, push=3.36, run=2.9))}
 
 
@@ -40,7 +42,7 @@ def quaternion(m):
     return q
 
 
-def capture(path, page, body, scale, slowed, control=None):
+def capture(path, page, body, scale, slowed, control=None, kick=None):
     """Rows of numbers as pack.py writes them, and the ball."""
     turn, place, step = world(path)
     step /= slowed
@@ -111,10 +113,19 @@ def capture(path, page, body, scale, slowed, control=None):
         frames = {k: int(round(control[k] / slowed * fps)) for k in ("touch", "hold", "push")}
         ball = taken(t, toes["Right"] * scale, hips * scale, faced / np.linalg.norm(faced), frames, fps)
         return rows, ball, [[round(frames["touch"] / fps, 2), "control"], [round(frames["push"] / fps, 2), "touch"]]
+    # The foot is fastest just before the ball, and lowest at it.
+    hit += int(toes[kicking][hit:hit + 4, 1].argmin())
     # The ball: 13 cm radius on the page.
     spot = toes[kicking][hit] * scale + [.17, 0, 0]
     fly = np.maximum(0, np.arange(len(t)) - hit) / fps
     ball = np.stack([spot[0] + 13 * fly, .11 + np.maximum(0, 6.5 * fly - 4.9 * fly ** 2), np.full(len(t), spot[2])], 1)
+    if kick:
+        left = np.radians(kick["left"])
+        ball[:, 0], ball[:, 2] = spot[0] + 14 * np.cos(left) * fly, spot[2] - 14 * np.sin(left) * fly
+        way = np.arange(hit) / hit
+        first = hips[0][0] * scale + kick["ahead"]
+        ball[:hit, 0] = first + (spot[0] - first) * (1.35 * way - .35 * way ** 2)
+        print("the ball rolls %.1f m before the kick" % (spot[0] - first))
     spin = np.stack([np.zeros(len(t)), np.zeros(len(t)), np.sin(-6 * fly), np.cos(-6 * fly)], 1)
     return rows, np.concatenate([ball, spin], 1), [[round(hit / fps, 2), "kick"]]
 
@@ -154,7 +165,7 @@ def main(folder, path, case="captured"):
             page = json.load(f)
         before = page["before"][setup["like"]]
         key, star = next(o for o in before["cast"].items() if o[1]["who"] == "star")
-        rows, ball, events = capture(path, page, bodies[page["looks"]["star"]["body"]], star["scale"], setup["slowed"], setup.get("control"))
+        rows, ball, events = capture(path, page, bodies[page["looks"]["star"]["body"]], star["scale"], setup["slowed"], setup.get("control"), setup.get("kick"))
         pack = lambda a: base64.b64encode(np.round(a).astype("<i2").tobytes()).decode()
         page["before"][case] = before
         page["after"][case] = {"cast": {key: {"who": "star", "scale": star["scale"], "frames": len(rows), "data": pack(rows)}},
