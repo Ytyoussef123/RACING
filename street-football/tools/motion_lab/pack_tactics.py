@@ -13,11 +13,15 @@ import pack
 
 ## Seconds kept after the end of the action.
 AFTER_END = 0.9
+## Situations that begin with the other side's ball: cut only at this time (s).
+THEIR_BALL = {"press_back": 5.0}
 
 
-def end_of(case, fps):
+def end_of(name, case, fps):
     """A goal, the keeper's ball, or the other side's ball once the action has begun."""
     last = len(case["ball"]) / fps
+    if name in THEIR_BALL:
+        return min(last, THEIR_BALL[name])
     for time, kind, who, *_ in case["events"]:
         if time > 2 and (kind == "goal" or kind == "take" and who and who not in "ABCD"):
             return min(last, time + AFTER_END)
@@ -28,8 +32,8 @@ def read(paths):
     lab = None
     for path in paths.split(","):
         one = json.load(open(path))
-        for case in one["cases"].values():
-            keep = int(end_of(case, one["fps"]) * one["fps"]) + 1
+        for name, case in one["cases"].items():
+            keep = int(end_of(name, case, one["fps"]) * one["fps"]) + 1
             case["ball"] = case["ball"][:keep]
             for who in case["cast"].values():
                 for part in ("at", "turn", "hips", "bones"):

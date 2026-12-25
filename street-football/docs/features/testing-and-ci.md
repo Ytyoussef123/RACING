@@ -42,6 +42,7 @@ Last change: 2026-12-24, 0.9.11: new `tests/balance_lab.tscn`. Before that: 2026
 - Run in the workflow: `--quit-after 2000` (physics), `3000` (stats, progression, menus), `90000` with `--fixed-fps 60` (AI match).
 
 ## History (newest first)
+- 2026-12-25: `plays_test` (new CI step), `MATCH PLAYS` lines in `match_sim_test` (`plays_watch.gd`), `study` with and without a tactic in `tactics_lab`.
 - 2026-12-24: 0.9.11: new `tests/balance_lab.tscn` with `BalanceBot`, to measure how hard a match is for the human's side. All 11 suites: 0 failures.
 - 2026-12-24: `match_sim_test` takes `-- seeds=11,22` and prints `MATCH THROUGH`; `tactics_lab` added (not run by CI); `kick_power_test`: the bar is compared between a short and a full hold, since a tap now picks its own spot, and a tap between two defenders is checked.
 - 2026-12-23: 0.9.1: `tests/kick_power_test` uses the new automatic pass speed; `tests/team_ai_test` passes delta to `intent_for`. All 11 suites pass locally; no APK and no CI run (user's request, `[skip ci]`). Balance 3.67 / 12.5 / 4.7 -> 3.50 / 14.2 / 5.3. Branch `claude/project-thread-pg22pv`, commit: see git log.

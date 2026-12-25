@@ -19,6 +19,18 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
+### 2026-12-25 — Five tactics played together
+
+#### What was done
+- User request: new tactics, explained first, then built. Counter-attack, cut-back, overlap, third man and press back (`TeamPlays`), for both sides, less often on easy.
+- 3D page, "Tactiques": the five of them, with the same start with and without the tactic.
+
+#### Checks
+- All 12 suites: 0 failures (`plays_test` is new). Numbers with and without each tactic, and balance, in `docs/features/tactics.md`: each helps from a prepared start; in whole matches the gain is smaller. More goals between computers (4.67 a match, 3.50 before). Not tested on a phone, no APK.
+
+#### Next
+- The user looks at the page and says what to change. Then an APK, and special passers.
+
 ### 2026-12-24 — 0.9.11 (code 20): fairer balance for the human's side
 
 #### What was done

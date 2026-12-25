@@ -24,10 +24,12 @@ var _job_list: Array = []
 var _kicks := 0
 var _holder: Player = null
 var _first_through := {}
+var options := {}
+## The tactic of the situation was on (draws seen), and when it was played.
+var _drawn := 0
 
 
 func _ready() -> void:
-	var options := {}
 	for arg in OS.get_cmdline_user_args():
 		var parts := arg.split("=")
 		if parts.size() == 2:
@@ -96,7 +98,44 @@ func done(want: String) -> bool:
 	return want.is_empty()
 
 
+## After the tactic is on: how often a shot, a goal, the ball lost (or won back) within 5 s.
+func _study_play(name: String, times: int) -> void:
+	var sums := {"on": 0, "shot": 0, "goal": 0, "lost": 0, "back": 0}
+	var ways := {}
+	for number in range(times):
+		_run(name, number + 1, JITTER, {})
+		var at := INF
+		var ended := {}
+		var way := ""
+		for m: Array in _marks:
+			if m[1] == "play":
+				if at == INF:
+					at = m[0]
+					sums["on"] += 1
+			elif at < INF and float(m[0]) - at < 5.0:
+				var ours := str(m[2]) in "ABCDG"
+				if m[1] == "shot" and ours:
+					ended["shot"] = 1
+				elif m[1] == "goal":
+					ended["goal"] = 1
+				elif m[1] == "take":
+					ended["back" if ours else "lost"] = 1
+				if m[1] in ["pass", "through", "lofted", "shot"] and ours and way.length() < 12:
+					way += str(m[1]).left(2) + str(m[2]) + str(m[3]) + " "
+		for key: String in ended:
+			sums[key] += 1
+		ways[way] = int(ways.get(way, 0)) + 1
+		if OS.get_cmdline_user_args().has("detail") and at < INF:
+			print("DETAIL %d %s" % [number + 1, _marks.map(func(m: Array) -> String: return "%.1f %s %s%s" % [m[0], m[1], m[2], m[3]])])
+	var keys := ways.keys()
+	keys.sort_custom(func(a: String, b: String) -> bool: return ways[a] > ways[b])
+	print("STUDY %s, %d times: %s; kicks %s" % [name, times, sums, keys.slice(0, 6).map(func(k: String) -> String: return "%s x%d" % [k, ways[k]])])
+
+
 func _study(name: String, times: int) -> void:
+	if TacticsLabCases.ALL[name].has("play"):
+		_study_play(name, times)
+		return
 	var ends := {}
 	var shots := 0
 	var goals := 0
@@ -128,6 +167,12 @@ func _run(name: String, number: int, jitter: float, out: Dictionary) -> Dictiona
 		teams[i].index = i
 		teams[i].attack_sign = 1.0 if i == 0 else -1.0
 		teams[i].tuning = AiTuning.for_difficulty("normal")
+		# Our side plays the tactic of the situation, or none of them; theirs none.
+		teams[i].tuning.play_chance = float(i == 0 and setup.get("play", "PRESS_BACK") != "PRESS_BACK")
+		teams[i].tuning.press_back_chance = float(i == 0 and setup.get("play", "") == "PRESS_BACK")
+		if options.has("noplay"):
+			teams[i].tuning.play_chance = 0.0
+			teams[i].tuning.press_back_chance = 0.0
 		teams[i].opponent = teams[1 - i]
 		teams[i].brain = TeamBrain.new(teams[i])
 	var looks := out if not out.is_empty() else {"looks": {}, "bones": []}
@@ -146,11 +191,16 @@ func _run(name: String, number: int, jitter: float, out: Dictionary) -> Dictiona
 		team.formation = FormationData.load_formation("1-2-1")
 		team.assign_slots()
 		_ctx.add_team(team)
-	var holder: Player = _cast["A"]
+	var holder: Player = _cast[str(setup.get("holder", "A"))]
 	_ball.physics.place(holder.position + holder.motion.facing * 0.48 + Vector3.UP * _ball.physics.radius)
 	_ctx.possession.take(holder, _ball.physics)
 	for team in teams:
 		team.brain.kick_seen = _ctx.possession.kick_count
+		team.brain.plays.kick_seen = _ctx.possession.kick_count
+		team.brain.plays.only = str(setup.get("play", ""))
+	teams[0].brain.plays.they_had = setup.get("play", "") == "COUNTER"
+	teams[0].brain.plays.we_had = setup.has("holder")
+	_drawn = 0
 	_marks = []
 	_running = {}
 	_jobs = {}
@@ -207,9 +257,14 @@ func _play_step(i: int, look: bool) -> void:
 
 ## Notes what matters for the tactics: runs, passes, who takes them, shots.
 func _watch(i: int) -> void:
+	var plays: TeamPlays = _ctx.teams[0].brain.plays
+	if int(plays.last_draw[2]) != _drawn:
+		_drawn = plays.last_draw[2]
+		if plays.last_draw[0] == plays.only:
+			_mark(i, "play", null)
 	for id: String in _cast:
 		var p: Player = _cast[id]
-		var runs := p.ai.run_left > 0.0 or p.ai.go_left > 0.0
+		var runs := p.ai.run_left > 0.0 or p.ai.go_left > 0.0 or p.team.brain.plays.part_of(p) != TeamPlays.Part.NONE
 		if runs and not _running.get(id, false):
 			_mark(i, "run", p)
 		_running[id] = runs
@@ -264,13 +319,13 @@ func _job(p: Player) -> String:
 	if possession.holder == null and possession.pass_target == p:
 		return "receive"
 	if AttackRoles.in_possession(p.team, _ctx):
-		if p.ai.run_left > 0.0 or p.ai.go_left > 0.0:
+		if p.ai.run_left > 0.0 or p.ai.go_left > 0.0 or p.team.brain.plays.part_of(p) != TeamPlays.Part.NONE:
 			return "run"
 		return ["", "support", "forward", "cover_back"][int(p.ai.attack_role)]
 	if p == p.team.brain.chaser:
 		return "press"
 	if p == p.team.brain.cover:
-		return "cover"
+		return "press" if p.team.brain.plays.press_left > 0.0 else "cover"
 	return "mark" if p.ai.mark != null else "zone"
 
 

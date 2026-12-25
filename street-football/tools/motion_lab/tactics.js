@@ -5,11 +5,17 @@ const Tactics = (() => {
     ["Passe en profondeur au sol", [
       ["through_middle", "Passer entre deux défenseurs", "Le 7 part dans l'espace libre. Le 9 lui donne le ballon au sol, entre deux défenseurs, juste devant sa course. Il le prend sans s'arrêter et va tirer. « Avant » montre le même départ avec l'ancienne tactique.", null, 0, 1],
       ["through_side", "Combinaison à trois", "Trois joueurs se trouvent vite, puis le 7 lance le 8 dans l'espace derrière la défense. « Avant » montre le même départ avec l'ancienne tactique.", null, 0, 1]]],
+    ["Attaquer ensemble", [
+      ["counter", "La contre-attaque", "Le 8 vient de gagner le ballon. Deux joueurs sprintent tout de suite, un de chaque côté, avant que la défense soit en place. « Avant » montre le même départ sans cette tactique.", null, 0, 1],
+      ["pull_back", "Le centre en retrait", "Le 8 va au fond, sur le côté. Un coéquipier court devant le but, un autre s'arrête à l'entrée de la surface : le ballon revient en arrière pour le tireur. « Avant » montre le même départ sans cette tactique.", null, 0, 1],
+      ["overlap", "Le dédoublement", "Un défenseur est devant le 8. Le 8 garde le ballon, le 7 le dépasse près du mur, puis reçoit dans sa course. « Avant » montre le même départ sans cette tactique.", null, 0, 1],
+      ["third_man", "Le troisième homme", "Le 8 passe au 9, qui est dos au but. Pendant la passe, le 7 court déjà. Le 9 l'attend et lui donne le ballon. « Avant » montre le même départ sans cette tactique.", null, 0, 1]]],
     ["Se démarquer et jouer ensemble", [
       ["one_two", "Une-deux", "Il donne, court tout de suite vers l'avant, et son coéquipier lui rend le ballon plus haut.", null, 0, 1],
       ["switch_play", "Changer de côté", "La défense est serrée d'un côté : passe longue en haut vers le coéquipier seul de l'autre côté.", null, 0, 1]]],
     ["Défendre ensemble", [
-      ["defend_block", "Défendre à quatre", "Regarde les verts : un seul va sur le ballon, un autre le couvre, les autres marquent, jusqu'à la récupération.", null, 0, 1]]]];
+      ["defend_block", "Défendre à quatre", "Regarde les verts : un seul va sur le ballon, un autre le couvre, les autres marquent, jusqu'à la récupération.", null, 0, 1],
+      ["press_back", "Le pressing à la perte", "Le vert 17 vient de prendre le ballon. Deux joueurs vont tout de suite sur lui, les autres se collent à leur adversaire. « Avant » montre le même départ sans cette tactique.", null, 0, 1]]]];
   const CAMS = [["play", "Match", 0, .78, 19], ["above", "Dessus", 0, 1.5, 23], ["behind", "Derrière", -1.5708, .42, 13], ["near", "Près", 0, .3, 8]];
   const JOBS = {ball: "Ballon", receive: "Reçoit", run: "Appel", support: "Appui", forward: "Avant", cover_back: "Couvre",
     press: "Presse", cover: "Couvre", mark: "Marque", zone: "Zone"};
@@ -43,6 +49,7 @@ const Tactics = (() => {
   /* Each pass and shot is drawn from a little before the kick to a little after its end; a run until it ends. */
   function build() {
     ways.clear(); steps = [];
+    let holder = play.jobs.find(j => j[2] == "ball")?.[1] || "A";
     const events = play.events, end = play.live.length / 7 / lab.fps;
     events.forEach(([t, kind, who, to], i) => {
       const next = events.slice(i + 1).find(e => e[1] == "take" || e[1] == "goal"), home = HOME.includes(who), until = Math.min(end, next ? next[0] : end);
@@ -56,6 +63,8 @@ const Tactics = (() => {
         const stop = play.jobs.find(j => j[1] == who && j[0] > t + .05 && j[2] != "run" && j[2] != "receive"), b = Math.min(end, stop ? stop[0] : end);
         if (b - t > .4) { add(band(path(q => manAt(who, q), t, b), "#38d6ff", .13, true), t - .2, b + .5); if (!steps.some(s => t - s[0] < .3 && s[1].startsWith("Le " + number(who)))) steps.push([t, "Le " + number(who) + " fait un appel"]) }
       }
+      if (kind == "take" && home && !HOME.includes(holder)) steps.push([t, "Le " + number(who) + " récupère"]);
+      if (kind == "take" || kind == "goal") holder = who;
       if (kind == "take" && !home) steps.push([t, who == "K" ? "Le gardien prend le ballon" : "Le vert " + number(who) + " récupère"]);
       if (kind == "goal") steps.push([t, "But !"]);
     });

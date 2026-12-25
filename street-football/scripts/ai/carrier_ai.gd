@@ -39,6 +39,13 @@ static func _decide(player: Player, ctx: MatchContext) -> PlayerIntent:
 		through.through_to = lane["runner"]
 		state.action = AiPlayerState.Action.NONE
 		return through
+	var mate := team.brain.plays.wanted(player, ctx) if team.brain != null else null
+	if mate != null:
+		var together := PlayerIntent.new()
+		together.move = Steering.flat(mate.position - player.position).normalized()
+		together.pass_pressed = true
+		state.action = AiPlayerState.Action.NONE
+		return together
 	var pressure := team.opponent.nearest_distance_to(player.position)
 	var stars := player.profile.skill_moves if player.profile != null else 2
 	if pressure < float(Config.get_value("skills", "ai_skill_pressure", 2.0)) \
@@ -47,6 +54,9 @@ static func _decide(player: Player, ctx: MatchContext) -> PlayerIntent:
 		skill_intent.move = player.motion.facing
 		skill_intent.skill = _skill_direction(player, team)
 		return skill_intent
+	if team.brain != null and team.brain.plays.waits(player):
+		state.action = AiPlayerState.Action.DRIBBLE
+		return null
 	if pressure < tuning.pass_pressure_distance or ctx.rng.randf() < tuning.pass_tendency:
 		var target := best_pass(player, ctx)
 		if target != null:
@@ -143,6 +153,8 @@ static func _dribble_intent(player: Player, ctx: MatchContext) -> PlayerIntent:
 	var team := player.team
 	var court := ctx.court
 	var goal := Vector3(team.target_goal_x(court), 0.0, 0.0)
+	if team.brain != null:
+		goal = team.brain.plays.way(player, ctx, goal)
 	var dir := Steering.flat(goal - player.position).normalized()
 	var avoid_dist := Steering.num("dribble_avoid_distance", 3.0)
 	var space := INF
@@ -166,7 +178,7 @@ static func _dribble_intent(player: Player, ctx: MatchContext) -> PlayerIntent:
 		dir = dir.normalized()
 	var intent := PlayerIntent.new()
 	intent.move = dir
-	intent.sprint = space > Steering.num("dribble_sprint_space", 4.0)
+	intent.sprint = space > Steering.num("dribble_sprint_space", 4.0) and not (team.brain != null and team.brain.plays.waits(player))
 	return intent
 
 
@@ -179,7 +191,9 @@ static func _through_lane(player: Player, ctx: MatchContext) -> Dictionary:
 	var my_frac := team.to_frac(player.position.x, court)
 	var best := {}
 	for mate in team.outfield():
-		if mate == player or (mate.ai.run_left <= 0.0 and mate.ai.go_left <= 0.0):
+		var runs := mate.ai.run_left > 0.0 or mate.ai.go_left > 0.0 \
+			or (team.brain != null and team.brain.plays.part_of(mate) != TeamPlays.Part.NONE)
+		if mate == player or not runs:
 			continue
 		if Steering.flat(mate.motion.velocity).length() < Steering.num("through_min_runner_speed", 1.9):
 			continue

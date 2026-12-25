@@ -15,6 +15,8 @@ var cover: Player = null
 var support_angle: float = 90.0
 var forward_side: float = 1.0
 var kick_seen: int = -1
+## Tactics played together (counter-attack, cut-back, overlap, third man, press back).
+var plays := TeamPlays.new()
 
 var _think_timer: float = 0.0
 ## Seconds left before the side reacts to a pass of the other one, and the last kick seen.
@@ -34,10 +36,12 @@ func reset() -> void:
 	_had_ball = false
 	chaser = null
 	cover = null
+	plays.reset()
 
 
 func update(delta: float, ctx: MatchContext, human_player: Player) -> void:
 	AttackRoles.tick(self, delta, ctx)
+	plays.tick(team, delta, ctx, human_player)
 	var has_ball := AttackRoles.in_possession(team, ctx)
 	if has_ball and not _had_ball:
 		AttackRoles.assign(self, ctx, human_player)
@@ -92,6 +96,7 @@ func _assign_roles(ctx: MatchContext, human_player: Player) -> void:
 		p.ai.mark = null
 	if AttackRoles.in_possession(team, ctx):
 		AttackRoles.assign(self, ctx, human_player)
+		plays.look(team, ctx, human_player)
 		return
 	AttackRoles.clear(team)
 	var ball_pos := ctx.ball.position
@@ -130,12 +135,14 @@ func _pick_cover(ctx: MatchContext, human_player: Player, presser: Player) -> Pl
 ## closest marker-opponent pair is matched first, again and again, so markers do not cross.
 func _assign_marks(ctx: MatchContext, human_player: Player) -> void:
 	var court := ctx.court
-	var zone := Steering.num("mark_zone_frac", 0.62)
+	var zone := Steering.num("mark_zone_frac", 0.62) if plays.press_left <= 0.0 else 1.0
 	var free_opponents: Array[Player] = []
 	for opp in team.opponent.outfield():
 		if opp != ctx.possession.holder and team.to_frac(opp.position.x, court) < zone:
 			free_opponents.append(opp)
 	free_opponents.sort_custom(func(a: Player, b: Player) -> bool:
+		if plays.press_left > 0.0:
+			return a.flat_distance_to(ctx.ball.position) < b.flat_distance_to(ctx.ball.position)
 		return team.to_frac(a.position.x, court) < team.to_frac(b.position.x, court))
 	var markers: Array[Player] = []
 	for p in team.outfield():
