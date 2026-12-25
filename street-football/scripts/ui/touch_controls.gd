@@ -25,7 +25,7 @@ const MAIN_BUTTON := "shoot"
 
 var _joystick := FloatingStick.new()
 var _buttons: Dictionary = {}
-var _hit_scale: float = 1.25
+var _hit_scale: float = 1.45
 var _button_layer := Control.new()
 ## What the buttons looked like when they were last drawn.
 var _drawn_state: Array = []
@@ -198,7 +198,7 @@ func _layout() -> void:
 	_joystick.double_pull_max_degrees = _num("double_pull_max_degrees", 45.0)
 	_joystick.run_color = Color.html(str(Config.get_value("controls", "stick_run_color", "#ffd23a")))
 	_joystick.knock_on_color = Color.html(str(Config.get_value("controls", "stick_knock_on_color", "#ff7a1a")))
-	_hit_scale = _num("button_hit_scale", 1.25)
+	_hit_scale = _num("button_hit_scale", 1.45)
 	for id in BUTTON_IDS:
 		var button: ActionButton = _buttons[id]
 		# From the bottom-right corner, scaled with the buttons: the group keeps its shape on every

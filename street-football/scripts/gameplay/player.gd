@@ -11,6 +11,8 @@ var team: Team
 var slot_index: int = 0
 var role: String = "MID"
 var is_keeper: bool = false
+## The person plays him now (HumanControl).
+var selected: bool = false
 var intent: PlayerIntent = PlayerIntent.new()
 var handling: BallHandling = BallHandling.new()
 var reception: Reception = Reception.new()
@@ -327,8 +329,9 @@ func is_down() -> bool:
 	return down_time > 0.0
 
 
-func set_selected(selected: bool) -> void:
-	_ring.visible = selected
+func set_selected(on: bool) -> void:
+	selected = on
+	_ring.visible = on
 
 
 func flat_distance_to(pos: Vector3) -> float:

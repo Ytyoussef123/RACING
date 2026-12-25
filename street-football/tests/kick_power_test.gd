@@ -21,6 +21,7 @@ func _ready() -> void:
 	_test_keeper_kicks()
 	_test_shot_red_zone()
 	_test_press_keeps_meaning()
+	_test_button_answers_fast()
 	print("KICK TESTS DONE: %d failure(s)" % _failures)
 	get_tree().quit(1 if _failures > 0 else 0)
 
@@ -255,6 +256,42 @@ func _count_over(ctx: MatchContext, shooter: Player, charge: float) -> int:
 
 ## A press keeps its meaning while held: a PASS pressed on defense (SWITCH) never becomes a pass
 ## when the ball is won, and is free again once lifted.
+## A person's kick leaves soon after his finger lifts; the computer's keeps the longer swing.
+## A PASS asked long before the ball arrives is still played when it comes.
+func _test_button_answers_fast() -> void:
+	var frames: Array[int] = []
+	for person: bool in [true, false]:
+		var setup := _setup(Vector3(10.0, 0.0, 0.0))
+		var ctx: MatchContext = setup[0]
+		var kicker: Player = setup[1]
+		kicker.set_selected(person)
+		var after := 0
+		for i in range(60):
+			kicker.intent = PlayerIntent.new()
+			kicker.intent.aim = Vector3.RIGHT
+			kicker.intent.pass_held = i < 3
+			kicker.handling.update(DT, kicker, ctx)
+			if ctx.possession.holder != kicker:
+				after = i - 2
+				break
+		frames.append(after)
+		_free(setup)
+	_check("button: the person's pass leaves within 9 frames of the finger", frames[0] > 0 and frames[0] <= 9 and frames[1] > frames[0], str(frames))
+	var setup := _setup(Vector3(10.0, 0.0, 0.0))
+	var ctx: MatchContext = setup[0]
+	var receiver: Player = setup[1]
+	receiver.set_selected(true)
+	ctx.possession.release(ctx.ball)
+	ctx.possession.pass_target = receiver
+	ctx.ball.position = receiver.position + Vector3(12.0, ctx.ball.radius, 0.0)
+	for i in range(80):
+		receiver.intent = PlayerIntent.new()
+		receiver.intent.pass_held = i < 3
+		receiver.handling.update(DT, receiver, ctx)
+	_check("button: a pass asked early waits for the ball", receiver.handling.has_queued_kick())
+	_free(setup)
+
+
 func _test_press_keeps_meaning() -> void:
 	var input := HumanInput.new(null)
 	var first := input._pressed_kind("pass", true, true, "switch")

@@ -19,6 +19,12 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
+### 2026-12-25: 0.9.14 (code 23): the buttons answer faster
+- User report on the phone: PASS and the others do not react in time. Measured with `tests/button_delay_lab.gd` (real buttons, 0.1 s taps, 4 matches): a pass left 0.40 s after the finger touched the button, a shot 0.28 s.
+- Cause: the 0.28 s pass swing (0.9.11) started after the finger lifted. A kick asked by the person now swings at most 0.12 s (`kick_swing_button_max`); computer players keep 0.28 s. Pass, through pass and shot: 0.25 s, finger time included. Filmed: the leg still swings and meets the ball.
+- A PASS pressed while the ball is still coming was forgotten after 0.5 s; now it waits for the ball.
+- Touch zones wider (`button_hit_scale` 1.25 -> 1.45), the nearest button wins. Phone test pending.
+
 ### 2026-12-25: 0.9.13 (code 22): new match buttons and scoreboard
 - User request: the buttons' places and the score card "look a little bit cheap". Pictures first, on a real match screen, then the user chose: score card in the corner like TV, then the "dark capsule" design among three.
 - Buttons: same diamond order (eFootball), closer together and nearer the thumb, placed from the bottom-right corner; dark glass, a pictogram and a small name, only SHOOT / TACKLE in orange. A finger between two buttons presses the nearest.

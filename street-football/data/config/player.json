@@ -76,6 +76,8 @@
 	"first_touch_max_wait": 0.15,
 	"first_touch_die_seconds": 0.2,
 	"first_touch_die_rate": 40.0,
+	"_kick_swing_button": "Longest swing for a kick asked with the person's buttons (seconds): the finger has already lifted.",
+	"kick_swing_button_max": 0.12,
 	"kick_swing_seconds": {"pass": 0.28, "pass_long": 0.3, "kick": 0.13, "kick_power": 0.15, "kick_placed": 0.13, "kick_long": 0.15, "chip": 0.12},
 	"_kick_swing_slow": "While the leg swings for a pass and the ball is within slow_room (m), he shortens his last steps: his speed is multiplied by kick_swing_slow.",
 	"kick_swing_slow": 0.75,

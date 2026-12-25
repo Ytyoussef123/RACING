@@ -8,7 +8,7 @@
 	],
 	"joystick_radius": 0.13,
 	"joystick_dead_zone": 0.12,
-	"button_hit_scale": 1.25,
+	"button_hit_scale": 1.45,
 	"button_slide_fraction": 0.5,
 	"shoot_corner": [
 		0.165,

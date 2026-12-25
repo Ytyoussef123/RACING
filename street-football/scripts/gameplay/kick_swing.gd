@@ -26,6 +26,9 @@ func ready(player: Player, ctx: MatchContext, action: String, way: Vector3, delt
 		cancel()
 		return true
 	var seconds := seconds_for(action)
+	if player.selected:
+		# The person has already waited for his finger to lift: his kick leaves sooner.
+		seconds = minf(seconds, _n("kick_swing_button_max", 0.12))
 	var closing := Steering.flat(ctx.ball.velocity - player.motion.velocity).length()
 	if seconds <= 0.0 or player.ball_in_hands or closing > _n("kick_swing_max_ball_speed", 5.0) \
 			or ctx.ball.position.y > _n("kick_swing_max_height", 0.35):

@@ -109,7 +109,7 @@ func update(delta: float, player: Player, ctx: MatchContext) -> void:
 		return
 	TackleRules.stab_update(player, ctx, delta)
 	TackleRules.slide_update(player, ctx)
-	_tick_timers(delta)
+	_tick_timers(delta, player, ctx)
 	var ball := ctx.ball
 	var possession := ctx.possession
 	var intent := player.intent
@@ -199,12 +199,15 @@ func _in_hands(player: Player, ctx: MatchContext, delta: float) -> void:
 			_queued_mate = mate
 
 
-func _tick_timers(delta: float) -> void:
+func _tick_timers(delta: float, player: Player, ctx: MatchContext) -> void:
 	_cooldown = maxf(0.0, _cooldown - delta)
 	_tackle_cooldown = maxf(0.0, _tackle_cooldown - delta)
 	_shoulder_cooldown = maxf(0.0, _shoulder_cooldown - delta)
 	_skill_cooldown = maxf(0.0, _skill_cooldown - delta)
-	_queue_timer = maxf(0.0, _queue_timer - delta)
+	# A button pressed while the pass is still coming to him is not forgotten on the way.
+	var early := player.selected and _queue_timer > 0.0 and ctx.possession.holder == null and ctx.possession.pass_target == player
+	if not early:
+		_queue_timer = maxf(0.0, _queue_timer - delta)
 	if _queue_timer <= 0.0:
 		_queued = ""
 		_swing.cancel()
