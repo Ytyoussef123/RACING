@@ -19,6 +19,9 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
+### 2026-12-25: one movement for every long pass on the run (no APK)
+- User: "for me the cross on the run is a long pass on the run", then "Ok". `CrossKick.movement` plays `cross_run` (his DeepMotion strike) for any lofted pass from 2 m/s on; standing, the long pass and the cross stay two movements. Look only. Lab situation `pass_long_run`. 14 suites 0 failures.
+
 ### 2026-12-25: his DeepMotion control and cross in the game (no APK)
 - User tapped yes for both. Control: clip `controle_face_deepmotion`, key `receive_front`, for a ball from in front (`first_touch_front_degrees` 50) to a man slower than 2.5 m/s (`FirstTouch.movement`); it keeps his legs until 0.16 s after the touch, then his run takes over. Every other control is unchanged. Cross on the run: `cross_run` plays `centre_course_deepmotion` (the one before, `centre_course`, stays in the file).
 - Look only: the ball, the times and the speeds are the same. 14 suites 0 failures; `match_sim` not run again. The free DeepMotion plan is non-commercial: three clips to clear before selling.

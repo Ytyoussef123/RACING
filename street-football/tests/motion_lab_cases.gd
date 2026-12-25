@@ -25,6 +25,7 @@ static var ALL: Dictionary = {
 	"control_front": {"play": "_control_front", "frames": 130, "skip": 40, "cast": {"A": _at(TEO, 5.1, 3.2, Vector3(-5.1, 0.0, -3.2).normalized()), "B": _at(YANIS, 0.0, 0.0, Vector3(5.1, 0.0, 3.2).normalized())}},
 	"control_turn": {"play": "_control_turn", "frames": 150, "skip": 30, "cast": {"A": _at(TEO, -6.0, 0.0), "B": _at(YANIS, 2.0, 1.0)}},
 	"pass_long": {"play": "_pass_long", "frames": 230, "cast": {"A": _at(TEO, -8.0, 0.0), "B": _at(YANIS, 8.0, -1.0, Vector3.LEFT)}},
+	"pass_long_run": {"play": "_cross_run", "frames": 230, "skip": 20, "cast": {"A": _at(TEO, -12.0, 1.0), "B": _at(YANIS, 3.0, -1.0)}},
 	"cross_stand": {"play": "_cross_stand", "frames": 230, "cast": {"A": _at(TEO, 13.0, -7.0), "B": _at(YANIS, 13.0, 3.0, Vector3.FORWARD)}},
 	"cross_run": {"play": "_cross_run", "frames": 230, "skip": 20, "cast": {"A": _at(TEO, 3.0, -7.0), "B": _at(YANIS, 8.0, 2.0)}},
 	"cross_run_right": {"play": "_cross_run", "frames": 230, "skip": 20, "cast": {"A": _at(TEO, 3.0, 7.0), "B": _at(YANIS, 8.0, -2.0)}},

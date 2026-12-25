@@ -1,15 +1,17 @@
 class_name CrossKick
 extends RefCounted
-## Look only: which recorded movement a lofted pass plays. From the wing, near the opponents' goal and
-## toward the middle, it is a cross: one movement standing, another on the run.
+## Look only: which recorded movement a lofted pass plays. On the run every one is the same movement, a
+## cross or a long pass. Standing, it is a cross from the wing, near the opponents' goal and toward the middle.
 ## Numbers: data/config/animation.json (cross_*).
 
 
 ## The name of the movement (body.json model_clips) for this kick.
 static func movement(player: Player, action: String, way: Vector3) -> String:
-	if action != "pass_long" or player.team == null or not is_cross(player.position, player.team.attack_sign, way):
+	if action != "pass_long":
 		return action
-	return "cross_stand" if Steering.flat(player.motion.velocity).length() < _n("cross_stand_speed", 2.0) else "cross_run"
+	if Steering.flat(player.motion.velocity).length() >= _n("cross_stand_speed", 2.0):
+		return "cross_run"
+	return "cross_stand" if player.team != null and is_cross(player.position, player.team.attack_sign, way) else action
 
 
 static func is_cross(from: Vector3, attack_sign: float, way: Vector3) -> bool:
