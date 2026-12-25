@@ -673,6 +673,7 @@ class Light:
         seam = np.interp(self.pos[:, 1] - self.lift, [.33, .56], full.man["seam"])
         self.arm = np.where(self.pos[:, 1] > self.lift + ARMPIT[1] - .004, abs(self.pos[:, 0]) > seam, self.loose(arm))
         self.part_arms()
+        self.smooth_sides(tree)
         say("light:", len(self.tri), "triangles,", len(web), "between hand and clothes")
 
     @staticmethod
@@ -722,6 +723,25 @@ class Light:
         bm.to_mesh(self.mesh)
         bm.free()
         self.tri = np.array([list(q.vertices) for q in self.mesh.polygons])
+
+    def smooth_sides(self, tree):
+        """Where an arm or a hand touched the clothes, small points of cloth stay: they go back in line."""
+        edges = np.concatenate([self.tri[:, [0, 1]], self.tri[:, [1, 2]], self.tri[:, [2, 0]]])
+        count = len(self.pos)
+        roads = coo_matrix((np.ones(len(edges)), edges.T), (count, count)).tocsr()
+        roads = ((roads + roads.T) > 0).astype(float)
+        near = cKDTree(self.full.pos[self.full.arm]).query(self.pos)[0] < .035
+        side = near & ~self.arm & (self.pos[:, 1] - self.lift < ARMPIT[1]) & (np.asarray(roads.sum(1)).ravel() > 0)
+        around = diags(1 / np.maximum(1, np.asarray(roads.sum(1)).ravel())) @ roads
+        moved = np.zeros(count, bool)
+        for _ in range(6):
+            line = around @ self.pos
+            out = side & (np.linalg.norm(line - self.pos, axis=1) > .009)
+            self.pos[out] = line[out]
+            moved |= out
+        self.mesh.vertices.foreach_set("co", self.pos.astype("f4").ravel())
+        self.mesh.update()
+        say("points of cloth put back in line:", moved.sum())
 
     def close(self, bm, kind):
         """Closes the open edges of the arms (`kind` True) or of the rest, each side on its own."""
@@ -846,6 +866,8 @@ class Light:
         c, face = p[tri].mean(1), np.cross(p[tri[:, 1]] - p[tri[:, 0]], p[tri[:, 2]] - p[tri[:, 0]])
         front = (c[:, 1] > self.full.man["face"][0]) & (c[:, 1] < self.full.man["face"][1]) & (c[:, 2] > 0) & (unit(face)[:, 2] > .22) & (abs(c[:, 0] - self.full.man["head_middle"]) < .085)
         uv[front] = p[tri[front]][:, :, :2] + [5, 0]
+        # Seen from the side an arm lies over the shirt: in one piece they would share the same pixels.
+        uv[self.arm[tri].sum(1) >= 2] += [10, 0]
         key = np.concatenate([tri.reshape(-1, 1), np.round(uv.reshape(-1, 2) * 1e5).astype(np.int64)], 1)
         corner = np.unique(key, axis=0, return_inverse=True)[1].ravel().reshape(-1, 3)
         count = corner.max() + 1
@@ -886,6 +908,7 @@ class Light:
     def texels(self):
         """For every pixel of the pictures: its triangle (-1: none) and its place in it."""
         owner, place = np.full((SIZE, SIZE), -1, np.int32), np.zeros((SIZE, SIZE, 2), np.float32)
+        shared = 0
         for f, (a, b, c) in enumerate(self.uv * SIZE - .5):
             low = np.maximum(np.floor(np.minimum(np.minimum(a, b), c) - .6), 0).astype(int)
             high = np.minimum(np.ceil(np.maximum(np.maximum(a, b), c) + .6), SIZE - 1).astype(int)
@@ -896,8 +919,10 @@ class Light:
             u = ((x - a[0]) * (c[1] - a[1]) - (y - a[1]) * (c[0] - a[0])) / det
             v = ((b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0])) / det
             ok = (u >= -1e-4) & (v >= -1e-4) & (u + v <= 1 + 1e-4)
+            shared += (owner[y[ok], x[ok]] >= 0).sum()
             owner[y[ok], x[ok]] = f
             place[y[ok], x[ok]] = np.stack([u[ok], v[ok]], 1)
+        say("pixels of two triangles (should be about none):", shared)
         return owner, place
 
 
@@ -909,17 +934,22 @@ def bake(full, light, out):
     mix = lambda corners: np.einsum("ij,ijk->ik", share, corners[f])
     at, facing = mix(light.pos[light.tri]), mix(light.nrm[light.tri])
     way = unit(facing)
-    tree = BVHTree.FromPolygons(full.pos.tolist(), full.tri.tolist())
+    # The clothes look at the model without its arms: a forearm that hangs against the shirt would be painted on it.
+    trunk = ~light.arm[light.tri].any(1)
+    others = np.where(~full.arm[full.tri].all(1))[0]
+    all_of_him = BVHTree.FromPolygons(full.pos.tolist(), full.tri.tolist())
+    no_arms = BVHTree.FromPolygons(full.pos.tolist(), full.tri[others].tolist())
     global look
 
     def look(part):
         found = np.zeros((part[1] - part[0], 4))
         for k in range(*part):
-            start, down = Vector(at[k]), Vector(-way[k])
+            start, down, own = Vector(at[k]), Vector(-way[k]), trunk[f[k]]
+            tree = no_arms if own else all_of_him
             hit = tree.ray_cast(start - down * .012, down, .03)
             if hit[0] is None or hit[1].dot(down) > -.1:
                 hit = tree.find_nearest(start)
-            found[k - part[0]] = (*hit[0], hit[2])
+            found[k - part[0]] = (*hit[0], others[hit[2]] if own else hit[2])
         return found
     cuts = np.linspace(0, len(f), 9).astype(int)
     with multiprocessing.get_context("fork").Pool(4) as pool:
@@ -937,7 +967,7 @@ def bake(full, light, out):
     pictures = {"photo": sample(full.photo, np.einsum("ij,ijk->ik", inside, full.uv[tri]))}
     fold = np.ones((len(at), 1))
     if not full.man.get("own"):
-        pictures["photo"], pictures["kit"], fold = team_kit(full, at, way, pictures["photo"], read)
+        pictures["photo"], pictures["kit"], fold = team_kit(full, at, way, pictures["photo"], read, trunk[f])
     t = unit(mix(light.tangent[light.idx]))
     side = unit(np.cross(facing, t) * light.hand[light.idx[f, 0]][:, None])
     real = unit(read(full.nrm))
@@ -953,13 +983,17 @@ def bake(full, light, out):
     say("pictures")
 
 
-def team_kit(full, at, way, color, read):
+def team_kit(full, at, way, color, read, trunk):
     """At the places `at`: his skin without what he wore, the parts of the kit with their trims, the folds."""
     cover = np.clip(read(full.cover[:, None]) * 1.5, 0, 1)
     color = color * (1 - cover) + read(full.fill) * cover
     # The edges of the clothes come from the points around, not from the ray: between two triangles of
     # the light model the rays lean, and straight edges would wave.
     far, near = cKDTree(full.pos).query(at, 14, workers=-1)
+    # A finger that touches the shorts is not a hole in them.
+    cloth = np.where(~full.arm)[0]
+    far[trunk], other = cKDTree(full.pos[cloth]).query(at[trunk], 14, workers=-1)
+    near[trunk] = cloth[other]
     weight = np.where(np.einsum("ijk,ik->ij", full.nrm[near], way) > .2, 1, 1e-4) / (far ** 2 + .003 ** 2)
     weight /= weight.sum(1)[:, None]
     around = lambda values: np.einsum("ij,ij...->i...", weight, values[near])
