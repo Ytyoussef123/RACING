@@ -45,9 +45,9 @@ static func body_scene(player_id: String, skin: Color) -> String:
 	return str(list[absi(hash(player_id)) % list.size()])
 
 
-## The man the user made for this role in his team ("" = none).
-static func home_man(role: String) -> String:
-	return str((_cfg("home_men", {}) as Dictionary).get(role, ""))
+## The man the user made for this player (his id) or this role in his team ("" = none).
+static func home_man(who: String) -> String:
+	return str((_cfg("home_men", {}) as Dictionary).get(who, ""))
 
 
 static func is_photo(body: String) -> bool:

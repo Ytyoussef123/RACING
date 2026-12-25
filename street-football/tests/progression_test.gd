@@ -165,3 +165,24 @@ func _test_my_crew_team() -> void:
 	_check("my crew: 5 starters with one keeper wearing 1", team.players.size() == 5 and keepers == 1 and ones == 1)
 	_check("my crew: can be chosen at home, never as an opponent",
 		Roster.home_team_ids().has(SaveGame.MY_CREW_ID) and not Roster.team_ids().has(SaveGame.MY_CREW_ID))
+	# The faces of the menus and of the match: a player looks the same in every formation.
+	for formation in ["2-1-1", "1-1-2", "1-2-1", "2-2", "1-1-1-1"]:
+		var men := _men(team, formation)
+		_check("my crew: each player keeps his own body in %s" % formation, men["moussa_kandere"] == "man_0"
+			and men["ilyes_benzerrak"] == "man_1" and men["leon_achterbosch"] == "man_2"
+			and men.values().count("man_1") == 1 and men.values().count("man_2") == 1, str(men))
+	var others := _men(Roster.team("concrete_kings"), "2-1-1").values()
+	_check("another crew at home: the men by role, each once",
+		others.count("man_1") == 1 and others.count("man_2") == 1 and others.count("man_0") == 3, str(others))
+
+
+## The body each player of a home team wears: {player id: "man_0"}.
+func _men(data: TeamData, formation: String) -> Dictionary:
+	var court := Node3D.new()
+	add_child(court)
+	var team := TeamFactory.build(court, preload("res://scenes/player/player.tscn"), 0, data, formation, false, null, 1.0)
+	var out := {}
+	for p in team.players:
+		out[p.profile.id] = p.model_scene().get_file().get_basename()
+	court.free()
+	return out

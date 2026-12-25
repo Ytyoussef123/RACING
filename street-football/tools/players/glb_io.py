@@ -137,6 +137,14 @@ def write_glb(path, bones, meshes, movements=None):
         f.write(struct.pack("<II", len(blob), 0x004E4942) + bytes(blob))
 
 
+def read_doc(path):
+    """The json of a GLB."""
+    with open(path, "rb") as f:
+        f.read(12)
+        size, _ = struct.unpack("<II", f.read(8))
+        return json.loads(f.read(size))
+
+
 def add_movement(path, name, times, turns, hips):
     """Puts one movement (as in write_glb) in a GLB written by write_glb. The others are not
     touched, so the recordings they come from are not needed."""

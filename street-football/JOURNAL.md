@@ -19,9 +19,14 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
+### 2026-12-25: 0.9.15 (code 24): own men, new menus, faster buttons, DeepMotion long pass
+- User request: "Generate the apk", then "No usé deepmontion" (read as: use DeepMotion). First APK sent with the Meshy men, the blue night menus and the 0.9.14 buttons (0.9.14 itself was never sent).
+- Long pass: clip `passe_longue_deepmotion`, from his BVH with `tools/players/captured_moves.py`. The one before stays in the file; switching back is one word in `body.json`. The free DeepMotion plan is non-commercial only: see `player-body-and-animation.md` before selling.
+- Phone test pending: speed with the photographed men (18 000 triangles each).
+
 ### 2026-12-25: the men's clothes move cleanly, the winger, a DeepMotion test
 - User report on the motion page: "the animation is bad" (defender). Cause: `photo_player.py` left the sleeves glued to the shirt and gave the inside of each leg to the other leg, so the clothes stretched and tore. Fixed for the three men, see `player-body-and-animation.md`.
-- The winger the user made (`man_2`, own outfit) plays WING, or ATT when there is no winger. The page shows either man.
+- The winger the user made (`man_2`, own outfit). In My Crew the men follow the player and no longer the place in the formation (Kanderé `man_0`, Benzerrak `man_1`, Achterbosch `man_2`), so menus and match show the same faces; other home crews still get them by role. The page shows either man.
 - The user captured a pass with DeepMotion from his video: shown on his players beside the pass of the game (`bvh_case.py`), not in the game. Waiting for his choice; a paid plan is needed to sell a game with it.
 - No APK (user request). Tests pass.
 

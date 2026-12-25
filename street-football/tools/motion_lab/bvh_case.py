@@ -15,64 +15,10 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "../players"))
 import glb_io  # noqa: E402
+from captured_moves import about, world  # noqa: E402
 
 PACK = os.path.join(HERE, "../../assets/art/players/motionforge/mouvements.glb")
 RIGHT = np.array([1., 0., 0.])  # the way he plays on the page
-
-
-def read_bvh(path):
-    """Names, parents, offsets, channels, one row of numbers per frame, seconds per frame."""
-    names, parents, offsets, channels, open_ones = [], [], [], [], []
-    now = -1
-    with open(path) as f:
-        lines = f.read().split("\n")
-    at = 0
-    while not lines[at].startswith("MOTION"):
-        word = lines[at].split()
-        at += 1
-        if not word:
-            continue
-        if word[0] in ("ROOT", "JOINT"):
-            names.append(word[1])
-            parents.append(open_ones[-1] if open_ones else -1)
-            offsets.append([0, 0, 0])
-            channels.append([])
-            now = len(names) - 1
-        elif word[0] == "End":
-            now = -2
-        elif word[0] == "{":
-            open_ones.append(now)
-        elif word[0] == "}":
-            open_ones.pop()
-        elif word[0] == "OFFSET" and now >= 0:
-            offsets[now] = [float(v) for v in word[1:]]
-        elif word[0] == "CHANNELS":
-            channels[now] = word[2:]
-    count = int(lines[at + 1].split()[1])
-    rows = np.array([[float(v) for v in line.split()] for line in lines[at + 3:at + 3 + count]])
-    return names, parents, np.array(offsets), channels, rows, float(lines[at + 2].split()[-1])
-
-
-def about(axis, angle):
-    c, s, one, no = np.cos(angle), np.sin(angle), np.ones_like(angle), np.zeros_like(angle)
-    rows = {"X": [one, no, no, no, c, -s, no, s, c], "Y": [c, no, s, no, one, no, -s, no, c], "Z": [c, -s, no, s, c, no, no, no, one]}
-    return np.stack(rows[axis], -1).reshape(-1, 3, 3)
-
-
-def world(path):
-    names, parents, offsets, channels, rows, step = read_bvh(path)
-    turn, place, k = [], [], 0
-    for j, parent in enumerate(parents):
-        local, at = np.tile(np.eye(3), (len(rows), 1, 1)), np.tile(offsets[j], (len(rows), 1))
-        for name in channels[j]:
-            if name.endswith("position"):
-                at[:, "XYZ".index(name[0])] = rows[:, k]
-            else:
-                local = local @ about(name[0], np.radians(rows[:, k]))
-            k += 1
-        turn.append(local if parent < 0 else turn[parent] @ local)
-        place.append(at if parent < 0 else place[parent] + np.einsum("nij,nj->ni", turn[parent], at))
-    return dict(zip(names, turn)), dict(zip(names, place)), step
 
 
 def quaternion(m):
