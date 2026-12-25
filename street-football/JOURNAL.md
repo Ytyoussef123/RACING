@@ -19,6 +19,11 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
+### 2026-12-25: posture of the user's men (no APK)
+- User: shoulders higher "like the first 3D", back straight, his posture; then confirmed an audit of the whole body (no finger detail, the hands stay closed). Causes: the 22 degrees by which the game lowers everybody's shoulders (`model_shoulder_slope_degrees`, right for bodies modelled with level arms) also lowered theirs; the recorded movements have a round back and bent knees.
+- `posture.gd` (new, only the photographed men): the back leans half as much in one line, the head stops at 20 degrees back, standing still the hips go above the feet and the legs are almost straight. Upper back when running 24 to 11 degrees, defending 45 to 22, knees standing 20-30 to 11-15. Bodies: shoulder joint 4 cm higher, no open edge under the arms, twice the triangles on the shirt for the same total (`EASE`).
+- Motion page: his first man, and a button Avant / Maintenant (`pack.py earlier=`).
+
 ### 2026-12-25: the men get an athlete's body (no APK)
 - User report on 0.9.15: "they have lost their body... they don't feel like normal humans", then shoulders, chest, back and joints named one by one. Filmed in a real match beside the old bodies: the shirt was a tube, the shoulders 5 cm too narrow, the legs short; elbows and knees bent over 25 cm like rubber; the upper back followed the hips and the thighs; the left upper arm of `man_0` counted as shirt; black cloth was crushed to pure black in the shade.
 - Fixed in `photo_player.py` (`Athlete`, `Rig.bend`, `Rig.bend_back`, `Light.part_arms`) and `footballer_photo.gdshader` (`own_black`, `shade_fill`, `black_fill` in `body.json`). Stretched cloth edges per frame: defender 27 to 15, winger 20 to 15, first man 32 to 13. 13 suites pass. Shown on the motion page; the next APK waits for the user.

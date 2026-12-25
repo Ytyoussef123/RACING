@@ -1,11 +1,13 @@
 """Packs the files of the motion lab page (index.html) from the recordings of tests/motion_lab.tscn.
 
-    python3 tools/motion_lab/pack.py <out folder> before=<lab.json> [after=<lab.json>] [wing=<lab.json>] [old=<bodies folder>]   (numpy, Pillow)
+    python3 tools/motion_lab/pack.py <out folder> before=<lab.json> [after=<lab.json>] [wing=<lab.json>] [first=<lab.json>] [old=<bodies folder>]   (numpy, Pillow)
+    python3 tools/motion_lab/pack.py <out folder> earlier=<bodies folder> DEF=<lab.json> WING=<lab.json> FIRST=<lab.json>
 
 Writes moves.json (bones, looks, frames as base64 int16), bodies.json (the human bodies that are
 used) and the skin and cloth textures as small JPEG data. old=: the bodies and maps of the version
 before, shown on the "before" side. Only the finished poses of the players go in
-the page, never the source movement files."""
+the page, never the source movement files. The second form writes the same three men as they were in an earlier
+version (their bodies in that folder, recorded there), for the button "Avant": moves*_before.json, bodies_before.json."""
 import base64
 import io
 import json
@@ -77,14 +79,14 @@ def moves(path):
     return lab
 
 
-def man_pictures(name):
+def man_pictures(name, art=ART):
     """The pictures of a photographed man (tools/players/photo_player.py); his kit and its trims without alpha."""
-    own = not os.path.exists(os.path.join(ART, name + "_kit.png"))
+    own = not os.path.exists(os.path.join(art, name + "_kit.png"))
     size = (2048, 2048) if own else (1024, 1024)
-    out = {name + "_photo": picture(name + "_photo.png", size), name + "_relief": picture(name + "_relief.png", (1024, 1024))}
+    out = {name + "_photo": picture(name + "_photo.png", size, art), name + "_relief": picture(name + "_relief.png", (1024, 1024), art)}
     if not own:
         # Apart before they shrink: Pillow would blacken the kit where there is no trim.
-        kit = [c.resize(size, Image.BOX) for c in Image.open(os.path.join(ART, name + "_kit.png")).split()]
+        kit = [c.resize(size, Image.BOX) for c in Image.open(os.path.join(art, name + "_kit.png")).split()]
         for part, im in (("_kit", Image.merge("RGB", kit[:3])), ("_trim", kit[3])):
             data = io.BytesIO()
             im.save(data, "PNG")
@@ -107,10 +109,29 @@ def bodies(looks, art):
     return out
 
 
+MEN = {"DEF": "moves", "WING": "moves_wing", "FIRST": "moves_first"}
+
+
+def earlier(out, art, labs):
+    pack = {"bodies": {}, "textures": {}}
+    for role, path in labs.items():
+        lab = moves(path)
+        look = lab["looks"]["star"]
+        man = look["body"]
+        look["body"] = man + "_before"
+        pack["bodies"][man + "_before"] = body(os.path.join(art, man + ".glb"), set())
+        pack["textures"].update({k.replace(man, man + "_before"): v for k, v in man_pictures(man, art).items()})
+        json.dump({"fps": lab["fps"], "bones": lab["bones"], "looks": lab["looks"], "before": lab["cases"], "after": {}},
+                  open(os.path.join(out, MEN[role] + "_before.json"), "w"), separators=(",", ":"))
+    json.dump(pack, open(os.path.join(out, "bodies_before.json"), "w"), separators=(",", ":"))
+
+
 def main(out, sources):
     os.makedirs(out, exist_ok=True)
+    if "earlier" in sources:
+        return earlier(out, sources.pop("earlier"), sources)
     old = sources.pop("old", None)
-    wing = moves(sources.pop("wing")) if "wing" in sources else None
+    others = {k: moves(sources.pop(k)) for k in ("wing", "first") if k in sources}
     data = {k: moves(p) for k, p in sources.items()}
     first = data["before"]
     looks = first["looks"]
@@ -123,10 +144,10 @@ def main(out, sources):
     page = {"fps": first["fps"], "bones": first["bones"], "looks": looks, "before": first["cases"],
             "after": after, "old": {"looks": old_looks}}
     json.dump(page, open(os.path.join(out, "moves.json"), "w"), separators=(",", ":"))
-    if wing:
-        json.dump({"fps": wing["fps"], "bones": wing["bones"], "looks": wing["looks"], "before": wing["cases"], "after": {}},
-                  open(os.path.join(out, "moves_wing.json"), "w"), separators=(",", ":"))
-        looks = {**looks, **{"wing " + k: l for k, l in wing["looks"].items()}}
+    for name, lab in others.items():
+        json.dump({"fps": lab["fps"], "bones": lab["bones"], "looks": lab["looks"], "before": lab["cases"], "after": {}},
+                  open(os.path.join(out, "moves_%s.json" % name), "w"), separators=(",", ":"))
+        looks = {**looks, **{name + " " + k: l for k, l in lab["looks"].items()}}
     now = {"skin_light": (512, 512), "skin_dark": (512, 512), "head_marks": (768, 1408), "eye": (256, 256), "hair": (256, 256), "cloth": (512, 512), "digits": (1280, 192)}
     pack = {"bodies": bodies(looks, ART), "textures": {k: picture(k + ".png", v) for k, v in now.items()}}
     for name in pack["bodies"]:

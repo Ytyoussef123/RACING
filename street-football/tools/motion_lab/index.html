@@ -55,6 +55,7 @@ textarea{width:100%;min-height:76px;font-size:16px;border:1px solid var(--line);
 <div class="row"><button id="play">Pause</button><button id="back" aria-label="Image précédente">−1</button><button id="next" aria-label="Image suivante">+1</button>
 <div class="seg" id="speed"></div></div>
 <div class="seg" id="star"></div>
+<div class="seg" id="era"></div>
 <div class="seg" id="which"></div>
 <div class="seg" id="cam"></div>
 </div>
@@ -128,7 +129,7 @@ const groups=()=>({moves:GROUPS,series:Series.GROUPS,tactics:Tactics.GROUPS})[pa
 /* the recordings of each part, read when it is opened; link: the moment of a series played in a loop */
 const data={};let link=null;
 /* the men of the user: each plays the situations of "Mouvements", in his own recording */
-const STARS=[["moves","Défenseur"],["moves_wing","Ailier"]];let star="moves";const file=p=>p=="moves"?star:p;
+const STARS=[["moves","Défenseur"],["moves_wing","Ailier"],["moves_first","1er joueur"]];let star="moves",era="";const file=p=>p=="moves"?star+(id=="captured"?"":era):p;
 const shownLast={moves:"head",series:"series_cross",tactics:"through_middle"};
 let lab,assets,id="head",version="before",time=0,playing=true,rate=.5,view="side",actors=[],focus=[],frames=1;
 let orbit={yaw:0,pitch:.16,dist:4.6},saved={};
@@ -302,7 +303,7 @@ let most=16;
 const actorsWide=()=>(cases[id][3]||[1,2]).length>1;
 const drawCam=()=>seg("cam",cams(),()=>view,cam),drawSpeed=()=>seg("speed",[[1,"×1"],[.5,"×½"],[.2,"×⅕"]],()=>rate,v=>rate=v);
 function drawWhich(){const has=!!lab.after[id];$("which").hidden=!has;if(!has)version="before";seg("which",id=="captured"?[["before","Ancienne passe"],["after","DeepMotion"]]:[["before","Avant"],["after","Nouveau"]],()=>version,v=>{const same=Series.picked();version=v;time=0;load();Series.pick(same);tag()});tag()}
-function tag(){const has=!!lab.after[id];$("tag").hidden=false;$("tag").className="tag"+(has&&version=="after"?" new":"");$("tag").textContent=!has?"Actuel":id=="captured"?(version=="after"?"DeepMotion":"Ancienne passe"):version=="after"?"Nouveau":"Avant"}
+function tag(){const has=!!lab.after[id];$("tag").hidden=false;$("tag").className="tag"+(has&&version=="after"?" new":"");$("tag").textContent=!has?(era&&part(id)=="moves"&&id!="captured"?"Avant":"Actuel"):id=="captured"?(version=="after"?"DeepMotion":"Ancienne passe"):version=="after"?"Nouveau":"Avant"}
 function setPlay(p){playing=p;$("play").textContent=p?"Pause":"Lecture"}
 function marks(){const b=$("bar");b.replaceChildren(...["i","b"].map(t=>document.createElement(t)));const len=(frames-1)/lab.fps;
  current.events.filter(e=>(serie[id]||MARKS[e[1]])&&e[0]>0&&e[0]<len).forEach(e=>{const u=document.createElement("u");u.style.left=e[0]/len*100+"%";b.append(u)});b.append(document.createElement("s"))}
@@ -316,9 +317,9 @@ const drawWays=()=>{$("ways").hidden=!tactic[id];$("ways").textContent=Tactics.i
 $("ways").onclick=()=>{Tactics.show(!Tactics.isShown());drawWays();dirty=true};
 /* series.json and tactics.json are only read when their part is opened */
 async function open(p){p=file(p);if(data[p])return;$("wait").hidden=false;
- if(p.startsWith("moves")){try{data[p]=await get(p+".json","des mouvements")}catch(e){$("wait").textContent="Le chargement a échoué. Recharge la page.";throw e}$("wait").hidden=true;return}
+ if(p.startsWith("moves")){try{const d=await get(p+".json","des mouvements");if(p.endsWith("_before")&&!assets.earlier){const e=await get("bodies_before.json","des anciens corps");Object.assign(assets.bodies,e.bodies);Object.assign(assets.textures,e.textures);assets.earlier=true}data[p]=d}catch(e){$("wait").textContent="Le chargement a échoué. Recharge la page.";throw e}$("wait").hidden=true;return}
  try{const t=await get(p+".json",p=="series"?"des séries":"des tactiques");for(const[n,b]of Object.entries(t.extra.bodies)){const o=assets.bodies[n];if(o)o.meshes={...b.meshes,...o.meshes};else assets.bodies[n]=b}assets.textures={...t.extra.textures,...assets.textures};data[p]=t}catch(e){$("wait").textContent="Le chargement a échoué. Recharge la page.";throw e}$("wait").hidden=true}
-async function pick(c){await open(part(c));lab=data[file(part(c))];shownLast[part(c)]=c;id=c;drawTabs();drawWays();$("star").hidden=part(c)!="moves";seg("star",STARS,()=>star,async v=>{star=v;await pick(id)});time=0;version=lab.after[c]?"after":"before";$("name").textContent=cases[c][1];$("about").textContent=cases[c][2];if(location.hash.slice(1)!=c)history.replaceState(null,"","#"+c);load();cam(view);drawCam();drawWhich();drawList();drawNote();setPlay(true)}
+async function pick(c){const was=id;id=c;try{await open(part(c))}catch(e){id=was;throw e}if(id!=c)return;lab=data[file(part(c))];if(part(c)=="moves"&&!lab.before[c])return pick("pass_long");shownLast[part(c)]=c;id=c;drawTabs();drawWays();$("star").hidden=part(c)!="moves";$("era").hidden=part(c)!="moves"||c=="captured";seg("era",[["_before","Avant"],["","Maintenant"]],()=>era,async v=>{era=v;const at=time;await pick(id);time=Math.min(at,frames/lab.fps||at)});seg("star",STARS,()=>star,async v=>{star=v;await pick(id)});time=0;version=lab.after[c]?"after":"before";$("name").textContent=cases[c][1];$("about").textContent=cases[c][2];if(location.hash.slice(1)!=c)history.replaceState(null,"","#"+c);load();cam(view);drawCam();drawWhich();drawList();drawNote();setPlay(true)}
 function drawNote(){const n=saved[id]||{};$("noteTitle").textContent="Ta remarque sur « "+cases[id][1]+" »";$("note").value=n.text||"";
  $("verdict").replaceChildren(...["Bien","À revoir"].map(v=>{const b=document.createElement("button");b.textContent=v;b.setAttribute("aria-pressed",n.verdict==v);b.onclick=()=>{keep({verdict:n.verdict==v?"":v});drawNote()};return b}))}
 function keep(o){saved[id]={...saved[id],...o};try{localStorage.setItem("motion-notes",JSON.stringify(saved))}catch{}$("copied").textContent=""}

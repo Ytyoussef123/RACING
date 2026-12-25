@@ -83,6 +83,9 @@ func update(delta: float, speed: float, forward: float, sideways: float, facing:
 		_model.guard_side = signf(sideways)
 	limbs.travel = move_toward(limbs.travel, 0.0 if side_steps != 0.0 else (_a.travel + _stance.turn) * _a.move, delta * _n("travel_turn_rate", 9.0))
 	limbs.standing = 1.0 - _a.move
+	if limbs.posture != null:
+		var still := _a.action.is_empty() and _a.move < 0.2 and not _a.keeper and _model.guard < 0.05
+		limbs.posture.tall = move_toward(limbs.posture.tall, 1.0 if still else 0.0, delta * _n("posture_tall_rate", 3.0))
 	var loose: Array = _cfg.get("plant_free_actions", [])
 	limbs.plant = move_toward(limbs.plant, 0.0 if loose.has(_a.action) else 1.0, delta * _n("plant_weight_rate", 8.0))
 	_reach_for_ball()

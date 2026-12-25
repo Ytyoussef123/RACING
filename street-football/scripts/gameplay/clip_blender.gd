@@ -65,13 +65,16 @@ func blend(locals: Array[Quaternion], anim: Animation, at: float, w: float, mirr
 
 ## Brings the collarbones down by `angle` (radians), the arms keeping their direction: the bodies are
 ## modelled with level arms, and hanging arms would leave square, padded shoulders.
-func slope_shoulders(locals: Array[Quaternion], angle: float) -> void:
+func slope_shoulders(locals: Array[Quaternion], angle: float, back: float = 0.0) -> void:
 	for side in ["Left", "Right"]:
 		var shoulder := int(bones.get(side + "Shoulder", -1))
 		if shoulder < 0:
 			continue
 		var axis: Vector3 = rest_global[shoulder].inverse() * Vector3(0.0, 0.0, -1.0 if side == "Left" else 1.0)
 		var down := Quaternion(axis.normalized(), angle)
+		if back != 0.0:
+			var up: Vector3 = rest_global[shoulder].inverse() * Vector3(0.0, 1.0 if side == "Left" else -1.0, 0.0)
+			down = Quaternion(up.normalized(), back) * down
 		locals[shoulder] = locals[shoulder] * down
 		locals[bones[side + "Arm"]] = down.inverse() * locals[bones[side + "Arm"]]
 

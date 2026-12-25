@@ -118,6 +118,8 @@
 	"model_windup_weight": 0.0,
 	"_gaits": "The recorded cycles by speed (m/s) and the meters one loop covers (stride): between two of them the body blends both. Standing keeps the coded pose.",
 	"model_shoulder_slope_degrees": 22.0,
+	"photo_shoulder_slope_degrees": 0.0,
+	"photo_shoulder_back_degrees": 0.0,
 	"model_ready_period": 2.4,
 	"model_idle_weight": 0.6,
 	"model_side_stride": 1.52,

@@ -1,0 +1,61 @@
+class_name Posture
+extends RefCounted
+## How the user's own men hold themselves (look only): the recorded movements come from people with a
+## round back and bent knees. The back is one line that leans less, the head does not fall back, and
+## standing still they are tall. Angles against the resting body. Numbers: data/config/animation.json
+## (posture_*). Used by LimbPlacer.
+
+## 0..1: how much he stands tall now (still, no movement being played).
+var tall: float = 0.0
+
+var _upright: Array[Basis] = []
+var _forward: Vector3 = Vector3.BACK
+var _weight: float = 1.0
+
+
+## `trunk`: hips, spine bones, neck, head.
+func setup(skeleton: Skeleton3D, trunk: Array[int]) -> void:
+	for bone in trunk:
+		_upright.append(skeleton.get_bone_global_rest(bone).basis.orthonormalized().inverse())
+
+
+## Every frame first: where he faces. Lying, sliding or falling he is left as recorded.
+func begin(hips: Basis) -> void:
+	var body := hips * _upright[0]
+	_forward = (body * Vector3.BACK).slide(Vector3.UP).normalized()
+	var tilt := rad_to_deg((body * Vector3.UP).angle_to(Vector3.UP))
+	_weight = 0.0 if _forward == Vector3.ZERO else 1.0 - smoothstep(_n("posture_free_from", 28.0), _n("posture_free_to", 50.0), tilt)
+
+
+## The turn of trunk bone `k` (1: lowest of the spine), straightened. `turned`: in the skeleton's space.
+func straighten(k: int, turned: Basis) -> Basis:
+	if _weight <= 0.0:
+		return turned
+	var up := turned * _upright[k] * Vector3.UP
+	var lean := rad_to_deg(atan2(up.dot(_forward), up.y))
+	var wanted := lean
+	if k == _upright.size() - 1:
+		wanted = maxf(lean, -_n("posture_head_back_max", 20.0))
+	elif lean > 0.0:
+		wanted = lean * _n("posture_lean_share", 0.5)
+	elif k == _upright.size() - 2:
+		wanted = maxf(lean, -_n("posture_neck_back_max", 10.0))
+	var weight := _weight * (1.0 - smoothstep(60.0, 90.0, absf(lean)))
+	return Basis(Vector3.UP.cross(_forward), deg_to_rad((wanted - lean) * weight)) * turned
+
+
+## How far the hips move when he stands tall. `reach`: from hip to ankle, each leg; `length`: of a leg;
+## `resting`: how far ahead of the hip the ankle is on the resting body.
+func stand(reach: Array[Vector3], length: float, resting: float) -> Vector3:
+	var ahead := ((reach[0] + reach[1]) * 0.5).dot(_forward) - resting
+	var move := _forward * clampf(ahead, -length * 0.12, length * 0.12) * _n("posture_over_feet", 0.8)
+	var up := INF
+	for leg in reach:
+		var flat := (leg - move).slide(Vector3.UP).length()
+		var full := length * _n("posture_leg_stretch", 0.994)
+		up = minf(up, sqrt(maxf(0.0, full * full - flat * flat)) + leg.y)
+	return (move + Vector3.UP * maxf(0.0, up)) * tall
+
+
+static func _n(key: String, fallback: float) -> float:
+	return float(Config.get_value("animation", key, fallback))

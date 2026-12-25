@@ -92,7 +92,7 @@ func build(parent: Node3D, height: float, human: String = "") -> bool:
 		_model.queue_free()
 		return false
 	_bones = _blender.bones
-	limbs.setup(_blender)
+	limbs.setup(_blender, BodyDress.is_photo(human))
 	_locals.resize(_skeleton.get_bone_count())
 	var top := float(_skeleton.get_bone_global_rest(_bones.get("HeadTop_End", _bones["Neck"])).origin.y)
 	var low := float(_skeleton.get_bone_global_rest(_bones.get("LeftToeBase", _bones["LeftLeg"])).origin.y)
@@ -285,7 +285,10 @@ func apply(delta: float, p: RigPose, action: String, time: float, duration: floa
 		for part: String in ["Arm", "ForeArm"]:
 			var bone := int(_bones[("Left" if brace_side < 0.0 else "Right") + part])
 			_locals[bone] = _locals[bone].slerp(coded[bone], brace)
-	_blender.slope_shoulders(_locals, deg_to_rad(float(_cfg("model_shoulder_slope_degrees", 11.0))))
+	if limbs.posture != null:
+		_blender.slope_shoulders(_locals, deg_to_rad(float(_cfg("photo_shoulder_slope_degrees", 0.0))), deg_to_rad(float(_cfg("photo_shoulder_back_degrees", 0.0))))
+	else:
+		_blender.slope_shoulders(_locals, deg_to_rad(float(_cfg("model_shoulder_slope_degrees", 11.0))))
 	for i in _blender.active:
 		_skeleton.set_bone_pose_rotation(i, _locals[i])
 	_place_limbs(delta)

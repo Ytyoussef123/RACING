@@ -6,7 +6,7 @@ extends Node3D
 ##
 ##   godot --headless --path . res://tests/motion_lab.tscn -- out=/tmp/lab.json [only=tackle_won,shot] [star=DEF]
 ##
-## star=DEF, star=WING...: the man the user made for that role (body.json home_men) plays the part each
+## star=DEF, star=WING, star=moussa_kandere...: the man the user made for that role (body.json home_men) plays the part each
 ## situation is about.
 ##
 ## Situations with luck in them (tackles, duels, saves) are replayed with other seeds until they end
@@ -15,8 +15,8 @@ extends Node3D
 const DT := 1.0 / 60.0
 const EVERY := 2
 ## Whose name, size and number the user's men take here.
-const STAR_PLAYERS := {"DEF": "malik_obadunmi", "WING": "jaylen_marchbanks"}
-const STAR_NUMBERS := {"DEF": 4, "WING": 11}
+const STAR_PLAYERS := {"DEF": "malik_obadunmi", "WING": "jaylen_marchbanks", "moussa_kandere": "moussa_kandere"}
+const STAR_NUMBERS := {"DEF": 4, "WING": 11, "moussa_kandere": 10}
 const MAX_SEEDS := 80
 const PLAYER_SCENE := preload("res://scenes/player/player.tscn")
 const BALL_SCENE := preload("res://scenes/ball/ball.tscn")

@@ -42,6 +42,7 @@ SIZE = 2048
 ARMPIT = (.275, .405)  # above his middle: the sleeves are cut free from the shirt up to here
 CROTCH = -.18  # above his middle: under it each leg moves alone
 WRIST = .15  # above his middle: under it a hand can touch the clothes
+EASE = dict(head=.65, cloth=.6, limbs=.66, hands=1)  # how easily each part loses triangles
 HEAD_DETAIL = 1.8  # the head is this much bigger while triangles are taken away
 NECK_Y = 1.611     # the kit laid flat starts here (as in outfit.py)
 START = time.time()
@@ -71,8 +72,8 @@ MEN = [dict(
     joints={
         "Hips": xyz(0, 1.02, -.02), "Neck": xyz(0, 1.572, -.05), "Head": xyz(.005, 1.652, -.03),
         "HeadTop_End": xyz(.01, 1.857, -.035),
-        "LeftShoulder": xyz(.05, 1.51, -.045), "RightShoulder": xyz(-.05, 1.51, -.045),
-        "LeftArm": xyz(.172, 1.457, -.06), "RightArm": xyz(-.172, 1.457, -.055),
+        "LeftShoulder": xyz(.05, 1.53, -.045), "RightShoulder": xyz(-.05, 1.53, -.045),
+        "LeftArm": xyz(.172, 1.495, -.06), "RightArm": xyz(-.172, 1.495, -.055),
         "LeftForeArm": xyz(.226, 1.187, -.058), "RightForeArm": xyz(-.23, 1.187, -.05),
         "LeftHand": xyz(.25, .95, -.002), "RightHand": xyz(-.256, .95, .025),
         "LeftUpLeg": xyz(.098, .98, -.015), "RightUpLeg": xyz(-.098, .98, -.015),
@@ -80,19 +81,19 @@ MEN = [dict(
         "LeftFoot": xyz(.172, .092, -.062), "RightFoot": xyz(-.180, .092, -.08),
         "LeftToeBase": xyz(.205, .03, .10), "RightToeBase": xyz(-.225, .03, .075)},
     fingers={"Left": xyz(.238, .80, .055), "Right": xyz(-.248, .80, .065)},
-    shorts=.592, socks=.477, shoe=.107, touch=.285, slit=(.154, .166), seam=(.187, .206), head=1.652, face=(1.652, 1.814)), dict(
+    shorts=.592, socks=.477, shoe=.107, touch=.285, slit=(.154, .166), seam=(.187, .206), head=1.652, face=(1.652, 1.814), head_detail=1.2), dict(
     own=True, lift=.952, head_yaw=0, head_middle=0,
     joints=mirrored({
         "Hips": xyz(0, 1.02, -.01), "Neck": xyz(0, 1.572, -.04), "Head": xyz(0, 1.645, -.01),
-        "HeadTop_End": xyz(0, 1.90, 0), "LeftShoulder": xyz(.055, 1.51, -.035), "LeftArm": xyz(.19, 1.455, -.035),
+        "HeadTop_End": xyz(0, 1.90, 0), "LeftShoulder": xyz(.055, 1.53, -.035), "LeftArm": xyz(.19, 1.495, -.035),
         "LeftForeArm": xyz(.262, 1.187, -.034), "LeftHand": xyz(.286, .945, .07), "LeftUpLeg": xyz(.10, .98, -.005),
         "LeftLeg": xyz(.135, .542, -.018), "LeftFoot": xyz(.178, .092, -.066), "LeftToeBase": xyz(.21, .03, .085)}),
     fingers={"Left": xyz(.245, .76, .12), "Right": xyz(-.245, .76, .12)},
-    collar=1.57, sleeve=1.287, hem=.875, shorts=.582, socks=.512, shoe=.132, slit=(.188, .197), seam=(.2, .215), head=1.63, face=(1.61, 1.84)), dict(
+    collar=1.57, sleeve=1.287, hem=.875, shorts=.582, socks=.512, shoe=.132, ease=dict(limbs=.75), slit=(.188, .197), seam=(.2, .215), head=1.63, face=(1.61, 1.84)), dict(
     own=True, lift=.952, head_yaw=0, head_middle=0,
     joints=mirrored({
         "Hips": xyz(0, 1.02, -.01), "Neck": xyz(0, 1.572, -.045), "Head": xyz(0, 1.645, -.02),
-        "HeadTop_End": xyz(0, 1.90, -.01), "LeftShoulder": xyz(.055, 1.51, -.04), "LeftArm": xyz(.185, 1.455, -.045),
+        "HeadTop_End": xyz(0, 1.90, -.01), "LeftShoulder": xyz(.055, 1.53, -.04), "LeftArm": xyz(.185, 1.495, -.045),
         "LeftForeArm": xyz(.325, 1.187, -.058), "LeftHand": xyz(.465, .955, .018), "LeftUpLeg": xyz(.10, .98, -.008),
         "LeftLeg": xyz(.137, .542, -.022), "LeftFoot": xyz(.177, .092, -.062), "LeftToeBase": xyz(.20, .03, .08)}),
     fingers={"Left": xyz(.495, .79, .05), "Right": xyz(-.495, .79, .05)},
@@ -613,7 +614,8 @@ class Light:
 
     def reduce(self):
         full, start = self.full, self.lift + .648
-        grow = lambda y: 1 + (HEAD_DETAIL - 1) * np.clip((y - start) / .08, 0, 1)
+        detail = full.man.get("head_detail", HEAD_DETAIL)
+        grow = lambda y: 1 + (detail - 1) * np.clip((y - start) / .08, 0, 1)
         table = np.linspace(-.1, 2.1, 8001)
         big = start + (table - start) * grow(table)
         f = grow(full.pos[:, 1])
@@ -632,7 +634,16 @@ class Light:
         bpy.context.collection.objects.link(ob)
         bpy.context.view_layer.objects.active = ob
         ob.select_set(True)
+        # The hands stay closed: the face and the clothes keep more of the triangles.
+        y = full.pos[:, 1] - self.lift
+        cloth = (y > -.37) & (y < .62) & ~(full.arm & (y < .3))
+        head = y >= .62
+        keep = ob.vertex_groups.new(name="keep")
+        hands = full.arm & (y < .02)
+        for part, here in (("head", head), ("cloth", cloth), ("hands", hands), ("limbs", ~cloth & ~head & ~hands)):
+            keep.add(np.where(here)[0].tolist(), full.man.get("ease", {}).get(part, EASE[part]), "REPLACE")
         mod = ob.modifiers.new("less", "DECIMATE")
+        mod.vertex_group = "keep"
         mod.ratio, mod.use_collapse_triangulate = TRIANGLES / len(full.tri), True
         bpy.ops.object.modifier_apply(modifier="less")
         self.mesh = ob.data
@@ -693,16 +704,48 @@ class Light:
         faces = [f for f in bm.faces if 0 < sum(self.arm[v.index] for v in f.verts) < len(f.verts)
                  and WRIST - .05 < f.calc_center_median().y - self.lift < ARMPIT[1] - .035]
         bmesh.ops.delete(bm, geom=faces, context="FACES_ONLY")
-        filled = bmesh.ops.holes_fill(bm, edges=[e for e in bm.edges if e.is_boundary], sides=0)["faces"]
-        filled = bmesh.ops.triangulate(bm, faces=filled)["faces"]
-        # A hole that still reaches from the arm to the shirt stays open.
-        bmesh.ops.delete(bm, geom=[f for f in filled if 0 < sum(self.arm[v.index] for v in f.verts) < 3
-                                   and f.calc_center_median().y - self.lift < ARMPIT[1] - .035], context="FACES_ONLY")
         self.drop_bits(bm)
+        for kind in (False, True):
+            self.close(bm, kind)
+        # Plates that stand in the air between the sleeve and the shirt.
+        skin = BVHTree.FromPolygons(self.full.pos.tolist(), self.full.tri.tolist())
+        plates = []
+        for f in bm.faces:
+            at = f.calc_center_median()
+            if .05 < at.y - self.lift < ARMPIT[1] and .1 < abs(at.x) < .32:
+                near, way, _, _ = skin.find_nearest(at)
+                if (at - near).dot(way) > .006:
+                    plates.append(f)
+        bmesh.ops.delete(bm, geom=plates, context="FACES_ONLY")
+        say("plates in the air:", len(plates))
         say("arm parted from the shirt:", len(faces), "triangles, left open:", sum(e.is_boundary for e in bm.edges))
         bm.to_mesh(self.mesh)
         bm.free()
         self.tri = np.array([list(q.vertices) for q in self.mesh.polygons])
+
+    def close(self, bm, kind):
+        """Closes the open edges of the arms (`kind` True) or of the rest, each side on its own."""
+        after = {}
+        for e in bm.edges:
+            if e.is_boundary and all(self.arm[v.index] == kind for v in e.verts):
+                loop = e.link_loops[0]
+                # The new face goes the other way along the edge.
+                after.setdefault(loop.link_loop_next.vert, []).append(loop.vert)
+        while after:
+            ends = {v for ways in after.values() for v in ways}
+            first = next((v for v in after if v not in ends), next(iter(after)))
+            line = [first]
+            while line[-1] in after:
+                ways = after[line[-1]]
+                then = ways.pop()
+                if not ways:
+                    del after[line[-1]]
+                if then in line:
+                    line = line[line.index(then):]
+                    break
+                line.append(then)
+            if len(line) > 2 and not bm.faces.get(line):
+                bmesh.ops.triangulate(bm, faces=[bm.faces.new(line)])
 
     def loose(self, arm):
         """Under the armpits an arm is a piece of its own: every point of a piece without the middle of him."""
@@ -719,8 +762,9 @@ class Light:
             elif abs(self.pos[here, 0]).max() < .23:
                 out[here] = False
             else:
-                # The slit did not go through everywhere: what is outside of it is the arm.
-                out[here] = abs(self.pos[here, 0]) > np.interp(high[here], ARMPIT, self.full.man["slit"])
+                # The slit did not go through everywhere: find_arms knows the arm below the sleeve, above it what
+                # is outside of the slit is the arm.
+                out[here] = np.where(high[here] < .3, arm[here], abs(self.pos[here, 0]) > np.interp(high[here], ARMPIT, self.full.man["slit"]))
                 say("an arm still holds to the shirt:", len(here), "points,",
                     int((np.ptp(out[self.tri[np.isin(self.tri, here).all(1)]].astype(int), 1) > 0).sum()), "triangles between")
         return out
@@ -729,6 +773,10 @@ class Light:
         """The model has the sleeves glued to the sides of the shirt: a thin slit up to the armpit, closed on
         both sides, so that a swinging arm does not pull the shirt along."""
         slit_at = self.full.man["slit"]
+        before = bmesh.new()
+        before.from_mesh(ob.data)
+        solid = BVHTree.FromBMesh(before)
+        before.free()
         for side in (1, -1):
             corners = [(side * slit_at[k] + dx, self.lift + ARMPIT[k], z) for k in (0, 1) for dx in (-.003, .003) for z in (-.165, .06)]
             me = bpy.data.meshes.new("slit")
@@ -750,6 +798,18 @@ class Light:
         bm = bmesh.new()
         bm.from_mesh(self.mesh)
         bmesh.ops.triangulate(bm, faces=bm.faces)
+        # Where his surface is not clean the walls of the slit also stand outside of him.
+        walls = []
+        for f in bm.faces:
+            at = f.calc_center_median()
+            y = at.y - self.lift
+            line = np.interp(y, ARMPIT, slit_at)
+            if 0 < y < ARMPIT[1] + .01 and abs(abs(abs(at.x) - line) - .003) < 4e-4 and abs(f.normal.x) > .9:
+                near, way, _, _ = solid.find_nearest(at)
+                if (at - near).dot(way) > .002:
+                    walls.append(f)
+        say("walls outside of him:", len(walls))
+        bmesh.ops.delete(bm, geom=walls, context="FACES")
         bmesh.ops.dissolve_degenerate(bm, dist=1e-4, edges=bm.edges)
         bmesh.ops.triangulate(bm, faces=bm.faces)
         bm.to_mesh(self.mesh)
@@ -796,7 +856,7 @@ class Light:
         flat = np.bincount(island, abs(e1[:, 0] * e2[:, 1] - e1[:, 1] * e2[:, 0]))
         head, hand = c[:, 1] > up + .66, (abs(c[:, 0]) > .2) & (c[:, 1] < up + .05) & (c[:, 1] > .75)
         want = np.where(head & (c[:, 2] > -.005), 3.6, np.where(head, .55, np.where(hand, 1.5, 1.0)))
-        size = np.bincount(island, area)
+        size = np.maximum(np.bincount(island, area), 1e-12)
         scale = np.bincount(island, area * want) / size * np.sqrt(size / np.maximum(flat, 1e-12))
         middle = np.stack([np.bincount(island, uv[:, :, k].mean(1)) / np.bincount(island) for k in (0, 1)], 1)[island][:, None]
         uv = (uv - middle) * scale[island][:, None, None] + middle

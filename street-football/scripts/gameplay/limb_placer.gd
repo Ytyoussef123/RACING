@@ -47,6 +47,9 @@ var look_hold: float = 0.0
 var foot_at: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
 var foot_down: Array[bool] = [false, false]
 
+## The user's own men stand and run with a straight back; null for the others.
+var posture: Posture = null
+
 var _s: Skeleton3D
 var _clips: ClipBlender
 var _origin: Array[Vector3] = []
@@ -60,7 +63,8 @@ var _hips_drop: float = 0.0
 var _face_rest: Vector3 = Vector3.BACK
 
 
-func setup(clips: ClipBlender) -> void:
+## `straight`: he holds himself upright (Posture).
+func setup(clips: ClipBlender, straight: bool = false) -> void:
 	_clips = clips
 	_s = clips.skeleton
 	for i in range(_s.get_bone_count()):
@@ -72,6 +76,9 @@ func setup(clips: ClipBlender) -> void:
 	for key in ["Hips", "Spine", "Spine1", "Spine2", "Neck", "Head"]:
 		if b.has(key):
 			_trunk.append(b[key])
+	if straight:
+		posture = Posture.new()
+		posture.setup(_s, _trunk)
 	_toe_rest = _s.get_bone_global_rest(_legs[0][3]).origin.y
 	_face_rest = _s.get_bone_global_rest(_trunk[_trunk.size() - 1]).basis.orthonormalized().inverse() * Vector3.BACK
 	_ankle_rest = _s.get_bone_global_rest(_legs[0][2]).origin.y
@@ -100,6 +107,9 @@ func place(delta: float, locals: Array[Quaternion], hips_at: Vector3) -> void:
 	var hips_pos := hips_at + lean * Vector3(0.0, hips_at.y, 0.0) - Vector3(0.0, hips_at.y, 0.0)
 	hips_pos.y -= (_hips_drop + crouch) / unit
 	hips_pos += to_skeleton.basis * shift
+	if posture != null:
+		posture.begin(hips_basis)
+		hips_pos += _stand_tall(locals, hips_turn, hips_at.y)
 	var yaw := atan2(to_world.basis.z.x, to_world.basis.z.z) - travel
 	var wanted_drop := 0.0
 	for i in range(2):
@@ -163,6 +173,24 @@ func place(delta: float, locals: Array[Quaternion], hips_at: Vector3) -> void:
 	_place_trunk(locals, hips_turn, hips_basis, hips_pos, lean, to_skeleton)
 
 
+## Standing still: the hips above the feet, and up to where the straighter leg is almost stretched (the
+## feet that are under the ground will be lifted out of it).
+func _stand_tall(locals: Array[Quaternion], hips_turn: Basis, hips_y: float) -> Vector3:
+	if posture.tall <= 0.0:
+		return Vector3.ZERO
+	var reach: Array[Vector3] = []
+	for leg: Array in _legs:
+		var thigh := hips_turn * Basis(locals[leg[0]])
+		var shin := thigh * Basis(locals[leg[1]])
+		var ankle := thigh * _origin[leg[1]] + shin * _origin[leg[2]]
+		var hip := hips_y + (hips_turn * _origin[leg[0]]).y
+		var toe := ankle + shin * Basis(locals[leg[2]]) * _origin[leg[3]]
+		var under := minf(0.0, hip + minf(toe.y - _toe_rest, ankle.y - _ankle_rest))
+		reach.append(ankle - Vector3(0.0, under, 0.0))
+	var leg: Array = _legs[0]
+	return posture.stand(reach, _origin[leg[1]].length() + _origin[leg[2]].length(), _s.get_bone_global_rest(leg[2]).origin.z - _s.get_bone_global_rest(leg[0]).origin.z)
+
+
 ## Chest, neck and head: the chest keeps looking ahead, the head goes toward the ball. Then the hands.
 func _place_trunk(locals: Array[Quaternion], hips_turn: Basis, hips_basis: Basis, hips_pos: Vector3,
 		lean: Basis, to_skeleton: Transform3D) -> void:
@@ -195,6 +223,8 @@ func _place_trunk(locals: Array[Quaternion], hips_turn: Basis, hips_basis: Basis
 		if k == _trunk.size() - 3:
 			# The shoulders come along a little.
 			wanted = Basis(Vector3.UP, look_yaw * look_hold * _n("look_chest_share", 0.12)) * wanted
+		if posture != null:
+			wanted = posture.straighten(k, wanted)
 		at += parent * origin
 		_pose(bone, parent, wanted)
 		parent = wanted
