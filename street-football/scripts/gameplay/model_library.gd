@@ -11,6 +11,8 @@ static var _libraries: Dictionary = {}
 static var _kicks: Dictionary = {}
 ## GLB path -> hips height of its skeleton, read once.
 static var _hips: Dictionary = {}
+## [Animation, degrees] -> the same movement turned (turned).
+static var _turned: Dictionary = {}
 
 
 static func find(node: Node, type: String) -> Node:
@@ -72,9 +74,29 @@ static func animation_named(path: String, anim_name: String) -> Animation:
 	return _libraries[path].get(anim_name, null)
 
 
+## The same movement facing another way: the hips turned by `degrees` (+ to his left). Made once.
+static func turned(anim: Animation, degrees: float) -> Animation:
+	if degrees == 0.0:
+		return anim
+	var key := [anim, degrees]
+	if not _turned.has(key):
+		var copy: Animation = anim.duplicate(true)
+		var turn := Quaternion(Vector3.UP, deg_to_rad(degrees))
+		for track in range(copy.get_track_count()):
+			var path := copy.track_get_path(track)
+			if copy.track_get_type(track) != Animation.TYPE_ROTATION_3D or path.get_subname_count() == 0 \
+					or short(str(path.get_subname(0))) != "Hips":
+				continue
+			for i in range(copy.track_get_key_count(track)):
+				copy.track_set_key_value(track, i, turn * (copy.track_get_key_value(track, i) as Quaternion))
+		_turned[key] = copy
+	return _turned[key]
+
+
 ## The movements of body.json model_clips: action -> its entry plus "animation". An entry has "anim"
 ## (movement name in the GLB) or "file" (in `folder`), "scene" (a GLB other than `pack`), "start" (s),
-## "rate", "out" (share of the action where it fades), "start_at_kick" (start when its ball leaves).
+## "rate", "clock" ([seconds, moment of the recording]..., instead of start and rate), "turn_degrees" (turned),
+## "out" (share of the action where it fades), "start_at_kick" (start when its ball leaves).
 static func clips(entries: Dictionary, pack: String, folder: String) -> Dictionary:
 	var found := {}
 	for action: String in entries:
@@ -85,7 +107,7 @@ static func clips(entries: Dictionary, pack: String, folder: String) -> Dictiona
 			continue
 		if bool(setup.get("start_at_kick", false)) and kick_time(anim) >= 0.0:
 			setup["start"] = kick_time(anim) - float(setup.get("before_kick", 0.0))
-		setup["animation"] = anim
+		setup["animation"] = turned(anim, float(setup.get("turn_degrees", 0.0)))
 		found[action] = setup
 	return found
 

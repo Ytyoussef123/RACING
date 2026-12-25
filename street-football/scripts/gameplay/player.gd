@@ -57,6 +57,14 @@ var _fall_way: Vector3 = Vector3.ZERO
 ## An opponent leans on him: seconds since (counting down), and where he is.
 var _contact_left: float = 0.0
 var _contact_way: Vector3 = Vector3.ZERO
+## Led by GoalCelebration: he goes at this speed whatever his intent, his movement does the rest.
+var led: bool = false
+## He runs with his arms open (a goal).
+var open_arms: bool = false
+## What he looks at instead of the ball (watch).
+var _watched: Vector3 = Vector3.ZERO
+var _watching: bool = false
+
 var _slide_total: float = 1.0
 var _slide_dir: Vector3 = Vector3.RIGHT
 var _slide_speed: float = 0.0
@@ -122,6 +130,11 @@ func update_look(delta: float, part: float = 1.0) -> void:
 		_animator.ball_at = ball.shown(part)
 		_animator.ball_speed = Vector3(ball.velocity.x, 0.0, ball.velocity.z)
 		_animator.ball_rise = ball.velocity.y
+	if _watching:
+		_animator.ball_known = true
+		_animator.ball_at = _watched
+		_animator.ball_speed = Vector3.ZERO
+	_animator.cheering = open_arms
 	# A held kick winds the body up: the shot or clearance, or the pass.
 	_animator.windup = ""
 	_animator.windup_amount = 0.0
@@ -257,6 +270,9 @@ func reset_to(ground_position: Vector3, facing: Vector3) -> void:
 	slide_time = 0.0
 	tackle_pending = false
 	down_time = 0.0
+	led = false
+	open_arms = false
+	_watching = false
 	_update_visual()
 
 
@@ -272,6 +288,12 @@ func move(delta: float, court: CourtData, dribbling: bool) -> void:
 		down_time = maxf(0.0, down_time - delta)
 		_fall_way *= exp(-float(Config.get_value("player", "fall_slowing", 3.5)) * delta)
 		motion.velocity = _fall_way
+		position += motion.velocity * delta
+		clamp_to_court(court)
+		_update_visual()
+		return
+	if led:
+		motion.turn_rate = 0.0
 		position += motion.velocity * delta
 		clamp_to_court(court)
 		_update_visual()
@@ -326,6 +348,18 @@ func start_slide(seconds: float, speed: float) -> void:
 	slide_time = _slide_total
 	_slide_speed = speed
 	slide_judged = false
+
+
+## GoalCelebration moves him: `velocity` until the next call (reset_to ends it).
+func lead(velocity: Vector3) -> void:
+	led = true
+	motion.velocity = velocity
+
+
+## He looks at this point (world) instead of the ball, until reset_to.
+func watch(point: Vector3) -> void:
+	_watched = point
+	_watching = true
 
 
 ## Brought down (Fouls): `forward` on his hands and chest, else on his back; he stays on the ground

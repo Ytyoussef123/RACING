@@ -119,6 +119,16 @@ jobs:
             exit 1
           fi
 
+      - name: Goal celebration tests (headless)
+        run: |
+          godot --headless --path "$PROJECT_DIR" res://tests/celebration_test.tscn --quit-after 3000 2>&1 | tee celebration.log
+          grep -E "TEST (PASS|FAIL)" celebration.log || true
+          if ! grep -q "CELEBRATION TESTS DONE: 0 failure" celebration.log; then
+            echo "::error::Goal celebration tests failed or did not finish (see above)."
+            awk '/SCRIPT ERROR|ERROR:/ && !seen[$0]++' celebration.log | head -30
+            exit 1
+          fi
+
       - name: Kick power tests (headless)
         run: |
           godot --headless --path "$PROJECT_DIR" res://tests/kick_power_test.tscn --quit-after 3000 2>&1 | tee kick_power.log

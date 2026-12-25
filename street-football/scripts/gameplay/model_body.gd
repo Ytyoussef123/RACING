@@ -55,6 +55,8 @@ var guard_side: float = 1.0
 ## Body against body: how much of the coded arm (PlayerAnimator._brace) is shown, and which one (+1 right).
 var brace: float = 0.0
 var brace_side: float = 1.0
+## How much of the coded open arms (PlayerAnimator._open_arms) is shown.
+var cheer: float = 0.0
 var _guard_phase: float = 0.0
 
 ## How much of the action's recorded movement is played (0..1).
@@ -275,7 +277,10 @@ func apply(delta: float, p: RigPose, action: String, time: float, duration: floa
 		var follow := float(setup.get("follow", 0.0))
 		if follow > 0.0 and from_key > 0.0:
 			from_key = follow * (1.0 - exp(-from_key / follow))
-		_mix(key, float(setup.get("start", 0.0)) + from_key, w, side < 0.0)
+		var at := float(setup.get("start", 0.0)) + from_key
+		if setup.has("clock"):
+			at = _clock_at(setup["clock"], time)
+		_mix(key, at, w, side < 0.0)
 		if bool(setup.get("coded_arm", false)):
 			# The arm on the side of the opponent stays tucked, as PlayerActions poses it.
 			for part: String in ["Arm", "ForeArm"]:
@@ -285,6 +290,9 @@ func apply(delta: float, p: RigPose, action: String, time: float, duration: floa
 		for part: String in ["Arm", "ForeArm"]:
 			var bone := int(_bones[("Left" if brace_side < 0.0 else "Right") + part])
 			_locals[bone] = _locals[bone].slerp(coded[bone], brace)
+	if cheer > 0.01:
+		for part: String in ["LeftArm", "LeftForeArm", "RightArm", "RightForeArm"]:
+			_locals[int(_bones[part])] = _locals[int(_bones[part])].slerp(coded[int(_bones[part])], cheer)
 	_blender.slope_shoulders(_locals, deg_to_rad(float(_cfg("model_shoulder_slope_degrees", 11.0))))
 	for i in _blender.active:
 		_skeleton.set_bone_pose_rotation(i, _locals[i])
@@ -348,6 +356,14 @@ func _moving_pose(keeper: bool) -> void:
 		var t := _stop_time / maxf(0.01, float(setup.get("seconds", 1.0)))
 		_mix("stop", float(setup.get("start", 0.0)) + _stop_time * float(setup.get("rate", 1.0)),
 			RigPose.envelope(t, 0.12, float(setup.get("out", 0.55))), _stop_mirror)
+
+
+## Where the recording is, `time` seconds after the action began: "clock" gives [seconds, moment of the recording].
+static func _clock_at(clock: Array, time: float) -> float:
+	for i in range(1, clock.size()):
+		if time < float(clock[i][0]):
+			return remap(time, float(clock[i - 1][0]), float(clock[i][0]), float(clock[i - 1][1]), float(clock[i][1]))
+	return float(clock[-1][1])
 
 
 ## Mixes the clip `key` at `at` seconds into the pose, with weight w.

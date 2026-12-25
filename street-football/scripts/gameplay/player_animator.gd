@@ -84,6 +84,9 @@ var hold_left: float = 0.0
 var rival: Vector3 = Vector3.ZERO
 var brace: float = 0.0
 var brace_side: float = 1.0
+## He runs with his arms open (a goal), and how much they are.
+var cheering: bool = false
+var cheer: float = 0.0
 ## Hurt: he limps.
 var hurt: bool = false
 
@@ -181,6 +184,7 @@ func update(delta: float, velocity: Vector3, facing: Vector3, turn_rate: float, 
 			if touch_time >= 0.0:
 				joins(maxf(0.0, touch_lead - touch_time))
 	_brace(delta, facing)
+	_open_arms(delta)
 	if holding:
 		for arm: float in [-1.0, 1.0]:
 			pose.blend_arm(arm, _n("hold_arm_forward", 55.0), _n("hold_arm_out", 14.0), _n("hold_elbow", 70.0), 1.0)
@@ -207,6 +211,16 @@ func _brace(delta: float, facing: Vector3) -> void:
 	if brace <= 0.0:
 		return
 	pose.blend_arm(brace_side, _n("brace_arm_forward", 38.0), _n("brace_arm_out", 42.0), _n("brace_elbow", 95.0), 1.0)
+
+
+## Running after his goal: both arms wide open, chest out, moving a little with his strides.
+func _open_arms(delta: float) -> void:
+	cheer = move_toward(cheer, 1.0 if cheering and action.is_empty() else 0.0, delta * _n("cheer_arms_rate", 4.0))
+	if cheer <= 0.0:
+		return
+	for arm: float in [-1.0, 1.0]:
+		pose.blend_arm(arm, _n("cheer_arm_forward", 8.0), _n("cheer_arm_out", 82.0) + _n("cheer_arm_sway", 7.0) * sin(_phase) * arm,
+			_n("cheer_elbow", 14.0), smoothstep(0.0, 1.0, cheer))
 
 
 ## The running cycle advances with the distance covered (longer strides when faster), backward
@@ -243,7 +257,7 @@ func _update_leans(delta: float, speed: float, forward: float, turn_rate: float)
 ## backward when back-pedalling), limited to a quarter turn.
 func _update_travel(delta: float, speed: float, forward: float, sideways: float) -> void:
 	var angle := 0.0
-	if speed > 0.3 and action != "roulette":
+	if speed > 0.3 and action != "roulette" and not action.begins_with("celebrate"):
 		var backward := forward < _n("backpedal_threshold", -0.4) * speed
 		angle = atan2(-sideways, -forward) if backward else atan2(sideways, forward)
 		angle = clampf(angle, -PI * 0.5, PI * 0.5)

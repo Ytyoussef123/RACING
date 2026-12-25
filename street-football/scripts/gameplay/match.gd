@@ -17,6 +17,9 @@ var _human: HumanControl
 var _frame: int = 0
 var _goals: Array[Dictionary] = []
 var _pause_menu: PauseMenu
+## The goal being celebrated, or null.
+var _celebration: GoalCelebration = null
+var _message_left: float = 0.0
 
 @onready var _builder: CourtBuilder = $Court
 @onready var _ball: Ball = $Ball
@@ -87,13 +90,16 @@ func _physics_process(delta: float) -> void:
 		var clearing := attacking and _human.controlled.team.to_frac(_human.controlled.position.x, ctx.court) \
 			< float(Config.get_value("player", "clear_zone_frac", 0.5))
 		var intent := _input.read(attacking, clearing)
-		_human.update(delta, intent, ctx)
-		human_player = _human.controlled
-		human_player.intent = HumanAssists.apply(human_player, intent, attacking, delta, ctx, _human)
+		if _celebration == null:
+			_human.update(delta, intent, ctx)
+			human_player = _human.controlled
+			human_player.intent = HumanAssists.apply(human_player, intent, attacking, delta, ctx, _human)
 		_touch.set_defense_layout(not attacking, clearing, human_player.ball_in_hands)
 	for team in ctx.teams:
 		team.brain.update(delta, ctx, human_player)
 	var playing := flow.state == MatchFlow.State.PLAYING
+	if _celebration != null:
+		_celebrate(delta)
 	for p in ctx.all_players:
 		DribbleAssist.adjust(p, ctx)
 		p.reception.guide(p, ctx, delta)
@@ -120,8 +126,12 @@ func _physics_process(delta: float) -> void:
 ## Every picture: the camera and the player's tag follow what is drawn (between two steps).
 func _process(delta: float) -> void:
 	var part := Engine.get_physics_interpolation_fraction()
-	_camera.follow(delta, ctx.ball.shown(part), ctx.ball.velocity, ctx.court)
-	PlayerTag.update(_hud, _camera, _human.controlled if _human != null else null, part)
+	_camera.close_up = _celebration != null
+	if _celebration != null:
+		_camera.follow(delta, _celebration.scorer.shown_position(part), _celebration.scorer.motion.velocity, ctx.court)
+	else:
+		_camera.follow(delta, ctx.ball.shown(part), ctx.ball.velocity, ctx.court)
+	PlayerTag.update(_hud, _camera, _human.controlled if _human != null and _celebration == null else null, part)
 
 
 ## Turns this frame's match events into effects (and, with Sfx, sounds), then clears them.
@@ -169,7 +179,8 @@ func _check_play(event: CourtBounds.Event, delta: float) -> void:
 		ctx.possession.release(ctx.ball)
 		_hud.show_message(tr("MSG_GOAL"))
 		Sfx.play("goal_horn")
-		flow.stop(float(Config.get_value("match", "goal_message_seconds", 2.0)),
+		# An own goal is not celebrated.
+		flow.stop(_celebration.seconds() if _celebration != null else float(Config.get_value("match", "goal_message_seconds", 2.0)),
 			{"type": "kickoff", "team": scorer.opponent})
 		return
 	if not ctx.foul.is_empty():
@@ -219,12 +230,26 @@ func _run_pending(action: Dictionary) -> void:
 				Screens.go("results")
 
 
+## Between a goal and the kick-off: GoalCelebration moves everybody; GOAL! does not hide it.
+func _celebrate(delta: float) -> void:
+	_celebration.update(delta)
+	if _message_left > 0.0:
+		_message_left -= delta
+		if _message_left <= 0.0:
+			_hud.hide_message()
+
+
 func _kick_off(kicking: Team) -> void:
+	var celebrated := _celebration != null
+	_celebration = null
 	_hud.hide_message()
 	Sfx.play("whistle_short")
 	RestartPlacer.kickoff(ctx, kicking)
 	if _human != null:
 		_human.select(RestartPlacer.most_attacking(ctx.teams[0]))
+		_human.controlled.set_selected(true)
+	if celebrated:
+		_camera.snap_to(ctx.ball.position, ctx.court)
 
 
 func _on_formation_pressed() -> void:
@@ -262,7 +287,10 @@ func _record_goal(scorer_team: Team) -> void:
 	var kicker := ctx.possession.last_kicker
 	if kicker != null and kicker.team == scorer_team:
 		var ways: Array = Config.get_value("animation", "celebrations", ["celebrate"])
-		kicker.animate(str(ways[(_goals.size() + absi(hash(kicker.display_name))) % ways.size()]))
+		_celebration = GoalCelebration.new(ctx, kicker, str(ways[(_goals.size() + absi(hash(kicker.display_name))) % ways.size()]))
+		if _human != null:
+			_human.controlled.set_selected(false)
+		_message_left = float(Config.get_value("celebration", "message_seconds", 2.0))
 	var goal_x := scorer_team.target_goal_x(ctx.court)
 	var colors: Array[Color] = [scorer_team.color, scorer_team.keeper_color, Color.WHITE]
 	_effects.confetti(Vector3(goal_x, 0.0, 0.0), colors)
