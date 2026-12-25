@@ -24,7 +24,7 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 - The user approved the plan and allowed changes to how players move in matches. Done: arriving on the move, before and after a kick, control into the run, roulette, softer starts and stops (`docs/features/motion-series.md`). Built on 0.9.11 and the five tactics, merged into this branch.
 - In the series: strongest start 20-21 -> 4-14 m/s2, strongest stop 17-20 -> 9-13 (the roulette spin stays at 20); the receiver of the long ball turns 176 degrees instead of 410.
 - Matches became harder for the human (2.6-1.2 -> 2.1-1.6 over 8 matches), so normal opponents are a little calmer: 2.5-0.8, passes 79 % (77 % before), balls stolen 3.8 a match (3.5). Fewer shots: 6.0 instead of 7.4. Computer against computer: goals 4.5 (4.4), passes 75 % (71 %). Eight matches are few: small gaps mean little.
-- Checks: 12 suites, 0 failures, after changing the feet test and the roulette test (see `testing-and-ci.md`). Not tested on a phone, no APK.
+- Checks: 12 suites, 0 failures, after changing the feet test and the roulette test (see `testing-and-ci.md`). APK 0.9.12 (code 21) built at the user's request: 0.9.11, the five tactics, the two crosses and these links. Not tested on a phone.
 
 ### 2026-12-24 — Two crosses from the user's videos: standing and on the run
 
