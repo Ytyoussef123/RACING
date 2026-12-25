@@ -54,8 +54,7 @@ static func about(name: String) -> String:
 	for start: String in ["tackle", "foul", "shoulder", "face", "side", "jockey"]:
 		if name.begins_with(start):
 			return "D"
-	# The roulette is only for those who know it.
-	return "" if name == "roulette" else "A"
+	return "A"
 
 
 static func _at(who: Dictionary, x: float, z: float, facing: Vector3 = Vector3.RIGHT) -> Dictionary:

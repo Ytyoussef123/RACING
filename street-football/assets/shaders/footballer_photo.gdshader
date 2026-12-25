@@ -210,6 +210,8 @@ void fragment() {
 	if (own_outfit) {
 		// His photograph; black cloth keeps a little light, or its folds are lost.
 		color = pow(photo, vec3(own_contrast)) * own_light + (region >= 3 && region <= 7 ? 0.045 : 0.004);
+		// White cloth keeps its folds in the sun.
+		color = min(color, vec3(region >= 3 && region <= 7 ? 0.62 : 1.0));
 		rough = region == 0 || region == 1 ? 0.6 : region == 8 ? 0.5 : 0.85;
 		shine = region == 0 || region == 1 ? 0.35 : 0.25;
 	}

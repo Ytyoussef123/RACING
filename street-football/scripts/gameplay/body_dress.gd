@@ -45,11 +45,9 @@ static func body_scene(player_id: String, skin: Color) -> String:
 	return str(list[absi(hash(player_id)) % list.size()])
 
 
-## The user's own man for a player of the home team ("" = none): `first`, no teammate before him has
-## the same role.
-static func home_scene(role: String, first: bool) -> String:
-	var men: Dictionary = _cfg("home_men", {})
-	return str(men[role]) if first and men.has(role) else str(_cfg("home_body", ""))
+## The man the user made for this role in his team ("" = none).
+static func home_man(role: String) -> String:
+	return str((_cfg("home_men", {}) as Dictionary).get(role, ""))
 
 
 static func is_photo(body: String) -> bool:

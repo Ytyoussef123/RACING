@@ -19,6 +19,12 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
+### 2026-12-25: the men's clothes move cleanly, the winger, a DeepMotion test
+- User report on the motion page: "the animation is bad" (defender). Cause: `photo_player.py` left the sleeves glued to the shirt and gave the inside of each leg to the other leg, so the clothes stretched and tore. Fixed for the three men, see `player-body-and-animation.md`.
+- The winger the user made (`man_2`, own outfit) plays WING, or ATT when there is no winger. The page shows either man.
+- The user captured a pass with DeepMotion from his video: shown on his players beside the pass of the game (`bvh_case.py`), not in the game. Waiting for his choice; a paid plan is needed to sell a game with it.
+- No APK (user request). Tests pass.
+
 ### 2026-12-25: the user's own men play in his team
 - User request: the photographed man he made with Meshy for the 5 players of his team, then a second man, the defender, who keeps his own outfit. No APK for now.
 - `tools/players/photo_player.py` turns such a model (500 000 to 830 000 triangles) into a player of 18 000 triangles on our skeleton, with pictures baked from the full model. First man: jewels removed, his clothes become the kit of the team (number, stripes, badge). Defender: his photograph as it is.
