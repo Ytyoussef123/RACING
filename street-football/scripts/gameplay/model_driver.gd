@@ -56,7 +56,7 @@ func update(delta: float, speed: float, forward: float, sideways: float, facing:
 	limbs.lean_forward = deg_to_rad(clampf(_a.accel * _n("accel_lean_per_ms2", 0.8), -_n("brake_lean_max_degrees", 9.0),
 		_n("accel_lean_max_degrees", 12.0)))
 	limbs.lean_side = deg_to_rad(_a.turn_lean) - deg_to_rad(_duel_lean()) * _a.side
-	if _a.action in ["pass", "pass_long", "roulette", "tackle_stand", "tackled", "receive_air"]:
+	if _a.action in ["pass", "pass_long", "roulette", "tackle_stand", "tackled", "receive_air"] or _a.action.begins_with("celebrate"):
 		# These movements hold the body as they should.
 		var own := RigPose.envelope(clampf(_a.action_time / _a.action_duration, 0.0, 1.0), 0.12, 0.6)
 		limbs.lean_forward *= 1.0 - own
@@ -78,6 +78,7 @@ func update(delta: float, speed: float, forward: float, sideways: float, facing:
 		limbs.lean_forward += deg_to_rad(_n("brace_lean_degrees", 7.0)) * 0.25 * maxf(0.0, _press.y) * _a.brace
 	_model.brace = smoothstep(0.0, 1.0, _a.brace) * _n("brace_arm_weight", 0.8)
 	_model.brace_side = _a.brace_side
+	_model.cheer = smoothstep(0.0, 1.0, _a.cheer) * _n("cheer_arm_weight", 0.9)
 	_model.guard = move_toward(_model.guard, 1.0 if _a.guarding and _a.action.is_empty() else 0.0, delta * _n("guard_rate", 5.0))
 	if absf(sideways) > 0.3 and _model.guard < 0.05:
 		_model.guard_side = signf(sideways)

@@ -4,6 +4,7 @@ Last change: 2026-12-25, "run on" checks and kick run lab (branch `claude/projec
 
 ## What it does now
 - 6 "run on" checks in `tests/kick_power_test.gd`, and `tests/kick_run_lab.tscn` (one `KICK RUN` line per case, `-- trace` for every step; not in CI). See `passing-and-receiving.md`.
+- `tests/celebration_test.tscn` (`CELEBRATION TESTS DONE`): after a goal, from 10 places and for each celebration, how far the scorer runs and slides, and who joins him: new CI step (2026-12-25).
 - `tests/keeper_test.tscn` (`KEEPER TESTS DONE`) and `tests/fouls_test.tscn` (`FOULS TESTS DONE`, also two players face to face): new CI steps (2026-12-25).
 - **Match film and audit (2026-12-25):** `tests/match_film.tscn` (`-- out=film.json seeds=1 seconds=60`, `--fixed-fps 60`) records every bone of every player of a real match and what he was doing; `python3 -B tools/motion_lab/audit.py film.json` lists sliding feet, jumps, arms in the body, bodies in each other, by movement, with the worst moments.
 - **Look lab (2026-12-25):** `tests/look_lab.tscn` (rendered, see its header) photographs both teams in the light of a real court: faces, sides, backs, legs, hands.

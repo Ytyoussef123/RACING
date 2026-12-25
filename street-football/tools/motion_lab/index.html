@@ -82,7 +82,9 @@ const GROUPS=[
 ["Le corps et la tête",[
  ["head","La tête vit","Il court ballon au pied, la tête levée. Il baisse les yeux quand il touche le ballon, cherche son coéquipier, puis lui donne. Vue « Tête » pour le voir de près.",["A"]]]],
 ["Après un but",[
- ["celebrate","Joie du buteur","Trois joies enregistrées sur un vrai joueur : bras levés, saut, à genoux bras au ciel.",["A","B","C"],7.5]]],
+ ["celebrate_knees","Glissade sur les genoux","Après son but, il court 7 à 8 m les bras ouverts, tombe sur les genoux avec sa vitesse et glisse environ 1,5 m. Ses coéquipiers courent derrière lui et viennent l'entourer.",["A"],6.5],
+ ["celebrate","Bras levés","Il court, ralentit, puis s'arrête la poitrine ouverte et les bras au ciel. Ses coéquipiers le rejoignent.",["A"],6.5],
+ ["celebrate_jump","Saut tourné","Il court, saute en tournant vers la caméra, retombe, puis lève les bras.",["A"],6.5]]],
 ["Prendre le ballon à un adversaire",[
  ["tackle_won","Tacle debout réussi","Vrai joueur enregistré : le défenseur se fend sur le ballon, jambe tendue.",["A","D"]],
  ["tackle_missed","Tacle debout raté","Même geste, mais l'attaquant garde le ballon.",["A","D"]],
@@ -270,7 +272,7 @@ function load(){
  link=null;Series.clear();Tactics.clear();
  if(serie[id]){focus=Series.focus(c,lab.fps,lab.bones.length);Series.load(c,lab,l=>{link=l;time=l?l[0]:0;setPlay(true);dirty=true});marks();dirty=true;return}
  if(tactic[id]){focus=Tactics.focus(c,lab.fps,lab.bones.length);Tactics.load(c,lab,scene,$("stage"),t=>{setPlay(false);time=t;dirty=true});marks();dirty=true;return}
- const who=cases[id][3],spots=[];
+ if(c.star)cases[id][3]=[c.star];const who=cases[id][3],spots=[];
  for(let f=0;f<frames;f++){let x=0,z=0,n=0;let nx=0,nz=0;
   for(const a of actors){if(who&&who.includes(a.key)){x+=a.data[f*a.w]/1000;z+=a.data[f*a.w+2]/1000;n++}}
   if(!who){const gone=c.events.filter(e=>e[1]=="pass"&&f/lab.fps>e[0]+.35).length,k=actors.find(a=>a.key=="AB"[gone%2]);nx=k.data[f*k.w]/1000;nz=k.data[f*k.w+2]/1000;const bx=c.live[f*7]/1000,bz=c.live[f*7+2]/1000;if(Math.hypot(bx-nx,bz-nz)<1.5){nx=(nx*2+bx)/3;nz=(nz*2+bz)/3}}
@@ -310,7 +312,7 @@ function marks(){const b=$("bar");b.replaceChildren(...["i","b"].map(t=>document
 function showTime(){const p=time/((frames-1)/lab.fps)*100;$("bar").querySelector("b").style.width=p+"%";$("bar").querySelector("s").style.left=p+"%";$("bar").setAttribute("aria-valuenow",Math.round(p))}
 const free=()=>{if(link){link=null;Series.release()}};
 const step=n=>{setPlay(false);const len=(frames-1)/lab.fps;time=Math.min(len,Math.max(0,time+n/lab.fps));dirty=true};
-function drawList(){$("groups").replaceChildren(...groups().map(([g,l])=>{const s=document.createElement("section"),h=document.createElement("h2"),d=document.createElement("div");h.textContent=g;d.className="list";
+function drawList(){$("groups").replaceChildren(...groups().filter(g=>!window.only||g[1].some(c=>lab.before[c[0]])).map(([g,l])=>{const s=document.createElement("section"),h=document.createElement("h2"),d=document.createElement("div");h.textContent=g;d.className="list";
  l.filter(c=>part(c[0])!="moves"||lab.before[c[0]]).forEach(c=>{const b=document.createElement("button");b.append(c[1]);b.setAttribute("aria-pressed",c[0]==id);if(lab.after[c[0]]){const e=document.createElement("em");e.textContent="nouveau";b.append(e)}b.onclick=()=>{pick(c[0]);$("stage").scrollIntoView({behavior:"smooth"})};d.append(b)});s.append(h,d);return s}))}
 function drawTabs(){$("tabs").replaceChildren(...PARTS.map(([v,n])=>{const b=document.createElement("button");b.textContent=n;b.setAttribute("aria-pressed",part(id)==v);b.onclick=()=>pick(shownLast[v]);return b}))}
 const drawWays=()=>{$("ways").hidden=!tactic[id];$("ways").textContent=Tactics.isShown()?"Cacher les trajets et les rôles":"Montrer les trajets et les rôles"};
@@ -319,7 +321,7 @@ $("ways").onclick=()=>{Tactics.show(!Tactics.isShown());drawWays();dirty=true};
 async function open(p){p=file(p);if(data[p])return;$("wait").hidden=false;
  if(p.startsWith("moves")){try{const d=await get(p+".json","des mouvements");if(p.endsWith("_before")&&!assets.earlier){const e=await get("bodies_before.json","des anciens corps");Object.assign(assets.bodies,e.bodies);Object.assign(assets.textures,e.textures);assets.earlier=true}data[p]=d}catch(e){$("wait").textContent="Le chargement a échoué. Recharge la page.";throw e}$("wait").hidden=true;return}
  try{const t=await get(p+".json",p=="series"?"des séries":"des tactiques");for(const[n,b]of Object.entries(t.extra.bodies)){const o=assets.bodies[n];if(o)o.meshes={...b.meshes,...o.meshes};else assets.bodies[n]=b}assets.textures={...t.extra.textures,...assets.textures};data[p]=t}catch(e){$("wait").textContent="Le chargement a échoué. Recharge la page.";throw e}$("wait").hidden=true}
-async function pick(c){const was=id;id=c;try{await open(part(c))}catch(e){id=was;throw e}if(id!=c)return;lab=data[file(part(c))];if(part(c)=="moves"&&!lab.before[c])return pick("pass_long");shownLast[part(c)]=c;id=c;drawTabs();drawWays();$("star").hidden=part(c)!="moves";$("era").hidden=part(c)!="moves"||c=="captured";seg("era",[["_before","Avant"],["","Maintenant"]],()=>era,async v=>{era=v;const at=time;await pick(id);time=Math.min(at,frames/lab.fps||at)});seg("star",STARS,()=>star,async v=>{star=v;await pick(id)});time=0;version=lab.after[c]?"after":"before";$("name").textContent=cases[c][1];$("about").textContent=cases[c][2];if(location.hash.slice(1)!=c)history.replaceState(null,"","#"+c);load();cam(view);drawCam();drawWhich();drawList();drawNote();setPlay(true)}
+async function pick(c){const was=id;id=c;try{await open(part(c))}catch(e){id=was;throw e}if(id!=c)return;lab=data[file(part(c))];if(part(c)=="moves"&&!lab.before[c])return pick("pass_long");shownLast[part(c)]=c;id=c;drawTabs();drawWays();$("tabs").hidden=!!window.only;$("star").hidden=part(c)!="moves"||!!window.only;$("era").hidden=part(c)!="moves"||c=="captured"||!!window.only;seg("era",[["_before","Avant"],["","Maintenant"]],()=>era,async v=>{era=v;const at=time;await pick(id);time=Math.min(at,frames/lab.fps||at)});seg("star",STARS,()=>star,async v=>{star=v;await pick(id)});time=0;version=lab.after[c]?"after":"before";$("name").textContent=cases[c][1];$("about").textContent=cases[c][2];if(location.hash.slice(1)!=c)history.replaceState(null,"","#"+c);load();cam(view);drawCam();drawWhich();drawList();drawNote();setPlay(true)}
 function drawNote(){const n=saved[id]||{};$("noteTitle").textContent="Ta remarque sur « "+cases[id][1]+" »";$("note").value=n.text||"";
  $("verdict").replaceChildren(...["Bien","À revoir"].map(v=>{const b=document.createElement("button");b.textContent=v;b.setAttribute("aria-pressed",n.verdict==v);b.onclick=()=>{keep({verdict:n.verdict==v?"":v});drawNote()};return b}))}
 function keep(o){saved[id]={...saved[id],...o};try{localStorage.setItem("motion-notes",JSON.stringify(saved))}catch{}$("copied").textContent=""}
@@ -342,7 +344,7 @@ function tick(now){requestAnimationFrame(tick);const dt=Math.min(.1,(now-last)/1
  if(dirty){dirty=false;pose(time);showTime();renderer.render(scene,camera);Series.draw(time);Tactics.draw(time,camera,$("stage").clientWidth,$("stage").clientHeight)}}
 const get=async(f,name)=>{const r=await fetch(f);if(!r.ok)throw Error(f);const s=r.body.getReader(),parts=[];let n=0;for(;;){const{done,value}=await s.read();if(done)break;parts.push(value);n+=value.length;$("wait").textContent=`Chargement ${name} : ${(n/1e6).toFixed(1).replace(".",",")} Mo`}return JSON.parse(await new Blob(parts).text())};
 (async()=>{try{assets=await get("bodies.json","des joueurs");lab=data.moves=await get("moves.json","des mouvements");size();drawSpeed();
- const h=location.hash.slice(1);await pick(cases[h]?h:id);$("wait").hidden=true;
+ const h=location.hash.slice(1);await pick(cases[h]?h:window.only||id);$("wait").hidden=true;
  window.motionLab={pick,at(t){setPlay(false);time=t;pose(t);showTime();renderer.render(scene,camera);Series.draw(t);Tactics.draw(t,camera,$("stage").clientWidth,$("stage").clientHeight)},cam,shot(c,v,t,y,p,d,w="side"){setPlay(false);id=c;version=v;view=w;load();orbit={yaw:y,pitch:p,dist:d};time=t;pose(t);renderer.render(scene,camera);return $("view").toDataURL("image/jpeg",.85)},length:()=>(frames-1)/lab.fps};
  if(!window.noLoop)requestAnimationFrame(tick);
  addEventListener("hashchange",()=>{const h=location.hash.slice(1);if(cases[h]&&h!=id)pick(h)})}

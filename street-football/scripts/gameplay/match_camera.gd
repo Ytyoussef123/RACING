@@ -14,6 +14,9 @@ var _follow_speed: float
 var _look_ahead: float
 var _z_follow: float
 var _x_margin: float
+## Nearer on the scorer while a goal is celebrated (match.gd), and how much it is there (0..1).
+var close_up: bool = false
+var _near: float = 0.0
 
 
 func _ready() -> void:
@@ -41,11 +44,13 @@ static func preset(preset_name: String) -> Dictionary:
 
 
 func snap_to(ball_position: Vector3, court: CourtData) -> void:
+	_near = 0.0
 	_focus = _target_for(ball_position, Vector3.ZERO, court)
 	_place(0.0)
 
 
 func follow(delta: float, ball_position: Vector3, ball_velocity: Vector3, court: CourtData) -> void:
+	_near = move_toward(_near, 1.0 if close_up else 0.0, delta / maxf(0.05, _cfg("close_up_seconds", 1.3)))
 	var target := _target_for(ball_position, ball_velocity, court)
 	_focus = _focus.lerp(target, 1.0 - exp(-_follow_speed * delta))
 	_place(delta)
@@ -54,7 +59,7 @@ func follow(delta: float, ball_position: Vector3, ball_velocity: Vector3, court:
 func _target_for(ball_position: Vector3, ball_velocity: Vector3, court: CourtData) -> Vector3:
 	var target := ball_position + Vector3(ball_velocity.x, 0.0, ball_velocity.z) * _look_ahead
 	var max_x := maxf(0.0, court.half_length - _x_margin)
-	return Vector3(clampf(target.x, -max_x, max_x), 0.0, target.z * _z_follow)
+	return Vector3(clampf(target.x, -max_x, max_x), 0.0, target.z * lerpf(_z_follow, _cfg("close_up_z_follow", 0.85), smoothstep(0.0, 1.0, _near)))
 
 
 ## Shakes the camera for `seconds`, fading out (look only).
@@ -66,7 +71,7 @@ func shake(strength: float, seconds: float) -> void:
 
 
 func _place(delta: float) -> void:
-	var offset := Vector3(0.0, sin(_pitch), cos(_pitch)) * _distance
+	var offset := Vector3(0.0, sin(_pitch), cos(_pitch)) * _distance * lerpf(1.0, _cfg("close_up_distance", 0.62), smoothstep(0.0, 1.0, _near))
 	var jitter := Vector3.ZERO
 	if _shake_left > 0.0:
 		_shake_left = maxf(0.0, _shake_left - delta)

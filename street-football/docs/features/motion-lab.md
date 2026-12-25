@@ -9,6 +9,8 @@ Last change: 2026-12-25, cases for fouls, face to face and side by side; the pag
 
 ## What it does now
 
+- 2026-12-25: the goal celebrations are filmed in a real match (`tests/celebration_film.tscn`, `way=` one of `celebrations`) and packed by `tools/motion_lab/celebrations.py` into a page of their own (`window.only` hides the other parts).
+
 - 2026-12-25: `star=DEF` or `star=WING` lets the user's man of that role play the part each situation is about (`MotionLabCases.about`); the page draws the photographed men (`man_N`, shader `PHOTO`, a short copy of `footballer_photo.gdshader`). `bodies.json` must keep the old bodies as long as `series.json` and `tactics.json` use them. `pack.py ... before=<DEF.json> wing=<WING.json>` writes both; the page chooses with "Défenseur / Ailier". The camera goes back when two players are far apart.
 - 2026-12-25: `tools/motion_lab/bvh_case.py <page> <file.bvh>` (after `pack.py`) puts a movement captured by DeepMotion on the star, beside the long pass of the game (case `captured`, only listed when it is packed). It adds the ball and the way forward, which a capture made with a following camera does not have. The user's test came from the free plan (non-commercial only); he then chose it for the game (`player-body-and-animation.md`).
 - 2026-12-25: cases `foul_behind`, `foul_front`, `face_to_face`, `side_by_side`; the shader copy has the badge, the face shapes, the build and the short hair of `footballer.gdshader`.

@@ -1,8 +1,9 @@
 # Match flow
 
-Last change: 2026-12-25, free kick after a foul (branch `claude/project-thread-uxabsz`). Before that: 2026-11-15, goal kicks start in the keeper's hands, the human controls his keeper when he has the ball (branch `feature/keeper-ball`, commit `346d461`). Before that: 2026-11-15, human assists moved out of `match.gd` into `HumanAssists` (branch `feature/speed-modes`, commit `a89cab9`)
+Last change: 2026-12-25, realistic goal celebrations (branch `claude/project-thread-evamo2`). Before that: 2026-12-25, free kick after a foul (branch `claude/project-thread-uxabsz`). Before that: 2026-11-15, goal kicks start in the keeper's hands, the human controls his keeper when he has the ball (branch `feature/keeper-ball`, commit `346d461`). Before that: 2026-11-15, human assists moved out of `match.gd` into `HumanAssists` (branch `feature/speed-modes`, commit `a89cab9`)
 
 ## What it does now
+- **Goal celebration (2026-12-25):** `GoalCelebration` (`scripts/gameplay/goal_celebration.gd`) moves everybody from the goal to the kick-off (about 6.2 s; own goals keep the old 2.8 s). The scorer runs 7 to 8 m to an open place, arms open, then plays one of three movements and travels only as far as a body does: on his knees he drops with the speed of his run and slides 1.5 m. Teammates run behind him, then stand around him and cheer; their keeper cheers from his goal; the other side walks back. The camera follows the scorer, closer (`camera.json` `close_up_*`). The person controls nobody meanwhile. Numbers: `data/config/celebration.json`.
 - **Free kick (2026-12-25):** a foul stops play with a message, then `RestartPlacer` gives the ball to the fouled side where it happened (`Fouls.restart_plan`, `free_kick_*`). See `fouls.md`.
 - 5v5: each team has a keeper and 4 outfield players. The human's team attacks to the right (orange, keeper yellow). Goalkeepers protect the goal automatically (AI); the human controls his keeper only when the keeper has the ball (below).
 - Keeper with the ball: `HumanControl` gives the human his keeper whenever the keeper has the ball (and when a back-pass is coming to him); on defense the keeper stays automatic. In his hands he cannot leave his area; at his feet he plays like a normal player. Details: `ai.md` (rules), `passing-and-receiving.md` (throw, long kick, back-pass), `touch-controls-and-hud.md` (buttons).
@@ -27,6 +28,7 @@ Last change: 2026-12-25, free kick after a foul (branch `claude/project-thread-u
 - Tests: `tests/match_sim_test.gd` (6 full AI matches, goals counted, ball never stuck, everyone in the court); `tests/stats_test.gd` (slot assignment); `tests/progression_test.gd` (rewards, e.g. a 3-1 win on Normal = 195 coins); `tests/ui_flow_test.gd` (menu choices, results screen).
 
 ## History (newest first)
+- 2026-12-25: goal celebrations (`GoalCelebration`, `Player.lead`, `Player.watch`). Before, the celebration played on top of players the AI kept running: a scorer on his knees travelled up to 14.6 m. Why: user request (run 7 to 8 m, teammates come, slide about 1.5 m). Branch `claude/project-thread-evamo2`.
 - 2026-12-24: the scorer plays one of three recorded celebrations; the goal message lasts 2.8 s (was 2.0) so it can be seen. Branch `claude/project-thread-1r8xez`.
 - 2026-11-15: goal kicks start with the ball in the keeper's hands (`RestartPlacer.apply_restart`); `HumanControl` controls the human's keeper whenever he has the ball (and when a back-pass is coming to him), on defense the keeper stays automatic. The ball bouncing off bodies moved from `BallHandling` to `scripts/gameplay/body_bounce.gd` (`BodyBounce.apply`); `Player.reset_to` also clears `ghost_timer`. Why: user request (keeper with the ball); file size rule. Branch `feature/keeper-ball`, commit `346d461`.
 - 2026-11-15: the human assists moved from `match.gd` to `HumanAssists` (`scripts/gameplay/human_assists.gd`) to keep `match.gd` under about 300 lines. No change to the rules. Branch `feature/speed-modes`, commit `a89cab9`.
@@ -39,6 +41,7 @@ Last change: 2026-12-25, free kick after a foul (branch `claude/project-thread-u
 - 2026-11-14: Phase 2: one player, court 30 x 18 m, GOAL! then kick-off after 2 s, OUT after 1.5 s. Branch `main` (`feature/core-match`), commit `19add2a`. Phase 1 setup `3193378` (`main`).
 
 ## Do not undo
+- During a celebration the scorer is led by `GoalCelebration`, never by the AI or the person: his movement and his travel must stay together. Knee slide about 1.5 m, after a run of 7 to 8 m (user decision, 2026-12-25).
 - 5v5 rules and the 5 formations (2-1-1, 1-2-1, 1-1-2, 2-2, 1-1-1-1). Slots are assigned for the best total overall with the keeper always in goal.
 - Kit clash gives alternate kits to the away crew. This was needed so teams stay readable.
 - Match events go through `ctx.emit_event`: one place feeds sounds and effects, so gameplay code does not call them directly.

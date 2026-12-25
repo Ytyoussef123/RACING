@@ -32,6 +32,13 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 - Measured: braking 13.6 -> 5.0 m/s2, slowest during the kick 3.1 -> 4.1 m/s, ball at the kick 0.46 to 0.80 m out of a sprint. Out of a plain run, a ball he pushed just before can still be kicked at about 1.0 m.
 - All 14 headless suites 0 failures. No APK (user request), phone test pending. Branch `claude/project-thread-ksba5x`.
 
+### 2026-12-25: realistic goal celebrations (no APK)
+
+- User request: the scorer must run 7 to 8 m with his teammates running to him, then slide about 1.5 m on his knees. Before, the AI kept moving the scorer under his celebration (measured in real matches: 3.5 to 14.6 m).
+- New `GoalCelebration` and `data/config/celebration.json`: the run with open arms, then knees, arms up or a leap, each with the travel of a real body; teammates gather and cheer; the other side walks back; the camera comes closer. The stop after a goal lasts about 6.2 s (was 2.8 s).
+- "Royal" in the request was read as real first, with a proud attitude (chest out, open arms).
+- New CI step `tests/celebration_test.tscn`; all 15 suites pass. Before / after on a 3D page of its own (`tools/motion_lab/celebrations.py`). Branch `claude/project-thread-evamo2`. Merged with the posture work and the kick while running in `claude/project-thread-uxabsz`.
+
 ### 2026-12-25: the men get an athlete's body (no APK)
 - User report on 0.9.15: "they have lost their body... they don't feel like normal humans", then shoulders, chest, back and joints named one by one. Filmed in a real match beside the old bodies: the shirt was a tube, the shoulders 5 cm too narrow, the legs short; elbows and knees bent over 25 cm like rubber; the upper back followed the hips and the thighs; the left upper arm of `man_0` counted as shirt; black cloth was crushed to pure black in the shade.
 - Fixed in `photo_player.py` (`Athlete`, `Rig.bend`, `Rig.bend_back`, `Light.part_arms`) and `footballer_photo.gdshader` (`own_black`, `shade_fill`, `black_fill` in `body.json`). Stretched cloth edges per frame: defender 27 to 15, winger 20 to 15, first man 32 to 13. 13 suites pass. Shown on the motion page; the next APK waits for the user.
