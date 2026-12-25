@@ -28,6 +28,7 @@ Last change: 2026-12-25, realistic goal celebrations (branch `claude/project-thr
 - Tests: `tests/match_sim_test.gd` (6 full AI matches, goals counted, ball never stuck, everyone in the court); `tests/stats_test.gd` (slot assignment); `tests/progression_test.gd` (rewards, e.g. a 3-1 win on Normal = 195 coins); `tests/ui_flow_test.gd` (menu choices, results screen).
 
 ## History (newest first)
+- 2026-12-25: during a goal celebration the other side stays `others_room` (5 m) away from it (its kick-off places can lie there). Branch `claude/project-thread-evamo2`.
 - 2026-12-25: goal celebrations (`GoalCelebration`, `Player.lead`, `Player.watch`). Before, the celebration played on top of players the AI kept running: a scorer on his knees travelled up to 14.6 m. Why: user request (run 7 to 8 m, teammates come, slide about 1.5 m). Branch `claude/project-thread-evamo2`.
 - 2026-12-24: the scorer plays one of three recorded celebrations; the goal message lasts 2.8 s (was 2.0) so it can be seen. Branch `claude/project-thread-1r8xez`.
 - 2026-11-15: goal kicks start with the ball in the keeper's hands (`RestartPlacer.apply_restart`); `HumanControl` controls the human's keeper whenever he has the ball (and when a back-pass is coming to him), on defense the keeper stays automatic. The ball bouncing off bodies moved from `BallHandling` to `scripts/gameplay/body_bounce.gd` (`BodyBounce.apply`); `Player.reset_to` also clears `ghost_timer`. Why: user request (keeper with the ball); file size rule. Branch `feature/keeper-ball`, commit `346d461`.

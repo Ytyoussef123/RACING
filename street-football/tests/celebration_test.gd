@@ -60,6 +60,8 @@ func _play(ctx: MatchContext, team: Team, action: String, spot: Vector3) -> void
 		and absf(scorer.position.z) < ctx.court.half_width - 1.0, str(scorer.position))
 	var near := team.players.filter(func(p: Player) -> bool: return p != scorer and p.flat_distance_to(scorer.position) < 2.2).size()
 	_check(name + ": teammates beside him", near >= 2, "%d" % near)
+	var others := team.opponent.players.filter(func(p: Player) -> bool: return not p.is_keeper and p.flat_distance_to(scorer.position) < 2.5).size()
+	_check(name + ": the other side leaves them alone", others == 0, "%d near" % others)
 	RestartPlacer.kickoff(ctx, team.opponent)
 	_check(name + ": free again at the kick-off", not scorer.led and scorer.motion.velocity == Vector3.ZERO, "")
 

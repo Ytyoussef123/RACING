@@ -162,9 +162,18 @@ func _gather(p: Player, mate: Dictionary, delta: float) -> void:
 func _walk_back(p: Player) -> void:
 	if p.is_keeper or p.is_down():
 		return
-	var to := Steering.flat(FormationPositions.kickoff_position(p, _ctx.court, true) - p.position)
+	var goal := FormationPositions.kickoff_position(p, _ctx.court, true)
+	var room := _n("others_room", 5.0)
+	# They leave the celebration alone: they wait beside it, and walk around it.
+	var end := scorer.position if stage == Stage.MOVE else scorer.position + way * maxf(0.0, float(_setup.get("run", 7.0)) - ran)
+	var off := Steering.flat(goal - end)
+	if off.length() < room:
+		var out := Steering.flat(p.position - end)
+		goal = end + (out if out.length() > 0.1 else -way).normalized() * room
+	var to := Steering.flat(goal - p.position)
+	var away := Steering.flat(p.position - end)
 	if to.length() > 0.5:
-		p.intent.move = to.normalized()
+		p.intent.move = (to.normalized() + away.normalized() * 2.0 * (1.0 - clampf(away.length() / room, 0.0, 1.0))).normalized()
 		p.intent.walk = true
 
 

@@ -36,6 +36,7 @@
 	"mates_cheer_delay": 0.15,
 	"mates_cheers": ["cheer_arms", "cheer_jump", "cheer_arms"],
 	"mates_cheer_again": 1.4,
+	"others_room": 5.0,
 	"keeper_cheer_delay": 0.7,
 	"message_seconds": 2.0
 }
