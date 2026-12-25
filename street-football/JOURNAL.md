@@ -19,6 +19,10 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
+### 2026-12-25: the DeepMotion long pass at the speed of life (no APK)
+- User: his video was in slow motion on purpose, to show the detail; the game must play it at normal speed. Measured: one step on the ground 1.0 s, the knee straight in 0.33 s, the foot at 5 m/s. `captured_moves.py` has `slowed` (2.5, as a film of 60 pictures a second played at 24): knee 0.13 s, foot 12.4 m/s, he lands 0.4 s after the ball leaves. The contact stays at the same moment of the clip, so the ball, the swing and the run-up keep their times. Clips are written at 60 pictures a second.
+- The motion page opens at normal speed (it was half speed); `bvh_case.py` uses the same `slowed`.
+
 ### 2026-12-25: posture of the user's men (no APK)
 - User: shoulders higher "like the first 3D", back straight, his posture; then confirmed an audit of the whole body (no finger detail, the hands stay closed). Causes: the 22 degrees by which the game lowers everybody's shoulders (`model_shoulder_slope_degrees`, right for bodies modelled with level arms) also lowered theirs; the recorded movements have a round back and bent knees.
 - `posture.gd` (new, only the photographed men): the back leans half as much in one line, the head stops at 20 degrees back, standing still the hips go above the feet and the legs are almost straight. Upper back when running 24 to 11 degrees, defending 45 to 22, knees standing 20-30 to 11-15. Bodies: shoulder joint 4 cm higher, no open edge under the arms, twice the triangles on the shirt for the same total (`EASE`).

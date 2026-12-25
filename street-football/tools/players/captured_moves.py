@@ -15,9 +15,10 @@ import glb_io
 HERE = os.path.dirname(os.path.abspath(__file__))
 PACK = os.path.join(HERE, "../../assets/art/players/motionforge/mouvements.glb")
 OUT = os.path.join(HERE, "../../assets/art/players/motions/motions.glb")
-FPS = 30
+FPS = 60
 # kick: the foot that meets the ball, "after" seconds later than it is fastest. contact: when, in the movement of the game (seconds). length: of the movement.
-TAKES = {"passe_longue_deepmotion": dict(kick="Right", after=.07, contact=.45, length=1.3)}
+# slowed: how many times slower than life the video is (here a step lasts 1.0 s and the knee 0.33 s to straighten, as at 24 pictures a second of a film of 60).
+TAKES = {"passe_longue_deepmotion": dict(kick="Right", after=.07, contact=.45, length=1.3, slowed=2.5)}
 
 
 def read_bvh(path):
@@ -76,7 +77,7 @@ def world(path):
 
 
 def movement(path, take):
-    """times, {bone name: quaternions}, hips: from the capture, at its own speed."""
+    """times, {bone name: quaternions}, hips: from the capture, at the speed of life."""
     turn, place, step = world(path)
     pack = glb_io.read_skeleton(PACK)
     count = len(place["Hips"])
@@ -91,7 +92,7 @@ def movement(path, take):
     bones = [b for b in pack if b in turn or pack[b][0] in turn]
     whole = {b: straight @ turn[b] @ pack[b][2] for b in bones if b in turn}
     times = np.arange(0, take["length"] + 1e-6, 1 / FPS)
-    at = np.clip((times - take["contact"] + take["after"]) / step + hit, 0, count - 1.001)
+    at = np.clip(((times - take["contact"]) * take["slowed"] + take["after"]) / step + hit, 0, count - 1.001)
     turns = {}
     for b in bones:
         if b in whole:

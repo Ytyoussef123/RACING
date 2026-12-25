@@ -15,7 +15,7 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "../players"))
 import glb_io  # noqa: E402
-from captured_moves import about, world  # noqa: E402
+from captured_moves import TAKES, about, world  # noqa: E402
 
 PACK = os.path.join(HERE, "../../assets/art/players/motionforge/mouvements.glb")
 RIGHT = np.array([1., 0., 0.])  # the way he plays on the page
@@ -35,9 +35,10 @@ def quaternion(m):
     return q
 
 
-def capture(path, page, body, scale):
+def capture(path, page, body, scale, slowed):
     """Rows of numbers as pack.py writes them, and the ball."""
     turn, place, step = world(path)
+    step /= slowed
     pack = glb_io.read_skeleton(PACK)
     fps, bones = page["fps"], page["bones"]
     count = len(place["Hips"])
@@ -116,7 +117,7 @@ def main(folder, path, like="pass_long"):
             page = json.load(f)
         before = page["before"][like]
         star = next(o for o in before["cast"].values() if o["who"] == "star")
-        rows, ball, hit = capture(path, page, bodies[page["looks"]["star"]["body"]], star["scale"])
+        rows, ball, hit = capture(path, page, bodies[page["looks"]["star"]["body"]], star["scale"], TAKES["passe_longue_deepmotion"]["slowed"])
         pack = lambda a: base64.b64encode(np.round(a).astype("<i2").tobytes()).decode()
         page["before"]["captured"] = before
         page["after"]["captured"] = {"cast": {"A": {"who": "star", "scale": star["scale"], "frames": len(rows), "data": pack(rows)}},

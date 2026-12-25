@@ -78,7 +78,7 @@ textarea{width:100%;min-height:76px;font-size:16px;border:1px solid var(--line);
 {
 const GROUPS=[
 ["Ton essai DeepMotion",[
- ["captured","Ta passe DeepMotion","Compare l'ancienne passe longue du jeu et le mouvement de ta vidéo sorti de DeepMotion. DeepMotion ne donne pas le ballon : je l'ai posé là où le pied frappe. Ce mouvement est dans le jeu depuis la version 0.9.15.",["A"]]]],
+ ["captured","Ta passe DeepMotion","Compare l'ancienne passe longue du jeu et le mouvement de ta vidéo sorti de DeepMotion. DeepMotion ne donne pas le ballon : je l'ai posé là où le pied frappe. Ta vidéo était au ralenti : le mouvement est remis à la vitesse réelle, 2,5 fois plus vite.",["A"]]]],
 ["Le corps et la tête",[
  ["head","La tête vit","Il court ballon au pied, la tête levée. Il baisse les yeux quand il touche le ballon, cherche son coéquipier, puis lui donne. Vue « Tête » pour le voir de près.",["A"]]]],
 ["Après un but",[
@@ -133,7 +133,7 @@ const data={};let link=null;
 /* the men of the user: each plays the situations of "Mouvements", in his own recording */
 const STARS=[["moves","Défenseur"],["moves_wing","Ailier"],["moves_first","1er joueur"]];let star="moves",era="";const file=p=>p=="moves"?star+(id=="captured"?"":era):p;
 const shownLast={moves:"head",series:"series_cross",tactics:"through_middle"};
-let lab,assets,id="head",version="before",time=0,playing=true,rate=.5,view="side",actors=[],focus=[],frames=1;
+let lab,assets,id="head",version="before",time=0,playing=true,rate=1,view="side",actors=[],focus=[],frames=1;
 let orbit={yaw:0,pitch:.16,dist:4.6},saved={};
 try{saved=JSON.parse(localStorage.getItem("motion-notes")||"{}")}catch{}
 
