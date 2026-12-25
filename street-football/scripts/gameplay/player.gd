@@ -148,8 +148,10 @@ func update_look(delta: float, part: float = 1.0) -> void:
 ## Plays a short animation: "kick", "tackle", "shoulder", "dive", "skill", "celebrate".
 ## side: +1 right / -1 left (dive and shoulder direction); kicks use the preferred foot.
 ## reach: for a kick, how far the ball is (the body lunges toward a far ball).
-func animate(action: String, side: float = 1.0, reach: float = 0.0, lead: float = 0.0) -> void:
+func animate(action: String, side: float = 1.0, reach: float = 0.0, lead: float = 0.0, clip: String = "") -> void:
 	_animator.play(action, side, reach, lead)
+	if not clip.is_empty():
+		_animator.use_clip(clip)
 
 
 ## A kick's movement ("pass", "kick", "chip"...) with the preferred foot, which meets the ball in

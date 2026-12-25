@@ -37,7 +37,7 @@ func watch(player: Player, ctx: MatchContext, kick: String, way: Vector3) -> voi
 	if not kick.is_empty():
 		player.animate_kick(kick, 0.0, maxf(0.02, left), way)
 		return
-	player.animate("receive", foot(player, ctx, left), 0.0, maxf(0.02, left))
+	player.animate("receive", foot(player, ctx, left), 0.0, maxf(0.02, left), movement(player, ctx))
 
 
 ## He has just taken a pass he could not get ready for (it came down from the air).
@@ -45,6 +45,13 @@ func surprised(player: Player, ctx: MatchContext) -> void:
 	if _ready_for != ctx.possession.kick_count:
 		_ready_for = ctx.possession.kick_count
 		player.animate("receive", foot(player, ctx, 0.0), 0.0, 0.05)
+
+
+## Look only: the recorded movement (body.json model_clips) for the ball that comes.
+static func movement(player: Player, ctx: MatchContext) -> String:
+	var from := -Steering.flat(ctx.ball.velocity).normalized()
+	var front := from.dot(player.motion.facing) >= cos(deg_to_rad(_n("first_touch_front_degrees", 50.0)))
+	return "receive_front" if front and Steering.flat(player.motion.velocity).length() < _n("first_touch_front_speed", 2.5) else "receive"
 
 
 ## Seconds until the ball is at his foot, or -1 when it is slow or passes too far from him.

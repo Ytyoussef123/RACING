@@ -19,6 +19,10 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
+### 2026-12-25: his DeepMotion control and cross in the game (no APK)
+- User tapped yes for both. Control: clip `controle_face_deepmotion`, key `receive_front`, for a ball from in front (`first_touch_front_degrees` 50) to a man slower than 2.5 m/s (`FirstTouch.movement`); it keeps his legs until 0.16 s after the touch, then his run takes over. Every other control is unchanged. Cross on the run: `cross_run` plays `centre_course_deepmotion` (the one before, `centre_course`, stays in the file).
+- Look only: the ball, the times and the speeds are the same. 14 suites 0 failures; `match_sim` not run again. The free DeepMotion plan is non-commercial: three clips to clear before selling.
+
 ### 2026-12-25: a cross on the run captured with DeepMotion, on the motion page only (no APK)
 - User's file, made from the prompt he asked for: he runs, plants the left foot, crosses with the right and runs on; 2.5 times slowed again. Shown beside the cross of the game played from the same side (`captured_cross`, lab situation `cross_run_right`). On the page the ball of a captured kick now leaves when the foot is lowest, not when it is fastest.
 

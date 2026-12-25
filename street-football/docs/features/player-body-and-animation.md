@@ -113,6 +113,7 @@ Last change: 2026-12-25, legs run again sooner after a kick on the run (branch `
 - Black clothes in the match: the film curve of `court_light.gd` crushes them in the shade. `black_fill` and `shade_fill` in `body.json` give them a little light; judge it in a real match, the motion page has its own light.
 - Posture of the photographed men: `Posture` (`posture_*` in `animation.json`) works at the end of `LimbPlacer`; it lets go when the hips tilt (slides, falls). Their shoulders have their own `photo_shoulder_slope_degrees` and `photo_shoulder_back_degrees` in `body.json`. The other bodies keep the recorded posture.
 - A captured video may be in slow motion: `TAKES` in `captured_moves.py` has `slowed`. Check the foot (a long pass: 12 to 16 m/s) and the knee (bent to straight in 0.10 to 0.15 s). The script does not replace a clip: start from a `motions.glb` without it.
+- Clips from the user's DeepMotion captures in the game: `pass_long`, `cross_run`, `receive_front` (`body.json` `model_clips`). To go back to the older ones: "anim" `passe_longue`, `centre_course`; for the control, `first_touch_front_degrees` 0 in `player.json`.
 - `photo_player.py` says "an arm still holds to the shirt" when the slit failed (the EXACT boolean needs a clean surface): try another `ease` for this man (`man_1`: limbs .75) and look under the raised arms.
 - Skin: photographs, not noise. The drawn skin looked like stains (user: "comme un vrai homme").
 - After the contact the foot is not held at the ball: it bent the knee and made the pass look weak.

@@ -295,6 +295,7 @@
 	"guard_rate": 5.0,
 	"chip_seconds": 0.6,
 	"receive_seconds": 0.6,
+	"receive_front_seconds": 0.7,
 	"receive_air_seconds": 1.0,
 	"tackle_lean_degrees": 25.0,
 	"tackle_drop": 0.12,
