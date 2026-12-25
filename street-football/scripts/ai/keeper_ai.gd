@@ -125,45 +125,32 @@ static func _dive_early(keeper: Player, ctx: MatchContext) -> void:
 	_dive(keeper, cross, ctx)
 
 
-## Holding the ball: wait a moment, then play it to the most open teammate: a throw when he is
-## close, a long kick from the hands otherwise (a pass with the feet after a back-pass).
+## Holding the ball: wait a moment, then play it to a free teammate (KeeperOutlet): a throw when he is
+## close, a long kick from the hands otherwise (a pass with the feet after a back-pass). With nobody
+## free he steps aside and waits, keeper_patience_seconds at most, then clears it where there is room.
 static func _distribute(keeper: Player, delta: float, ctx: MatchContext) -> PlayerIntent:
 	var state := keeper.ai
 	var intent := PlayerIntent.new()
 	state.hold_timer += delta
 	if state.hold_timer < Steering.num("keeper_hold_seconds", 1.0) or keeper.is_diving():
 		return intent
-	state.hold_timer = 0.0
-	var target := best_outlet(keeper, ctx)
-	intent.move = outlet_direction(keeper, ctx, target)
-	var far := target == null or keeper.flat_distance_to(target.position) > Steering.num("keeper_throw_max_distance", 14.0)
-	if keeper.ball_in_hands and far:
-		intent.through_pressed = true
+	var outlet := KeeperOutlet.best(keeper, ctx)
+	if outlet.is_empty():
+		var patience := Steering.num("keeper_patience_seconds", 4.0) if keeper.ball_in_hands else Steering.num("keeper_patience_feet_seconds", 1.3)
+		if state.hold_timer < patience:
+			if keeper.ball_in_hands:
+				intent.move = KeeperOutlet.step_aside(keeper, ctx) * 0.6
+				intent.face = Vector3(keeper.team.attack_sign, 0.0, 0.0)
+			return intent
+		intent.aim = KeeperOutlet.clear_way(keeper, ctx)
+		intent.clear_pressed = true
 	else:
-		intent.pass_pressed = true
+		var mate: Player = outlet["mate"]
+		intent.aim = Steering.flat(mate.position - keeper.position).normalized()
+		intent.through_to = mate
+		if bool(outlet["long"]):
+			intent.through_pressed = true
+		else:
+			intent.pass_pressed = true
+	state.hold_timer = 0.0
 	return intent
-
-
-## Direction to play the ball out: toward the best outlet, else straight up the court.
-static func outlet_direction(keeper: Player, ctx: MatchContext, target: Player = null) -> Vector3:
-	if target == null:
-		target = best_outlet(keeper, ctx)
-	if target != null:
-		return Steering.flat(target.position - keeper.position).normalized()
-	return Vector3(keeper.team.attack_sign, 0.0, 0.0)
-
-
-static func best_outlet(keeper: Player, ctx: MatchContext) -> Player:
-	var best: Player = null
-	var best_open := -INF
-	for mate in keeper.team.outfield():
-		var d := keeper.flat_distance_to(mate.position)
-		if d < Steering.num("keeper_outlet_min_distance", 3.0) or d > Steering.num("keeper_outlet_max_distance", 26.0):
-			continue
-		var open := keeper.team.opponent.nearest_distance_to(mate.position)
-		if not CarrierAI.lane_clear(keeper.position, mate.position, keeper.team.opponent):
-			open -= Steering.num("keeper_outlet_blocked_penalty", 5.0)
-		if open > best_open:
-			best_open = open
-			best = mate
-	return best

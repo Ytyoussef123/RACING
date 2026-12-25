@@ -50,7 +50,7 @@ var match_up_held: bool = false
 ## Direction for kicks when it differs from `move` (receive assist moves to the ball while the
 ## joystick keeps aiming). ZERO means: use `move`, or the facing direction.
 var aim: Vector3 = Vector3.ZERO
-## The teammate a through pass is meant for, chosen by the computer; null: the one nearest the aim.
+## The teammate a pass or through pass is meant for, chosen by the computer; null: the one nearest the aim.
 var through_to: Player = null
 ## Where the body looks when it is not where he goes (jogging backward facing the ball).
 ## ZERO means: he faces where he moves.

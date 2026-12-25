@@ -1,17 +1,27 @@
 class_name BodyContact
 extends RefCounted
 ## Two opponents who touch: who holds his ground and who gives way. The one with his back to the
-## other (shielding), with the ball, nearer to it, or stronger on his legs moves less.
+## other (shielding), with the ball, nearer to it, or stronger on his legs moves less. A keeper with
+## the ball in his own area is not moved at all, by anyone.
 ## Used by PlayerCollisions. Numbers: data/config/player.json (contact_*).
 
 
 ## Share of the push `a` takes (0..1); `b` takes the rest. Teammates share it equally.
 static func share(a: Player, b: Player, ctx: MatchContext) -> float:
+	if _is_safe_keeper(a, ctx):
+		return 0.0
+	if _is_safe_keeper(b, ctx):
+		return 1.0
 	if a.team == b.team:
 		return 0.5
 	var edge := _hold(a, b, ctx) - _hold(b, a, ctx)
 	var least := _cfg("contact_min_share", 0.1)
 	return clampf(0.5 - edge * 0.5, least, 1.0 - least)
+
+
+## A keeper who has the ball, in his hands or at his feet, inside his own area.
+static func _is_safe_keeper(player: Player, ctx: MatchContext) -> bool:
+	return player.is_keeper and ctx.possession.holder == player and KeeperHands.in_area(player, ctx)
 
 
 ## How well `player` holds his ground against `other`.

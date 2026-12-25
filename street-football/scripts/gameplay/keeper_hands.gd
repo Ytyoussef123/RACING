@@ -61,6 +61,8 @@ static func hold(keeper: Player, ctx: MatchContext) -> void:
 		ball.position = caught.lerp(chest, smoothstep(_num("keeper_dive_up_from", 0.85), _num("keeper_dive_up_to", 1.4), keeper.hands_time))
 	else:
 		ball.position = caught.lerp(chest, smoothstep(0.0, gather, keeper.hands_time))
+	# Diving toward his own goal, his hands stay on the right side of the line.
+	ball.position.x = goal_x + s * maxf(margin, (ball.position.x - goal_x) * s)
 	ball.velocity = Vector3(keeper.motion.velocity.x, 0.0, keeper.motion.velocity.z)
 
 

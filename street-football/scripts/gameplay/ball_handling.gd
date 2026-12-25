@@ -36,7 +36,7 @@ var _queued: String = ""
 var _queued_charge: float = 0.0
 var _queued_lofted: bool = false
 var _queued_aim: Vector3 = Vector3.ZERO
-## The runner a waiting through pass is meant for (computer players), or null.
+## The teammate a waiting pass or through pass is meant for (computer players), or null.
 var _queued_mate: Player = null
 ## For a queued shot: the point in the goal it is aimed at (ShotAim), and its type (ShotTypes).
 var _queued_point: Vector3 = Vector3.ZERO
@@ -122,6 +122,7 @@ func update(delta: float, player: Player, ctx: MatchContext) -> void:
 	var has_ball := possession.holder == player
 	if intent.pass_pressed:
 		_queue("pass", intent.kick_power, aim, has_ball, intent.pass_lofted)
+		_queued_mate = intent.through_to
 	elif intent.through_pressed:
 		_queue("through", intent.kick_power, aim, has_ball, intent.through_lofted)
 		_queued_mate = intent.through_to
@@ -178,7 +179,7 @@ func update(delta: float, player: Player, ctx: MatchContext) -> void:
 		player.ball_in_hands = false
 
 
-## Keeper with the ball in his hands: hold it, put it down on a double tap, throw it when the
+## Keeper with the ball in his hands: hold it, put it down on a double tap, play it when the
 ## time in his hands is up (keeper_hands_seconds).
 func _in_hands(player: Player, ctx: MatchContext, delta: float) -> void:
 	if player.intent.drop_ball:
@@ -187,7 +188,13 @@ func _in_hands(player: Player, ctx: MatchContext, delta: float) -> void:
 	KeeperHands.hold(player, ctx)
 	player.hands_time += delta
 	if player.hands_time >= _cfg("keeper_hands_seconds", 6.0) and _queued.is_empty():
-		_queue("pass", Kicks.AUTO, KeeperAI.outlet_direction(player, ctx), true)
+		var outlet := KeeperOutlet.best(player, ctx)
+		if outlet.is_empty():
+			_queue("clear", Kicks.AUTO, KeeperOutlet.clear_way(player, ctx), true)
+		else:
+			var mate: Player = outlet["mate"]
+			_queue("through" if bool(outlet["long"]) else "pass", Kicks.AUTO, Steering.flat(mate.position - player.position).normalized(), true)
+			_queued_mate = mate
 
 
 func _tick_timers(delta: float) -> void:
@@ -284,7 +291,7 @@ func _play_queued(player: Player, ctx: MatchContext) -> void:
 			if _queued_lofted and not player.ball_in_hands:
 				Kicks.lofted(self, player, ctx, _queued_aim, _queued_charge, false)
 			else:
-				Kicks.pass_ball(self, player, ctx, _queued_aim, _queued_charge)
+				Kicks.pass_ball(self, player, ctx, _queued_aim, _queued_charge, _queued_mate)
 		"through":
 			if _queued_lofted and not player.ball_in_hands:
 				Kicks.lofted(self, player, ctx, _queued_aim, _queued_charge, true)

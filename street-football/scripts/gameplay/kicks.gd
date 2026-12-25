@@ -11,8 +11,9 @@ extends RefCounted
 const AUTO := -1.0
 
 
-static func pass_ball(handling: BallHandling, player: Player, ctx: MatchContext, aim: Vector3, power: float) -> void:
-	var target := PassTargeting.choose(player, aim, ctx)
+static func pass_ball(handling: BallHandling, player: Player, ctx: MatchContext, aim: Vector3, power: float,
+		mate: Player = null) -> void:
+	var target := mate if mate != null else PassTargeting.choose(player, aim, ctx)
 	var kick_velocity: Vector3
 	if player.ball_in_hands:
 		kick_velocity = KeeperHands.throw_velocity(player, target, aim, power)
