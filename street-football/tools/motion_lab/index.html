@@ -54,6 +54,7 @@ textarea{width:100%;min-height:76px;font-size:16px;border:1px solid var(--line);
 <div class="row push">
 <div class="row"><button id="play">Pause</button><button id="back" aria-label="Image précédente">−1</button><button id="next" aria-label="Image suivante">+1</button>
 <div class="seg" id="speed"></div></div>
+<div class="seg" id="star"></div>
 <div class="seg" id="which"></div>
 <div class="seg" id="cam"></div>
 </div>
@@ -75,6 +76,8 @@ textarea{width:100%;min-height:76px;font-size:16px;border:1px solid var(--line);
 <script>
 {
 const GROUPS=[
+["Ton essai DeepMotion",[
+ ["captured","Ta passe DeepMotion","Compare la passe longue du jeu et le mouvement de ta vidéo sorti de DeepMotion. DeepMotion ne donne pas le ballon : je l'ai posé là où le pied frappe. C'est un essai, il n'est pas dans le jeu.",["A"]]]],
 ["Le corps et la tête",[
  ["head","La tête vit","Il court ballon au pied, la tête levée. Il baisse les yeux quand il touche le ballon, cherche son coéquipier, puis lui donne. Vue « Tête » pour le voir de près.",["A"]]]],
 ["Après un but",[
@@ -123,7 +126,10 @@ const serie={};Series.GROUPS.forEach(g=>g[1].forEach(c=>serie[c[0]]=cases[c[0]]=
 const PARTS=[["moves","Mouvements"],["series","Séries"],["tactics","Tactiques"]],part=c=>tactic[c]?"tactics":serie[c]?"series":"moves";
 const groups=()=>({moves:GROUPS,series:Series.GROUPS,tactics:Tactics.GROUPS})[part(id)];
 /* the recordings of each part, read when it is opened; link: the moment of a series played in a loop */
-const data={};let link=null;const shownLast={moves:"head",series:"series_cross",tactics:"through_middle"};
+const data={};let link=null;
+/* the men of the user: each plays the situations of "Mouvements", in his own recording */
+const STARS=[["moves","Défenseur"],["moves_wing","Ailier"]];let star="moves";const file=p=>p=="moves"?star:p;
+const shownLast={moves:"head",series:"series_cross",tactics:"through_middle"};
 let lab,assets,id="head",version="before",time=0,playing=true,rate=.5,view="side",actors=[],focus=[],frames=1;
 let orbit={yaw:0,pitch:.16,dist:4.6},saved={};
 try{saved=JSON.parse(localStorage.getItem("motion-notes")||"{}")}catch{}
@@ -258,7 +264,7 @@ function actor(who,old){const l=(old?lab.old:lab).looks?.[who]??lab.looks[who],b
 const pool={},qa=new T.Quaternion,qb=new T.Quaternion,va=new T.Vector3;
 function load(){
  const c=(version=="after"&&lab.after[id])||lab.before[id];Object.values(pool).forEach(a=>a.root.visible=false);
- actors=Object.entries(c.cast).map(([k,o])=>{const old=!!assets.old&&version=="before"&&!cases[id][5],a=pool[(part(id)=="moves"?"":part(id)+":")+o.who+old]??=actor(o.who,old);a.root.visible=true;return Object.assign(a,{key:k,scale:o.scale,data:o.live??=new Int16Array(raw(o.data)),w:10+lab.bones.length*4})});
+ actors=Object.entries(c.cast).map(([k,o])=>{const old=!!assets.old&&version=="before"&&!cases[id][5],a=pool[(file(part(id))+":")+o.who+old]??=actor(o.who,old);a.root.visible=true;return Object.assign(a,{key:k,scale:o.scale,data:o.live??=new Int16Array(raw(o.data)),w:10+lab.bones.length*4})});
  c.live??=new Int16Array(raw(c.ball));frames=c.live.length/7;current=c;
  link=null;Series.clear();Tactics.clear();
  if(serie[id]){focus=Series.focus(c,lab.fps,lab.bones.length);Series.load(c,lab,l=>{link=l;time=l?l[0]:0;setPlay(true);dirty=true});marks();dirty=true;return}
@@ -267,8 +273,8 @@ function load(){
  for(let f=0;f<frames;f++){let x=0,z=0,n=0;let nx=0,nz=0;
   for(const a of actors){if(who&&who.includes(a.key)){x+=a.data[f*a.w]/1000;z+=a.data[f*a.w+2]/1000;n++}}
   if(!who){const gone=c.events.filter(e=>e[1]=="pass"&&f/lab.fps>e[0]+.35).length,k=actors.find(a=>a.key=="AB"[gone%2]);nx=k.data[f*k.w]/1000;nz=k.data[f*k.w+2]/1000;const bx=c.live[f*7]/1000,bz=c.live[f*7+2]/1000;if(Math.hypot(bx-nx,bz-nz)<1.5){nx=(nx*2+bx)/3;nz=(nz*2+bz)/3}}
-  spots.push(who?[x/n,z/n]:[nx,nz])}
- focus=spots.map((_,f)=>{let x=0,z=0,w=0;for(let k=-18;k<=18;k++){const s=spots[Math.min(frames-1,Math.max(0,f+k))],g=Math.exp(-k*k/110);x+=s[0]*g;z+=s[1]*g;w+=g}return[x/w,z/w]});
+  spots.push(who?[x/n,z/n,n>1?Math.hypot(...[0,2].map(k=>actors[0].data[f*actors[0].w+k]-actors[1].data[f*actors[1].w+k]))/1000:0]:[nx,nz,0])}
+ focus=spots.map((_,f)=>{let x=0,z=0,w=0,y=0;for(let k=-18;k<=18;k++){const s=spots[Math.min(frames-1,Math.max(0,f+k))],g=Math.exp(-k*k/110);x+=s[0]*g;z+=s[1]*g;y+=s[2]*g;w+=g}return[x/w,z/w,Math.max(0,Math.min(6,y/w)-1.6)*.17]});
  marks();dirty=true}
 let current=null,dirty=true;
 function pose(t){clock.value=t;
@@ -281,7 +287,7 @@ function pose(t){clock.value=t;
  if(view=="head"){const a=actors.find(a=>serie[id]?a.key==Series.active(current,t):(cases[id][3]||"A").includes(a.key))||actors[0],h=a.bones[lab.bones.indexOf("Head")];a.root.updateMatrixWorld(true);h.getWorldPosition(va);va.y+=.05;
   const y=orbit.yaw+Math.atan2(a.root.matrixWorld.elements[8],a.root.matrixWorld.elements[10]),r=orbit.dist;camera.position.set(va.x+Math.sin(y)*Math.cos(orbit.pitch)*r,va.y+Math.sin(orbit.pitch)*r,va.z+Math.cos(y)*Math.cos(orbit.pitch)*r);camera.lookAt(va);
   sun.target.position.set(x,0,z);sun.position.set(x-5,8.5,z+6);return}
- const wide=camera.aspect<1?1.25:1,r=orbit.dist*wide*(1+up*.35+more(3));va.set(x,.85+up,z);
+ const wide=camera.aspect<1?1.25:1,r=orbit.dist*wide*(1+up*.35+(part(id)=="moves"?s[2]+(e[2]-s[2])*k:more(3)));va.set(x,.85+up,z);
  camera.position.set(x+Math.sin(orbit.yaw)*Math.cos(orbit.pitch)*r,Math.max(.15,.85+up+Math.sin(orbit.pitch)*r),z+Math.cos(orbit.yaw)*Math.cos(orbit.pitch)*r);camera.lookAt(va);
  sun.target.position.set(x,0,z);sun.position.set(x-5,8.5,z+6)}
 
@@ -295,8 +301,8 @@ function far(p){const on=p!="moves";scene.fog.near=on?45:18;scene.fog.far=on?110
 let most=16;
 const actorsWide=()=>(cases[id][3]||[1,2]).length>1;
 const drawCam=()=>seg("cam",cams(),()=>view,cam),drawSpeed=()=>seg("speed",[[1,"×1"],[.5,"×½"],[.2,"×⅕"]],()=>rate,v=>rate=v);
-function drawWhich(){const has=!!lab.after[id];$("which").hidden=!has;if(!has)version="before";seg("which",[["before","Avant"],["after","Nouveau"]],()=>version,v=>{const same=Series.picked();version=v;time=0;load();Series.pick(same);tag()});tag()}
-function tag(){const has=!!lab.after[id];$("tag").hidden=false;$("tag").className="tag"+(has&&version=="after"?" new":"");$("tag").textContent=has?(version=="after"?"Nouveau":"Avant"):"Actuel"}
+function drawWhich(){const has=!!lab.after[id];$("which").hidden=!has;if(!has)version="before";seg("which",id=="captured"?[["before","Jeu actuel"],["after","DeepMotion"]]:[["before","Avant"],["after","Nouveau"]],()=>version,v=>{const same=Series.picked();version=v;time=0;load();Series.pick(same);tag()});tag()}
+function tag(){const has=!!lab.after[id];$("tag").hidden=false;$("tag").className="tag"+(has&&version=="after"?" new":"");$("tag").textContent=!has?"Actuel":id=="captured"?(version=="after"?"DeepMotion":"Jeu actuel"):version=="after"?"Nouveau":"Avant"}
 function setPlay(p){playing=p;$("play").textContent=p?"Pause":"Lecture"}
 function marks(){const b=$("bar");b.replaceChildren(...["i","b"].map(t=>document.createElement(t)));const len=(frames-1)/lab.fps;
  current.events.filter(e=>(serie[id]||MARKS[e[1]])&&e[0]>0&&e[0]<len).forEach(e=>{const u=document.createElement("u");u.style.left=e[0]/len*100+"%";b.append(u)});b.append(document.createElement("s"))}
@@ -304,13 +310,15 @@ function showTime(){const p=time/((frames-1)/lab.fps)*100;$("bar").querySelector
 const free=()=>{if(link){link=null;Series.release()}};
 const step=n=>{setPlay(false);const len=(frames-1)/lab.fps;time=Math.min(len,Math.max(0,time+n/lab.fps));dirty=true};
 function drawList(){$("groups").replaceChildren(...groups().map(([g,l])=>{const s=document.createElement("section"),h=document.createElement("h2"),d=document.createElement("div");h.textContent=g;d.className="list";
- l.forEach(c=>{const b=document.createElement("button");b.append(c[1]);b.setAttribute("aria-pressed",c[0]==id);if(lab.after[c[0]]){const e=document.createElement("em");e.textContent="nouveau";b.append(e)}b.onclick=()=>{pick(c[0]);$("stage").scrollIntoView({behavior:"smooth"})};d.append(b)});s.append(h,d);return s}))}
+ l.filter(c=>part(c[0])!="moves"||lab.before[c[0]]).forEach(c=>{const b=document.createElement("button");b.append(c[1]);b.setAttribute("aria-pressed",c[0]==id);if(lab.after[c[0]]){const e=document.createElement("em");e.textContent="nouveau";b.append(e)}b.onclick=()=>{pick(c[0]);$("stage").scrollIntoView({behavior:"smooth"})};d.append(b)});s.append(h,d);return s}))}
 function drawTabs(){$("tabs").replaceChildren(...PARTS.map(([v,n])=>{const b=document.createElement("button");b.textContent=n;b.setAttribute("aria-pressed",part(id)==v);b.onclick=()=>pick(shownLast[v]);return b}))}
 const drawWays=()=>{$("ways").hidden=!tactic[id];$("ways").textContent=Tactics.isShown()?"Cacher les trajets et les rôles":"Montrer les trajets et les rôles"};
 $("ways").onclick=()=>{Tactics.show(!Tactics.isShown());drawWays();dirty=true};
 /* series.json and tactics.json are only read when their part is opened */
-async function open(p){if(data[p])return;$("wait").hidden=false;try{const t=await get(p+".json",p=="series"?"des séries":"des tactiques");for(const[n,b]of Object.entries(t.extra.bodies)){const o=assets.bodies[n];if(o)o.meshes={...b.meshes,...o.meshes};else assets.bodies[n]=b}assets.textures={...t.extra.textures,...assets.textures};data[p]=t}catch(e){$("wait").textContent="Le chargement a échoué. Recharge la page.";throw e}$("wait").hidden=true}
-async function pick(c){await open(part(c));lab=data[part(c)];shownLast[part(c)]=c;id=c;drawTabs();drawWays();time=0;version=lab.after[c]?"after":"before";$("name").textContent=cases[c][1];$("about").textContent=cases[c][2];if(location.hash.slice(1)!=c)history.replaceState(null,"","#"+c);load();cam(view);drawCam();drawWhich();drawList();drawNote();setPlay(true)}
+async function open(p){p=file(p);if(data[p])return;$("wait").hidden=false;
+ if(p.startsWith("moves")){try{data[p]=await get(p+".json","des mouvements")}catch(e){$("wait").textContent="Le chargement a échoué. Recharge la page.";throw e}$("wait").hidden=true;return}
+ try{const t=await get(p+".json",p=="series"?"des séries":"des tactiques");for(const[n,b]of Object.entries(t.extra.bodies)){const o=assets.bodies[n];if(o)o.meshes={...b.meshes,...o.meshes};else assets.bodies[n]=b}assets.textures={...t.extra.textures,...assets.textures};data[p]=t}catch(e){$("wait").textContent="Le chargement a échoué. Recharge la page.";throw e}$("wait").hidden=true}
+async function pick(c){await open(part(c));lab=data[file(part(c))];shownLast[part(c)]=c;id=c;drawTabs();drawWays();$("star").hidden=part(c)!="moves";seg("star",STARS,()=>star,async v=>{star=v;await pick(id)});time=0;version=lab.after[c]?"after":"before";$("name").textContent=cases[c][1];$("about").textContent=cases[c][2];if(location.hash.slice(1)!=c)history.replaceState(null,"","#"+c);load();cam(view);drawCam();drawWhich();drawList();drawNote();setPlay(true)}
 function drawNote(){const n=saved[id]||{};$("noteTitle").textContent="Ta remarque sur « "+cases[id][1]+" »";$("note").value=n.text||"";
  $("verdict").replaceChildren(...["Bien","À revoir"].map(v=>{const b=document.createElement("button");b.textContent=v;b.setAttribute("aria-pressed",n.verdict==v);b.onclick=()=>{keep({verdict:n.verdict==v?"":v});drawNote()};return b}))}
 function keep(o){saved[id]={...saved[id],...o};try{localStorage.setItem("motion-notes",JSON.stringify(saved))}catch{}$("copied").textContent=""}

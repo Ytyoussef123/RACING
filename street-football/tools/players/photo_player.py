@@ -39,6 +39,9 @@ PACK = os.path.join(GAME, "assets/art/players/motionforge/mouvements.glb")
 WEIGHTS_FROM = os.path.join(BODIES, "body_2.glb")
 TRIANGLES = 18000
 SIZE = 2048
+ARMPIT = (.275, .405)  # above his middle: the sleeves are cut free from the shirt up to here
+CROTCH = -.18  # above his middle: under it each leg moves alone
+WRIST = .15  # above his middle: under it a hand can touch the clothes
 HEAD_DETAIL = 1.8  # the head is this much bigger while triangles are taken away
 NECK_Y = 1.611     # the kit laid flat starts here (as in outfit.py)
 START = time.time()
@@ -51,6 +54,8 @@ def xyz(*p):
 # lift: his soles to 0. joints: read on slices of the model. fingers: the ends of his hands.
 # shorts, socks, shoe: heights of the leg of the shorts, of the top of his (new, long) socks, of the shoe.
 # own: he keeps the clothes of his photograph (then also: the bottom of the collar, sleeves and shirt).
+# slit: where the sleeves are glued to the sides of the shirt, from the lowest place up to the armpit.
+# touch: up to here his arms touch the shirt (without it: only his hands, WRIST).
 # seam: where the sleeves are sewn, at the armpit and at the shoulder. face: from the chin to the hair.
 def mirrored(joints):
     """The joints of the left side, on both sides."""
@@ -75,7 +80,7 @@ MEN = [dict(
         "LeftFoot": xyz(.172, .092, -.062), "RightFoot": xyz(-.180, .092, -.08),
         "LeftToeBase": xyz(.205, .03, .10), "RightToeBase": xyz(-.225, .03, .075)},
     fingers={"Left": xyz(.238, .80, .055), "Right": xyz(-.248, .80, .065)},
-    shorts=.592, socks=.477, shoe=.107, seam=(.187, .206), head=1.652, face=(1.652, 1.814)), dict(
+    shorts=.592, socks=.477, shoe=.107, touch=.285, slit=(.154, .166), seam=(.187, .206), head=1.652, face=(1.652, 1.814)), dict(
     own=True, lift=.952, head_yaw=0, head_middle=0,
     joints=mirrored({
         "Hips": xyz(0, 1.02, -.01), "Neck": xyz(0, 1.572, -.04), "Head": xyz(0, 1.645, -.01),
@@ -83,7 +88,15 @@ MEN = [dict(
         "LeftForeArm": xyz(.262, 1.187, -.034), "LeftHand": xyz(.286, .945, .07), "LeftUpLeg": xyz(.10, .98, -.005),
         "LeftLeg": xyz(.135, .542, -.018), "LeftFoot": xyz(.178, .092, -.066), "LeftToeBase": xyz(.21, .03, .085)}),
     fingers={"Left": xyz(.245, .76, .12), "Right": xyz(-.245, .76, .12)},
-    collar=1.57, sleeve=1.287, hem=.875, shorts=.582, socks=.512, shoe=.132, seam=(.2, .215), head=1.63, face=(1.61, 1.84))]
+    collar=1.57, sleeve=1.287, hem=.875, shorts=.582, socks=.512, shoe=.132, slit=(.188, .197), seam=(.2, .215), head=1.63, face=(1.61, 1.84)), dict(
+    own=True, lift=.952, head_yaw=0, head_middle=0,
+    joints=mirrored({
+        "Hips": xyz(0, 1.02, -.01), "Neck": xyz(0, 1.572, -.045), "Head": xyz(0, 1.645, -.02),
+        "HeadTop_End": xyz(0, 1.90, -.01), "LeftShoulder": xyz(.055, 1.51, -.04), "LeftArm": xyz(.185, 1.455, -.045),
+        "LeftForeArm": xyz(.325, 1.187, -.058), "LeftHand": xyz(.465, .955, .018), "LeftUpLeg": xyz(.10, .98, -.008),
+        "LeftLeg": xyz(.137, .542, -.022), "LeftFoot": xyz(.177, .092, -.062), "LeftToeBase": xyz(.20, .03, .08)}),
+    fingers={"Left": xyz(.495, .79, .05), "Right": xyz(-.495, .79, .05)},
+    collar=1.57, sleeve=1.272, hem=.864, shorts=.612, socks=.485, shoe=.126, slit=(.199, .2), seam=(.21, .22), head=1.63, face=(1.605, 1.83))]
 
 
 def say(*what):
@@ -333,7 +346,7 @@ class Surface:
     def cut_hands_free(self):
         """Hands and sleeves that touch the clothes would pull them along: the triangles between go."""
         count = self.arm[self.tri].sum(1)
-        web = (count > 0) & (count < 3) & (self.pos[self.tri].mean(1)[:, 1] < self.man["lift"] + .325)
+        web = (count > 0) & (count < 3) & (self.pos[self.tri].mean(1)[:, 1] < self.man["lift"] + self.man.get("touch", WRIST))
         self.tri, self.uv = self.tri[~web], self.uv[~web]
 
 
@@ -374,7 +387,7 @@ class Rig:
             facing += self.weights[:, i:i + 1] * (nrm @ self.turn[n].T)
         self.facing, self.tree = unit(facing), cKDTree(at)
         self.turn["Head"] = about_y(man["head_yaw"])
-        self.lift, self.head = man["lift"], man["head"]
+        self.lift, self.head, self.slit = man["lift"], man["head"], man["slit"]
 
     def weigh(self, pos, nrm, tri, arm):
         far, near = self.tree.query(pos, 24)
@@ -386,12 +399,24 @@ class Rig:
         around = coo_matrix((np.ones(len(edges) * 2), both), (len(pos), len(pos))).tocsr()
         around = diags(1 / np.maximum(1, np.asarray(around.sum(1)).ravel())) @ around
         arm_bone = np.array(["Arm" in n or "Hand" in n for n in self.names])
-        low = pos[:, 1] < self.lift + .42
+        high, side = pos[:, 1] - self.lift, np.sign(pos[:, 0])
+        # How much an arm may pull the trunk (and the trunk an arm), and a leg the other leg.
+        mixed = np.clip((high - ARMPIT[0]) / (ARMPIT[1] + .015 - ARMPIT[0]), 0, 1)
+        joined = high > CROTCH
+        stranger = np.zeros((len(pos), len(self.names)))
+        for i, n in enumerate(self.names):
+            if arm_bone[i]:
+                stranger[:, i] = np.where(arm, 0, 1 - mixed)
+            else:
+                stranger[:, i] = np.where(arm, 1 - mixed, 0)
+                if n.endswith(("Leg", "Foot", "ToeBase", "Toe_End")):
+                    other = side < 0 if n.startswith("Left") else side > 0
+                    stranger[:, i] = np.maximum(stranger[:, i], other & ~joined)
+        keep = 1 - stranger
 
         def tidy(w):
-            """Below the armpit the arms follow only arm bones, the trunk none of them."""
-            w[np.ix_(low & ~arm, np.where(arm_bone)[0])] = 0
-            w[np.ix_(low & arm, np.where(~arm_bone)[0])] = 0
+            """Below the armpit the arms follow only arm bones, the trunk none of them; a leg only itself."""
+            w = w * keep
             empty = w.sum(1) < 1e-6
             for kind in (False, True):
                 good, bad = np.where(~empty & (arm == kind))[0], np.where(empty & (arm == kind))[0]
@@ -399,8 +424,17 @@ class Rig:
                     w[bad] = w[good[cKDTree(pos[good]).query(pos[bad])[1]]]
             return w / w.sum(1)[:, None]
         w = tidy(w)
+        # Where a sleeve or a leg begins the cloth is held by both sides of the fold.
         for _ in range(10):
             w = tidy(.5 * w + .5 * (around @ w))
+        for at, wide, bones in [((0, CROTCH), .3, {"Hips": .7})] + [
+                ((s * self.slit[1], ARMPIT[1]), .13, {n + "Arm": .5, n + "Shoulder": .15, "Spine2": .35}) for s, n in ((1, "Left"), (-1, "Right"))]:
+            hold = np.clip(1 - np.hypot(pos[:, 0] - at[0], high - at[1]) / wide, 0, 1)
+            hold = (hold * hold * (3 - 2 * hold))[:, None]
+            held = np.array([bones.get(n, 0.) for n in self.names])
+            w = (1 - hold) * w + hold * (held + (1 - held.sum()) * w)
+        for _ in range(6):
+            w = .5 * w + .5 * (around @ w)
         head = pos[:, 1] > self.head
         w[head] = 0
         w[head, self.names.index("Head")] = 1
@@ -481,11 +515,13 @@ class Light:
         f = grow(y)
         p = np.stack([p[:, 0] / f, y, (p[:, 2] + .03) / f - .03], 1)
         self.mesh.vertices.foreach_set("co", p.ravel())
+        self.cut_sleeves_free(ob)
+        p = np.array([v.co for v in self.mesh.vertices])
         tree = cKDTree(full.pos)
         arm = full.arm[tree.query(p, 3)[1]].sum(1) >= 2
         bm = bmesh.new()
         bm.from_mesh(self.mesh)
-        web = [f for f in bm.faces if 0 < sum(arm[v.index] for v in f.verts) < 3 and f.calc_center_median().y < self.lift + .30]
+        web = [f for f in bm.faces if 0 < sum(arm[v.index] for v in f.verts) < 3 and f.calc_center_median().y < self.lift + full.man.get("touch", WRIST)]
         bmesh.ops.delete(bm, geom=web, context="FACES_ONLY")
         bm.to_mesh(self.mesh)
         bm.free()
@@ -498,8 +534,55 @@ class Light:
         near = near * (np.einsum("ijk,ik->ij", near, own) > .2)[..., None]
         self.nrm = unit(near.sum(1) + own * .5)
         seam = np.interp(self.pos[:, 1] - self.lift, [.33, .56], full.man["seam"])
-        self.arm = np.where(self.pos[:, 1] > self.lift + .33, abs(self.pos[:, 0]) > seam, arm)
+        self.arm = np.where(self.pos[:, 1] > self.lift + ARMPIT[1] - .004, abs(self.pos[:, 0]) > seam, self.loose(arm))
         say("light:", len(self.tri), "triangles,", len(web), "between hand and clothes")
+
+    def loose(self, arm):
+        """Under the armpits an arm is a piece of its own: every point of a piece without the middle of him."""
+        high, out = self.pos[:, 1] - self.lift, arm.copy()
+        ids = np.where((high < ARMPIT[1] - .004) & (high > WRIST))[0]
+        edges = np.concatenate([self.tri[:, [0, 1]], self.tri[:, [1, 2]]])
+        roads = coo_matrix((np.ones(len(edges)), edges.T), (len(arm), len(arm))).tocsr()
+        _, piece = connected_components(roads[ids][:, ids], False)
+        for k in range(piece.max() + 1):
+            here = ids[piece == k]
+            if abs(self.pos[here, 0]).min() > .13:
+                out[here] = arm[here].mean() > .5
+            elif abs(self.pos[here, 0]).max() < .23:
+                out[here] = False
+            else:
+                say("an arm still holds to the shirt at", len(here), "points")
+        return out
+
+    def cut_sleeves_free(self, ob):
+        """The model has the sleeves glued to the sides of the shirt: a thin slit up to the armpit, closed on
+        both sides, so that a swinging arm does not pull the shirt along."""
+        slit_at = self.full.man["slit"]
+        for side in (1, -1):
+            corners = [(side * slit_at[k] + dx, self.lift + ARMPIT[k], z) for k in (0, 1) for dx in (-.003, .003) for z in (-.165, .06)]
+            me = bpy.data.meshes.new("slit")
+            me.from_pydata(corners, [], [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)])
+            bm = bmesh.new()
+            bm.from_mesh(me)
+            bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+            bmesh.ops.subdivide_edges(bm, edges=bm.edges, cuts=7, use_grid_fill=True)
+            bm.to_mesh(me)
+            bm.free()
+            slit = bpy.data.objects.new("slit", me)
+            bpy.context.collection.objects.link(slit)
+            mod = ob.modifiers.new("slit", "BOOLEAN")
+            mod.operation, mod.solver, mod.object = "DIFFERENCE", "EXACT", slit
+            bpy.context.view_layer.objects.active = ob
+            bpy.ops.object.modifier_apply(modifier="slit")
+            bpy.data.objects.remove(slit)
+        self.mesh = ob.data
+        bm = bmesh.new()
+        bm.from_mesh(self.mesh)
+        bmesh.ops.triangulate(bm, faces=bm.faces)
+        bmesh.ops.dissolve_degenerate(bm, dist=1e-4, edges=bm.edges)
+        bmesh.ops.triangulate(bm, faces=bm.faces)
+        bm.to_mesh(self.mesh)
+        bm.free()
 
     def mend(self):
         """After the cuts: no loose bits of a few triangles in the air, no holes."""

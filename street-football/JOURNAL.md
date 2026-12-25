@@ -19,6 +19,12 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
+### 2026-12-25: the men's clothes move cleanly, the winger, a DeepMotion test
+- User report on the motion page: "the animation is bad" (defender). Cause: `photo_player.py` left the sleeves glued to the shirt and gave the inside of each leg to the other leg, so the clothes stretched and tore. Fixed for the three men, see `player-body-and-animation.md`.
+- The winger the user made (`man_2`, own outfit) plays WING, or ATT when there is no winger. The page shows either man.
+- The user captured a pass with DeepMotion from his video: shown on his players beside the pass of the game (`bvh_case.py`), not in the game. Waiting for his choice; a paid plan is needed to sell a game with it.
+- No APK (user request). Tests pass.
+
 ### 2026-12-25: new menus, "blue night court"
 - User request: improve the entry of the game and the pages (formation, player statistics...). Pictures first: orange designs were refused ("go out from the orange color"), he chose "B. Blue night court" from three homes, liked the other pages in the same look, then chose "Yes, put them in the game". No APK until he asks for one.
 - New opening screen (STREET FOOTBALL, two men, tap to start). All pages rebuilt: home with three large doors, My Crew as player tiles, formation with the men standing on the court, full-page statistics, crews face to face, courts as pictures, shop with two pages, full time, settings.
@@ -26,6 +32,7 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 - The menus show pictures (`assets/art/ui`), made from the game by `tests/menu_pictures.gd`: no 3D in the menus, so they stay light on the phone.
 - My Crew has a FORMATION button; from there DONE comes back to My Crew.
 - Tests: the whole CI list passes; every page looked at in 2400x1080 (English) and 1920x1080 (French). Not tested on the phone.
+- The winger's pictures are in the menus (L. Achterbosch). Known: the match gives the user's men by place on the court (`body.json` -> `home_men`), so with 2-1-1 M. Kanderé wears the winger's body there; asked the players' work to give each man to one player.
 - Known: in the match all My Crew players without a man of their own share the first man's body (see the entry below), the menus still show their old faces. Make their pictures again when the user's other men arrive.
 
 ### 2026-12-25: the user's own men play in his team

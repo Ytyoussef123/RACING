@@ -1,6 +1,6 @@
 """Packs the files of the motion lab page (index.html) from the recordings of tests/motion_lab.tscn.
 
-    python3 tools/motion_lab/pack.py <out folder> before=<lab.json> [after=<lab.json>] [old=<bodies folder>]   (numpy, Pillow)
+    python3 tools/motion_lab/pack.py <out folder> before=<lab.json> [after=<lab.json>] [wing=<lab.json>] [old=<bodies folder>]   (numpy, Pillow)
 
 Writes moves.json (bones, looks, frames as base64 int16), bodies.json (the human bodies that are
 used) and the skin and cloth textures as small JPEG data. old=: the bodies and maps of the version
@@ -110,6 +110,7 @@ def bodies(looks, art):
 def main(out, sources):
     os.makedirs(out, exist_ok=True)
     old = sources.pop("old", None)
+    wing = moves(sources.pop("wing")) if "wing" in sources else None
     data = {k: moves(p) for k, p in sources.items()}
     first = data["before"]
     looks = first["looks"]
@@ -122,6 +123,10 @@ def main(out, sources):
     page = {"fps": first["fps"], "bones": first["bones"], "looks": looks, "before": first["cases"],
             "after": after, "old": {"looks": old_looks}}
     json.dump(page, open(os.path.join(out, "moves.json"), "w"), separators=(",", ":"))
+    if wing:
+        json.dump({"fps": wing["fps"], "bones": wing["bones"], "looks": wing["looks"], "before": wing["cases"], "after": {}},
+                  open(os.path.join(out, "moves_wing.json"), "w"), separators=(",", ":"))
+        looks = {**looks, **{"wing " + k: l for k, l in wing["looks"].items()}}
     now = {"skin_light": (512, 512), "skin_dark": (512, 512), "head_marks": (768, 1408), "eye": (256, 256), "hair": (256, 256), "cloth": (512, 512), "digits": (1280, 192)}
     pack = {"bodies": bodies(looks, ART), "textures": {k: picture(k + ".png", v) for k, v in now.items()}}
     for name in pack["bodies"]:

@@ -4,15 +4,19 @@ extends Node3D
 ## and the ball do, 30 times a second, to a JSON file. The viewer page plays that file in 3D, so each
 ## movement can be looked at alone, slowly and from any side (see docs/features/motion-lab.md).
 ##
-##   godot --headless --path . res://tests/motion_lab.tscn -- out=/tmp/lab.json [only=tackle_won,shot] [star=1]
+##   godot --headless --path . res://tests/motion_lab.tscn -- out=/tmp/lab.json [only=tackle_won,shot] [star=DEF]
 ##
-## star=1: the defender made by the user (body.json home_men) plays the part each situation is about.
+## star=DEF, star=WING...: the man the user made for that role (body.json home_men) plays the part each
+## situation is about.
 ##
 ## Situations with luck in them (tackles, duels, saves) are replayed with other seeds until they end
 ## the way their name says ("want").
 
 const DT := 1.0 / 60.0
 const EVERY := 2
+## Whose name, size and number the user's men take here.
+const STAR_PLAYERS := {"DEF": "malik_obadunmi", "WING": "jaylen_marchbanks"}
+const STAR_NUMBERS := {"DEF": 4, "WING": 11}
 const MAX_SEEDS := 80
 const PLAYER_SCENE := preload("res://scenes/player/player.tscn")
 const BALL_SCENE := preload("res://scenes/ball/ball.tscn")
@@ -22,9 +26,9 @@ var _ball: Ball
 var _cast: Dictionary = {}
 var _cases: MotionLabCases = MotionLabCases.new()
 var _events: Array = []
-## Who is played by the user's defender in this situation ("" = nobody).
+## Who is played by the user's man in this situation ("" = nobody), and the role of that man.
 var _star := ""
-var _with_star := false
+var _star_role := ""
 
 
 func _ready() -> void:
@@ -34,14 +38,17 @@ func _ready() -> void:
 		if parts.size() == 2:
 			options[parts[0]] = parts[1]
 	var only: PackedStringArray = str(options.get("only", "")).split(",", false)
-	_with_star = options.has("star")
+	_star_role = str(options.get("star", ""))
 	var out := {"fps": 60 / EVERY, "bones": [], "looks": {}, "cases": {}}
 	var failures := 0
 	for name: String in MotionLabCases.ALL:
 		if not only.is_empty() and not only.has(name):
 			continue
 		var setup: Dictionary = MotionLabCases.ALL[name]
-		_star = MotionLabCases.about(name) if _with_star else ""
+		_star = MotionLabCases.about(name) if not _star_role.is_empty() else ""
+		# The roulette is only for those who know it.
+		if name == "roulette" and not _star.is_empty() and not Roster.player(STAR_PLAYERS[_star_role]).special_skills.has("roulette"):
+			_star = ""
 		var record := {}
 		for number in range(MAX_SEEDS):
 			record = _play(setup, number + 1, out)
@@ -113,9 +120,9 @@ func _spawn(id: String, who: Dictionary, teams: Array[Team], out: Dictionary) ->
 	p.team = teams[index]
 	p.is_keeper = keeper
 	var star := id == _star
-	var name_id := "malik_obadunmi" if star else str(who["who"])
-	p.apply_profile(Roster.player(name_id), "GK" if keeper else "MID", 4 if star else int(who["number"]))
-	var human := BodyDress.home_scene("DEF", true) if star else p.model_scene()
+	var name_id: String = STAR_PLAYERS[_star_role] if star else str(who["who"])
+	p.apply_profile(Roster.player(name_id), "GK" if keeper else "MID", STAR_NUMBERS[_star_role] if star else int(who["number"]))
+	var human := BodyDress.home_man(_star_role) if star else p.model_scene()
 	p.use_model_body(human)
 	teams[index].players.append(p)
 	if keeper:
@@ -126,13 +133,16 @@ func _spawn(id: String, who: Dictionary, teams: Array[Team], out: Dictionary) ->
 	p._animator.model._clock = 1.0
 	p._animator.model._idle = "idle"
 	p._animator._clock = 1.0
-	if not (out["looks"] as Dictionary).has(name_id):
-		_describe(p, name_id, data.kit_style(false, keeper), out, human)
+	var look := "star" if star else name_id
+	p.set_meta("look", look)
+	if not (out["looks"] as Dictionary).has(look):
+		_describe(p, look, data.kit_style(false, keeper), out, human)
 	return p
 
 
 ## What the viewer needs to dress him, and the bones' names (the same for every body).
-func _describe(p: Player, id: String, kit: Dictionary, out: Dictionary, human: String = "") -> void:
+func _describe(p: Player, key: String, kit: Dictionary, out: Dictionary, human: String = "") -> void:
+	var id := p.profile.id
 	var look := {"name": p.display_name, "number": p.number, "keeper": p.is_keeper, "height": p.height,
 		"body": (human if not human.is_empty() else p.model_scene()).get_file().get_basename(),
 		"skin": BodyDress.lit_skin(p._skin()).to_html(false), "hair": BodyDress.lit_hair(p.profile.look_color("hair", Color.BLACK)).to_html(false),
@@ -153,7 +163,7 @@ func _describe(p: Player, id: String, kit: Dictionary, out: Dictionary, human: S
 		look["own"] = (Config.get_value("body", "photo_own", []) as Array).has(look["body"])
 		look["tone"] = Config.get_value("body", "photo_tone", [])
 		look["skin"] = BodyDress.lit_skin(BodyDress.photo_skin(id)).to_html(false)
-	out["looks"][id] = look
+	out["looks"][key] = look
 	if (out["bones"] as Array).is_empty():
 		var s := _skeleton(p)
 		for i in range(s.get_bone_count()):
@@ -196,7 +206,7 @@ func _write(record: Dictionary) -> void:
 		var list: Dictionary = record["cast"][id]
 		var turn := to_world.basis.get_rotation_quaternion()
 		list["scale"] = to_world.basis.get_scale().y
-		list["who"] = (_cast[id] as Player).profile.id
+		list["who"] = (_cast[id] as Player).get_meta("look")
 		list["at"].append(_round([to_world.origin.x, to_world.origin.y, to_world.origin.z]))
 		list["turn"].append(_round([turn.x, turn.y, turn.z, turn.w]))
 		var hips := s.get_bone_pose_position(s.find_bone("mixamorig_Hips"))
