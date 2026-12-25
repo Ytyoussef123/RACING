@@ -15,6 +15,7 @@ func _ready() -> void:
 	SaveGame.in_memory = true
 	SaveGame.start_new()
 	_test_translations_complete()
+	_test_opening()
 	_test_main_menu()
 	_test_team_select()
 	_test_formation_select()
@@ -101,6 +102,19 @@ func _test_translations_complete() -> void:
 	_check("translations: menu keys present", absent.is_empty(), str(absent))
 
 
+func _test_opening() -> void:
+	_check("opening: it is the first screen", str(ProjectSettings.get_setting("application/run/main_scene")) == str(Config.get_value("ui", "screens", {})["opening"]))
+	var screen := _open("opening")
+	_press(screen, "OPEN_START")
+	_check("opening: the button opens the home page", Screens.last_requested == "main_menu")
+	Screens.last_requested = ""
+	var tap := InputEventMouseButton.new()
+	tap.button_index = MOUSE_BUTTON_LEFT
+	(screen as Control).gui_input.emit(tap)
+	_check("opening: a tap anywhere too", Screens.last_requested == "main_menu")
+	_close(screen)
+
+
 func _test_main_menu() -> void:
 	var menu := _open("main_menu")
 	_press(menu, "MENU_QUICK_MATCH")
@@ -128,6 +142,13 @@ func _test_team_select() -> void:
 		_press(screen, "AwayPrev")
 		always_different = always_different and MatchSetup.get_home_team_id() != MatchSetup.get_away_team_id()
 	_check("crews: your crew and the opponent are never the same", always_different)
+	var card := _find_type(screen, "PlayerCard") as Control
+	var row := _first_player_row(screen)
+	if row != null:
+		row.pressed.emit()
+	_check("crews: a tap on a player opens his statistics", row != null and card.visible)
+	_press(screen, "BTN_CLOSE")
+	_check("crews: the arrow closes them", not card.visible)
 	_press(screen, "BTN_NEXT")
 	_check("crews: NEXT opens the formation", Screens.last_requested == "formation_select")
 	_press(screen, "BTN_BACK")
@@ -141,6 +162,19 @@ func _test_formation_select() -> void:
 	_check("formation: choice stored", MatchSetup.get_formation_id() == "2-2", MatchSetup.get_formation_id())
 	_press(screen, "BTN_NEXT")
 	_check("formation: NEXT opens the court", Screens.last_requested == "court_select")
+	_close(screen)
+	var squad := _open("squad")
+	_press(squad, "BTN_FORMATION")
+	_check("formation: opened from my crew", Screens.last_requested == "formation_select")
+	_close(squad)
+	screen = _open("formation_select")
+	_press(screen, "Formation_1-2-1")
+	_check("formation: my crew keeps it", SaveGame.formation_id == "1-2-1")
+	_press(screen, "BTN_DONE")
+	_check("formation: DONE goes back to my crew", Screens.last_requested == "squad")
+	_close(screen)
+	screen = _open("formation_select")
+	_check("formation: the next quick match has NEXT again", _find_button(screen, "BTN_NEXT") != null)
 	_close(screen)
 
 
@@ -182,6 +216,9 @@ func _test_squad_player_card() -> void:
 	_check("squad: player rows are listed", _find_button(screen, "Player_moussa_kandere") != null)
 	_press(screen, "BTN_INFO")
 	_check("squad: INFO opens the player card", card != null and card.visible)
+	_press(screen, "BTN_SWAP")
+	_check("squad: SWAP on the card closes it and waits for the other player", not card.visible and _is_selected(screen))
+	Screens.last_requested = ""
 	_press(screen, "BTN_BACK")
 	_check("squad: BACK", Screens.last_requested == "main_menu")
 	_close(screen)
@@ -257,8 +294,17 @@ func _find_type(node: Node, script_class: String) -> Node:
 	return null
 
 
+func _is_selected(node: Node) -> bool:
+	if node is PlayerTile and (node as PlayerTile).button_pressed:
+		return true
+	for child in node.get_children():
+		if _is_selected(child):
+			return true
+	return false
+
+
 func _first_player_row(node: Node) -> Button:
-	if node is Button and (node as Button).theme_type_variation == "ChipButton" and node.get_parent() != null \
+	if node is Button and (node as Button).theme_type_variation == "BareButton" and node.get_parent() != null \
 			and node.get_parent().get_parent() is TeamCard:
 		return node
 	for child in node.get_children():

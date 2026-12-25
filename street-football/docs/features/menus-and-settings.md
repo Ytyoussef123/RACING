@@ -1,29 +1,35 @@
 # Menus, settings, translations
 
-Last change: 2026-12-22, Shadows switch in Settings (branch `claude/project-thread-pg22pv`). Before that: 2026-11-14, camera view row in Settings (branch `feature/broadcast-camera`, commit `a66b096`)
+Last change: 2026-12-25, all menus rebuilt, "blue night court" (branch `claude/project-thread-fy6w51`). Before that: 2026-12-22, Shadows switch in Settings (branch `claude/project-thread-pg22pv`). Before that: 2026-11-14, camera view row in Settings (branch `feature/broadcast-camera`, commit `a66b096`)
 
 ## What it does now
-- Settings has a "Shadows" switch (`Settings.shadows_on`, on by default): off = only the soft disc under each player, faster. Sound and Music share one row.
-- Start scene: main menu (`scenes/menus/main_menu.tscn`) with QUICK MATCH, MY CREW, SHOP, SETTINGS, a tilted "5v5" tag, version and device info, coins.
-- Quick match in 3 steps: crews (< and >, team cards, tap a player for his card), formation (5 chips and a mini court), court and rules (court, difficulty Easy/Normal/Hard, length 3/4/5 minutes), then PLAY.
-- Results screen: YOU WIN / DRAW / YOU LOSE, score, goals, match stats, coins earned, REMATCH and MAIN MENU.
-- My crew screen, shop screen, player card (25 attributes as colored bars).
+- Start scene: opening screen (`scenes/menus/opening.tscn`): the name of the game, two men on the court at night, TAP TO START. A tap anywhere opens the home page.
+- Home: crew badge and rating, coins, gear (settings), my crew's best man, three doors: QUICK MATCH (white), MY CREW, SHOP.
+- Quick match in 3 steps: crews (two panels face to face, arrows, tap a player for his statistics), formation (the men stand on the court with number, name and rating; 5 formations), court and rules (4 court pictures, locked ones with their price; difficulty; 3/4/5 minutes), then PLAY.
+- My Crew: starters and bench as tiles that scroll sideways. A tap selects (white frame), a tap on another player swaps. The bar below is about the last player tapped: STATISTICS, FORMATION, next level with its price. After a swap it is about the player who came in.
+- Player statistics: full page, big picture, identity, attributes in groups with the group's average. For a signed player: SWAP and level buttons.
+- Shop: two pages, Players and Courts. A tap on a player opens his statistics.
+- Results: YOU WIN / DRAW / YOU LOSE, score with badges, goals, six comparison bars, coins earned, REMATCH and MAIN MENU. The man on the left is your best scorer.
+- Settings has a "Shadows" switch (`Settings.shadows_on`, on by default): off = only the soft disc under each player, faster.
 - Settings, saved in `user://settings.cfg`: language (English / Français), show FPS, touch button size (small / normal / large), Sound on/off, Music on/off, camera view (Close / Normal / Wide).
-- Android back button: quits on the main menu, goes back on other screens, pauses or resumes in the match.
-- Street theme: dark buttons with an orange tape stripe, orange main buttons, cyan chips, rounded cards, drawn asphalt background.
+- Android back button: quits on the opening screen and the home page, goes back on other screens, pauses or resumes in the match.
+- Look: dark glass pills on the court at night; white = the main action, blue = selected, light blue = numbers, yellow = coins only. No orange (user decision).
 - All visible text is translated (English and French) from `locale/strings.csv`.
 
 ## Where it lives
 - Code: `scripts/ui/menu_screen.gd` (MenuScreen): base class (`build_frame`, `add_footer_button`, `go_back`).
 - Code: `scripts/ui/ui_build.gd` (UiBuild): helpers that build layouts in code.
-- Code: screens and components in `scripts/ui/` (TeamCard, PlayerCard, FormationPreview, StatBar, PauseMenu, `shop.gd`, `squad.gd`); a minimal .tscn per screen in `scenes/menus/`.
+- Code: one file per screen in `scripts/ui/` and a minimal .tscn in `scenes/menus/`. Pieces: `player_tile.gd`, `picture_tile.gd`, `team_card.gd`, `player_card.gd` (statistics page), `formation_preview.gd`, `formation_chip.gd`, `crew_badge.gd`, `coins_pill.gd`, `stat_bar.gd`, `hero_view.gd`, `screen_background.gd`.
+- Code: `player_pictures.gd` (which picture for which player, who stands on the home page), `ui_draw.gd` (rounded pictures and color fades without clipping).
+- Pictures: `assets/art/ui/`, made by `tests/menu_pictures.gd` (how to run it: top of the file). Their `.import` files are saved in git with lossy compression, to keep the APK small.
 - Code: `scripts/core/screens.gd` (Screens autoload): `go(screen_id)`; `scripts/core/ui_theme.gd` (UiTheme): builds the theme, merges it into `ThemeDB.get_default_theme()`, `color`, `font_size`; `scripts/core/settings.gd` (Settings): `set_language`, `set_show_fps`, `set_controls_size`, `set_sound_on`, `set_music_on`, `set_camera_view`, `save`, FPS overlay.
-- Numbers: `data/config/ui.json` -> `screens` (scene paths), `colors`, `font_sizes`, `button_min_height` 104, `corner_radius`, `screen_margin_x/y`, `match_minutes` [3, 4, 5], `controls_scales`, `stat_bar_colors`.
+- Numbers: `data/config/ui.json` -> `screens` (scene paths), `colors`, `font_sizes`, `button_min_height` 104, `corner_radius`, `screen_margin_x/y`, `match_minutes` [3, 4, 5], `controls_scales`, `formation_view` (camera of the formation page; also used to take the picture `night_pitch.webp`).
 - Numbers: `data/config/camera.json` -> `presets`, `default_preset` (Settings row default).
 - Translations: `locale/strings.csv` (columns `keys,en,fr`).
 - Tests: `tests/ui_flow_test.gd`: navigation of every screen, choices stored, results, player card, settings (language, FPS, button size, sound, music, camera chips), every translation key has English and French. Look: `tests/screenshot_tour.gd`.
 
 ## History (newest first)
+- 2026-12-25: all menus rebuilt, new opening screen. Why: the user wanted a better entry and better pages; he refused orange and chose "Blue night court" from pictures, then approved every page. Phone test pending. Branch `claude/project-thread-fy6w51`.
 - 2026-12-22: Shadows switch for slow phones; Sound and Music on one row so BACK stays on screen. Branch `claude/project-thread-pg22pv`.
 - 2026-11-14: New Camera row in Settings (Close / Normal / Wide), saved with the other settings; the menu flow test presses the camera chips. Branch `feature/broadcast-camera`, commit `a66b096`.
 - 2026-11-14: Phase 7: coins on the main menu and results, SHOP screen, MY CREW screen with swaps and upgrades, locked courts greyed with their price. Branch `feature/progression`, commits `f78448c`, `7946e17`.
@@ -36,6 +42,10 @@ Last change: 2026-12-22, Shadows switch in Settings (branch `claude/project-thre
 - 2026-11-14: Phase 1: boot test screen with tap counter, EN/FR switch, FPS counter, device info; `locale/strings.csv`. Branch `main`, commit `3193378`.
 
 ## Do not undo
+- No orange in the menus and on the match buttons (user, 2026-12-25).
+- The menus use pictures, not 3D scenes. Reason: light on the phone, and the same look everywhere.
+- `formation_view` and `night_pitch.webp` go together: after a change to that camera, run `tests/menu_pictures.gd -- job=court court=cage_concrete` again, or the men do not stand on the lines.
+- One-line texts use `UiBuild.fit`: French words are longer and 16:9 screens are narrower.
 - Menu layouts are built in code (UiBuild) on top of a minimal .tscn per screen; colors and sizes are in `ui.json`. Reason: small files, every number tunable, shared theme and helpers.
 - The theme is merged into ThemeDB's default theme. Reason: nodes under a CanvasLayer or a plain Node did not inherit it (seen on CI screenshots: tiny default buttons on the HUD and pause menu).
 - A helper named `draw()` clashed with the CanvasItem `draw` signal and was renamed `render()`. Check the Godot class list before naming.
@@ -45,6 +55,7 @@ Last change: 2026-12-22, Shadows switch in Settings (branch `claude/project-thre
 - At the start of the CI import Godot logs "Cannot open file strings.en.translation" once (translations are generated during that import). Harmless.
 
 ## How to check after a change
+- After a change to the bodies, the kits or the courts: make the pictures again (`tests/menu_pictures.gd`).
 - CI: `tests/ui_flow_test.gd` passes ("UI TESTS DONE: 0 failure"); no script errors.
 - Screenshots: decode with `.github/scripts/decode_screenshots.py` and check every screen, in English and French, for text that does not fit.
 - Phone test: back button on each screen, settings kept after restarting the app.

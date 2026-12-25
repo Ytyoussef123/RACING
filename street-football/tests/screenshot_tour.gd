@@ -42,9 +42,10 @@ func _ready() -> void:
 func _tour() -> void:
 	SaveGame.in_memory = true
 	SaveGame.start_new()
-	for screen_id in ["main_menu", "team_select", "formation_select", "court_select", "settings", "results", "squad", "shop"]:
+	for screen_id in ["opening", "main_menu", "team_select", "formation_select", "court_select", "settings", "results", "squad", "shop"]:
 		await _shot_screen(screen_id, screen_id)
 	TranslationServer.set_locale("fr")
+	await _shot_screen("main_menu", "main_menu_fr")
 	await _shot_screen("team_select", "team_select_fr")
 	await _shot_screen("court_select", "court_select_fr")
 	TranslationServer.set_locale("en")

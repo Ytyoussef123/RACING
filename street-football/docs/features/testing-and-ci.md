@@ -45,6 +45,7 @@ Last change: 2026-12-25, keeper and fouls suites, match film and audit, look lab
 - Run in the workflow: `--quit-after 2000` (physics), `3000` (stats, progression, menus), `90000` with `--fixed-fps 60` (AI match).
 
 ## History (newest first)
+- 2026-12-25: `tests/menu_pictures.gd` makes the pictures of the menus (not a test, not run by CI); `ui_flow_test` covers the opening screen and the formation opened from My Crew; `screenshot_tour` shows the opening screen. Branch `claude/project-thread-fy6w51`.
 - 2026-12-25: `feet_test` no longer counts the last picture of a foot on the ground, when it is already leaving; limit 0.45 -> 0.3 m/s. Softer starts put more of these pictures in the quick turns (0.65 m/s with the old count, 0.44 before); with the new count the two versions are at 0.21-0.24, and stops slide less. The roulette test runs 20 steps longer (wind-up).
 - 2026-12-25: `plays_test` (new CI step), `MATCH PLAYS` lines in `match_sim_test` (`plays_watch.gd`), `study` with and without a tactic in `tactics_lab`.
 - 2026-12-24: 0.9.11: new `tests/balance_lab.tscn` with `BalanceBot`, to measure how hard a match is for the human's side. All 11 suites: 0 failures.

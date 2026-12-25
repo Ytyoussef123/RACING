@@ -1,7 +1,6 @@
 keys,en,fr
 TITLE,STREET FOOTBALL 5v5,STREET FOOTBALL 5v5
 FPS_LABEL,FPS: %d,IPS : %d
-DEVICE_INFO,Screen %d × %d · %s · Godot %s,Écran %d × %d · %s · Godot %s
 COURT_CAGE,Concrete Cage,Cage en béton
 COURT_OPEN,Open Lot,Terrain ouvert
 BTN_SHOOT,SHOOT,TIR
@@ -44,7 +43,6 @@ SKILL_RABONA,Rabona,Rabona
 SKILL_FIRST_TIME_SHOT,First-time shot,Frappe en une touche
 SKILL_ROULETTE,Roulette,Roulette
 SKILL_HEEL_FLICK,Heel flick,Talonnade
-MENU_TAGLINE,"Street football, 5 against 5.","Le foot de rue, à 5 contre 5."
 MENU_QUICK_MATCH,QUICK MATCH,MATCH RAPIDE
 MENU_MY_CREW,MY CREW,MON ÉQUIPE
 MENU_SETTINGS,SETTINGS,RÉGLAGES
@@ -61,8 +59,6 @@ TITLE_TEAM_SELECT,CHOOSE THE CREWS,CHOISIS LES ÉQUIPES
 TITLE_FORMATION,FORMATION,FORMATION
 TITLE_COURT,COURT AND RULES,TERRAIN ET RÈGLES
 TITLE_PAUSE,PAUSED,PAUSE
-LABEL_YOUR_CREW,YOUR CREW,TON ÉQUIPE
-LABEL_OPPONENT,OPPONENT,ADVERSAIRE
 LABEL_TEAM_RATING,Team rating %d,Note d'équipe %d
 LABEL_DIFFICULTY,Difficulty,Difficulté
 LABEL_MATCH_LENGTH,Match length,Durée du match
@@ -71,7 +67,6 @@ COURT_WALLS_ON,Walls: the ball bounces back,Murs : le ballon rebondit
 COURT_WALLS_OFF,No walls: kick-ins and corners,Sans murs : rentrées et corners
 COURT_SIZE_FMT,%d × %d m,%d × %d m
 LABEL_GOALS,Goals,Buts
-LABEL_STATS,MATCH STATS,STATISTIQUES
 STAT_SHOTS,Shots,Tirs
 STAT_SAVES,Saves,Arrêts
 STAT_PASSES,Passes completed,Passes réussies
@@ -87,11 +82,8 @@ CARD_AGE,%d years,%d ans
 CARD_HEIGHT,%d cm,%d cm
 CARD_FOOT_RIGHT,Right foot,Pied droit
 CARD_FOOT_LEFT,Left foot,Pied gauche
-CARD_POSITIONS,Positions,Postes
-CARD_PLAYSTYLE,Playstyle,Style de jeu
 CARD_WEAK_FOOT,Weak foot,Mauvais pied
 CARD_SKILL_MOVES,Skill moves,Gestes techniques
-CARD_SPECIAL_SKILLS,Special skills,Compétences spéciales
 GROUP_ATTACK,Attack,Attaque
 GROUP_CONTROL,Control,Contrôle
 GROUP_PASSING,Passing,Passes
@@ -147,22 +139,14 @@ SKILL_DRAG_BACK,Drag-back!,Râteau !
 SKILL_ELASTICO,Elastico!,Élastico !
 SKILL_FAILED,Lost it!,Raté !
 MENU_SHOP,SHOP,BOUTIQUE
-COINS_FMT,%d coins,%d pièces
 MY_CREW_NAME,My Crew,Mon équipe
 LABEL_STARTERS,Starters,Titulaires
 LABEL_BENCH,Bench,Remplaçants
-LABEL_LEVEL,Lv %d,Niv %d
 LABEL_MAX_LEVEL,MAX LEVEL,NIVEAU MAX
 BTN_INFO,INFO,INFO
-BTN_BUY,BUY · %d,ACHETER · %d
-BTN_UPGRADE,LV %d · %d,NIV %d · %d
 SHOP_PLAYERS,Players,Joueurs
 SHOP_COURTS,Courts,Terrains
 SHOP_EMPTY,Nothing left to buy!,Plus rien à acheter !
-LOCKED_FMT,Locked · %d coins,Verrouillé · %d pièces
-REWARD_FMT,+%d coins  (total %d),+%d pièces  (total %d)
-RECORD_FMT,Played %d · Won %d · Drawn %d · Lost %d,Joués %d · Gagnés %d · Nuls %d · Perdus %d
-SQUAD_SWAP_HINT,Tap two players to swap them. INFO opens the card. LV upgrades a player with coins.,Touche deux joueurs pour les échanger. INFO ouvre la fiche. NIV améliore un joueur avec des pièces.
 SQUAD_NO_KEEPER,No keeper among the starters!,Pas de gardien parmi les titulaires !
 COURT_ROOFTOP,Rooftop Cage,Cage sur le toit
 COURT_BEACH,Beach Court,Terrain de plage

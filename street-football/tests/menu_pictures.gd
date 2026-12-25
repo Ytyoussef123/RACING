@@ -5,7 +5,7 @@ extends Node3D
 ##   xvfb-run -a godot --path . --rendering-driver opengl3 res://tests/menu_pictures.tscn -- job=players part=0/3
 ##   ... -- job=court court=cage_concrete      (cage_concrete also makes the two backgrounds and the ball)
 ##   ... -- job=model id=moussa_kandere file=/path/model.glb     (a player made outside the game)
-## Add out=/tmp/pictures to write somewhere else. Numbers: ui.json -> pictures.
+## Add out=/tmp/pictures to write somewhere else.
 
 const PLAYER_SCENE := preload("res://scenes/player/player.tscn")
 const MATCH_SCENE := preload("res://scenes/match/match.tscn")
