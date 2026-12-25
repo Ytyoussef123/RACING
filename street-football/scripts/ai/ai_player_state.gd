@@ -27,6 +27,8 @@ var run_z: float = 0.0
 var go_left: float = 0.0
 ## Seconds left of the calm moment after his own pass (AfterPass): a short stop, then a jog.
 var after_pass: float = 0.0
+## That pass was played on the run by the person: he runs on out of it (RunOn).
+var passed_running: bool = false
 var go_target: Vector3 = Vector3.ZERO
 ## Keeper: time holding the ball, and the last shot already rolled for a save.
 var hold_timer: float = 0.0
@@ -51,6 +53,7 @@ func reset() -> void:
 	sprint_clock = 0.0
 	heading = Vector3.ZERO
 	after_pass = 0.0
+	passed_running = false
 	action = Action.NONE
 	think_timer = 0.0
 	charge_left = 0.0

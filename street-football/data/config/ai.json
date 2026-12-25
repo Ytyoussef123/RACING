@@ -297,6 +297,8 @@
 	"slide_tackle_chance": 0.25,
 	"after_pass_settle_seconds": 0.25,
 	"after_pass_carry": 0.35,
+	"_after_pass_carry_run": "The same after a pass the person played on the run (RunOn): he runs on instead of slowing.",
+	"after_pass_carry_run": 0.8,
 	"after_pass_jog_seconds": 1.2,
 	"after_pass_jog_speed": 0.7,
 	"give_go_seconds": 1.6,

@@ -70,7 +70,7 @@ func _target(delta: float, a: PlayerAnimator, place: Vector3, way: Basis) -> Vec
 			down = 1.0
 	elif not a.action.is_empty() or a.keeper or a.guarding or a.holding:
 		_stop_glance()
-	elif a.windup_amount > 0.0:
+	elif a.windup_amount > 0.0 and not (a.has_ball and a.move > 0.5):
 		_stop_glance()
 		if a.windup_amount < _n("look_windup_until", 0.55):
 			target = place + ahead * far + head

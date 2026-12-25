@@ -22,6 +22,7 @@ func _ready() -> void:
 	_test_shot_red_zone()
 	_test_press_keeps_meaning()
 	_test_button_answers_fast()
+	_test_runs_on()
 	print("KICK TESTS DONE: %d failure(s)" % _failures)
 	get_tree().quit(1 if _failures > 0 else 0)
 
@@ -290,6 +291,46 @@ func _test_button_answers_fast() -> void:
 		receiver.handling.update(DT, receiver, ctx)
 	_check("button: a pass asked early waits for the ball", receiver.handling.has_queued_kick())
 	_free(setup)
+
+
+## The thumb goes from SPRINT to PASS or SHOOT and holds it: he runs on with the ball at his foot (no
+## hard braking, never slower than his run), and plays it in his stride when the finger lifts.
+func _test_runs_on() -> void:
+	for kind: String in ["pass", "lofted", "shoot"]:
+		var setup := _setup(Vector3(17.0, 0.0, 6.0))
+		var ctx: MatchContext = setup[0]
+		var me: Player = setup[1]
+		me.set_selected(true)
+		me.reset_to(Vector3(-16.0, 0.0, 0.0), Vector3.RIGHT)
+		ctx.ball.place(Vector3(-15.6, _radius(), 0.0))
+		var run := me.motion.top_speed(false, true)
+		var slowest := INF
+		var braking := 0.0
+		var gap := 0.0
+		var left := -1
+		for i in range(170):
+			var held := i >= 90 and i < 138
+			var before := me.motion.velocity.length()
+			me.intent = PlayerIntent.new()
+			me.intent.move = Vector3.RIGHT
+			me.intent.sprint = i < 85
+			me.intent.pass_held = held and kind != "shoot"
+			me.intent.pass_lofted = kind == "lofted"
+			me.intent.shoot_held = held and kind == "shoot"
+			DribbleAssist.adjust(me, ctx)
+			me.move(DT, ctx.court, ctx.possession.holder == me)
+			if i >= 85:
+				braking = maxf(braking, (before - me.motion.velocity.length()) / DT)
+				slowest = minf(slowest, me.motion.velocity.length())
+			gap = me.flat_distance_to(ctx.ball.position)
+			me.handling.update(DT, me, ctx)
+			if ctx.possession.holder != me:
+				left = i - 137
+				break
+			ctx.ball.step(DT)
+		_check("run on: a held %s does not stop his run" % kind, slowest > run * 0.97 and braking < 7.0, "slowest=%.2f run=%.2f braking=%.1f" % [slowest, run, braking])
+		_check("run on: the %s leaves in his stride, at his foot" % kind, left > 0 and left <= 16 and gap < 0.95, "frames=%d gap=%.2f" % [left, gap])
+		_free(setup)
 
 
 func _test_press_keeps_meaning() -> void:

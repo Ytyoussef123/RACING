@@ -7,10 +7,13 @@ extends RefCounted
 
 ## Seconds until the foot meets the ball; below 0: no swing in progress.
 var _left: float = -1.0
+## Seconds he has run on to get the ball at his foot before the swing (RunOn).
+var _waited: float = 0.0
 
 
 func cancel() -> void:
 	_left = -1.0
+	_waited = 0.0
 
 
 func active() -> bool:
@@ -34,6 +37,9 @@ func ready(player: Player, ctx: MatchContext, action: String, way: Vector3, delt
 			or ctx.ball.position.y > _n("kick_swing_max_height", 0.35):
 		# A fast ball is hit when it reaches the foot, which is already on its way (FirstTouch).
 		return player.ball_in_hands or not FirstTouch.on_its_way(player, ctx)
+	if RunOn.still_far(player, ctx, seconds, _waited):
+		_waited += delta
+		return false
 	_left = seconds
 	player.animate_kick(action, player.flat_distance_to(ctx.ball.position), seconds, way)
 	return false

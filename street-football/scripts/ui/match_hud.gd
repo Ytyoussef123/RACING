@@ -120,12 +120,12 @@ func set_formation_name(formation_name: String) -> void:
 	_formation_button.formation = formation_name
 
 
-## charge 0..1; screen_position is where the bar is centered (above the player's head).
+## charge 0..1; screen_position is the bottom of the name tag: the bar sits on top of the tag, clear of the name.
 func update_power(charge: float, shown: bool, screen_position: Vector2) -> void:
 	_power_bar.visible = shown
 	if not shown:
 		return
-	_power_bar.position = screen_position - _power_bar.size * 0.5
+	_power_bar.position = screen_position - Vector2(_power_bar.size.x * 0.5, _tag.size.y + _power_bar.size.y + HudDraw.num("power_bar_gap", 4.0))
 	var red_start := float(Config.get_value("player", "kick_red_zone", 0.85))
 	_red_zone.position = Vector2(_power_bar.size.x * red_start, 0.0)
 	_red_zone.size = Vector2(_power_bar.size.x * (1.0 - red_start), _power_bar.size.y)

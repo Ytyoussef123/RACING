@@ -2,8 +2,6 @@ class_name PlayerTag
 extends RefCounted
 ## Places the human's player's name tag and power bar over him on the screen (look only).
 
-## Height above the player's feet where the shot power bar is drawn.
-const POWER_BAR_HEIGHT := 2.6
 ## Height above the player's head where his name tag is drawn.
 const TAG_HEIGHT_OFFSET := 0.25
 
@@ -15,10 +13,9 @@ static func update(hud: MatchHud, camera: MatchCamera, player: Player, part: flo
 		hud.update_player_tag("", 0.0, false, Vector2.ZERO)
 		return
 	var feet := player.shown_position(part)
-	var bar_point := feet + Vector3(0.0, POWER_BAR_HEIGHT, 0.0)
-	hud.update_power(player.handling.bar_value(), player.handling.bar_shown() and not camera.is_position_behind(bar_point),
-		camera.unproject_position(bar_point))
 	var tag_point := feet + Vector3(0.0, player.height + TAG_HEIGHT_OFFSET, 0.0)
+	hud.update_power(player.handling.bar_value(), player.handling.bar_shown() and not camera.is_position_behind(tag_point),
+		camera.unproject_position(tag_point))
 	hud.update_player_tag(_text(player), player.energy, not camera.is_position_behind(tag_point),
 		camera.unproject_position(tag_point))
 
