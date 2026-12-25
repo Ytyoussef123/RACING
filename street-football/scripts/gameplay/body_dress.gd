@@ -5,6 +5,8 @@ extends RefCounted
 ## Bodies, hair styles and patterns: data/config/body.json (human_*, kit_patterns).
 
 const SHADER := preload("res://assets/shaders/footballer.gdshader")
+## The one of a photographed man (man_N.glb), who brings his own pictures.
+const PHOTO_SHADER := preload("res://assets/shaders/footballer_photo.gdshader")
 const TEXTURES := {
 	"head_marks": preload("res://assets/art/players/bodies/head_marks.png"),
 	"eye_map": preload("res://assets/art/players/bodies/eye.png"),
@@ -29,6 +31,7 @@ const CLOTH := {"fold_slope": ["cloth_fold_slope", 0.9], "fold_shade": ["cloth_f
 	"blink_period": ["blink_period", 3.7], "blink_seconds": ["blink_seconds", 0.16]}
 
 var _material: ShaderMaterial
+var _photo: bool = false
 var _sway: ClothSway = ClothSway.new()
 var _hair_meshes: Array[MeshInstance3D] = []
 
@@ -40,6 +43,25 @@ static func body_scene(player_id: String, skin: Color) -> String:
 	if list.is_empty():
 		return ""
 	return str(list[absi(hash(player_id)) % list.size()])
+
+
+## The user's own man for a player of the home team ("" = none): `first`, no teammate before him has
+## the same role.
+static func home_scene(role: String, first: bool) -> String:
+	var men: Dictionary = _cfg("home_men", {})
+	return str(men[role]) if first and men.has(role) else str(_cfg("home_body", ""))
+
+
+static func is_photo(body: String) -> bool:
+	return body.get_file().begins_with("man_")
+
+
+## The skin of a photographed man: the tone he was made with, hardly lighter or darker per player.
+static func photo_skin(player_id: String) -> Color:
+	var tone := Color.html(str(_cfg("photo_skin", "#5e3a22")))
+	var most := float(_cfg("photo_skin_spread", 0.08))
+	var light := 1.0 + most * (float(absi(hash(player_id + "skin")) % 201) / 100.0 - 1.0)
+	return Color(tone.r * light, tone.g * light, tone.b * light)
 
 
 ## The darkest skins are lifted a little: in the shade the face would be a black shape without relief.
@@ -89,15 +111,28 @@ static func eye_tint(player_id: String, skin: Color) -> Vector3:
 
 ## `body`: the scene they come from (body_scene).
 func wear(meshes: Array[MeshInstance3D], body: String) -> void:
+	_photo = is_photo(body)
 	var which := clampi(body.get_basename().right(1).to_int(), 0, HEADS.size() - 1)
 	_material = ShaderMaterial.new()
-	_material.shader = SHADER
+	_material.shader = PHOTO_SHADER if _photo else SHADER
 	for key: String in CLOTH:
 		_material.set_shader_parameter(key, float(_cfg(CLOTH[key][0], CLOTH[key][1])))
 	for key: String in TEXTURES:
 		_material.set_shader_parameter(key, TEXTURES[key])
-	_material.set_shader_parameter("head_skin", HEADS[which])
-	_material.set_shader_parameter("body_skin", SKINS[which / 2])
+	if _photo:
+		var own := (_cfg("photo_own", []) as Array).has(body.get_file().get_basename())
+		_material.set_shader_parameter("own_outfit", own)
+		_material.set_shader_parameter("own_light", float(_cfg("own_light", 0.75)))
+		_material.set_shader_parameter("own_contrast", float(_cfg("own_contrast", 1.55)))
+		for map: String in ["photo", "relief"] if own else ["photo", "kit", "relief"]:
+			_material.set_shader_parameter(map + "_map", load("%s_%s.png" % [body.get_basename(), map]))
+		var tone: Array = _cfg("photo_tone", [0.356, 0.253, 0.186])
+		_material.set_shader_parameter("photo_tone", Vector3(tone[0], tone[1], tone[2]))
+		_material.set_shader_parameter("photo_contrast", float(_cfg("photo_contrast", 1.45)))
+		_material.set_shader_parameter("photo_gain", float(_cfg("photo_gain", 1.75)))
+	else:
+		_material.set_shader_parameter("head_skin", HEADS[which])
+		_material.set_shader_parameter("body_skin", SKINS[which / 2])
 	for mesh in meshes:
 		mesh.material_override = _material
 		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
@@ -106,7 +141,7 @@ func wear(meshes: Array[MeshInstance3D], body: String) -> void:
 
 
 func set_look(player_id: String, skin: Color, hair: Color, style: String, boots: Color) -> void:
-	_material.set_shader_parameter("skin_color", lit_skin(skin))
+	_material.set_shader_parameter("skin_color", lit_skin(photo_skin(player_id) if _photo else skin))
 	_material.set_shader_parameter("hair_color", lit_hair(hair))
 	_material.set_shader_parameter("face_shape", face_shape(player_id))
 	_material.set_shader_parameter("boots_color", boots)

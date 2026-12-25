@@ -19,6 +19,13 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
+### 2026-12-25: the user's own men play in his team
+- User request: the photographed man he made with Meshy for the 5 players of his team, then a second man, the defender, who keeps his own outfit. No APK for now.
+- `tools/players/photo_player.py` turns such a model (500 000 to 830 000 triangles) into a player of 18 000 triangles on our skeleton, with pictures baked from the full model. First man: jewels removed, his clothes become the kit of the team (number, stripes, badge). Defender: his photograph as it is.
+- `body.json`: `home_men` (one man per role, first player with it), `home_body` (everybody else, keeper with gloves too). Opponents keep the old bodies.
+- The motion lab page shows both men, the defender in the part each movement is about (`star=1`).
+- All tests pass. Not measured: speed on the phone (18 000 triangles instead of about 12 000 per home player). Next: the winger, the playmaker and the goalkeeper the user is making. Details in `player-body-and-animation.md`.
+
 ### 2026-12-25: 0.9.14 (code 23): the buttons answer faster
 - User report on the phone: PASS and the others do not react in time. Measured with `tests/button_delay_lab.gd` (real buttons, 0.1 s taps, 4 matches): a pass left 0.40 s after the finger touched the button, a shot 0.28 s.
 - Cause: the 0.28 s pass swing (0.9.11) started after the finger lifted. A kick asked by the person now swings at most 0.12 s (`kick_swing_button_max`); computer players keep 0.28 s. Pass, through pass and shot: 0.25 s, finger time included. Filmed: the leg still swings and meets the ball.

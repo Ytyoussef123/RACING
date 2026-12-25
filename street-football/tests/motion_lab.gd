@@ -4,7 +4,9 @@ extends Node3D
 ## and the ball do, 30 times a second, to a JSON file. The viewer page plays that file in 3D, so each
 ## movement can be looked at alone, slowly and from any side (see docs/features/motion-lab.md).
 ##
-##   godot --headless --path . res://tests/motion_lab.tscn -- out=/tmp/lab.json [only=tackle_won,shot]
+##   godot --headless --path . res://tests/motion_lab.tscn -- out=/tmp/lab.json [only=tackle_won,shot] [star=1]
+##
+## star=1: the defender made by the user (body.json home_men) plays the part each situation is about.
 ##
 ## Situations with luck in them (tackles, duels, saves) are replayed with other seeds until they end
 ## the way their name says ("want").
@@ -20,6 +22,9 @@ var _ball: Ball
 var _cast: Dictionary = {}
 var _cases: MotionLabCases = MotionLabCases.new()
 var _events: Array = []
+## Who is played by the user's defender in this situation ("" = nobody).
+var _star := ""
+var _with_star := false
 
 
 func _ready() -> void:
@@ -29,12 +34,14 @@ func _ready() -> void:
 		if parts.size() == 2:
 			options[parts[0]] = parts[1]
 	var only: PackedStringArray = str(options.get("only", "")).split(",", false)
+	_with_star = options.has("star")
 	var out := {"fps": 60 / EVERY, "bones": [], "looks": {}, "cases": {}}
 	var failures := 0
 	for name: String in MotionLabCases.ALL:
 		if not only.is_empty() and not only.has(name):
 			continue
 		var setup: Dictionary = MotionLabCases.ALL[name]
+		_star = MotionLabCases.about(name) if _with_star else ""
 		var record := {}
 		for number in range(MAX_SEEDS):
 			record = _play(setup, number + 1, out)
@@ -105,8 +112,11 @@ func _spawn(id: String, who: Dictionary, teams: Array[Team], out: Dictionary) ->
 	p.set_process(false)
 	p.team = teams[index]
 	p.is_keeper = keeper
-	p.apply_profile(Roster.player(str(who["who"])), "GK" if keeper else "MID", int(who["number"]))
-	p.use_model_body()
+	var star := id == _star
+	var name_id := "malik_obadunmi" if star else str(who["who"])
+	p.apply_profile(Roster.player(name_id), "GK" if keeper else "MID", 4 if star else int(who["number"]))
+	var human := BodyDress.home_scene("DEF", true) if star else p.model_scene()
+	p.use_model_body(human)
 	teams[index].players.append(p)
 	if keeper:
 		teams[index].keeper = p
@@ -116,15 +126,15 @@ func _spawn(id: String, who: Dictionary, teams: Array[Team], out: Dictionary) ->
 	p._animator.model._clock = 1.0
 	p._animator.model._idle = "idle"
 	p._animator._clock = 1.0
-	if not (out["looks"] as Dictionary).has(who["who"]):
-		_describe(p, str(who["who"]), data.kit_style(false, keeper), out)
+	if not (out["looks"] as Dictionary).has(name_id):
+		_describe(p, name_id, data.kit_style(false, keeper), out, human)
 	return p
 
 
 ## What the viewer needs to dress him, and the bones' names (the same for every body).
-func _describe(p: Player, id: String, kit: Dictionary, out: Dictionary) -> void:
+func _describe(p: Player, id: String, kit: Dictionary, out: Dictionary, human: String = "") -> void:
 	var look := {"name": p.display_name, "number": p.number, "keeper": p.is_keeper, "height": p.height,
-		"body": BodyDress.body_scene(id, p._skin()).get_file().get_basename(),
+		"body": (human if not human.is_empty() else p.model_scene()).get_file().get_basename(),
 		"skin": BodyDress.lit_skin(p._skin()).to_html(false), "hair": BodyDress.lit_hair(p.profile.look_color("hair", Color.BLACK)).to_html(false),
 		"hair_style": str(p.profile.look.get("hair_style", "short")), "boots": PlayerRig.boot_color_for(id).to_html(false),
 		"pattern": maxi(0, (Config.get_value("body", "kit_patterns", ["plain"]) as Array).find(str(kit.get("pattern", "plain"))))}
@@ -139,6 +149,10 @@ func _describe(p: Player, id: String, kit: Dictionary, out: Dictionary) -> void:
 	var face := BodyDress.face_shape(id)
 	look["face"] = [face.x, face.y, face.z, face.w]
 	look["build"] = BodyDress.build_of(p.strength)
+	if BodyDress.is_photo(look["body"]):
+		look["own"] = (Config.get_value("body", "photo_own", []) as Array).has(look["body"])
+		look["tone"] = Config.get_value("body", "photo_tone", [])
+		look["skin"] = BodyDress.lit_skin(BodyDress.photo_skin(id)).to_html(false)
 	out["looks"][id] = look
 	if (out["bones"] as Array).is_empty():
 		var s := _skeleton(p)

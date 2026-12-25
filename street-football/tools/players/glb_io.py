@@ -69,7 +69,7 @@ def read_skeleton(path):
 
 def write_glb(path, bones, meshes, movements=None):
     """bones: [(name, parent index or -1, local quaternion, local position, global matrix)].
-    meshes: {name: dict(pos, nrm, uv, col, joints, weights, idx)}.
+    meshes: {name: dict(pos, nrm, uv, col, joints, weights, idx; uv2 and tan (tangents) if wanted)}.
     movements: {name: dict(times, turns {bone index: quaternions}, hips (places of bone 0))}."""
     blob = bytearray()
     views, accessors = [], []
@@ -108,6 +108,10 @@ def write_glb(path, bones, meshes, movements=None):
             "COLOR_0": add(np.round(np.clip(m["col"], 0, 1) * 255).astype("u1"), "VEC4", 5121, 34962, norm=True),
             "JOINTS_0": add(m["joints"].astype("u1"), "VEC4", 5121, 34962),
             "WEIGHTS_0": add(m["weights"].astype("<f4"), "VEC4", 5126, 34962)}
+        if "uv2" in m:
+            attributes["TEXCOORD_1"] = add(m["uv2"].astype("<f4"), "VEC2", 5126, 34962)
+        if "tan" in m:
+            attributes["TANGENT"] = add(m["tan"].astype("<f4"), "VEC4", 5126, 34962)
         indices = add(m["idx"].reshape(-1).astype("<u2"), "SCALAR", 5123, 34963)
         gl_meshes.append({"name": name, "primitives": [{"attributes": attributes, "indices": indices}]})
         nodes.append({"name": name, "mesh": len(gl_meshes) - 1, "skin": 0})
