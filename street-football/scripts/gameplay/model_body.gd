@@ -52,6 +52,9 @@ var _tick: int = 0
 ## Defending in front of the carrier: how much of the low guard stance, and its own cycle.
 var guard: float = 0.0
 var guard_side: float = 1.0
+## Body against body: how much of the coded arm (PlayerAnimator._brace) is shown, and which one (+1 right).
+var brace: float = 0.0
+var brace_side: float = 1.0
 var _guard_phase: float = 0.0
 
 ## How much of the action's recorded movement is played (0..1).
@@ -150,6 +153,10 @@ func stop() -> void:
 		_stop_mirror = _phase < 0.5
 
 
+func stopping() -> bool:
+	return _stop_time >= 0.0
+
+
 func cancel_stop() -> void:
 	_stop_time = -1.0
 
@@ -159,6 +166,11 @@ func cancel_stop() -> void:
 func swinging_foot(seconds: float) -> float:
 	var ahead := fposmod(_phase + _phase_rate * seconds - float(_cfg("model_left_front_phase", 0.22)) + 0.25, 1.0)
 	return -1.0 if ahead < 0.5 else 1.0
+
+
+## Where the stride is: 1 when his weight is on the right leg, -1 on the left one.
+func over_right_leg() -> float:
+	return cos((_phase - float(_cfg("model_left_front_phase", 0.22)) + 0.25) * TAU) * -1.0
 
 
 ## How far the cycle is, `seconds` from now, from the nearest moment a foot is in front (cycles, as a
@@ -253,7 +265,10 @@ func apply(delta: float, p: RigPose, action: String, time: float, duration: floa
 	if _clips.has(key):
 		var setup: Dictionary = _setups[key]
 		var t := clampf(time / maxf(0.01, duration), 0.0, 1.0)
-		var w := RigPose.envelope(t, float(setup.get("in", _anim_cfg("clip_blend_in", 0.08))), float(setup.get("out", _anim_cfg("clip_blend_out", 0.6))))
+		# It counts fully from its first picture: PoseCarry joins it to the pose he was in. Coming in by
+		# itself as well, it would start with no gap to join, then jump within two pictures.
+		var enters := float(setup.get("in", _anim_cfg("clip_blend_in", 0.08)))
+		var w := RigPose.envelope(maxf(t, enters), enters, float(setup.get("out", _anim_cfg("clip_blend_out", 0.6))))
 		w *= float(setup.get("weight", 1.0)) * action_weight
 		var from_key := (time - lead) * float(setup.get("rate", 1.0))
 		# A soft kick: the leg does not follow through as far as the recorded one ("follow", seconds).
@@ -266,6 +281,10 @@ func apply(delta: float, p: RigPose, action: String, time: float, duration: floa
 			for part: String in ["Arm", "ForeArm"]:
 				var bone := int(_bones[("Left" if side < 0.0 else "Right") + part])
 				_locals[bone] = _locals[bone].slerp(coded[bone], w)
+	if brace > 0.01:
+		for part: String in ["Arm", "ForeArm"]:
+			var bone := int(_bones[("Left" if brace_side < 0.0 else "Right") + part])
+			_locals[bone] = _locals[bone].slerp(coded[bone], brace)
 	_blender.slope_shoulders(_locals, deg_to_rad(float(_cfg("model_shoulder_slope_degrees", 11.0))))
 	for i in _blender.active:
 		_skeleton.set_bone_pose_rotation(i, _locals[i])
@@ -274,7 +293,7 @@ func apply(delta: float, p: RigPose, action: String, time: float, duration: floa
 
 func _place_limbs(delta: float) -> void:
 	limbs.place(delta, _locals, _hips_at)
-	_carry.finish(delta, _skeleton, _blender.active, _bones["Hips"], started, started_lead, limbs.standing_legs())
+	_carry.finish(delta, _skeleton, _blender.active, _bones["Hips"], started, started_lead, limbs.legs())
 
 
 ## The jointed body's pose (RigPose): each joint angle turns the matching bone from its T-pose.

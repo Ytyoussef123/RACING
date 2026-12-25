@@ -18,6 +18,8 @@ BTN_SWITCH,SWITCH,CHANGER
 MSG_FULL_TIME,FULL TIME,FIN DU MATCH
 MSG_KICK_IN,KICK-IN,RENTRÉE
 MSG_CORNER,CORNER,CORNER
+MSG_FOUL,FOUL,FAUTE
+CALLOUT_HURT,Hurt!,Blessé !
 MSG_GOAL_KICK,GOAL KICK,SIX MÈTRES
 DIFF_EASY,Easy,Facile
 DIFF_NORMAL,Normal,Normal
@@ -74,6 +76,7 @@ STAT_SHOTS,Shots,Tirs
 STAT_SAVES,Saves,Arrêts
 STAT_PASSES,Passes completed,Passes réussies
 STAT_BALLS_WON,Balls won,Ballons gagnés
+STAT_FOULS,Fouls,Fautes
 STAT_POSSESSION,Possession,Possession
 LABEL_OWN_GOAL,own goal,contre son camp
 NO_GOALS,No goals,Aucun but

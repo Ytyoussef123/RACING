@@ -78,6 +78,14 @@ var guarding: bool = false
 ## His team (who he can look at), and a number that is his own, so that not all look around together.
 var team: Team = null
 var beat: float = 0.0
+## Seconds he still stays as he is, on the ground (fall_hold_at).
+var hold_left: float = 0.0
+## Where the opponent whose body touches his is (ZERO: none), how much he braces against him, and on which side.
+var rival: Vector3 = Vector3.ZERO
+var brace: float = 0.0
+var brace_side: float = 1.0
+## Hurt: he limps.
+var hurt: bool = false
 
 
 func _init(rig: PlayerRig) -> void:
@@ -93,10 +101,11 @@ func _init(rig: PlayerRig) -> void:
 func play(new_action: String, new_side: float = 1.0, reach: float = 0.0, contact: float = 0.0, way: Vector3 = Vector3.ZERO) -> void:
 	action = new_action
 	clip = new_action
-	_joins(contact)
+	joins(contact)
 	kick_way = way
 	lead = contact
 	action_time = 0.0
+	hold_left = 0.0
 	side = 1.0 if new_side >= 0.0 else -1.0
 	_reach = reach
 	action_duration = maxf(0.05, _n(action + "_seconds", 0.3))
@@ -110,7 +119,7 @@ func use_clip(which: String) -> void:
 
 
 ## Another pose begins: the body goes to it from the one it is in (PoseCarry).
-func _joins(seconds: float) -> void:
+func joins(seconds: float) -> void:
 	started += 1
 	started_lead = seconds
 
@@ -129,7 +138,7 @@ func striking() -> bool:
 func play_touch(foot: float, seconds: float, turning: bool = false) -> void:
 	touch_time = 0.0
 	touch_lead = maxf(0.0, seconds)
-	_joins(touch_lead)
+	joins(touch_lead)
 	touch_side = 1.0 if foot >= 0.0 else -1.0
 	# Running, the foot that is swinging forward anyway takes the ball.
 	if model != null and move > 0.5 and not turning:
@@ -153,19 +162,25 @@ func update(delta: float, velocity: Vector3, facing: Vector3, turn_rate: float, 
 	_idle_pose()
 	_touch_layer(delta)
 	if not action.is_empty():
-		action_time += delta
+		if hold_left > 0.0 and action_time >= _n("fall_hold_at", 1.0):
+			# In pain, he moves a little where he lies.
+			hold_left -= delta
+			action_time += sin(hold_left * _n("fall_hold_rate", 5.0)) * _n("fall_hold_sway", 0.5) * delta
+		else:
+			action_time += delta
 		# Up from a dive and already running: the end of the movement is cut short.
 		if action == "dive" and action_time > _n("dive_down_seconds", 1.1) and speed > _n("dive_cancel_speed", 1.3) \
 				and action_time < action_duration * 0.88:
 			action_time = action_duration * 0.88
-			_joins(-_n("carry_up_seconds", 0.35))
+			joins(-_n("carry_up_seconds", 0.35))
 		var t := clampf(action_time / action_duration, 0.0, 1.0)
 		PlayerActions.apply(pose, action, t, side, _reach, _cfg)
 		if t >= 1.0:
 			action = ""
 			# The touch hidden by the movement shows now.
 			if touch_time >= 0.0:
-				_joins(maxf(0.0, touch_lead - touch_time))
+				joins(maxf(0.0, touch_lead - touch_time))
+	_brace(delta, facing)
 	if holding:
 		for arm: float in [-1.0, 1.0]:
 			pose.blend_arm(arm, _n("hold_arm_forward", 55.0), _n("hold_arm_out", 14.0), _n("hold_elbow", 70.0), 1.0)
@@ -176,6 +191,22 @@ func update(delta: float, velocity: Vector3, facing: Vector3, turn_rate: float, 
 		if _driver == null:
 			_driver = ModelDriver.new(model, self)
 		_driver.update(delta, speed, forward, sideways, facing, velocity)
+
+
+## Body against body: the arm on the opponent's side comes up, elbow bent, between the two of them.
+func _brace(delta: float, facing: Vector3) -> void:
+	var free := action.is_empty() or action in ["receive", "pass"]
+	if rival != Vector3.ZERO and free:
+		var right := rival.z * facing.x - rival.x * facing.z
+		if brace < 0.1 or absf(right) > 0.45:
+			var wanted_side := 1.0 if right >= 0.0 else -1.0
+			# The other arm only comes up once this one is down.
+			if wanted_side == brace_side or brace < 0.1:
+				brace_side = wanted_side
+	brace = move_toward(brace, 1.0 if rival != Vector3.ZERO and free else 0.0, delta * _n("brace_rate", 5.0))
+	if brace <= 0.0:
+		return
+	pose.blend_arm(brace_side, _n("brace_arm_forward", 38.0), _n("brace_arm_out", 42.0), _n("brace_elbow", 95.0), 1.0)
 
 
 ## The running cycle advances with the distance covered (longer strides when faster), backward

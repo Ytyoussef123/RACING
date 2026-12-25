@@ -37,7 +37,12 @@ static func stab_update(tackler: Player, ctx: MatchContext, delta: float) -> voi
 		return
 	tackler.handling.stab_left = -1.0
 	tackler.tackle_pending = true
-	if not _resolve(tackler, ctx) and tackler.tackle_pending:
+	var carrier := ctx.possession.holder
+	if not _resolve(tackler, ctx) and carrier != null and carrier.team != tackler.team \
+			and not carrier.ball_in_hands and Fouls.leg_contact(tackler, carrier, ctx):
+		tackler.tackle_pending = false
+		return
+	if tackler.tackle_pending:
 		tackler.tackle_pending = false
 		tackler.stun_timer = _cfg("tackle_whiff_stun", 0.35)
 
@@ -45,6 +50,9 @@ static func stab_update(tackler: Player, ctx: MatchContext, delta: float) -> voi
 ## Called every frame: a slide in progress wins (or misses) the ball when it comes in reach; a
 ## slide that never reaches it is a miss (the tackler is slow to get up).
 static func slide_update(tackler: Player, ctx: MatchContext) -> void:
+	if Fouls.slide_contact(tackler, ctx):
+		tackler.tackle_pending = false
+		return
 	if not tackler.tackle_pending:
 		return
 	if tackler.slide_time <= 0.0:
@@ -69,6 +77,7 @@ static func _resolve(tackler: Player, ctx: MatchContext) -> bool:
 	if ctx.rng.randf() >= success_chance(tackler, carrier, ball):
 		tackler.stun_timer = _cfg("tackle_fail_stun", 0.6)
 		return false
+	tackler.slide_judged = true
 	possession.release(ball)
 	carrier.handling.block_control(_cfg("tackle_victim_cooldown", 0.6))
 	carrier.animate("tackled", -1.0 if tackler.preferred_foot == "left" else 1.0)

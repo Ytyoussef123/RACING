@@ -35,8 +35,12 @@ static var ALL: Dictionary = {
 	"tackle_won": {"play": "_tackle_stand", "frames": 150, "skip": 10, "want": "tackle_won", "cast": {"A": _at(TEO, -4.0, 0.0), "D": _at(DEFENDER, 1.0, 0.35, Vector3.LEFT)}},
 	"tackle_missed": {"play": "_tackle_stand", "frames": 150, "skip": 10, "want": "!tackle_won", "cast": {"A": _at(TEO, -4.0, 0.0), "D": _at(DEFENDER, 1.0, 0.35, Vector3.LEFT)}},
 	"tackle_slide": {"play": "_tackle_slide", "frames": 170, "skip": 10, "want": "tackle_won", "cast": {"A": _at(TEO, -5.0, 0.0), "D": _at(DEFENDER, 1.0, 4.2, Vector3.FORWARD)}},
+	"foul_behind": {"play": "_foul_behind", "frames": 480, "skip": 10, "want": "foul", "cast": {"A": _at(TEO, -5.0, 0.0), "D": _at(DEFENDER, -7.4, 0.5)}},
+	"foul_front": {"play": "_foul_front", "frames": 330, "skip": 10, "want": "foul", "cast": {"A": _at(TEO, -5.0, 0.0), "D": _at(DEFENDER, 2.5, 0.2, Vector3.LEFT)}},
 	"shoulder_won": {"play": "_shoulder", "frames": 160, "skip": 20, "want": "shoulder_won", "cast": {"A": _at(TEO, -6.0, 0.0), "D": _at(DEFENDER, -6.3, 1.5)}},
 	"shoulder_lost": {"play": "_shoulder", "frames": 160, "skip": 20, "want": "!shoulder_won", "cast": {"A": _at(TEO, -6.0, 0.0), "D": _at(DEFENDER, -6.3, 1.5)}},
+	"face_to_face": {"play": "_face", "frames": 240, "skip": 20, "cast": {"A": _at(TEO, -5.0, 0.0), "D": _at(DEFENDER, 1.5, 0.3, Vector3.LEFT)}},
+	"side_by_side": {"play": "_beside", "frames": 200, "skip": 20, "cast": {"A": _at(TEO, -8.0, 0.0), "D": _at(DEFENDER, -8.2, 1.1)}},
 	"celebrate": {"play": "_celebrate", "frames": 210, "skip": 10, "cast": {"A": _at(TEO, 0.0, 0.0), "B": _at(YANIS, -1.0, -3.0), "C": _at(JAYLEN, -1.0, 3.0)}},
 	"head": {"play": "_head", "frames": 330, "skip": 20, "cast": {"A": _at(TEO, -9.0, 0.0), "B": _at(YANIS, -7.0, -6.0), "D": _at(DEFENDER, 6.0, 3.0, Vector3.LEFT)}},
 	"jockey": {"play": "_jockey", "frames": 210, "skip": 20, "cast": {"A": _at(TEO, -6.0, 0.0), "D": _at(DEFENDER, -3.6, 0.0, Vector3.LEFT)}},
@@ -278,6 +282,48 @@ func _skill(cast: Dictionary, ctx: MatchContext, i: int, flick: Vector3) -> void
 ## The defender steps in and sticks a foot out at the ball.
 func _tackle_stand(cast: Dictionary, ctx: MatchContext, i: int) -> void:
 	_tackle(cast, ctx, i, false, 1.25)
+
+
+## Too late, he slides into the man: from behind, then from the front. Then he who was hit limps on.
+func _foul_behind(cast: Dictionary, ctx: MatchContext, i: int) -> void:
+	_foul(cast, ctx, i, 1.45)
+	cast["A"].injury_left = maxf(cast["A"].injury_left, 1.0 if not ctx.foul.is_empty() else 0.0)
+
+
+func _foul_front(cast: Dictionary, ctx: MatchContext, i: int) -> void:
+	_foul(cast, ctx, i, 2.4)
+
+
+func _foul(cast: Dictionary, ctx: MatchContext, _i: int, reach: float) -> void:
+	var a: Player = cast["A"]
+	var d: Player = cast["D"]
+	a.intent.move = Vector3.RIGHT
+	if not ctx.foul.is_empty():
+		return
+	d.intent.move = Steering.flat(a.position + a.motion.velocity * 0.2 - d.position).normalized()
+	d.intent.sprint = true
+	if d.ai.last_dive_kick != -7 and d.flat_distance_to(a.position) < reach:
+		d.ai.last_dive_kick = -7
+		d.intent.tackle_pressed = true
+		d.intent.tackle_slide = true
+
+
+## The carrier runs at the defender, who plays as the computer does (no tackle): they meet face to face.
+func _face(cast: Dictionary, ctx: MatchContext, i: int) -> void:
+	var a: Player = cast["A"]
+	var d: Player = cast["D"]
+	a.intent.move = Vector3(1.0, 0.0, 0.0 if i < 130 else -0.7).normalized()
+	d.intent = SupportAI._chase(d, 1.0 / 60.0, ctx)
+	d.intent.tackle_pressed = false
+
+
+## They run side by side for the same way, shoulder against shoulder.
+func _beside(cast: Dictionary, ctx: MatchContext, _i: int) -> void:
+	var a: Player = cast["A"]
+	var d: Player = cast["D"]
+	a.intent.move = Vector3.RIGHT
+	d.intent.move = Steering.flat(ctx.ball.position + Vector3(0.4, 0.0, 0.0) - d.position).normalized()
+	d.intent.sprint = true
 
 
 func _tackle_slide(cast: Dictionary, ctx: MatchContext, i: int) -> void:

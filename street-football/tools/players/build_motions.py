@@ -14,7 +14,7 @@ at every moment (the game turns the player).
 The roulette and the player who loses the ball are posed by hand (keyed_moves.py), the control of a falling
 ball is followed image by image in a video (video_moves.py).
 Without the recordings, one more movement of keyed_moves.py or video_moves.py is added to the file with
-    python -I tools/players/build_motions.py --add <name>"""
+    python -I tools/players/build_motions.py --add <name> [<clone>/data]   (the folder for a recorded one)"""
 import os
 import sys
 
@@ -60,6 +60,16 @@ MOVEMENTS = {
     "roulette": dict(take="78_13", frames=(5, 100), face="body", turned=(50, 72)),
     "garde": dict(take="78_28", frames=(50, 118), face="body", loop=14),
     "lancer_bras_haut": dict(take="33_01", contact=1953, frames=(1899, 2010), face="throw"),
+    # Fouled from behind: he goes down on his hands and knees, then his chest, and gets up. The way down is the
+    # way up of the recording, played backward and faster.
+    "chute_avant": dict(take="77_17", frames=(115, 660), face="body", turned=(560, 640),
+                        clock=[(0, 600), (.18, 540), (.42, 340), (.6, 235), (.8, 205), (1.45, 200), (1.9, 250), (2.5, 330),
+                               (3.25, 500), (3.8, 590), (4.1, 640)]),
+    # His legs are taken from the front: he falls on his back, rolls on his side and gets up.
+    "chute_arriere": dict(take="90_18", frames=(70, 300), face="body", turned=(60, 80), clock=[(0, 80), (.5, 138), (1.0, 200)],
+                          then=dict(take="139_18", frames=(50, 700), face="body", turned=(600, 690),
+                                    clock=[(0, 60), (.45, 110), (1.0, 230), (2.3, 500), (2.7, 570), (3.1, 650)]),
+                          blend=.55, unwind=.75),
 }
 
 
@@ -82,6 +92,30 @@ def close_loop(turns, hips, blend):
         out[b] = np.concatenate([mix / np.linalg.norm(mix, axis=1, keepdims=True), m[blend:n]])
     height = np.concatenate([hips[n:] * (1 - w[:, None]) + hips[:blend] * w[:, None], hips[blend:n]])
     return {b: np.stack([glb_io.quat_matrix(v) for v in m]) for b, m in out.items()}, height
+
+
+def joined(turns, hips, turns_b, hips_b, blend, unwind):
+    """The second movement after the first, both lying down where they meet: it is turned so that the body
+    lies the same way, and turns back to where he looks in the last `unwind` frames."""
+    def lies(spine):
+        return np.degrees(np.arctan2(spine[0, 1], spine[2, 1]))
+    end = {b: m[-blend:] for b, m in turns.items()}
+    off = lies(end["Spine2"][-1]) - lies(turns_b["Spine2"][0])
+    n = len(hips_b)
+    left = 1 - np.clip((np.arange(n) - (n - unwind)) / (unwind * .9), 0, 1)
+    spin = mocap.axis_turn("Y", ((off + 180) % 360 - 180) * left**2 * (3 - 2 * left))
+    turns_b = {b: spin @ m for b, m in turns_b.items()}
+    w = np.linspace(0, 1, blend)
+    w = (w * w * (3 - 2 * w))[:, None]
+    out = {}
+    for b in turns:
+        q, r = glb_io.matrix_quat(end[b]).copy(), glb_io.matrix_quat(turns_b[b][:blend]).copy()
+        r[np.sum(q * r, 1) < 0] *= -1
+        mix = q * (1 - w) + r * w
+        mix /= np.linalg.norm(mix, axis=1, keepdims=True)
+        out[b] = np.concatenate([turns[b][:-blend], np.stack([glb_io.quat_matrix(v) for v in mix]), turns_b[b][blend:]])
+    hips_b = hips_b - (hips_b[0] - hips[-blend]) * [1, 0, 1]
+    return out, np.concatenate([hips[:-blend], hips[-blend:] * (1 - w) + hips_b[:blend] * w, hips_b[blend:]])
 
 
 def movement(folder, setup, skeleton, joint):
@@ -132,6 +166,9 @@ def movement(folder, setup, skeleton, joint):
         near = np.clip(np.round(when).astype(int), 0, len(hips) - 1)
         hips = hips[near]
         turns = {b: m[near] for b, m in turns.items()}
+    if "then" in setup:
+        turns, hips = joined(turns, hips, *movement(folder, setup["then"], skeleton, joint)[:2],
+                             int(setup["blend"] * recording.fps), int(setup["unwind"] * recording.fps))
     speed = (hips[-1] - hips[0]) / (len(hips) / recording.fps)
     if "loop" in setup:
         hips[:, [0, 2]] = 0.0
@@ -179,6 +216,6 @@ def main(folder, only=""):
 
 if __name__ == "__main__":
     if sys.argv[1] == "--add":
-        main("", sys.argv[2])
+        main(sys.argv[3] if len(sys.argv) > 3 else "", sys.argv[2])
     else:
         main(sys.argv[1])

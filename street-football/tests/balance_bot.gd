@@ -59,7 +59,8 @@ func read(attacking: bool, _clearing: bool = false) -> PlayerIntent:
 	var carrier := ctx.possession.holder
 	if carrier != null and _tackle_wait <= 0.0 and _spot(carrier).distance_to(me.position) < 1.5:
 		_tackle_wait = 1.0
-		intent.tackle_pressed = rng.randf() < 0.5
+		# He slides less when the man hides the ball: that is a foul.
+		intent.tackle_pressed = rng.randf() < (0.5 if TackleRules.way_in(me, carrier, ctx.ball) > 0.8 else 0.15)
 		intent.tackle_slide = true
 	return intent
 

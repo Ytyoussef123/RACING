@@ -60,6 +60,7 @@ func _start(a: PlayerAnimator, limbs: LimbPlacer, place: Vector3, velocity: Vect
 	# Turning back, that foot lands later and farther ahead: he is still stopping, and pushes off it.
 	_back = clampf(-a.wanted.normalized().dot(way), 0.0, 1.0)
 	_lands = lerpf(_n("cut_plant_seconds", 0.1), _n("cut_plant_seconds_back", 0.17), _back)
+	a.joins(-_lands)
 	var braked := minf(velocity.length() * 0.5, _n("cut_braking", 20.0) * _lands * 0.5) * _back
 	var body := place + way * (velocity.length() - braked) * _lands
 	_spot = body + (way * lerpf(_n("cut_plant_ahead", 0.4), _n("cut_plant_ahead_back", 0.6), _back)

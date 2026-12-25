@@ -47,7 +47,7 @@ func closest_outfield_to(pos: Vector3, exclude: Player = null) -> Player:
 	var best: Player = null
 	var best_dist := INF
 	for p in players:
-		if p.is_keeper or p == exclude:
+		if p.is_keeper or p == exclude or p.is_down():
 			continue
 		var d := p.flat_distance_to(pos)
 		if d < best_dist:

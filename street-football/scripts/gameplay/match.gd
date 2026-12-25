@@ -131,7 +131,7 @@ func _play_events() -> void:
 		var strength := float(e["strength"])
 		Sfx.play_event(kind, strength)
 		match kind:
-			"tackle_won", "shoulder_won":
+			"tackle_won", "shoulder_won", "foul":
 				_effects.dust(at)
 			"post":
 				_camera.shake(_anim("hit_shake_strength", 0.12), _anim("hit_shake_seconds", 0.2))
@@ -170,6 +170,18 @@ func _check_play(event: CourtBounds.Event, delta: float) -> void:
 		Sfx.play("goal_horn")
 		flow.stop(float(Config.get_value("match", "goal_message_seconds", 2.0)),
 			{"type": "kickoff", "team": scorer.opponent})
+		return
+	if not ctx.foul.is_empty():
+		var free_kick := Fouls.restart_plan(ctx)
+		if ctx.possession.holder != null and not ctx.possession.holder.ball_in_hands:
+			ctx.possession.release(ctx.ball)
+		_hud.show_message(tr(str(free_kick["key"])))
+		Sfx.play("whistle_short")
+		var hurt := bool(ctx.foul["hurt"])
+		if hurt and not _camera.is_position_behind(ctx.foul["spot"]):
+			_hud.show_callout(tr("CALLOUT_HURT"), _camera.unproject_position((ctx.foul["spot"] as Vector3) + Vector3.UP * 2.0))
+		flow.stop(float(Config.get_value("match", "foul_hurt_message_seconds" if hurt else "foul_message_seconds", 2.6)),
+			{"type": "restart", "plan": free_kick})
 		return
 	if event == CourtBounds.Event.OUT:
 		var plan := RestartPlacer.plan_out(ctx)
@@ -277,6 +289,7 @@ func _build_result() -> Dictionary:
 			"saves": [stats.saves[0], stats.saves[1]],
 			"passes_completed": [stats.passes_completed[0], stats.passes_completed[1]],
 			"balls_won": [stats.balls_won[0], stats.balls_won[1]],
+			"fouls": [stats.fouls[0], stats.fouls[1]],
 			"possession": [stats.possession_percent(0), stats.possession_percent(1)],
 		},
 	}

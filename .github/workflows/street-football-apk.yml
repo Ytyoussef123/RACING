@@ -99,6 +99,26 @@ jobs:
             exit 1
           fi
 
+      - name: Goalkeeper tests (headless)
+        run: |
+          godot --headless --path "$PROJECT_DIR" res://tests/keeper_test.tscn --quit-after 3000 2>&1 | tee keeper.log
+          grep -E "TEST (PASS|FAIL)" keeper.log || true
+          if ! grep -q "KEEPER TESTS DONE: 0 failure" keeper.log; then
+            echo "::error::Goalkeeper tests failed or did not finish (see above)."
+            awk '/SCRIPT ERROR|ERROR:/ && !seen[$0]++' keeper.log | head -30
+            exit 1
+          fi
+
+      - name: Fouls tests (headless)
+        run: |
+          godot --headless --path "$PROJECT_DIR" res://tests/fouls_test.tscn --quit-after 3000 2>&1 | tee fouls.log
+          grep -E "TEST (PASS|FAIL)" fouls.log || true
+          if ! grep -q "FOULS TESTS DONE: 0 failure" fouls.log; then
+            echo "::error::Fouls tests failed or did not finish (see above)."
+            awk '/SCRIPT ERROR|ERROR:/ && !seen[$0]++' fouls.log | head -30
+            exit 1
+          fi
+
       - name: Kick power tests (headless)
         run: |
           godot --headless --path "$PROJECT_DIR" res://tests/kick_power_test.tscn --quit-after 3000 2>&1 | tee kick_power.log

@@ -14,6 +14,8 @@ static func best(keeper: Player, ctx: MatchContext) -> Dictionary:
 	var best_score := -INF
 	var throw_max := _n("keeper_throw_max_distance", 14.0)
 	for mate in keeper.team.outfield():
+		if mate.is_down():
+			continue
 		var d := keeper.flat_distance_to(mate.position)
 		if d < _n("keeper_outlet_min_distance", 3.0) or d > _n("keeper_outlet_max_distance", 26.0):
 			continue

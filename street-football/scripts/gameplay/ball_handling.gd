@@ -105,6 +105,8 @@ func after_kick() -> void:
 func update(delta: float, player: Player, ctx: MatchContext) -> void:
 	player.ball = ctx.ball
 	time_on_ball = time_on_ball + delta if ctx.possession.holder == player else 0.0
+	if player.is_down():
+		return
 	TackleRules.stab_update(player, ctx, delta)
 	TackleRules.slide_update(player, ctx)
 	_tick_timers(delta)

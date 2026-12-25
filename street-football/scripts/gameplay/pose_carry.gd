@@ -3,13 +3,21 @@ extends RefCounted
 ## Joins one movement to the next (look only). A new movement, or a new touch of the ball, starts from
 ## the pose the body is really in: the gap between that pose and the new movement is kept, and
 ## fades within carry_seconds. Without it a movement that interrupts another makes a leg jump.
-## A foot that stands on the ground stays there. Works on the finished pose, after LimbPlacer. Numbers: data/config/animation.json (carry_*).
+## The feet join in the world, not by the turns of the legs: a foot that stands on the ground stays there,
+## and one that must stand elsewhere steps to its new place. Works on the finished pose, after LimbPlacer. Numbers: data/config/animation.json (carry_*).
 
 ## The pose shown last (turns of the bones, place of the hips).
 var _shown: Dictionary = {}
 var _hips: Vector3 = Vector3.ZERO
 var _gaps: Dictionary = {}
 var _hips_gap: Vector3 = Vector3.ZERO
+## Each foot (ankle) shown last, in the world, and its gap: place, turn.
+var _feet: Array[Transform3D] = []
+var _feet_gaps: Array = []
+## A foot that would jump inside a movement (its goal changed) goes there in carry_jump_seconds: gap, seconds left.
+var _jump: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
+var _jump_left: Array[float] = [0.0, 0.0]
+var _hips_world: Vector3 = Vector3.ZERO
 var _left: float = 0.0
 var _seconds: float = 0.1
 var _serial: int = 0
@@ -17,29 +25,67 @@ var _serial: int = 0
 
 func reset() -> void:
 	_shown.clear()
+	_feet.clear()
 	_left = 0.0
 
 
 ## `serial` changes when another movement starts; its foot meets the ball `lead` seconds later
 ## (0: no ball; below 0: takes that many seconds to join it).
-## `standing`: the legs (thigh, shin, foot) whose foot is on the ground.
-func finish(delta: float, skeleton: Skeleton3D, bones: Array[int], hips: int, serial: int, lead: float, standing: Array) -> void:
+## `legs`: both legs (thigh, shin, foot).
+func finish(delta: float, skeleton: Skeleton3D, bones: Array[int], hips: int, serial: int, lead: float, legs: Array) -> void:
 	if serial != _serial:
 		_serial = serial
 		if not _shown.is_empty():
-			_start(skeleton, bones, hips, lead)
+			_start(skeleton, bones, hips, lead, legs)
 	if _left > 0.0:
 		_left = maxf(0.0, _left - delta)
-		var feet: Array = standing.map(func(leg: Array) -> Transform3D: return skeleton.get_bone_global_pose(leg[2]))
+		var to_world := skeleton.global_transform
+		var feet: Array = legs.map(func(leg: Array) -> Transform3D: return to_world * skeleton.get_bone_global_pose(leg[2]))
 		var part := smoothstep(0.0, 1.0, _left / _seconds)
 		for bone in bones:
 			skeleton.set_bone_pose_rotation(bone, Quaternion.IDENTITY.slerp(_gaps[bone], part) * skeleton.get_bone_pose_rotation(bone))
 		skeleton.set_bone_pose_position(hips, skeleton.get_bone_pose_position(hips) + _hips_gap * part)
-		for i in range(standing.size()):
-			_stand(skeleton, standing[i], feet[i])
+		for i in range(legs.size()):
+			var foot: Transform3D = feet[i]
+			var gap: Vector3 = _feet_gaps[i][0]
+			foot.origin += gap * part
+			# It steps over the ground, it does not slide on it.
+			foot.origin.y += sqrt(maxf(0.0, sin(part * PI))) * minf(_n("carry_step_lift", 0.07), Vector2(gap.x, gap.z).length() * 0.7)
+			foot.basis = Basis(Quaternion.IDENTITY.slerp(_feet_gaps[i][1], part)) * foot.basis
+			_stand(skeleton, legs[i], to_world.affine_inverse() * foot)
+	_catch_jumps(delta, skeleton, hips, legs)
 	for bone in bones:
 		_shown[bone] = skeleton.get_bone_pose_rotation(bone)
 	_hips = skeleton.get_bone_pose_position(hips)
+	_feet.assign(legs.map(func(leg: Array) -> Transform3D: return skeleton.global_transform * skeleton.get_bone_global_pose(leg[2])))
+
+
+## No foot goes faster than carry_jump_speed beside the body: what is missing fades in a moment.
+func _catch_jumps(delta: float, skeleton: Skeleton3D, hips: int, legs: Array) -> void:
+	var to_world := skeleton.global_transform
+	var body := to_world * skeleton.get_bone_global_pose(hips).origin
+	var moved := body - _hips_world
+	_hips_world = body
+	if _feet.size() < legs.size() or moved.length() > 1.0:
+		_jump_left = [0.0, 0.0]
+		return
+	var seconds := _n("carry_jump_seconds", 0.12)
+	for i in range(legs.size()):
+		var foot := to_world * skeleton.get_bone_global_pose(legs[i][2])
+		_jump_left[i] = maxf(0.0, _jump_left[i] - delta)
+		var part := smoothstep(0.0, 1.0, _jump_left[i] / seconds)
+		var at := foot.origin + _jump[i] * part
+		# A foot on the ground stays while the body goes on: it is not a jump.
+		var step := at - _feet[i].origin
+		if minf(step.length(), (step - moved).length()) > _n("carry_jump_speed", 16.0) * delta:
+			_jump[i] = _feet[i].origin + moved * 0.5 - foot.origin
+			_jump_left[i] = seconds
+			at = foot.origin + _jump[i]
+			part = 1.0
+		if _jump_left[i] <= 0.0:
+			continue
+		at.y += sqrt(maxf(0.0, sin(part * PI))) * minf(_n("carry_step_lift", 0.07), Vector2(_jump[i].x, _jump[i].z).length() * 0.7)
+		_stand(skeleton, legs[i], to_world.affine_inverse() * Transform3D(foot.basis, at))
 
 
 ## Bends the leg so that its foot is where it stood.
@@ -55,7 +101,7 @@ static func _stand(skeleton: Skeleton3D, leg: Array, foot: Transform3D) -> void:
 		skeleton.set_bone_pose_rotation(step[0], ((step[1] as Basis).inverse() * (step[2] as Basis)).get_rotation_quaternion())
 
 
-func _start(skeleton: Skeleton3D, bones: Array[int], hips: int, lead: float) -> void:
+func _start(skeleton: Skeleton3D, bones: Array[int], hips: int, lead: float, legs: Array) -> void:
 	_seconds = _n("carry_seconds", 0.16)
 	if lead < 0.0:
 		_seconds = -lead
@@ -67,6 +113,13 @@ func _start(skeleton: Skeleton3D, bones: Array[int], hips: int, lead: float) -> 
 		var gap: Quaternion = (_shown[bone] as Quaternion) * skeleton.get_bone_pose_rotation(bone).inverse()
 		_gaps[bone] = gap if gap.w >= 0.0 else -gap
 	_hips_gap = _hips - skeleton.get_bone_pose_position(hips)
+	_feet_gaps.clear()
+	for i in range(legs.size()):
+		var now := skeleton.global_transform * skeleton.get_bone_global_pose(legs[i][2])
+		var turn := _feet[i].basis.get_rotation_quaternion() * now.basis.get_rotation_quaternion().inverse()
+		# Moved to another place between two pictures (a restart): nothing to join.
+		var gap := _feet[i].origin - now.origin
+		_feet_gaps.append([gap if gap.length() < 1.6 else Vector3.ZERO, turn if turn.w >= 0.0 else -turn])
 
 
 static func _n(key: String, fallback: float) -> float:

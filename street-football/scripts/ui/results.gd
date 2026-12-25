@@ -7,6 +7,7 @@ const STAT_ROWS := [
 	["STAT_SAVES", "saves"],
 	["STAT_PASSES", "passes_completed"],
 	["STAT_BALLS_WON", "balls_won"],
+	["STAT_FOULS", "fouls"],
 	["STAT_POSSESSION", "possession"],
 ]
 

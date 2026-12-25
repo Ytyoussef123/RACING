@@ -19,6 +19,8 @@ static func attempt(charger: Player, ctx: MatchContext) -> bool:
 	charger.animate("shoulder", 1.0 if dir.dot(right_dir) >= 0.0 else -1.0)
 	if d > _cfg("shoulder_reach", 1.4) or TackleRules.is_protected(carrier, ctx):
 		charger.stun_timer = _cfg("shoulder_whiff_stun", 0.3)
+		if d <= _cfg("shoulder_reach", 1.4):
+			Fouls.commit(charger, carrier, ctx)
 		return false
 	if ctx.rng.randf() < success_chance(charger, carrier):
 		carrier.motion.velocity += dir * _cfg("shoulder_push_speed", 3.0)

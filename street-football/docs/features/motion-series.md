@@ -17,7 +17,7 @@ Last change: 2026-12-25, the links corrected in five steps (branch `claude/proje
 - **Links (in the game itself, 2026-12-25):** softer starts and stops (`player-movement.md`); a lone receiver paces to arrive with the ball (`passing-and-receiving.md`); the body opens as soon as a kick waits and turns back slowly after it (`KickStance`, `stance_*`); the last steps shorten when the ball is near (`BallHandling.steps_in`, `kick_swing_slow*`); the roulette (`skill-moves.md`).
 
 ## Where it lives
-- Code: `scripts/gameplay/pose_carry.gd`, `model_body.gd`, `model_driver.gd`, `player_animator.gd` (`_joins`), `limb_placer.gd` (`standing_legs`), `reception.gd` (`expecting`). Numbers: `data/config/animation.json` (`carry_*`, `steady_*`, `reach_touch_again`).
+- Code: `scripts/gameplay/pose_carry.gd`, `model_body.gd`, `model_driver.gd`, `player_animator.gd` (`joins`), `limb_placer.gd` (`standing_legs`), `reception.gd` (`expecting`). Numbers: `data/config/animation.json` (`carry_*`, `steady_*`, `reach_touch_again`).
 - Recording: `tests/series_lab.tscn`, `series_lab_cases.gd` (`SERIES`; a series is replayed until all its `steps` happen in order). Page: `tools/motion_lab/series.js`, `pack_series.py`, `index.html`.
 
 ## How to use

@@ -1,11 +1,12 @@
 class_name RestartPlacer
 extends RefCounted
 ## Puts players and ball in place for kick-offs and for restarts after the ball went out
-## (kick-in, corner, goal kick on open courts). Numbers: data/config/match.json.
+## (kick-in, corner, goal kick on open courts) or a foul (Fouls). Numbers: data/config/match.json.
 
 
 static func kickoff(ctx: MatchContext, kicking: Team) -> void:
 	var court := ctx.court
+	ctx.foul = {}
 	ctx.possession.reset(ctx.ball)
 	ctx.ball.place(Vector3(0.0, ctx.ball.radius, 0.0))
 	for team in ctx.teams:
@@ -46,7 +47,9 @@ static func apply_restart(ctx: MatchContext, plan: Dictionary) -> void:
 	var team: Team = plan["team"]
 	var spot: Vector3 = plan["spot"]
 	var taker: Player = team.keeper if bool(plan["keeper"]) else team.closest_outfield_to(spot)
-	var into := Steering.flat(Vector3.ZERO - spot)
+	ctx.foul = {}
+	var toward := Vector3(team.target_goal_x(ctx.court), 0.0, 0.0) if plan.has("aim_goal") else Vector3.ZERO
+	var into := Steering.flat(toward - spot)
 	into = into.normalized() if into.length() > 0.01 else Vector3(team.attack_sign, 0.0, 0.0)
 	ctx.possession.reset(ctx.ball)
 	ctx.ball.place(spot + Vector3.UP * ctx.ball.radius)

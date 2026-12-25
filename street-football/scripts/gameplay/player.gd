@@ -46,6 +46,15 @@ var ball: BallPhysics = null
 ## Slide tackle in progress: seconds left, its length, direction and starting speed.
 var slide_time: float = 0.0
 var tackle_pending: bool = false
+## The slide has already taken a man, or won the ball: it is not judged again (Fouls).
+var slide_judged: bool = false
+## On the ground after a foul: seconds until he can move again. Then the time he still limps.
+var down_time: float = 0.0
+var injury_left: float = 0.0
+var _fall_way: Vector3 = Vector3.ZERO
+## An opponent leans on him: seconds since (counting down), and where he is.
+var _contact_left: float = 0.0
+var _contact_way: Vector3 = Vector3.ZERO
 var _slide_total: float = 1.0
 var _slide_dir: Vector3 = Vector3.RIGHT
 var _slide_speed: float = 0.0
@@ -104,6 +113,8 @@ func update_look(delta: float, part: float = 1.0) -> void:
 	_animator.guarding = intent.match_up_held and intent.face.length() > 0.1
 	_animator.ball_known = ball != null
 	_animator.team = team
+	_animator.rival = _contact_way if _contact_left > 0.0 and down_time <= 0.0 else Vector3.ZERO
+	_animator.hurt = injury_left > 0.0 and down_time <= 0.0
 	_animator.beat = float(number + (team.index * 7 if team != null else 0))
 	if ball != null:
 		_animator.ball_at = ball.shown(part)
@@ -220,6 +231,7 @@ func reset_to(ground_position: Vector3, facing: Vector3) -> void:
 	reception.reset()
 	slide_time = 0.0
 	tackle_pending = false
+	down_time = 0.0
 	_update_visual()
 
 
@@ -228,6 +240,17 @@ func move(delta: float, court: CourtData, dribbling: bool) -> void:
 	_glide.begin(position, _yaw())
 	stun_timer = maxf(0.0, stun_timer - delta)
 	ghost_timer = maxf(0.0, ghost_timer - delta)
+	injury_left = maxf(0.0, injury_left - delta)
+	_contact_left = maxf(0.0, _contact_left - delta)
+	if down_time > 0.0:
+		# He falls on along his way, then stays there.
+		down_time = maxf(0.0, down_time - delta)
+		_fall_way *= exp(-float(Config.get_value("player", "fall_slowing", 3.5)) * delta)
+		motion.velocity = _fall_way
+		position += motion.velocity * delta
+		clamp_to_court(court)
+		_update_visual()
+		return
 	if slide_time > 0.0:
 		# Sliding: he goes on along his way, slowing down, and cannot steer.
 		slide_time = maxf(0.0, slide_time - delta)
@@ -246,6 +269,9 @@ func move(delta: float, court: CourtData, dribbling: bool) -> void:
 	var sprint := intent.sprint
 	var walk := intent.walk
 	var knock_on := intent.knock_on and dribbling
+	if injury_left > 0.0:
+		dir *= float(Config.get_value("player", "injury_move_factor", 0.85))
+		knock_on = false
 	if stun_timer > 0.0:
 		dir *= _stun_move_factor
 		sprint = false
@@ -274,6 +300,31 @@ func start_slide(seconds: float, speed: float) -> void:
 	_slide_total = maxf(0.05, seconds)
 	slide_time = _slide_total
 	_slide_speed = speed
+	slide_judged = false
+
+
+## Brought down (Fouls): `forward` on his hands and chest, else on his back; he stays on the ground
+## `longer` seconds more when he is hurt.
+func fall(forward: bool, side: float, longer: float) -> void:
+	slide_time = 0.0
+	tackle_pending = false
+	roulette.cancel()
+	handling.reset()
+	_animator.play("fall" if forward else "fall_back", side)
+	_animator.hold_left = longer
+	# He can walk again a moment before the movement ends.
+	down_time = _animator.action_duration + longer - 0.3
+	_fall_way = Steering.flat(motion.velocity).limit_length(float(Config.get_value("player", "fall_max_speed", 4.0)))
+
+
+## An opponent's body is against his, on the side of `way` (PlayerCollisions).
+func touch_body(way: Vector3) -> void:
+	_contact_left = float(Config.get_value("player", "contact_arm_seconds", 0.35))
+	_contact_way = way
+
+
+func is_down() -> bool:
+	return down_time > 0.0
 
 
 func set_selected(selected: bool) -> void:

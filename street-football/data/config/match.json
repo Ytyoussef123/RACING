@@ -4,6 +4,8 @@
 	"match_seconds": 180.0,
 	"full_time_message_seconds": 4.0,
 	"restart_message_seconds": 1.5,
+	"foul_message_seconds": 2.4,
+	"foul_hurt_message_seconds": 3.4,
 	"default_formation": "2-1-1",
 	"default_difficulty": "normal",
 	"formations": [

@@ -26,7 +26,12 @@ static func seek(player: Player, target: Vector3) -> PlayerIntent:
 	if state.arrived and d < Steering.num("steady_leave_distance", 1.0):
 		return PlayerIntent.new()
 	state.arrived = d < Steering.num("steady_arrive_distance", 0.3)
-	return PlayerIntent.new() if state.arrived else Steering.seek(player, target)
+	if state.arrived:
+		return PlayerIntent.new()
+	var intent := Steering.seek(player, target)
+	# A few steps to make: he walks or jogs there, he does not dash and brake.
+	intent.move *= clampf(d / Steering.num("steady_pace_distance", 5.0), Steering.num("steady_pace_min", 0.35), 1.0)
+	return intent
 
 
 ## Last touch on an outfield player's intent: a sprint started or stopped lasts a moment

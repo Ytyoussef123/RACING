@@ -85,8 +85,13 @@ static func _chase(player: Player, delta: float, ctx: MatchContext) -> PlayerInt
 		return Steering.seek(player, ReceiveAssist.intercept_point(player, ctx))
 	# Stay goal-side of the ball carrier and try a tackle when close enough.
 	var own_goal := Vector3(player.team.own_goal_x(ctx.court), 0.0, 0.0)
-	var goal_side := Steering.flat(own_goal - carrier.position).normalized() * 0.6
-	var intent := Steering.seek(player, carrier.position + goal_side)
+	var goal_side := Steering.flat(own_goal - carrier.position).normalized()
+	var from_him := Steering.flat(player.position - carrier.position)
+	# In front of him he keeps chase_room, facing the ball, instead of running into him.
+	var in_front := smoothstep(0.2, 0.8, from_him.normalized().dot(goal_side))
+	var intent := Steering.seek(player, carrier.position + goal_side * lerpf(0.6, Steering.num("chase_room", 1.0), in_front))
+	if in_front > 0.5 and from_him.length() < Steering.num("chase_face_distance", 2.2):
+		intent.face = Steering.flat(ctx.ball.position - player.position)
 	var state := player.ai
 	state.tackle_timer -= delta
 	var reach := float(Config.get_value("player", "tackle_reach", 1.3)) * Steering.num("tackle_reach_factor", 0.9)

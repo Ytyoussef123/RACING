@@ -16,7 +16,7 @@ static func choose(passer: Player, aim: Vector3, ctx: MatchContext) -> Player:
 	var best_angle: Player = null
 	var best_angle_cos := assist
 	for mate in passer.team.players:
-		if mate == passer:
+		if mate == passer or mate.is_down():
 			continue
 		var to := Vector3(mate.position.x - passer.position.x, 0.0, mate.position.z - passer.position.z)
 		var d := to.length()

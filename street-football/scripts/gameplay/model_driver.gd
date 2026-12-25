@@ -19,6 +19,11 @@ var _head: HeadLook = HeadLook.new()
 ## The way the body is shown (radians): see _steady.
 var _shown_way: float = 0.0
 var _steady_off: float = 0.0
+## The side of the opponent he leans on (to his right, ahead).
+var _press: Vector2 = Vector2.ZERO
+## How much he limps (0..1).
+var _limp: float = 0.0
+var _was_backward: bool = false
 
 
 func _init(model: ModelBody, animator: PlayerAnimator) -> void:
@@ -41,6 +46,11 @@ func update(delta: float, speed: float, forward: float, sideways: float, facing:
 		side_steps = signf(sideways)
 	var backward := forward < _n("backpedal_threshold", -0.4) * speed
 	_model.steer = _steer(speed)
+	if backward != _was_backward:
+		# Another way of running: his legs go to it, they do not jump.
+		_was_backward = backward
+		if _a.move > 0.1:
+			_change_gait()
 	_model.advance(delta, speed, backward, _a.move, side_steps)
 	_watch_for_stop(delta, speed)
 	limbs.lean_forward = deg_to_rad(clampf(_a.accel * _n("accel_lean_per_ms2", 0.8), -_n("brake_lean_max_degrees", 9.0),
@@ -53,6 +63,21 @@ func update(delta: float, speed: float, forward: float, sideways: float, facing:
 		limbs.lean_side *= 1.0 - own
 	limbs.lean_forward = lerpf(limbs.lean_forward, deg_to_rad(_cut.lean_forward), _cut.amount)
 	limbs.lean_side = lerpf(limbs.lean_side, deg_to_rad(_cut.lean_side), _cut.amount)
+	_limp = move_toward(_limp, 1.0 if _a.hurt else 0.0, delta * 2.0)
+	if _limp > 0.0:
+		# Over the bad leg (the right one) he drops to its side, quickly; on the good one he takes his time.
+		var step := maxf(0.0, _model.over_right_leg())
+		limbs.lean_side += deg_to_rad(_n("limp_lean_degrees", 7.0)) * step * _limp * _a.move
+		limbs.lean_forward += deg_to_rad(_n("limp_forward_degrees", 5.0)) * (0.4 + 0.6 * step) * _limp * _a.move
+	if _a.brace > 0.0:
+		# He leans on the other one, a little lower on his legs.
+		var to := _a.rival if _a.rival != Vector3.ZERO else facing
+		var on_side := to.z * facing.x - to.x * facing.z
+		_press = _press.lerp(Vector2(on_side, to.dot(facing)), 1.0 - exp(-8.0 * delta))
+		limbs.lean_side += deg_to_rad(_n("brace_lean_degrees", 7.0)) * _press.x * _a.brace
+		limbs.lean_forward += deg_to_rad(_n("brace_lean_degrees", 7.0)) * 0.25 * maxf(0.0, _press.y) * _a.brace
+	_model.brace = smoothstep(0.0, 1.0, _a.brace) * _n("brace_arm_weight", 0.8)
+	_model.brace_side = _a.brace_side
 	_model.guard = move_toward(_model.guard, 1.0 if _a.guarding and _a.action.is_empty() else 0.0, delta * _n("guard_rate", 5.0))
 	if absf(sideways) > 0.3 and _model.guard < 0.05:
 		_model.guard_side = signf(sideways)
@@ -213,10 +238,20 @@ func _watch_for_stop(delta: float, speed: float) -> void:
 	_peak_speed = maxf(speed, _peak_speed - _n("stop_peak_fall", 8.0) * delta)
 	if _a.accel < -_n("stop_min_braking", 6.0) and _peak_speed > _n("stop_min_speed", 2.6) and speed < _peak_speed * 0.55 \
 			and _a.action.is_empty() and absf(_a.travel) < 0.6:
+		if not _model.stopping():
+			_change_gait()
 		_model.stop()
 		_peak_speed = speed
 	elif _a.accel > 2.0 and speed > _n("stop_cancel_speed", 1.2) or not _a.action.is_empty():
+		if _model.stopping() and _a.action.is_empty():
+			_change_gait()
 		_model.cancel_stop()
+
+
+## The cycle he runs with changes: from the pose he is in, unless a touch or a movement does it already.
+func _change_gait() -> void:
+	if _a.action.is_empty() and _a.touch_time < 0.0:
+		_a.joins(-_n("carry_gait_seconds", 0.22))
 
 
 func _n(key: String, fallback: float) -> float:

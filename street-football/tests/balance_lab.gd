@@ -149,6 +149,8 @@ func _on_full_time(home: int, away: int) -> void:
 	var stats: MatchStats = _match.ctx.stats
 	_add("human shots", stats.shots[0])
 	_add("computer shots", stats.shots[1])
+	_add("human fouls", stats.fouls[0])
+	_add("computer fouls", stats.fouls[1])
 
 
 func _report() -> void:
