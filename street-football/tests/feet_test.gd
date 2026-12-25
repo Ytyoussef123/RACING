@@ -9,7 +9,7 @@ const PLAYER_SCENE := preload("res://scenes/player/player.tscn")
 ## A foot is on the ground when its lowest point is this close to it (m).
 const DOWN := 0.03
 ## Largest accepted average slide of a foot on the ground (m/s).
-const MAX_SLIDE := 0.45
+const MAX_SLIDE := 0.3
 
 var _failures := 0
 var _player: Player
@@ -54,6 +54,7 @@ func _measure(label: String, plan: Array) -> void:
 	var unit := _skeleton.global_transform.basis.get_scale().y
 	var before: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
 	var was_down: Array[bool] = [false, false]
+	var pending: Array[float] = [-1.0, -1.0]
 	var total := 0.0
 	var worst := 0.0
 	var count := 0
@@ -73,9 +74,14 @@ func _measure(label: String, plan: Array) -> void:
 				var down := (pose.y - rest) * unit < DOWN
 				if down and was_down[i]:
 					var slide := Vector2(at.x - before[i].x, at.z - before[i].z).length() / DT
-					total += slide
-					worst = maxf(worst, slide)
-					count += 1
+					# The step that lifts it counts for nothing: it is on its way up (`pending`).
+					if pending[i] >= 0.0:
+						total += pending[i]
+						worst = maxf(worst, pending[i])
+						count += 1
+					pending[i] = slide
+				elif not down:
+					pending[i] = -1.0
 				before[i] = at
 				was_down[i] = down
 	var average := total / maxf(1.0, count)

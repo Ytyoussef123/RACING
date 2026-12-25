@@ -650,7 +650,7 @@ func _test_skill_moves() -> void:
 	var away := 0.0
 	var farthest := 0.0
 	var back_turned := false
-	for i in range(140):
+	for i in range(160):
 		if not p.roulette.active:
 			break
 		p.move(1.0 / 120.0, ctx.court, true)

@@ -1,6 +1,6 @@
 # Skill moves
 
-Last change: 2026-12-23, the roulette goes past the defender (branch `claude/project-thread-1r8xez`). Before: 2026-11-15, the forward flick no longer makes a knock-on (the knock-on is now the joystick double pull) (branch `feature/speed-modes`, commit `a89cab9`)
+Last change: 2026-12-25, the roulette starts and ends more softly (branch `claude/project-thread-uxabsz`). Before that: 2026-12-23, the roulette goes past the defender (branch `claude/project-thread-1r8xez`). Before: 2026-11-15, the forward flick no longer makes a knock-on (the knock-on is now the joystick double pull) (branch `feature/speed-modes`, commit `a89cab9`)
 
 ## What it does now
 - A skill move is a quick flick of the joystick (swipe and release in under 0.22 s) while the player has the ball. Keyboard: C.
@@ -31,6 +31,7 @@ Last change: 2026-12-23, the roulette goes past the defender (branch `claude/pro
 - Tests: `tests/physics_smoke_test.gd` `_test_skill_moves`: elastico, nutmeg, rainbow, drag-back, failed move ("skill: a failed move is a bad touch (ball lost)" now uses a side flick), "skill: forward flick with nobody close is no move (the knock-on is the double pull)". The `SKILL_KNOCK_ON` string was removed. `tests/stats_test.gd`: special skills in the roster data are known names.
 
 ## History (newest first)
+- 2026-12-25: roulette: he runs on for `roulette_windup` 0.12 s while his foot comes to the ball; coming out he turns at `roulette_out_turn` for `roulette_out_seconds`; defenders are fooled at 0.2 s instead of 0.3 (they stole the ball otherwise). Why: the user approved a five-step plan to make the links between movements smooth.
 - 2026-12-23: real roulette (RouletteMove) instead of a spin that sent the ball backward. Why: the user sent a video of a good and a bad roulette. The drag-back keeps the old movement.
 - 2026-11-15: the forward flick no longer makes a single knock-on push; forward = rainbow or nutmeg near a defender, otherwise no move (cooldown given back). Removed the `knock_on` entries in `skills.json` and the `SKILL_KNOCK_ON` string. Why: the user agreed to remove it, the knock-on is now the joystick double pull. Branch `feature/speed-modes`, commit `a89cab9`.
 - 2026-11-14: skill moves on a joystick flick, special skills in play, AI uses moves when a defender is within 2 m, move name pop-ups, skill-move animation, 6 new tests. Why: Phase 6 (skills and polish). Branch `feature/polish`, commit `16fa679`.
