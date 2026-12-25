@@ -86,6 +86,7 @@
 	},
 	"match_hud": {
 		"_note": "Match overlay, pixels of the base screen. dark_kit_*: a nearly black shirt color is drawn lighter on the dark score card. light_fill_luminance: above it, marks and letters on a color are dark.",
+		"power_bar_gap": 4.0,
 		"side_margin": 56,
 		"top_margin": 24,
 		"camera_hole_gap": 12,

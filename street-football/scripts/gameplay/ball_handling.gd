@@ -96,6 +96,11 @@ func bar_shown() -> bool:
 	return is_charging or held_kick.shown()
 
 
+## His last kick has just left (he cannot retake the ball yet).
+func just_kicked() -> bool:
+	return _cooldown > 0.0
+
+
 ## After any kick (Kicks): the touch rhythm starts again and the ball cannot be retaken at once.
 func after_kick() -> void:
 	dribbling.reset()

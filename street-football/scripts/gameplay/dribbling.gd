@@ -216,6 +216,12 @@ func _touch(player: Player, ctx: MatchContext, to_ball: Vector3, dir: Vector3, p
 	var extra: float
 	if mode == Mode.KNOCK_ON:
 		extra = _push_for_gap(_cfg("knock_on_distance", 1.3), ahead, player_along)
+	elif RunOn.easing(player) > 0.0:
+		# Out of his sprint he slows almost as much as the ball: a smaller push goes as far.
+		extra = _push_for_gap(_cfg("run_on_gap", 0.75) * closer, ahead, player_along, RunOn.easing(player))
+	elif charging and player.selected:
+		# A kick is held: he runs on with the ball near his foot, ready for the moment the finger lifts.
+		extra = _push_for_gap(_cfg("run_on_gap", 0.75) * closer, ahead, player_along)
 	elif charging:
 		extra = _cfg("dribble_touch_extra_min", 1.2) * closer
 	elif mode == Mode.WALK:
@@ -238,10 +244,11 @@ func _touch(player: Player, ctx: MatchContext, to_ball: Vector3, dir: Vector3, p
 
 ## Extra speed for a touch from `ahead` meters that sends the ball `gap` meters ahead of the
 ## player at its farthest: the ground slows it (dribble friction, rolling friction and drag at the
-## player's speed) while he keeps his speed.
-static func _push_for_gap(gap: float, ahead: float, player_speed: float) -> float:
+## player's speed) while he keeps his speed (or slows down himself, by `easing` m/s2).
+static func _push_for_gap(gap: float, ahead: float, player_speed: float, easing: float = 0.0) -> float:
 	var slowing := _cfg("dribble_ball_friction", 3.0) + float(Config.get_value("ball", "rolling_friction", 1.6)) \
 		+ float(Config.get_value("ball", "rolling_drag", 0.25)) * player_speed
+	slowing = maxf(0.5, slowing - easing)
 	var room := maxf(0.0, gap - maxf(0.0, ahead))
 	return minf(sqrt(2.0 * slowing * room), _cfg("dribble_max_push", 6.0))
 

@@ -63,9 +63,10 @@ func bar_value() -> float:
 	return loft_power() if lofted else charge
 
 
-## The bar shows on a lofted kick at once, on a ground kick after the tap time.
+## The bar shows on a lofted kick at once; on a ground kick a little after the press (kick_bar_seconds),
+## empty until the tap time is over: he sees that the button is held before the power starts.
 func shown() -> bool:
-	return not kind.is_empty() and (lofted or time > _tap())
+	return not kind.is_empty() and (lofted or time > float(Config.get_value("player", "kick_bar_seconds", 0.12)))
 
 
 static func _lofted(intent: PlayerIntent, which: String) -> bool:

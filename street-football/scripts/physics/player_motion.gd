@@ -20,6 +20,8 @@ var speed_factor: float = 1.0
 var energy_mult: float = 1.0
 ## Multiplies the turning speed: calmer while receiving a pass (Reception).
 var turn_factor: float = 1.0
+## Above 0: he slows down this hard (m/s2) instead of `deceleration` (RunOn), set by Player every frame.
+var soft_braking: float = 0.0
 
 ## The push he gives now, m/s2 (it takes push_seconds to change).
 var _push: Vector3 = Vector3.ZERO
@@ -132,7 +134,7 @@ func _accelerate(target: Vector3, grip: float, delta: float) -> void:
 	var ahead := velocity / speed if speed > 0.1 else diff.normalized()
 	var along := ahead * diff.dot(ahead)
 	var across := diff - along
-	var rate := _deceleration
+	var rate := soft_braking if soft_braking > 0.0 else _deceleration
 	if diff.dot(ahead) > 0.0:
 		rate = _acceleration * _accel_mult * (1.0 - _fade * clampf(speed / maxf(0.1, target.length()), 0.0, 1.0))
 	# Both parts together never push harder than a straight change would.

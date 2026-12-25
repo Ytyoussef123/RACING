@@ -24,6 +24,13 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 - `posture.gd` (new, only the photographed men): the back leans half as much in one line, the head stops at 20 degrees back, standing still the hips go above the feet and the legs are almost straight. Upper back when running 24 to 11 degrees, defending 45 to 22, knees standing 20-30 to 11-15. Bodies: shoulder joint 4 cm higher, no open edge under the arms, twice the triangles on the shirt for the same total (`EASE`).
 - Motion page: his first man, and a button Avant / Maintenant (`pack.py earlier=`).
 
+### 2026-12-25: holding a kick no longer stops his run (no APK)
+- User request: running with the ball and holding PASS did not look natural. He should keep running (only losing the sprint), a small power bar shows on the player, and the pass leaves when the finger lifts. Same for the long pass and SHOOT.
+- Filmed (`tests/kick_run_lab`): leaving SPRINT braked 6.6 to 4.1 m/s at 14 m/s2, the ball ran 1.2 m ahead with no touch for about 0.75 s, a pass slowed him to 75 %, after the kick his legs stayed stiff, the power bar covered the name.
+- Now: he eases from sprint to run (`scripts/gameplay/run_on.gd`, person's player only), the ball stays close, he runs on after the kick and the pass, and the bar sits on top of the name tag. Details in `docs/features/passing-and-receiving.md`.
+- Measured: braking 13.6 -> 5.0 m/s2, slowest during the kick 3.1 -> 4.1 m/s, ball at the kick 0.46 to 0.80 m out of a sprint. Out of a plain run, a ball he pushed just before can still be kicked at about 1.0 m.
+- All 14 headless suites 0 failures. No APK (user request), phone test pending. Branch `claude/project-thread-ksba5x`.
+
 ### 2026-12-25: the men get an athlete's body (no APK)
 - User report on 0.9.15: "they have lost their body... they don't feel like normal humans", then shoulders, chest, back and joints named one by one. Filmed in a real match beside the old bodies: the shirt was a tube, the shoulders 5 cm too narrow, the legs short; elbows and knees bent over 25 cm like rubber; the upper back followed the hips and the thighs; the left upper arm of `man_0` counted as shirt; black cloth was crushed to pure black in the shade.
 - Fixed in `photo_player.py` (`Athlete`, `Rig.bend`, `Rig.bend_back`, `Light.part_arms`) and `footballer_photo.gdshader` (`own_black`, `shade_fill`, `black_fill` in `body.json`). Stretched cloth edges per frame: defender 27 to 15, winger 20 to 15, first man 32 to 13. 13 suites pass. Shown on the motion page; the next APK waits for the user.

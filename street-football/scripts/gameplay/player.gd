@@ -302,7 +302,7 @@ func move(delta: float, court: CourtData, dribbling: bool) -> void:
 		sprint = false
 		walk = false
 		knock_on = false
-	if handling.steps_in(self) and not is_keeper:
+	if handling.steps_in(self) and not is_keeper and not RunOn.running(self):
 		dir *= float(Config.get_value("player", "kick_swing_slow", 1.0))
 		sprint = false
 		knock_on = false
@@ -310,6 +310,7 @@ func move(delta: float, court: CourtData, dribbling: bool) -> void:
 	# On the ground after a dive, he does not turn.
 	var face := motion.facing if is_diving() else intent.face
 	motion.turn_factor *= roulette.turn_share(delta)
+	motion.soft_braking = RunOn.braking(self, dribbling)
 	motion.step(delta, dir, sprint, dribbling, walk, knock_on, face)
 	position += motion.velocity * delta
 	if ball_in_hands:
