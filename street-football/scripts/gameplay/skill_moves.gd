@@ -35,7 +35,7 @@ static func perform(player: Player, ctx: MatchContext, flick: Vector3, roll: flo
 		_do(move, player, ctx, dir)
 		fool_defenders(player, ctx)
 	var looks := {"step_over": "feint", "elastico": "feint", "drag_back": "drag_back", "roulette": "roulette"}
-	player.animate(str(looks.get(move, "skill")), side)
+	player.animate(str(looks.get(move, "skill")), side, 0.0, RouletteMove.windup() if move == "roulette" else 0.0)
 	ctx.emit_event("skill", player.position, 1.0, "SKILL_" + move.to_upper())
 	return move
 

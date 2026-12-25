@@ -55,6 +55,11 @@ static func run_onto(player: Player, ctx: MatchContext) -> PlayerIntent:
 ## asks the least change of his run, and soon rather than late (sooner still with an opponent near). The
 ## earliest point would send him back toward the passer, then make him turn round again.
 static func meeting_point(player: Player, ctx: MatchContext) -> Vector3:
+	return meeting(player, ctx)[0]
+
+
+## [meeting_point, seconds until the ball is there].
+static func meeting(player: Player, ctx: MatchContext) -> Array:
 	var sim := ctx.ball.copy()
 	var step := 1.0 / maxf(1.0, _cfg("receive_prediction_rate", 20.0))
 	var speed := player.motion.top_speed(true) * _cfg("receive_speed_margin", 0.85)
@@ -66,6 +71,7 @@ static func meeting_point(player: Player, ctx: MatchContext) -> Vector3:
 	var run := Steering.flat(player.motion.velocity)
 	var best := INF
 	var point := Vector3.INF
+	var when := 0.0
 	var t := 0.0
 	while t < _cfg("receive_prediction_seconds", 2.0):
 		sim.step(step)
@@ -82,7 +88,8 @@ static func meeting_point(player: Player, ctx: MatchContext) -> Vector3:
 		if cost < best:
 			best = cost
 			point = here
-	return point if point != Vector3.INF else intercept_point(player, ctx)
+			when = t
+	return [point, when] if point != Vector3.INF else [intercept_point(player, ctx), 0.0]
 
 
 static func apply(player: Player, intent: PlayerIntent, ctx: MatchContext) -> PlayerIntent:
@@ -104,17 +111,43 @@ static func apply(player: Player, intent: PlayerIntent, ctx: MatchContext) -> Pl
 		assisted.move = stride
 		assisted.sprint = intent.sprint
 		return assisted
-	var target := meeting_point(player, ctx)
-	var to := Steering.flat(target - player.position)
+	_go_to_meet(player, ctx, assisted)
+	if settling(player, ctx):
+		_settle(player, ctx, assisted)
+	return assisted
+
+
+## The same for a player of the AI.
+static func ai_intent(player: Player, ctx: MatchContext) -> PlayerIntent:
+	var intent := PlayerIntent.new()
+	_go_to_meet(player, ctx, intent)
+	if settling(player, ctx):
+		_settle(player, ctx, intent)
+	return intent
+
+
+static func _settle(player: Player, ctx: MatchContext, intent: PlayerIntent) -> void:
+	intent.move = intent.move.limit_length(_cfg("receive_settle_move", 0.6))
+	intent.sprint = false
+	intent.face = Steering.flat(ctx.ball.position - player.position)
+
+
+static func _go_to_meet(player: Player, ctx: MatchContext, intent: PlayerIntent) -> void:
+	var meet := meeting(player, ctx)
+	var to := Steering.flat((meet[0] as Vector3) - player.position)
 	var d := to.length()
 	if d > 0.15:
-		assisted.move = to / d * clampf(d / _cfg("receive_arrive_distance", 0.8), 0.0, 1.0)
-	assisted.sprint = d > _cfg("receive_sprint_distance", 2.5)
-	if settling(player, ctx):
-		assisted.move = assisted.move.limit_length(_cfg("receive_settle_move", 0.35))
-		assisted.sprint = false
-		assisted.face = Steering.flat(ctx.ball.position - player.position)
-	return assisted
+		intent.move = to / d * clampf(d / _cfg("receive_arrive_distance", 0.8), 0.0, 1.0)
+	intent.sprint = d > _cfg("receive_sprint_distance", 2.5)
+	var needed := d / maxf(0.1, float(meet[1]))
+	if d > 0.15 and float(meet[1]) > 0.0 and _alone(player, ctx):
+		# Nobody near: he arrives with the ball, not before it to stand and wait.
+		var pace := needed * _cfg("receive_pace_margin", 1.15) / player.motion.top_speed(false)
+		intent.move = to / d * clampf(pace, _cfg("receive_pace_min", 0.3), 1.0)
+		intent.sprint = pace > 1.0
+	if needed < _cfg("receive_shuffle_speed", 2.0) and d < _cfg("receive_shuffle_distance", 2.0):
+		# A few steps to place himself: he keeps looking at the ball.
+		intent.face = Steering.flat(ctx.ball.position - player.position)
 
 
 ## The stick already takes him where the ball will be: he keeps running and takes it in his stride,
@@ -147,6 +180,11 @@ static func settling(player: Player, ctx: MatchContext) -> bool:
 	var left := FirstTouch.seconds_to_foot(player, ctx)
 	if left < 0.0 or left > _cfg("receive_settle_seconds", 0.35):
 		return false
+	return _alone(player, ctx)
+
+
+## No opponent within receive_settle_room.
+static func _alone(player: Player, ctx: MatchContext) -> bool:
 	for p in ctx.all_players:
 		if p.team != player.team and p.flat_distance_to(player.position) < _cfg("receive_settle_room", 3.0):
 			return false

@@ -198,8 +198,9 @@ func _soles_on_ball(limbs: LimbPlacer) -> void:
 		limbs.foot_weight = 0.0
 	var blend := _n("reach_sole_blend", 0.08)
 	for touch: Array in _cfg.get("reach_soles", []):
-		var w := smoothstep(float(touch[0]) - blend, float(touch[0]), _a.action_time) \
-			* (1.0 - smoothstep(float(touch[1]), float(touch[1]) + blend, _a.action_time))
+		var at := _a.action_time - _a.lead
+		var w := smoothstep(float(touch[0]) - blend, float(touch[0]), at) \
+			* (1.0 - smoothstep(float(touch[1]), float(touch[1]) + blend, at))
 		if w > limbs.foot_weight:
 			limbs.foot_weight = w
 			limbs.foot_side = _a.side * float(touch[2])

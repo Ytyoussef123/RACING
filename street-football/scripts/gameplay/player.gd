@@ -97,6 +97,7 @@ func update_look(delta: float, part: float = 1.0) -> void:
 	_animator.keeper = is_keeper
 	_animator.holding = ball_in_hands
 	_animator.awaiting = reception.expecting()
+	_animator.next_way = handling.next_way
 	_animator.has_ball = handling.dribbling.active
 	_animator.wanted = Vector3(intent.move.x, 0.0, intent.move.z) if not is_keeper and stun_timer <= 0.0 and slide_time <= 0.0 else Vector3.ZERO
 	_animator.strafing = intent.face.length() > 0.1 or is_keeper
@@ -250,9 +251,14 @@ func move(delta: float, court: CourtData, dribbling: bool) -> void:
 		sprint = false
 		walk = false
 		knock_on = false
+	if handling.steps_in(self) and not is_keeper:
+		dir *= float(Config.get_value("player", "kick_swing_slow", 1.0))
+		sprint = false
+		knock_on = false
 	Stamina.update(self, delta, (sprint or knock_on) and dir.length() > 0.2, walk or dir.length() < 0.2)
 	# On the ground after a dive, he does not turn.
 	var face := motion.facing if is_diving() else intent.face
+	motion.turn_factor *= roulette.turn_share(delta)
 	motion.step(delta, dir, sprint, dribbling, walk, knock_on, face)
 	position += motion.velocity * delta
 	if ball_in_hands:

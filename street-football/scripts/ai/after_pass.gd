@@ -1,7 +1,7 @@
 class_name AfterPass
 extends RefCounted
 ## What a player does just after his pass (AI players, and the human's player once the control has
-## gone to the receiver): he stops for a moment looking at the ball, then jogs to his next place
+## gone to the receiver): he slows down for a moment looking at the ball, then jogs to his next place
 ## (backward, still facing the ball, when that place is behind him; forward otherwise), and only
 ## then runs again. A give-and-go or a run in behind starts right after the short stop, at running
 ## pace (no sprint) until the jog time is over.
@@ -24,7 +24,9 @@ static func adjust(player: Player, intent: PlayerIntent, delta: float, ctx: Matc
 		return
 	var to_ball := Steering.flat(ctx.ball.position - player.position)
 	if state.after_pass > Steering.num("after_pass_jog_seconds", 1.2):
-		intent.move = Vector3.ZERO
+		# The steps that carry him on after the kick, slower and slower.
+		var run := Steering.flat(player.motion.velocity)
+		intent.move = run.normalized() * Steering.num("after_pass_carry", 0.35) if run.length() > 1.0 else Vector3.ZERO
 		intent.sprint = false
 		intent.face = to_ball
 		return

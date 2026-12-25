@@ -64,6 +64,8 @@ var ball_rise: float = 0.0
 var clip: String = ""
 ## Where the kick in progress sends the ball (flat), ZERO when unknown.
 var kick_way: Vector3 = Vector3.ZERO
+## Where the kick that waits for the ball will send it, ZERO when none.
+var next_way: Vector3 = Vector3.ZERO
 ## The ball is at his feet; where he wants to run (flat).
 var has_ball: bool = false
 var wanted: Vector3 = Vector3.ZERO
@@ -91,8 +93,7 @@ func _init(rig: PlayerRig) -> void:
 func play(new_action: String, new_side: float = 1.0, reach: float = 0.0, contact: float = 0.0, way: Vector3 = Vector3.ZERO) -> void:
 	action = new_action
 	clip = new_action
-	# The first sole of a roulette is on the ball at once.
-	_joins(-_n("carry_roulette_seconds", 0.07) if action == "roulette" else contact)
+	_joins(contact)
 	kick_way = way
 	lead = contact
 	action_time = 0.0

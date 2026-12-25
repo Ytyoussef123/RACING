@@ -6,6 +6,8 @@ extends RefCounted
 
 ## Turned from where the player faces (radians around the vertical, + to his left).
 var turn: float = 0.0
+## How fast it turns, rad/s.
+var _speed: float = 0.0
 var _spot: Vector3 = Vector3.ZERO
 var _set: bool = false
 
@@ -25,12 +27,18 @@ static func foot(player: Player, action: String, way: Vector3) -> float:
 func update(delta: float, a: PlayerAnimator, limbs: LimbPlacer, place: Vector3, facing: Vector3, velocity: Vector3) -> void:
 	var kicking := not a.action.is_empty() and a.lead > 0.0 and (_list("stance_actions").has(a.action))
 	var goal := 0.0
-	if kicking and a.kick_way != Vector3.ZERO and a.action_time < a.lead + _n("stance_turn_hold", 0.12):
-		goal = wrapf(atan2(a.kick_way.x, a.kick_way.z) - atan2(facing.x, facing.z), -PI, PI)
-		var most := deg_to_rad(_n("stance_turn_max", 70.0))
-		goal = clampf(goal, -most, most) * _n("stance_turn_share", 0.85)
+	var opening := a.next_way != Vector3.ZERO and (a.action.is_empty() or not kicking)
+	if opening:
+		# He knows where he will play it and is still running to the ball: he opens little by little.
+		goal = _goal(a.next_way, facing) * _n("stance_open_share", 0.55)
+	elif kicking and a.kick_way != Vector3.ZERO and a.action_time < a.lead + _n("stance_turn_hold", 0.12):
+		# Running across the way of the ball he does not turn all the way: his leg comes round.
+		var run := smoothstep(1.5, 3.5, Vector2(velocity.x, velocity.z).length())
+		goal = _goal(a.kick_way, facing) * lerpf(_n("stance_turn_share", 0.85), _n("stance_turn_share_run", 0.65), run)
 	var left := maxf(0.03, a.lead - a.action_time) if goal != 0.0 and a.action_time < a.lead else 1.0 / _n("stance_turn_back", 7.0)
-	turn = lerpf(turn, goal, 1.0 - exp(-delta * (1.0 / left if goal == 0.0 else 2.0 / left)))
+	var rate := _n("stance_open_rate", 6.0) if opening else 1.0 / left if goal == 0.0 else 2.0 / left
+	_speed = move_toward(_speed, (goal - turn) * rate, _n("stance_turn_push", 40.0) * delta)
+	turn += _speed * delta
 	limbs.stand_weight = 0.0
 	_carry_hips(delta, a, limbs, place)
 	if not kicking or not a.ball_known or _list("stance_free_foot").has(a.action):
@@ -57,6 +65,11 @@ func update(delta: float, a: PlayerAnimator, limbs: LimbPlacer, place: Vector3, 
 	# He has run past it: the foot lifts.
 	var far := Vector2(_spot.x - place.x, _spot.z - place.z).length()
 	limbs.stand_weight = w * (1.0 - smoothstep(0.5, 0.7, far))
+
+
+static func _goal(way: Vector3, facing: Vector3) -> float:
+	var most := deg_to_rad(_n("stance_turn_max", 70.0))
+	return clampf(wrapf(atan2(way.x, way.z) - atan2(facing.x, facing.z), -PI, PI), -most, most)
 
 
 ## A ground pass: his weight goes over the standing foot, then back over both feet.

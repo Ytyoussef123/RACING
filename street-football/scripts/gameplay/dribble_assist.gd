@@ -36,4 +36,8 @@ static func _turn_to_ball(intent: PlayerIntent, move: Vector3, to_ball: Vector3,
 	if to_ball.dot(move.normalized()) >= away * d:
 		return
 	intent.dribble_dir = move
-	intent.move = to_ball / d * move.length()
+	# Ahead of him but aside: he bends his run toward it. Behind: he goes straight to it.
+	var way := move.normalized()
+	var aside := maxf(0.0, to_ball.dot(way) / d)
+	var keep := float(Config.get_value("player", "dribble_turn_keep", 0.7)) * smoothstep(0.0, 0.5, aside)
+	intent.move = (to_ball / d + way * keep).normalized() * move.length()

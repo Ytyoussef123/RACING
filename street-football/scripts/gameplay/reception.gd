@@ -60,6 +60,8 @@ func _before(player: Player, ctx: MatchContext, delta: float) -> void:
 		and run.length() > _n("reception_run_speed", 3.6)
 	if not _facing_ball and (in_stride or left > _n("reception_ready_seconds", 0.8)):
 		_look = Vector3.ZERO
+		# Running onto it he bends his run: his body does not swing round at once.
+		player.motion.turn_factor = _n("reception_run_turn", 0.6)
 		return
 	_facing_ball = true
 	if to_ball.length() < 0.3:

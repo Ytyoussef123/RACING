@@ -73,6 +73,16 @@ func block_control(seconds: float) -> void:
 	_cooldown = maxf(_cooldown, seconds)
 
 
+## Where the kick that waits for the ball will go (look only: the body opens before it).
+var next_way: Vector3 = Vector3.ZERO
+
+
+## His leg swings for a pass and the ball is close enough: he shortens his last steps (Player.move).
+func steps_in(player: Player) -> bool:
+	return _swing.active() and _queued in ["pass", "through"] and player.ball != null \
+		and player.flat_distance_to(player.ball.position) < _cfg("kick_swing_slow_room", 0.75)
+
+
 func has_queued_kick() -> bool:
 	return not _queued.is_empty()
 
@@ -162,6 +172,7 @@ func update(delta: float, player: Player, ctx: MatchContext) -> void:
 			_cooldown = _cfg("kick_cooldown", 0.35)
 	elif possession.holder == null or possession.holder.team != player.team:
 		BodyBounce.apply(player, ctx)
+	next_way = Vector3.ZERO if player.roulette.active or player.ball_in_hands else waiting_kick_way(player, ctx)
 	dribbling.active = possession.holder == player and not player.ball_in_hands and not player.roulette.active
 	if player.ball_in_hands and possession.holder != player:
 		player.ball_in_hands = false

@@ -147,12 +147,17 @@ func update(player: Player, ctx: MatchContext, delta: float, kick_waiting: bool,
 			else:
 				_turn_touch(player, ctx, to_ball, move, mode)
 		return true
-	if ball_vel.dot(dir) > player_along + 0.3:
+	# It rolls away to one side (after a turn): a small touch brings it back in front of him at once,
+	# rather than a detour to fetch it later.
+	var drift := to_ball + ball_vel * _cfg("dribble_drift_seconds", 0.45)
+	drift -= dir * drift.dot(dir)
+	var astray := drift.length() > _cfg("dribble_drift_max", 0.4) and dist <= touch_reach * _cfg("dribble_windup_reach_margin", 1.3)
+	if ball_vel.dot(dir) > player_along + 0.3 and not astray:
 		return true
 	# Running onto the ball: the swing starts when the ball will be in reach at the end of it.
 	var lead := _cfg("dribble_touch_windup", 0.1)
 	var closing := maxf(0.0, player_along - ball_vel.dot(dir))
-	if dist - closing * lead > touch_reach:
+	if dist - closing * lead > touch_reach and not astray:
 		return true
 	player.animate_touch(_foot(player, to_ball), lead)
 	if lead <= 0.0:
@@ -266,7 +271,7 @@ func _turn_touch(player: Player, ctx: MatchContext, to_ball: Vector3, move: Vect
 			lead = _cfg("dribble_turn_touch_lead", 0.6) * player.stat("dribble_touch_extra_mult", 1.0)
 	var target_vel := dir * target_speed
 	# A sharper turn takes longer: the ball waits for him instead of leaving without him.
-	time = clampf((target_vel - player_vel).length() / maxf(1.0, _cfg("acceleration", 20.0)), time, _cfg("dribble_turn_touch_time_max", 0.55))
+	time = clampf((target_vel - player_vel).length() / maxf(1.0, _cfg("turn_acceleration", 20.0)), time, _cfg("dribble_turn_touch_time_max", 0.55))
 	var player_moves := (player_vel + target_vel) * 0.5 * time
 	var travel := player_moves + dir * lead - to_ball
 	var distance := travel.length()

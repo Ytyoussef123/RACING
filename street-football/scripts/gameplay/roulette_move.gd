@@ -8,7 +8,11 @@ extends RefCounted
 ## (tools/players/keyed_moves.py): rebuild it when they change.
 
 var active: bool = false
+## Below 0: he runs on while his foot comes to the ball (roulette_windup).
 var time: float = 0.0
+
+## Seconds left just after it, while he still turns softly.
+var coming_out: float = 0.0
 
 var _from: Vector3 = Vector3.ZERO
 var _ahead: Vector3 = Vector3.RIGHT
@@ -17,22 +21,42 @@ var _exit: Vector3 = Vector3.BACK
 var _start_speed: float = 0.0
 var _ball_from: Vector2 = Vector2.ZERO
 var _fooled: bool = false
+var _begin_next: bool = false
 
 
 func start(player: Player, ctx: MatchContext, exit_side: float) -> void:
 	active = true
-	time = 0.0
+	time = -windup()
 	_fooled = false
-	_from = player.position
 	_ahead = player.motion.facing
 	_exit = Vector3(-_ahead.z, 0.0, _ahead.x) * exit_side
 	_start_speed = maxf(0.0, player.motion.velocity.dot(_ahead))
-	var to := ctx.ball.position - player.position
+	_begin(player, ctx.ball)
+
+
+## The paths start from where he and the ball are now.
+func _begin(player: Player, ball: BallPhysics) -> void:
+	_from = player.position
+	var to := ball.position - player.position
 	_ball_from = Vector2(to.dot(_exit), to.dot(_ahead))
+
+
+## Seconds from the flick until his foot is on the ball.
+static func windup() -> float:
+	return _n("roulette_windup", 0.0)
 
 
 func cancel() -> void:
 	active = false
+	coming_out = 0.0
+
+
+## Just after it: how fast he turns to his next way (1: as usual).
+func turn_share(delta: float) -> float:
+	if coming_out <= 0.0:
+		return 1.0
+	coming_out -= delta
+	return _n("roulette_out_turn", 0.5)
 
 
 ## +1 when he comes out to his right, -1 to his left: the side with room, away from the defenders.
@@ -58,6 +82,13 @@ static func exit_side(player: Player, ctx: MatchContext, flick: Vector3) -> floa
 
 ## Moves the player for this step (in place of his own running).
 func step(player: Player, delta: float) -> void:
+	if time < 0.0:
+		time = minf(0.0, time + delta)
+		player.motion.velocity = _ahead * _start_speed
+		player.motion.turn_rate = 0.0
+		if time >= 0.0:
+			_begin_next = true
+		return
 	var before := _place("roulette_body", time, Vector2.ZERO, _start_speed)
 	time += delta
 	var now := _place("roulette_body", time, Vector2.ZERO, _start_speed)
@@ -70,6 +101,20 @@ func step(player: Player, delta: float) -> void:
 
 ## Takes the ball along (in place of the dribbling). The defenders are fooled by the first touch.
 func carry(player: Player, ctx: MatchContext, delta: float) -> void:
+	if time < 0.0 or _begin_next:
+		# It rolls on in front of him, to where his foot meets it.
+		var spot := player.position + _ahead * _n("roulette_ball_start", 0.5)
+		var to := Steering.flat(spot - ctx.ball.position)
+		var go := _ahead * _start_speed + (to / maxf(-time, delta * 2.0)).limit_length(_n("roulette_ball_gather", 2.5))
+		ctx.ball.controlled = true
+		ctx.ball.velocity.x = go.x
+		ctx.ball.velocity.z = go.z
+		if _begin_next:
+			_begin_next = false
+			_begin(player, ctx.ball)
+		ctx.possession.touched(player)
+		if time < 0.0:
+			return
 	var last := float(_times()[-1])
 	var next := time + delta
 	var way: Vector3
@@ -87,6 +132,8 @@ func carry(player: Player, ctx: MatchContext, delta: float) -> void:
 		_fooled = true
 		SkillMoves.fool_defenders(player, ctx)
 	active = next < last
+	if not active:
+		coming_out = _n("roulette_out_seconds", 0.35)
 
 
 func _ball_place(at: float) -> Vector3:

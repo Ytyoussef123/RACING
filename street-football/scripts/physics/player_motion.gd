@@ -3,6 +3,8 @@ extends RefCounted
 ## Pure player movement on the ground plane: acceleration, speed modes and turning.
 ## Speed modes: walk (soft joystick, fixed walking speed), run (the move length scales the run
 ## speed), sprint, and knock-on (with the ball: full sprint speed, the ball being pushed ahead).
+## He pushes off and brakes over several steps: strongest at a standstill, less and less as he nears his
+## speed, and never at full strength at once. Bending his run stays quick (turn_acceleration).
 ## Turning grip depends on the speed: sharper turns when slow, wider at full sprint.
 ## Base numbers come from data/config/player.json; the player's stat sheet scales them
 ## (apply_sheet) and tiredness lowers the top speed (energy_mult).
@@ -19,11 +21,16 @@ var energy_mult: float = 1.0
 ## Multiplies the turning speed: calmer while receiving a pass (Reception).
 var turn_factor: float = 1.0
 
+## The push he gives now, m/s2 (it takes push_seconds to change).
+var _push: Vector3 = Vector3.ZERO
 var _run_speed: float
 var _sprint_speed: float
 var _dribble_factor: float
 var _acceleration: float
 var _deceleration: float
+var _turn_acceleration: float
+var _fade: float
+var _push_seconds: float
 var _turn_speed: float
 var _dribble_turn_speed: float
 var _turn_ease: float
@@ -45,6 +52,9 @@ func _init() -> void:
 	_dribble_factor = _cfg("dribble_speed_factor", 0.92)
 	_acceleration = _cfg("acceleration", 20.0)
 	_deceleration = _cfg("deceleration", 20.0)
+	_turn_acceleration = _cfg("turn_acceleration", 20.0)
+	_fade = _cfg("acceleration_fade", 0.0)
+	_push_seconds = _cfg("push_seconds", 0.0)
 	_turn_speed = deg_to_rad(_cfg("turn_speed_degrees", 720.0))
 	_dribble_turn_speed = deg_to_rad(_cfg("dribble_turn_speed_degrees", 540.0))
 	_turn_ease = _cfg("turn_ease", 16.0)
@@ -66,6 +76,7 @@ func apply_sheet(sheet: Dictionary) -> void:
 
 func reset(new_facing: Vector3) -> void:
 	velocity = Vector3.ZERO
+	_push = Vector3.ZERO
 	turn_rate = 0.0
 	var flat := Vector3(new_facing.x, 0.0, new_facing.z)
 	facing = flat.normalized() if flat.length() > 0.001 else Vector3.RIGHT
@@ -101,32 +112,39 @@ func step(delta: float, move: Vector3, sprint: bool, dribbling: bool, walk: bool
 		target = wanted.normalized() * walk_speed(dribbling) if moving else Vector3.ZERO
 	else:
 		target = wanted * top_speed(sprint, dribbling)
-	var rate := _acceleration * _accel_mult if moving else _deceleration
 	var grip := _grip(Vector2(velocity.x, velocity.z).length())
-	_accelerate(target, rate, grip, delta)
+	_accelerate(target, grip, delta)
 	# `face`: the body looks there instead of where he goes (jogging backward).
 	var look := Vector3(face.x, 0.0, face.z)
 	_turn(delta, look if look.length() > 0.1 else wanted, dribbling, grip)
 
 
-## Moves the velocity toward the target at `rate`; the part of the change that turns the run
-## (across the current direction) goes `grip` times as fast. grip 1 = straight toward the target.
-func _accelerate(target: Vector3, rate: float, grip: float, delta: float) -> void:
+## Moves the velocity toward the target. Along his run he speeds up at `acceleration` (less near his
+## top speed: acceleration_fade) or brakes at `deceleration`; the part of the change that bends the run
+## goes at turn_acceleration x `grip`.
+func _accelerate(target: Vector3, grip: float, delta: float) -> void:
 	var diff := target - velocity
-	var dist := diff.length()
-	if dist < 0.0001:
+	if diff.length() < 0.0001 or delta <= 0.0:
 		velocity = target
+		_push = Vector3.ZERO
 		return
-	var change := diff / dist * rate * delta
 	var speed := velocity.length()
-	if speed > 0.1:
-		var along_dir := velocity / speed
-		var along := along_dir * change.dot(along_dir)
-		change = along + (change - along) * grip
-	if change.length() >= dist:
+	var ahead := velocity / speed if speed > 0.1 else diff.normalized()
+	var along := ahead * diff.dot(ahead)
+	var across := diff - along
+	var rate := _deceleration
+	if diff.dot(ahead) > 0.0:
+		rate = _acceleration * _accel_mult * (1.0 - _fade * clampf(speed / maxf(0.1, target.length()), 0.0, 1.0))
+	# Both parts together never push harder than a straight change would.
+	var share := along.length() / maxf(0.0001, along.length() + across.length())
+	var wanted := along.normalized() * rate * share + across.normalized() * _turn_acceleration * grip * (1.0 - share)
+	_push = wanted if _push_seconds <= 0.0 else _push.lerp(wanted, 1.0 - exp(-delta / _push_seconds))
+	var next := velocity + _push * delta
+	if (target - next).dot(diff) <= 0.0:
 		velocity = target
+		_push = Vector3.ZERO
 	else:
-		velocity += change
+		velocity = next
 
 
 ## Turning grip at this speed: turn_grip_walk at walking pace, 1 at run speed, turn_grip_sprint

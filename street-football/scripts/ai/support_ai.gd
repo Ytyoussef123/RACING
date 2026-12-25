@@ -10,12 +10,7 @@ static func intent_for(player: Player, delta: float, ctx: MatchContext, brain: T
 	if possession.holder == null and possession.pass_target == player:
 		if possession.last_through:
 			return ReceiveAssist.run_onto(player, ctx)
-		var coming := Steering.seek(player, ReceiveAssist.meeting_point(player, ctx))
-		if ReceiveAssist.settling(player, ctx):
-			coming.move = coming.move.limit_length(float(Config.get_value("player", "receive_settle_move", 0.35)))
-			coming.sprint = false
-			coming.face = Steering.flat(ctx.ball.position - player.position)
-		return coming
+		return ReceiveAssist.ai_intent(player, ctx)
 	if AttackRoles.in_possession(player.team, ctx):
 		return AttackShape.intent_for(player, delta, ctx, brain)
 	if player == brain.chaser:

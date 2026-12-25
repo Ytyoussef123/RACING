@@ -57,11 +57,11 @@
 			"shot_power_error": 0.08
 		},
 		"normal": {
-			"pass_reaction": 0.3,
-			"steal_wait": 0.8,
+			"pass_reaction": 0.35,
+			"steal_wait": 0.9,
 			"intercept_reach": 0.85,
 			"decision_interval": 0.28,
-			"speed_factor": 0.97,
+			"speed_factor": 0.95,
 			"shot_error_degrees": 3.0,
 			"shoot_range": 9.5,
 			"pass_tendency": 0.25,
@@ -282,6 +282,7 @@
 	"_after_pass": "After his pass a player stops for after_pass_settle_seconds facing the ball, then jogs (after_pass_jog_speed of his run speed, backward facing the ball when going away from it) for after_pass_jog_seconds before running again.",
 	"slide_tackle_chance": 0.15,
 	"after_pass_settle_seconds": 0.25,
+	"after_pass_carry": 0.35,
 	"after_pass_jog_seconds": 1.2,
 	"after_pass_jog_speed": 0.7,
 	"give_go_seconds": 1.6,

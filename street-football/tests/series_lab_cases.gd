@@ -71,6 +71,16 @@ func _go(p: Player, x: float, z: float, sprint: bool = false) -> void:
 	p.intent.sprint = sprint and p.intent.move.length() > 0.9
 
 
+## Jogs on up the field.
+func _jog(p: Player, strength: float) -> void:
+	p.intent.move = Vector3.RIGHT * strength
+
+
+## Runs up the field to stay level with `x`, a little faster or slower, without ever stopping.
+func _level(p: Player, x: float, z: float) -> void:
+	p.intent.move = Vector3(clampf(0.7 + (x - p.position.x) * 0.25, 0.45, 1.0), 0.0, clampf((z - p.position.z) * 0.15, -0.3, 0.3)).limit_length(1.0)
+
+
 ## Asks for a pass to `mate`, once.
 func _give(p: Player, mate: Player, kind: String) -> void:
 	p.intent.aim = Steering.flat(mate.position - p.position).normalized()
@@ -95,7 +105,7 @@ func _series_cross(cast: Dictionary, ctx: MatchContext, i: int) -> void:
 		if i >= 50:
 			_give(a, b, "ground")
 	else:
-		_go(a, 5.0, 0.0)
+		_jog(a, 0.5)
 	if marks.size() < 2:
 		b.intent.move = Vector3(1.0, 0.0, -0.15).normalized() * 0.6
 		_receive(b, ctx, Vector3.RIGHT)
@@ -107,14 +117,15 @@ func _series_cross(cast: Dictionary, ctx: MatchContext, i: int) -> void:
 		if b.position.x > 11.0:
 			_give(b, c, "lofted")
 	else:
-		_go(b, 17.0, -4.0)
+		_jog(b, 0.6)
 	# He comes into the box when the ball does.
 	if ctx.possession.pass_target == c:
 		_receive(c, ctx, Vector3.RIGHT)
 	elif _has(ctx, c):
-		c.intent.move = Steering.flat(Vector3(21.0, 0.0, 0.0) - c.position).normalized() * (1.0 if i - _took > 12 else 0.0)
+		c.intent.move = Steering.flat(Vector3(21.0, 0.0, 0.0) - c.position).normalized() 
 	else:
-		_go(c, minf(12.0, maxf(b.position.x + 1.0, 1.0)), 3.0)
+		# He keeps level with the ball, a little behind, and arrives running.
+		_level(c, b.position.x - 1.5, 3.5)
 
 
 ## A passes to B, who has his back to the goal, controls, turns and plays C in; C shoots.
@@ -129,17 +140,17 @@ func _series_turn(cast: Dictionary, ctx: MatchContext, i: int) -> void:
 		if i >= 50:
 			_give(a, b, "ground")
 	else:
-		_go(a, -1.0, 4.5)
+		_jog(a, 0.5)
 	if ctx.possession.pass_target == b:
 		_receive(b, ctx, Vector3.ZERO)
 	elif _has(ctx, b):
-		b.intent.move = Vector3.RIGHT if i - _took > 14 else Vector3.ZERO
-		if marks.size() == 2 and i - _took > 14 and b.motion.facing.x > 0.5:
+		b.intent.move = Vector3.RIGHT
+		if marks.size() == 2 and b.motion.facing.x > 0.5:
 			_mark(i, "turn", cast, b)
 		if marks.size() == 3 and i - _took > 75:
 			_give(b, c, "through")
 	elif marks.size() > 3:
-		_go(b, 10.0, 2.0)
+		_jog(b, 0.7)
 	if ctx.possession.pass_target == c:
 		c.intent = ReceiveAssist.run_onto(c, ctx)
 	elif _has(ctx, c):
@@ -149,8 +160,8 @@ func _series_turn(cast: Dictionary, ctx: MatchContext, i: int) -> void:
 		c.intent.shoot_held = i - _took >= 14 and i - _took < 48
 	elif marks.size() > 4:
 		c.intent.move = Vector3.RIGHT * 0.5
-	elif marks.size() >= 2:
-		c.intent.move = Vector3.RIGHT
+	elif marks.size() >= 1:
+		c.intent.move = Vector3.RIGHT * (0.6 if marks.size() < 3 else 1.0)
 		c.intent.sprint = marks.size() > 2
 
 
@@ -165,18 +176,18 @@ func _series_roulette(cast: Dictionary, ctx: MatchContext, i: int) -> void:
 	var turned := marks.size() > 1
 	if _has(ctx, a):
 		a.intent.move = Vector3.RIGHT
-		if not turned and a.flat_distance_to(d.position) < 2.7:
+		if not turned and a.flat_distance_to(d.position) < 3.2:
 			a.intent.skill = Vector3.LEFT
 			_mark(i, "roulette", cast, a)
 			_took = i
 		elif turned and i - _took > 120:
 			_give(a, b, "lofted")
 	else:
-		_go(a, 8.0, 2.0)
+		_jog(a, 0.6)
 	if ctx.possession.pass_target == b or _has(ctx, b):
-		_receive(b, ctx, Vector3.RIGHT if i - _took > 12 else Vector3.ZERO)
+		_receive(b, ctx, Vector3.RIGHT)
 	else:
-		_go(b, 12.0, -5.0)
+		_level(b, a.position.x + 9.0, -6.0)
 	d.intent.face = Steering.flat(ctx.ball.position - d.position)
 	if turned:
 		d.intent.move = Steering.flat(ctx.ball.position - d.position).limit_length(1.0) * (0.6 if i - _took < 80 else 0.9)
