@@ -1,6 +1,6 @@
 # Motion lab
 
-Last change: 2026-12-24, second part "Tactiques" (branch `claude/project-thread-uu7uho`). Before that: 2026-12-23, 4 pass and control cases added. Before that: created (branch `claude/project-thread-1r8xez`).
+Last change: 2026-12-25, cases for fouls, face to face and side by side; the page draws the new looks (branch `claude/project-thread-uxabsz`). Before that: 2026-12-24, second part "Tactiques" (branch `claude/project-thread-uu7uho`). Before that: 2026-12-23, 4 pass and control cases added. Before that: created (branch `claude/project-thread-1r8xez`).
 
 - 2026-12-24: cases "cross_stand" and "cross_run" (`crossing.md`).
 - 2026-12-24: case "control_turn"; the page draws the photographed skin (`uOld`: the drawn skin of 0.9.9 on the "before" side, `old=` its bodies).
@@ -8,6 +8,7 @@ Last change: 2026-12-24, second part "Tactiques" (branch `claude/project-thread-
 - 2026-12-24: the page draws the kit like the game (same folds and edges; `cloth.png` packed by `pack.py`). The clothes do not move there.
 
 ## What it does now
+- 2026-12-25: cases `foul_behind`, `foul_front`, `face_to_face`, `side_by_side`; the shader copy has the badge, the face shapes, the build and the short hair of `footballer.gdshader`.
 - Shows each movement alone: 24 situations played by the real game code with only the players they need (dribble, turn, pass and control, long pass, three shots, save, feint, roulette, standing tackle won / missed, slide, shoulder duel won / lost, MATCH-UP), in a 3D page: slow motion, frame by frame, free camera, before / new.
 - The user looks at a case, says what is wrong, and that case is improved.
 

@@ -22,6 +22,7 @@ feature, so the last change to one feature is found in one place.
 | Crosses: standing and on the run, from videos | [crossing.md](crossing.md) |
 | Shooting | [shooting.md](shooting.md) |
 | Defending: press, match-up, tackle, shoulder charge | [defending.md](defending.md) |
+| Fouls, falls, free kicks, injuries | [fouls.md](fouls.md) |
 | Skill moves | [skill-moves.md](skill-moves.md) |
 | AI (team brain, ball carrier, support, keeper, difficulty) | [ai.md](ai.md) |
 | Team movement (jobs off the ball, support, runs in behind, give-and-go, cover, marking, spacing) | [team-movement.md](team-movement.md) |

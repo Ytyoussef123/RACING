@@ -19,6 +19,15 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
+### 2026-12-25: six topics from the phone test of 0.9.12
+- The user listed six points and approved the plan. Branch `claude/project-thread-uxabsz`, not in an APK yet.
+- Keeper: nobody pushes him with the ball, charging him is a foul, he chooses his passes (`ai.md`).
+- Bad tackles: falls, fouls, free kicks, injuries that pass (`fouls.md`). No cards for now (agreed).
+- Face to face: opponents keep a natural distance and lean on each other (`defending.md`).
+- Second audit of the movements, this time on whole matches (`match_film`, `audit.py`): sharp turns half as frequent, jumps of limbs 3.5 times fewer, sliding feet halved (`motion-series.md`, `ai.md`).
+- Player design: hairline, skin, own faces, builds, numbers, badge, gloves (`player-body-and-animation.md`).
+- Balance (8 matches): 2.1 - 0.6 goals for the stand-in of a person, 78 % of passes to a mate (0.9.12: 2.5 - 0.8, 79 %).
+
 ### 2026-12-25 — The links between movements, in five steps
 
 - The user approved the plan and allowed changes to how players move in matches. Done: arriving on the move, before and after a kick, control into the run, roulette, softer starts and stops (`docs/features/motion-series.md`). Built on 0.9.11 and the five tactics, merged into this branch.

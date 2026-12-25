@@ -1,8 +1,9 @@
 # Match flow
 
-Last change: 2026-11-15, goal kicks start in the keeper's hands, the human controls his keeper when he has the ball (branch `feature/keeper-ball`, commit `346d461`). Before that: 2026-11-15, human assists moved out of `match.gd` into `HumanAssists` (branch `feature/speed-modes`, commit `a89cab9`)
+Last change: 2026-12-25, free kick after a foul (branch `claude/project-thread-uxabsz`). Before that: 2026-11-15, goal kicks start in the keeper's hands, the human controls his keeper when he has the ball (branch `feature/keeper-ball`, commit `346d461`). Before that: 2026-11-15, human assists moved out of `match.gd` into `HumanAssists` (branch `feature/speed-modes`, commit `a89cab9`)
 
 ## What it does now
+- **Free kick (2026-12-25):** a foul stops play with a message, then `RestartPlacer` gives the ball to the fouled side where it happened (`Fouls.restart_plan`, `free_kick_*`). See `fouls.md`.
 - 5v5: each team has a keeper and 4 outfield players. The human's team attacks to the right (orange, keeper yellow). Goalkeepers protect the goal automatically (AI); the human controls his keeper only when the keeper has the ball (below).
 - Keeper with the ball: `HumanControl` gives the human his keeper whenever the keeper has the ball (and when a back-pass is coming to him); on defense the keeper stays automatic. In his hands he cannot leave his area; at his feet he plays like a normal player. Details: `ai.md` (rules), `passing-and-receiving.md` (throw, long kick, back-pass), `touch-controls-and-hud.md` (buttons).
 - Area size (unchanged): `goal_area_depth` 3.5 m and `goal_area_width` 8.0 m on `cage_concrete` and `open_lot`; 3.2 m and 7.5 m on `rooftop_cage` and `beach_sand` (`data/courts/*.json`).

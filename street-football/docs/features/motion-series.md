@@ -1,6 +1,6 @@
 # Animation series (links between movements, and the "Séries" page)
 
-Last change: 2026-12-25, the links corrected in five steps (branch `claude/project-thread-uxabsz`). Before that: 2026-12-24, the cross has its own movements (`crossing.md`). Before that: created (branch `claude/project-thread-uxabsz`).
+Last change: 2026-12-25, movements join without a jump (branch `claude/project-thread-uxabsz`). Before that: 2026-12-25, the links corrected in five steps (branch `claude/project-thread-uxabsz`). Before that: 2026-12-24, the cross has its own movements (`crossing.md`). Before that: created (branch `claude/project-thread-uxabsz`).
 
 ## What it does now
 - **3D page, part "Séries"** (between "Mouvements" and "Tactiques"): three series played by the real game code. Players only get orders (run there, pass now).
@@ -10,14 +10,14 @@ Last change: 2026-12-25, the links corrected in five steps (branch `claude/proje
 - A step tapped plays its link in a loop (0.7 s before, 0.8 s after); "Avant / Nouveau" keeps the same link.
 - The cross plays `centre_course` (see `crossing.md`).
 - **Links (look only):**
-  - `PoseCarry`: a new movement or touch starts from the pose the body is in; the gap fades (`carry_*`), sooner when the foot has to meet the ball. A foot standing on the ground stays there.
+  - `PoseCarry`: a new movement or touch starts from the pose the body is in; the gap fades (`carry_*`), sooner when the foot has to meet the ball. A foot standing on the ground stays there. Since 2026-12-25 the feet join in the world (a foot that must stand elsewhere steps there, `carry_step_lift`), a recorded movement counts fully from its first picture (it used to come in by itself in 3 pictures, after the gap was measured: arms and legs jumped), a change of gait joins too (`carry_gait_seconds`), and a foot whose goal changes inside a movement never goes faster than `carry_jump_speed`. In two filmed matches: jumps of a hand or foot 29.8 -> 8.4 a minute per player, time with a sliding foot 1.67 -> 0.84 %.
   - `ModelDriver._steady`: while a pass comes, the body does not show hesitations under `steady_degrees`.
   - A touch that comes just after a control or a kick has the foot (`reach_touch_again`); so does the touch at the end of a roulette.
 
 - **Links (in the game itself, 2026-12-25):** softer starts and stops (`player-movement.md`); a lone receiver paces to arrive with the ball (`passing-and-receiving.md`); the body opens as soon as a kick waits and turns back slowly after it (`KickStance`, `stance_*`); the last steps shorten when the ball is near (`BallHandling.steps_in`, `kick_swing_slow*`); the roulette (`skill-moves.md`).
 
 ## Where it lives
-- Code: `scripts/gameplay/pose_carry.gd`, `model_body.gd`, `model_driver.gd`, `player_animator.gd` (`joins`), `limb_placer.gd` (`standing_legs`), `reception.gd` (`expecting`). Numbers: `data/config/animation.json` (`carry_*`, `steady_*`, `reach_touch_again`).
+- Code: `scripts/gameplay/pose_carry.gd`, `model_body.gd`, `model_driver.gd`, `player_animator.gd` (`joins`), `limb_placer.gd` (`legs`), `reception.gd` (`expecting`). Numbers: `data/config/animation.json` (`carry_*`, `steady_*`, `reach_touch_again`).
 - Recording: `tests/series_lab.tscn`, `series_lab_cases.gd` (`SERIES`; a series is replayed until all its `steps` happen in order). Page: `tools/motion_lab/series.js`, `pack_series.py`, `index.html`.
 
 ## How to use

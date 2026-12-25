@@ -93,6 +93,46 @@ def paint(meshes, heads, photos, target):
         .save(os.path.join(target, "eye.png"))
 
 
+# The hairline seen from the side: meters behind the eye, meters above it. Forehead, temple, down in front
+# of the ear, over it, down again behind it, and the nape.
+HAIRLINE = [(0, .062), (.028, .056), (.044, .036), (.056, .004), (.064, -.026), (.076, -.026), (.084, .014), (.112, .014),
+            (.124, -.022), (.136, -.046), (.17, -.052)]
+
+
+def short_hair(x, y, z, eye):
+    """How much short hair is on the skin: cut close at the hairline, longer and longer above it (a fade)."""
+    rng = np.random.default_rng(5)
+    noise = lambda s: (lambda a: a / a.std())(gaussian_filter(rng.standard_normal(x.shape), s))
+    behind, up = np.array(HAIRLINE).T
+    back = eye[2] - z
+    line = eye[1] + np.interp(back, behind, up) + .0016 * noise(9)
+    over = y - line
+    sides = step(.03, .06, back)
+    fade = .012 + .062 * sides
+    close = .38 * step(-.001, .007, over) + .62 * step(.004, 1, over / fade)
+    grain = np.clip(.5 + .33 * noise(1.1), 0, 1)
+    ear = (x > .0785) & (back > .055) & (back < .125) & (y < eye[1] + .02)
+    return np.clip(close * 1.25 - (1 - close) * grain * .45, 0, 1) * ~ear
+
+
+def cut_again(folder):
+    """Draws the short hair of head_marks.png again, on the finished bodies (the photographs are not needed)."""
+    import refine_bodies
+    mesh = refine_bodies.read_glb(os.path.join(folder, "body_0.glb"))[1]["body"]
+    region = np.round(mesh["col"][:, 0] * 15).astype(int)
+    x0, y0, wide, high = HEAD
+    box = slice(round(y0 * FULL), round((y0 + high) * FULL)), slice(round(x0 * FULL), round((x0 + wide) * FULL))
+    place, on_head = places(mesh, (region == 0) & (mesh["col"][:, 1] > .5), FULL)
+    place, on_head = spread(place[box], on_head[box]), on_head[box]
+    eyes = mesh["pos"][region == 2]
+    eye = eyes[eyes[:, 0] > 0].mean(0)
+    hair = short_hair(np.abs(place[..., 0]), place[..., 1], place[..., 2], eye) * on_head
+    path = os.path.join(folder, "head_marks.png")
+    old = np.asarray(Image.open(path)).copy()
+    old[..., 0] = np.asarray(Image.fromarray((hair * 255 + .5).astype("u1")).resize(HEAD_SIZE, Image.LANCZOS))
+    Image.fromarray(old).save(path)
+
+
 def marks(x, y, z, eye, on_head, photos):
     """Scalp, beard and eyebrows, in the color of his hair."""
     rng = np.random.default_rng(3)
@@ -106,14 +146,7 @@ def marks(x, y, z, eye, on_head, photos):
     up = (y - (eye[1] + .0128) - .05 * (x - eye[0])) / (.050 * tall / long)
     brow = map_coordinates(brows[:256], [top + (1 - up) * tall, left + from_nose * long], order=1, cval=0)
     brow *= (from_nose > 0) & (from_nose < 1) & (up > 0) & (up < 1) & (z > eye[2] - .05)
-    # The hairline of outfit.py, thinner and thinner on the sides and the nape.
-    back = step(.035, .135, eye[2] - z)
-    side = step(.035, .065, x) * (1 - back)
-    line = eye[1] + .062 - .10 * back - .018 * side
-    fade = .010 + .045 * np.maximum(side, back)
-    grain = np.clip(.5 + .33 * noise(1.3), 0, 1)
-    dense = step(-.004, 1, (y - line) / fade)
-    scalp = np.clip(dense * 1.5 - (1 - dense) * grain * .5, 0, 1) * step(eye[1] - .06, eye[1] - .045, y)
+    scalp = short_hair(x, y, z, eye)
     # Beard: jaw, chin and upper lip, around the mouth.
     mouth = eye[1] - .071
     jaw = step(0, .03, mouth + .018 + .55 * np.clip(x - .035, 0, 1) - y) * step(eye[2] - .105, eye[2] - .06, z)
@@ -121,3 +154,9 @@ def marks(x, y, z, eye, on_head, photos):
     lips = np.exp(-(((x / .027) ** 2 + ((y - mouth) / .0105) ** 2) ** 2))
     beard = np.maximum(jaw, lip_top) * step(-.055, -.035, y - mouth) * (1 - lips) * np.clip(.62 + .3 * noise(1.1), 0, 1)
     return np.stack([scalp, beard, brow], -1) * on_head[..., None]
+
+
+if __name__ == "__main__":
+    # python skin_photos.py <assets/art/players/bodies>: only the short hair (cut_again).
+    import sys
+    cut_again(sys.argv[1])

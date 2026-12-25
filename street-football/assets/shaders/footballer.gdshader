@@ -58,8 +58,21 @@ uniform float hair_stretch = 1.0;
 uniform float skin_glow = 0.35;
 // The photographs are darkened by this much for the sun of the courts.
 uniform float skin_light = 0.6;
+// The clothes are darkened by this much, for the same reason.
+uniform float cloth_light = 0.85;
+// How strong he is: the clothes stand this far out (meters). Gloves are this thick.
+uniform float build = 0.0;
+uniform float glove_thick = 0.005;
+// His own face, meters out (+) or in: jaw, cheeks, nose, chin.
+uniform vec4 face_shape = vec4(0.0);
 
 varying flat int region;
+
+// 1 in the middle of a spot, 0 far from it.
+float spot(vec2 at, vec2 middle, vec2 size) {
+	vec2 d = (at - middle) / size;
+	return exp(-dot(d, d));
+}
 
 // The clothes are loose at the bottom of the shirt, of the shorts and of the sleeves (UV: meters
 // from the middle and below the neck).
@@ -72,6 +85,21 @@ void vertex() {
 		loose = 0.4 * smoothstep(0.24, 0.40, abs(UV.x - 0.5));
 	} else if (region == 6) {
 		loose = 0.8 * smoothstep(0.55, 0.92, UV.y);
+	}
+	if (region >= 3 && region <= 7) {
+		// Nothing at the collar and at the ankles, where the skin shows.
+		float share = region <= 5 ? smoothstep(0.03, 0.16, UV.y) : region == 7 ? 0.4 : 1.0;
+		VERTEX += NORMAL * build * share;
+	} else if (region == 1 && gloves) {
+		VERTEX += NORMAL * glove_thick;
+	} else if (region == 0 && COLOR.g > 0.5) {
+		// Where it is on the head seen flat: x down the face, y across it (0: the middle).
+		vec2 at = (UV - HEAD.xy) / HEAD.zw;
+		at.y = abs(at.y - 0.5);
+		VERTEX += NORMAL * (face_shape.x * spot(at, vec2(0.80, 0.15), vec2(0.07, 0.07))
+			+ face_shape.y * spot(at, vec2(0.70, 0.10), vec2(0.05, 0.04))
+			+ face_shape.z * spot(at, vec2(0.655, 0.0), vec2(0.035, 0.022))
+			+ face_shape.w * spot(at, vec2(0.86, 0.0), vec2(0.04, 0.05)));
 	}
 	if (loose > 0.0) {
 		float wave = sin(TIME * 17.0 + UV.y * 21.0 + UV.x * 13.0) + 0.6 * sin(TIME * 27.0 - UV.x * 31.0);
@@ -170,7 +198,9 @@ void fragment() {
 		color = skin_color * photo * PHOTO_TONE * skin_light;
 		color = mix(color, hair_color * 0.7, clamp(hair.b * 0.95, 0.0, 1.0));
 		color = mix(color, hair_color, clamp(hair.g * beard, 0.0, 0.85));
-		color = mix(color, hair_color, hair.r * scalp);
+		// Short hair: its grain shows where it is cut close.
+		float grain = texture(hair_map, UV * 26.0).b;
+		color = mix(color, hair_color * (0.55 + 0.7 * grain), clamp(hair.r * scalp * (0.82 + 0.36 * grain), 0.0, 1.0));
 		// The skin is softer and warmer where it turns away; short hair does not shine.
 		color *= 1.0 + skin_glow * vec3(1.0, 0.72, 0.6) * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.5);
 		rough = mix(0.58, 0.85, hair.r * scalp);
@@ -206,9 +236,21 @@ void fragment() {
 			}
 			second = max(second, shirt_number(UV, vec2(0.5, 0.24), 0.21));
 		} else if (region == 3) {
+			// A plain patch behind the small number too.
+			second *= 1.0 - cut(0.048 - abs(UV.x - 0.41)) * cut(0.045 - abs(UV.y - 0.17)) * (pattern == 1 || pattern == 3 ? 1.0 : 0.0);
 			second = mix(second, 1.0 - second, shirt_number(UV, vec2(0.41, 0.17), 0.07));
 		}
 		color = min(mix(shirt_color, trim_color, max(second, edge)), vec3(cloth_white));
+		if (region == 3) {
+			// The badge of the club on his heart: a shield with a band across.
+			vec2 at = vec2(UV.x - 0.585, UV.y - 0.17);
+			float half_wide = 0.021 * sqrt(clamp((0.030 - at.y) / 0.040, 0.0, 1.0));
+			float shield = min(half_wide - abs(at.x), at.y + 0.026) - step(0.030, at.y);
+			color = mix(color, shirt_color * 0.3, cut(min(shield, 0.030 - at.y) + 0.0025));
+			color = mix(color, min(trim_color, vec3(cloth_white)), cut(shield));
+			vec3 inside = mix(shorts_color, shirt_color, cut(0.006 - abs(at.y + 0.004 + at.x * 0.5)));
+			color = mix(color, min(inside, vec3(cloth_white)), cut(shield - 0.004));
+		}
 		color *= region == 5 ? 1.0 : 1.0 - 0.25 * cut(0.0015 - abs(seam)) * (1.0 - smoothstep(0.001, 0.003, fwidth(UV.x)));
 		fold = texture(cloth_map, flat_at * 1.7 + vec2(float(number) * 0.37 + (region == 4 && seam < 0.0 ? 0.5 : 0.0), 0.0) + sway.xz).rgb;
 	} else if (region == 6) {
@@ -244,10 +286,13 @@ void fragment() {
 		if (skin > 0.6) {
 			discard;
 		}
-		color = hair_color * (0.5 + 0.9 * curl.z);
+		color = hair_color * (0.45 + 1.0 * curl.z);
 		NORMAL = relief(NORMAL, VERTEX, at, (curl.xy * 2.0 - 1.0) * hair_slope * (1.0 - skin));
-		rough = 0.8;
-		shine = 0.2;
+		rough = 0.62;
+		shine = 0.35;
+	}
+	if (region >= 3 && region <= 7) {
+		color *= cloth_light;
 	}
 	if (fold.z >= 0.0) {
 		color *= 1.0 - fold_shade * (1.0 - fold.z);

@@ -25,7 +25,7 @@ const SKINS: Array[Texture2D] = [
 ## Shader numbers of the cloth, hair and skin: key in body.json, fallback.
 const CLOTH := {"fold_slope": ["cloth_fold_slope", 0.9], "fold_shade": ["cloth_fold_shade", 0.3], "sheen": ["cloth_sheen", 0.5],
 	"cloth_white": ["cloth_white", 0.8], "hair_tiles": ["hair_tiles", 9.0], "hair_slope": ["hair_slope", 0.8],
-	"skin_glow": ["skin_glow", 0.35], "skin_light": ["skin_light", 0.6],
+	"skin_glow": ["skin_glow", 0.35], "skin_light": ["skin_light", 0.6], "cloth_light": ["cloth_light", 0.85], "glove_thick": ["glove_thick", 0.005],
 	"blink_period": ["blink_period", 3.7], "blink_seconds": ["blink_seconds", 0.16]}
 
 var _material: ShaderMaterial
@@ -48,7 +48,34 @@ static func lit_skin(skin: Color) -> Color:
 	var lift := maxf(0.0, low - skin.get_luminance()) * float(_cfg("skin_lift", 0.9))
 	# The lightest ones would burn out in the sun.
 	var calm := 1.0 - maxf(0.0, skin.get_luminance() - float(_cfg("skin_calm_above", 0.45))) * float(_cfg("skin_calm", 0.6))
-	return Color((skin.r + lift) * calm, (skin.g + lift * 0.74) * calm, (skin.b + lift * 0.55) * calm, skin.a)
+	# The warm sun turns them yellow.
+	var rosy := 1.0 - maxf(0.0, skin.get_luminance() - float(_cfg("skin_calm_above", 0.45))) * float(_cfg("skin_rosy", 0.35))
+	return Color((skin.r + lift) * calm, (skin.g + lift * 0.74) * calm * rosy, (skin.b + lift * 0.55) * calm, skin.a)
+
+
+## Black hair keeps a little light, or its shape is lost.
+static func lit_hair(hair: Color) -> Color:
+	var lift := maxf(0.0, float(_cfg("hair_lift_below", 0.2)) - hair.get_luminance()) * float(_cfg("hair_lift", 0.6))
+	return Color(hair.r + lift, hair.g + lift * 0.92, hair.b + lift * 0.86, hair.a)
+
+
+## His own face, on the head he shares with others: jaw, cheeks, nose, chin (meters, + out).
+static func face_shape(player_id: String) -> Vector4:
+	var most: Array = _cfg("face_shape_max", [0.004, 0.003, 0.0035, 0.004])
+	var out := Vector4.ZERO
+	for i in range(4):
+		out[i] = (float(absi(hash("%s face %d" % [player_id, i])) % 201) / 100.0 - 1.0) * float(most[i])
+	return out
+
+
+## `strength` (his attribute, 0..99): how far his clothes stand out (meters).
+static func build_of(strength: float) -> float:
+	var range_m: Array = _cfg("build_range", [-0.004, 0.012])
+	return lerpf(float(range_m[0]), float(range_m[1]), clampf((strength - 50.0) / 45.0, 0.0, 1.0))
+
+
+func set_build(strength: float) -> void:
+	_material.set_shader_parameter("build", build_of(strength))
 
 
 ## How much lighter than dark brown his eyes are, per color.
@@ -80,7 +107,8 @@ func wear(meshes: Array[MeshInstance3D], body: String) -> void:
 
 func set_look(player_id: String, skin: Color, hair: Color, style: String, boots: Color) -> void:
 	_material.set_shader_parameter("skin_color", lit_skin(skin))
-	_material.set_shader_parameter("hair_color", hair)
+	_material.set_shader_parameter("hair_color", lit_hair(hair))
+	_material.set_shader_parameter("face_shape", face_shape(player_id))
 	_material.set_shader_parameter("boots_color", boots)
 	_material.set_shader_parameter("hair_stretch", float(_cfg("hair_stretch_long", 0.3)) if style == "long" else 1.0)
 	var scalps: Dictionary = _cfg("human_scalp", {})

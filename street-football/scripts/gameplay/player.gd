@@ -363,6 +363,7 @@ func _apply_look() -> void:
 	_rig.set_look(_skin(), hair, style, boots)
 	if _animator.model != null and _animator.model.dress != null:
 		_animator.model.dress.set_look(profile.id, _skin(), hair, style, boots)
+		_animator.model.dress.set_build(strength)
 
 
 func _update_visual() -> void:

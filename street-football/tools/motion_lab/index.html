@@ -182,10 +182,10 @@ const PAINT=`
 int region=int(vPart.r*15.+.5);float edge=cut(vPart.g-.72);vec3 col,curl=vec3(-1.),fold=vec3(.5,.5,-1.);float thin=0.;vec2 at=onCloth(region,vP,(vPart.a-.5)*.5);roughnessFactor=.82;
 if(region<=1){vec3 d=vec3(.9,0.,0.);vec3 h=vec3(0.);
  if(uOld){d=texture2D(uDetail,vP).rgb;h.rg=texture2D(uHairMap,vP).rg;col=uSkin*d.r;}
- else if(region==0&&vPart.g>.5){vec2 q=(vP-vec2(.63,.17))/vec2(.37,.69);col=uSkin*texture2D(uHead,q).rgb*6.;h=texture2D(uMarks,q).rgb;}
- else col=uSkin*texture2D(uBody,vP).rgb*6.;
+ else if(region==0&&vPart.g>.5){vec2 q=(vP-vec2(.63,.17))/vec2(.37,.69);col=uSkin*texture2D(uHead,q).rgb*7.5;h=texture2D(uMarks,q).rgb;}
+ else col=uSkin*texture2D(uBody,vP).rgb*7.5;
  if(!uOld){d=vec3(.9,0.,0.);col=mix(col,uHair*.7,clamp(h.b*.95,0.,1.));}
- col=mix(col,col*vec3(.98,.62,.60),d.g*.75);col=mix(col,uHair*.75,clamp(d.b,0.,.92));col=mix(col,uHair,clamp(h.g*uBeard,0.,.85));col=mix(col,uHair,h.r*uScalp);roughnessFactor=.58;
+ col=mix(col,col*vec3(.98,.62,.60),d.g*.75);col=mix(col,uHair*.75,clamp(d.b,0.,.92));col=mix(col,uHair,clamp(h.g*uBeard,0.,.85));{float gr=texture2D(uFolds,vP*26.).b;col=mix(col,uHair*(.55+.7*gr),clamp(h.r*uScalp*(.82+.36*gr),0.,1.));}roughnessFactor=.58;
  {col*=1.+.35*vec3(1.,.72,.6)*pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),2.5);roughnessFactor=mix(.56,.85,h.r*uScalp)+d.r*.08;}
  if(region==1&&uGloves>.5){col=vec3(.9);roughnessFactor=.7;}}
 else if(region==2&&!uOld){float r=length(vP-vec2(.5))*2.;col=texture2D(uEye,vP).rgb*mix(uEyeTint,vec3(.8),smoothstep(.40,.46,r))*(1.-.55*smoothstep(0.,.4,(vP.y-.5)*2.));roughnessFactor=.12;
@@ -193,15 +193,17 @@ else if(region==2&&!uOld){float r=length(vP-vec2(.5))*2.;col=texture2D(uEye,vP).
 else if(region==2){float r=length(vP-vec2(.5))*2.;col=mix(vec3(.03,.02,.015),vec3(.17,.09,.045),smoothstep(.16,.22,r));col=mix(col,vec3(.62,.59,.56),smoothstep(.42,.48,r));roughnessFactor=.15;}
 else if(region<=5){float seam=abs(vP.x-.5)-.205,s=region==5?0.:motif(vP,(vPart.a-.5)*.5)*cut(-seam);
  if(region==4){s*=1.-cut(.15-abs(vP.x-.5))*cut(.14-abs(vP.y-.24));if(uPattern>=4)s=0.;s=max(s,shirtNo(vP,vec2(.5,.24),.21));}
- else if(region==3)s=mix(s,1.-s,shirtNo(vP,vec2(.41,.17),.07));
- col=min(mix(uShirt,uTrim,max(s,edge)),vec3(.8));if(region!=5)col*=1.-.25*cut(.0015-abs(seam))*(1.-smoothstep(.001,.003,fwidth(vP.x)));fold=texture2D(uCloth,at*1.7+vec2(float(uNumber)*.37+(region==4&&seam<0.?.5:0.),0.)).rgb;}
+ else if(region==3){if(uPattern==1||uPattern==3)s*=1.-cut(.048-abs(vP.x-.41))*cut(.045-abs(vP.y-.17));s=mix(s,1.-s,shirtNo(vP,vec2(.41,.17),.07));}
+ col=min(mix(uShirt,uTrim,max(s,edge)),vec3(.8));
+ if(region==3){vec2 q=vec2(vP.x-.585,vP.y-.17);float sh=min(.021*sqrt(clamp((.030-q.y)/.040,0.,1.))-abs(q.x),q.y+.026)-step(.030,q.y);col=mix(col,uShirt*.3,cut(min(sh,.030-q.y)+.0025));col=mix(col,min(uTrim,vec3(.8)),cut(sh));col=mix(col,min(mix(uShorts,uShirt,cut(.006-abs(q.y+.004+q.x*.5))),vec3(.8)),cut(sh-.004));}
+if(region!=5)col*=1.-.25*cut(.0015-abs(seam))*(1.-smoothstep(.001,.003,fwidth(vP.x)));fold=texture2D(uCloth,at*1.7+vec2(float(uNumber)*.37+(region==4&&seam<0.?.5:0.),0.)).rgb;}
 else if(region==6){col=min(mix(uShorts,uShorts*.8,edge),vec3(.8));fold=texture2D(uCloth,at*2.1+vec2(float(uNumber)*.61,.3)).rgb;}
 else if(region==7)col=min(mix(uSocks,uTrim,edge),vec3(.8))*(1.-.1*(.5+.5*sin(vP.x*900.))*(1.-smoothstep(1.,3.,fwidth(vP.x*900.))));
 else if(region==8){col=mix(uBoots,vec3(.82),edge);roughnessFactor=.35;
  if(!uOld){vec2 q=vec2(abs(vP.x-.5)*.2,vP.y*.1);float ahead=(vPart.a-.5)*.5,slant=ahead-q.y*.7;vec3 second=dot(uBoots,vec3(.33))>.35?vec3(.03):vec3(.8);
   float bands=max(cut(.006-abs(slant-.030)),cut(.004-abs(slant-.050)))*cut(q.x-.020)*cut(.055-q.y),tongue=cut(.014-q.x)*cut(ahead-.005)*cut(.095-ahead),laces=tongue*cut(.0022-abs(mod(ahead,.013)-.0065));
   col=mix(uBoots,second,bands);col=mix(col,uBoots*.45,tongue);col=mix(col,vec3(.8),laces);col=mix(col,vec3(.03),cut(q.y-.074));col=mix(col,second,cut(.013-q.y));}}
-else{at=vP*9.*vec2(1.,uStretch);curl=texture2D(uFolds,at).rgb;thin=smoothstep(0.,.35,vPart.g*1.35-.7*curl.z);if(!uOld&&thin>.6)discard;col=mix(uHair*(.5+.9*curl.z),mix(uHair,uSkin*.8,.2+.8*smoothstep(.45,1.,vPart.g)),uOld?thin:0.);roughnessFactor=.8;}
+else{at=vP*9.*vec2(1.,uStretch);curl=texture2D(uFolds,at).rgb;thin=smoothstep(0.,.35,vPart.g*1.35-.7*curl.z);if(!uOld&&thin>.6)discard;col=mix(uHair*(.45+1.*curl.z),mix(uHair,uSkin*.8,.2+.8*smoothstep(.45,1.,vPart.g)),uOld?thin:0.);roughnessFactor=.8;}
 if(fold.z>=0.){col*=1.-.3*(1.-fold.z);roughnessFactor=.88;}
 diffuseColor.rgb=col*mix(.45,1.,vPart.b);`;
 const HEAD=`varying vec2 vP;varying vec4 vPart;uniform vec3 uSkin,uHair,uShirt,uTrim,uShorts,uSocks,uBoots;uniform float uGloves,uScalp,uBeard,uStretch;uniform bool uOld;uniform int uPattern,uNumber;
@@ -217,10 +219,10 @@ float motif(vec2 uv,float ahead){float x=uv.x-.5;if(!uOld&&uPattern==1)x+=sign(x
 const clock={value:0};
 function dress(l,old){const c=h=>({value:new T.Color("#"+h)}),m=new T.MeshStandardMaterial({side:T.DoubleSide});
  const u={uSkin:c(l.skin),uHair:c(l.hair),uShirt:c(l.shirt),uTrim:c(l.trim),uShorts:c(l.shorts),uSocks:c(l.socks),uBoots:c(l.boots),uGloves:{value:l.keeper?1:0},uScalp:{value:l.scalp},uBeard:{value:l.beard},
-  uPattern:{value:l.pattern},uNumber:{value:l.number},uOld:{value:old},uStretch:{value:l.hair_style=="long"?.3:1},uTime:clock,uEyeTint:{value:new T.Vector3(...(l.eye||[1,1,1]))},...(old?{uDetail:{value:texture("skin_detail",1,1)},uHairMap:{value:texture("skin_hair",0,1)}}
+  uPattern:{value:l.pattern},uNumber:{value:l.number},uOld:{value:old},uStretch:{value:l.hair_style=="long"?.3:1},uTime:clock,uFace:{value:new T.Vector4(...(l.face||[0,0,0,0]))},uBuild:{value:l.build||0},uEyeTint:{value:new T.Vector3(...(l.eye||[1,1,1]))},...(old?{uDetail:{value:texture("skin_detail",1,1)},uHairMap:{value:texture("skin_hair",0,1)}}
    :{uHead:{value:texture("head_"+l.body.slice(-1),1,0)},uBody:{value:texture(l.body.slice(-1)<2?"skin_light":"skin_dark",1,0)},uMarks:{value:texture("head_marks",0,0)},uEye:{value:texture("eye",1,0)}}),uFolds:{value:texture("hair",0,false)},uCloth:{value:texture("cloth",0,false)},uDigits:{value:texture("digits",0,false)}};
  m.onBeforeCompile=s=>{Object.assign(s.uniforms,u);
-  s.vertexShader=s.vertexShader.replace("#include <common>","#include <common>\nattribute vec4 part;varying vec2 vP;varying vec4 vPart;").replace("#include <begin_vertex>","#include <begin_vertex>\nvP=uv;vPart=part;");
+  s.vertexShader=s.vertexShader.replace("#include <common>","#include <common>\nattribute vec4 part;varying vec2 vP;varying vec4 vPart;uniform vec4 uFace;uniform float uBuild,uGloves;float spot(vec2 a,vec2 m,vec2 s){vec2 d=(a-m)/s;return exp(-dot(d,d));}").replace("#include <begin_vertex>","#include <begin_vertex>\nvP=uv;vPart=part;{int rg=int(part.r*15.+.5);if(rg>=3&&rg<=7)transformed+=normal*uBuild*(rg<=5?smoothstep(.03,.16,uv.y):rg==7?.4:1.);else if(rg==1)transformed+=normal*.005*uGloves;else if(rg==0&&part.g>.5){vec2 q=(uv-vec2(.63,.17))/vec2(.37,.69);q.y=abs(q.y-.5);transformed+=normal*(uFace.x*spot(q,vec2(.80,.15),vec2(.07))+uFace.y*spot(q,vec2(.70,.10),vec2(.05,.04))+uFace.z*spot(q,vec2(.655,0.),vec2(.035,.022))+uFace.w*spot(q,vec2(.86,0.),vec2(.04,.05)));}}");
   s.fragmentShader=s.fragmentShader.replace("#include <common>","#include <common>\n"+HEAD).replace("#include <roughnessmap_fragment>","").replace("#include <metalnessmap_fragment>","").replace("#include <normal_fragment_maps>","float roughnessFactor=roughness,metalnessFactor=0.;"+PAINT+"\n#include <normal_fragment_maps>").replace("#include <normal_fragment_maps>","#include <normal_fragment_maps>\nif(fold.z>=0.)normal=relief(normal,-vViewPosition,at,(fold.xy*2.-1.)*(region==6?.54:.9));if(curl.z>=0.)normal=relief(normal,-vViewPosition,at,(curl.xy*2.-1.)*.8*(1.-thin));")};
  return m}
 function actor(who,old){const l=(old?lab.old:lab).looks?.[who]??lab.looks[who],b=(old?assets.old:assets).bodies[l.body],mat=dress(l,old),root=new T.Group();
