@@ -47,6 +47,17 @@ static var ALL: Dictionary = {
 }
 
 
+## The player a situation is about: the one who tackles or defends, who receives, or who has the ball.
+static func about(name: String) -> String:
+	if name.begins_with("control_"):
+		return "B"
+	for start: String in ["tackle", "foul", "shoulder", "face", "side", "jockey"]:
+		if name.begins_with(start):
+			return "D"
+	# The roulette is only for those who know it.
+	return "" if name == "roulette" else "A"
+
+
 static func _at(who: Dictionary, x: float, z: float, facing: Vector3 = Vector3.RIGHT) -> Dictionary:
 	var placed := who.duplicate()
 	placed["at"] = Vector3(x, 0.0, z)

@@ -60,6 +60,7 @@ def body(path, hairs):
             "nrm": b64(np.round(a["NORMAL"] * 32000).astype("<i2")),
             "uv": b64(np.round(np.clip(a["TEXCOORD_0"], 0, 1) * 65535).astype("<u2")),
             "col": b64(a["COLOR_0"].astype("u1")), "joints": b64(a["JOINTS_0"].astype("u1")),
+            **({"kit": b64(a["TEXCOORD_1"].astype("<f4"))} if "TEXCOORD_1" in a else {}),
             "weights": b64(weights.astype("u1")), "idx": b64(get(part["indices"]).astype("<u2"))}
     return out
 
@@ -74,6 +75,21 @@ def moves(path):
                                   np.array(one.pop("hips")) * 10000, np.array(one.pop("bones")) * 32000], 1)
             one["data"] = b64(np.round(row).astype("<i2"))
     return lab
+
+
+def man_pictures(name):
+    """The pictures of a photographed man (tools/players/photo_player.py); his kit and its trims without alpha."""
+    own = not os.path.exists(os.path.join(ART, name + "_kit.png"))
+    size = (2048, 2048) if own else (1024, 1024)
+    out = {name + "_photo": picture(name + "_photo.png", size), name + "_relief": picture(name + "_relief.png", (1024, 1024))}
+    if not own:
+        # Apart before they shrink: Pillow would blacken the kit where there is no trim.
+        kit = [c.resize(size, Image.BOX) for c in Image.open(os.path.join(ART, name + "_kit.png")).split()]
+        for part, im in (("_kit", Image.merge("RGB", kit[:3])), ("_trim", kit[3])):
+            data = io.BytesIO()
+            im.save(data, "PNG")
+            out[name + part] = "data:image/png;base64," + base64.b64encode(data.getvalue()).decode()
+    return out
 
 
 def picture(name, size, art=ART):
@@ -109,6 +125,9 @@ def main(out, sources):
     now = {"skin_light": (512, 512), "skin_dark": (512, 512), "head_marks": (768, 1408), "eye": (256, 256), "hair": (256, 256), "cloth": (512, 512), "digits": (1280, 192)}
     pack = {"bodies": bodies(looks, ART), "textures": {k: picture(k + ".png", v) for k, v in now.items()}}
     for name in pack["bodies"]:
+        if name.startswith("man_"):
+            pack["textures"].update(man_pictures(name))
+            continue
         head = "head_" + name[-1]
         pack["textures"][head] = picture(head + ".png", (768, 1408))
     if old:

@@ -205,10 +205,23 @@ func set_kit(kit_color: Color, style: Dictionary = {}) -> void:
 	_animator.model.dress.set_kit(kit, number, is_keeper)
 
 
+## The body he wears: a man made by the user for the home team, else one for his skin tone.
+func model_scene() -> String:
+	if profile == null:
+		return ""
+	var own := ""
+	if team != null and team.index == 0:
+		var same := team.players.filter(func(p: Player) -> bool: return p.role == role)
+		own = BodyDress.home_scene(role, same.is_empty() or same[0] == self)
+	return own if not own.is_empty() else BodyDress.body_scene(profile.id, _skin())
+
+
 ## Wears a skinned 3D human (ModelBody) instead of the coded body. False if it cannot load.
-func use_model_body() -> bool:
+## `human`: the scene of the body, or his own (model_scene).
+func use_model_body(human: String = "") -> bool:
 	var model := ModelBody.new()
-	var human := BodyDress.body_scene(profile.id, _skin()) if profile != null else ""
+	if human.is_empty():
+		human = model_scene()
 	if not model.build(_body, float(Config.get_value("body", "reference_height", 1.75)), human):
 		return false
 	$Body/Pose.visible = false
