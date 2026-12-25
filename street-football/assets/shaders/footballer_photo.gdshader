@@ -54,6 +54,12 @@ uniform float photo_gain = 1.75;
 uniform bool own_outfit = false;
 uniform float own_light = 0.75;
 uniform float own_contrast = 1.55;
+// Black cloth is never darker than this, or his body is a flat black shape.
+uniform float own_black = 0.045;
+// The light on his shaded side: without it dark clothes and skin are one black shape there.
+uniform float shade_fill = 0.0;
+// The same for black cloth (a brightness, not a share), which the film curve of the match would crush (court_light.gd).
+uniform float black_fill = 0.0;
 uniform float relief_depth = 1.1;
 // The stripes stop this far from the middle: the sides of the shirt are plain (meters).
 uniform float stripes_half = 0.128;
@@ -209,16 +215,26 @@ void fragment() {
 	}
 	if (own_outfit) {
 		// His photograph; black cloth keeps a little light, or its folds are lost.
-		color = pow(photo, vec3(own_contrast)) * own_light + (region >= 3 && region <= 7 ? 0.045 : 0.004);
+		// Not by region: its edges are those of the triangles and would show at the collar and the cuffs.
+		color = pow(photo, vec3(own_contrast)) * own_light + 0.004;
 		// White cloth keeps its folds in the sun.
 		color = min(color, vec3(region >= 3 && region <= 7 ? 0.62 : 1.0));
 		rough = region == 0 || region == 1 ? 0.6 : region == 8 ? 0.5 : 0.85;
-		shine = region == 0 || region == 1 ? 0.35 : 0.25;
+		// Cloth has almost no shine: with the sun behind him black shoulders turned white.
+		float bare = smoothstep(0.03, 0.12, color.r - color.b) * (region == 0 || region == 1 ? 1.0 : 0.0);
+		shine = region == 8 ? 0.25 : mix(0.04, 0.2, bare);
 	}
+	// Black cloth keeps a little light, more on the folds of the photograph than between them.
+	float dark = 1.0 - smoothstep(0.02, 0.14, max(color.r, max(color.g, color.b)));
+	dark *= smoothstep(-0.05, 0.03, UV2.y) * (own_outfit ? mix(0.8, 1.15, smoothstep(0.02, 0.2, max(photo.r, max(photo.g, photo.b)))) : worn * mix(0.5, 1.1, bumps.b));
+	color += own_black * dark;
 	// The third number of the slope is found again from the two others.
 	NORMAL_MAP = vec3(bumps.rg, 1.0);
 	NORMAL_MAP_DEPTH = relief_depth;
 	ALBEDO = color * mix(0.45, 1.0, COLOR.b);
 	ROUGHNESS = rough;
 	SPECULAR = shine;
+	// The shaded side of him keeps his forms.
+	float up = 0.5 + 0.5 * (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y;
+	EMISSION = (ALBEDO * shade_fill + black_fill * dark * mix(0.3, 1.0, COLOR.b)) * mix(0.35, 1.4, up);
 }

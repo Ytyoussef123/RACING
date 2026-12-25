@@ -216,7 +216,7 @@ diffuseColor.rgb=col*mix(.45,1.,vPart.b);`;
 /* a man made from a photographed model: the colors of footballer_photo.gdshader */
 const PHOTO=`
 int region=int(vPart.r*15.+.5);vec3 ph=texture2D(uPhoto,vP).rgb,bump=texture2D(uRelief,vP).rgb,col;float rim=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),2.5);roughnessFactor=region<2?.6:.85;
-if(uOwn>.5){col=pow(ph,vec3(1.9))+(region>=3&&region<=7?.008:0.);if(region==8)roughnessFactor=.5;}
+if(uOwn>.5){col=pow(ph,vec3(1.9));float dark=(1.-smoothstep(.01,.08,max(col.r,max(col.g,col.b))))*smoothstep(-.05,.03,vQ.y);col+=.035*dark;totalEmissiveRadiance+=.045*dark*mix(.1,1.,vPart.b*vPart.b)*(.55+.6*normal.y);if(region==8)roughnessFactor=.5;}
 else{col=pow(ph/uTone,vec3(1.45))*uSkin*.95+(1.-smoothstep(.08,.2,ph.r))*.022;col*=1.+.35*vec3(1.,.72,.6)*rim;
  vec3 k=texture2D(uKit,vP).rgb;float low=smoothstep(-.08,-.05,vQ.y),boot=smoothstep(.35,.65,min(k.r,min(k.g,k.b)))*low,worn=smoothstep(.35,.65,min(1.,k.r+k.g+k.b))*low,trim=smoothstep(.4,.6,texture2D(uTrims,vP).r);vec3 c;
  if(k.g>max(k.r,k.b))c=uShorts;

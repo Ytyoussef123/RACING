@@ -350,6 +350,98 @@ class Surface:
         self.tri, self.uv = self.tri[~web], self.uv[~web]
 
 
+MUSCLE_LIGHT = 28  # how much lighter a muscle is than a hollow, per meter
+
+
+class Athlete:
+    """His clothes hang on him like a tube and a generated man has narrow shoulders and short legs: moving, there
+    is no body to see. This gives him the build of one of our bodies: its depth and waist (plus some room for
+    the cloth), its shoulders, its legs. Face, arms, outfit and pictures stay his own."""
+
+    ROOM = 1.05  # the clothes are this much bigger than the shirt of our body
+    LEVELS = np.linspace(-.25, 1.0, 26)  # from the hips (0) to the neck (1)
+
+    def __init__(self, man, pos, arm):
+        doc, _, accessor = read_glb(WEIGHTS_FROM)
+        part = [m for m in doc["meshes"] if m["name"] == "body"][0]["primitives"][0]["attributes"]
+        skin = doc["skins"][0]
+        names = [glb_io.short(doc["nodes"][i]["name"]) for i in skin["joints"]]
+        bind = np.linalg.inv(accessor(skin["inverseBindMatrices"]).reshape(-1, 4, 4).transpose(0, 2, 1).astype(float))
+        model = accessor(part["POSITION"]).astype(float)
+        main = np.array(names)[accessor(part["JOINTS_0"])[np.arange(len(model)), accessor(part["WEIGHTS_0"]).argmax(1)]]
+        size = man["joints"]["HeadTop_End"][1] / bind[names.index("HeadTop_End")][1, 3]
+        theirs = {n: bind[i][:3, 3] * size for i, n in enumerate(names)}
+        model = model * size
+        self.joints = own = man["joints"]
+        self.top = man["lift"] + ARMPIT[1]
+        self.seam = man["slit"][1]
+        inner = ~np.array(["Arm" in n or "Hand" in n for n in main])
+        now, want = self.outline(pos[~arm], own), self.outline(model[inner], theirs)
+        share = np.divide(want * self.ROOM, now, out=np.ones_like(now), where=now > .02)
+        # Never fatter than he is; the chest and the shorts a little, the waist fully.
+        share = np.clip(share, .7, 1)
+        self.share = ndimage.gaussian_filter1d(share, 1.5, axis=0, mode="nearest")
+        self.share[:, 0] = np.where(self.LEVELS > .55, 1, self.share[:, 0])
+        self.share = ndimage.gaussian_filter1d(self.share, 1.0, axis=0, mode="nearest")
+        fade = np.clip((self.LEVELS + .25) / .2, 0, 1)[:, None] * np.clip((1.0 - self.LEVELS) / .15, 0, 1)[:, None]
+        self.share = 1 - (1 - self.share) * fade
+        self.wide = max(0, theirs["LeftArm"][0] * .97 - own["LeftArm"][0])
+        self.rows = [0, man["shoe"], own["Hips"][1], own["Neck"][1], 3], \
+            [0, 0, theirs["Hips"][1] - own["Hips"][1]] + [min(.03, theirs["Neck"][1] - own["Neck"][1])] * 2
+        say("athlete: waist x%.2f, front x%.2f, back x%.2f, shoulders +%.0f cm, hips +%.0f cm, neck +%.0f cm" % (
+            *self.share[8:14].min(0), self.wide * 100, self.rows[1][2] * 100, self.rows[1][3] * 100))
+
+    def outline(self, pos, joints):
+        """Half the width, and how far the front and the back are from the spine, at each level."""
+        hips, neck = joints["Hips"], joints["Neck"]
+        level = (pos[:, 1] - hips[1]) / (neck[1] - hips[1])
+        out = []
+        for at in self.LEVELS:
+            here = pos[abs(level - at) < .035]
+            ahead = here[:, 2] - (hips[2] + (neck[2] - hips[2]) * at)
+            out.append([np.percentile(abs(here[:, 0]), 97), np.percentile(ahead, 97), -np.percentile(ahead, 3)] if len(here) > 8 else [0, 0, 0])
+        return np.array(out)
+
+    def shape(self, pos, arm):
+        hips, neck = self.joints["Hips"], self.joints["Neck"]
+        out, y = pos.copy(), pos[:, 1]
+        level = (y - hips[1]) / (neck[1] - hips[1])
+        # Under the armpit an arm keeps its form; above it the sleeve goes with the shoulder.
+        loose = arm & (y < self.top)
+        share = np.stack([np.interp(level, self.LEVELS, self.share[:, k]) for k in range(3)], 1)
+        share[loose] = 1
+        spine = hips[2] + (neck[2] - hips[2]) * level
+        ahead = pos[:, 2] - spine
+        # From front to back without a crease at the sides.
+        front = np.clip(.5 + ahead / .12, 0, 1)
+        out[:, 0] *= share[:, 0]
+        out[:, 2] = spine + ahead * (share[:, 1] * front + share[:, 2] * (1 - front))
+        blade = lambda x: np.clip(x, 0, 1) ** 2 * (3 - 2 * np.clip(x, 0, 1))
+        muscles = self.muscles(pos, level, loose, ahead)
+        out[:, 2] += np.where(ahead > 0, muscles, -muscles)
+        self.relief = muscles
+        side = np.where(arm, 1, blade((abs(pos[:, 0]) - .05) / (self.seam - .05)) * blade((y - self.top + .16) / .16))
+        out[:, 0] += np.sign(pos[:, 0]) * self.wide * side * (y > self.top - .7)
+        out[:, 1] += np.interp(np.where(arm, np.maximum(y, self.top), y), *self.rows)
+        return out
+
+    def muscles(self, pos, level, loose, ahead):
+        """What shows of an athlete through his shirt, in meters: chest, shoulder blades, the hollow of the back
+        between them, the hollow under the chest."""
+        x = abs(pos[:, 0])
+        hill = lambda x0, wide, y0, high: np.exp(-((x - x0) / wide) ** 2 - ((level - y0) / high) ** 2)
+        front, back = np.clip((ahead - .02) / .05, 0, 1), np.clip((-ahead - .02) / .05, 0, 1)
+        chest = .012 * hill(.085, .06, .73, .11) - .009 * hill(.06, .09, .46, .10) - .006 * hill(0, .02, .68, .14)
+        spine = .009 * hill(.095, .05, .74, .15) - .014 * hill(0, .028, .60, .26) - .008 * hill(.05, .09, .24, .13)
+        return np.where(loose, 0, chest * front + spine * back)
+
+    def joint(self, name, at):
+        limb = "Arm" in name or "Hand" in name
+        moved = self.shape(at[None], np.array([limb]))[0]
+        # The trunk is thinner around its bones, they stay where they are in depth.
+        return np.array([moved[0], moved[1], at[2]])
+
+
 class Rig:
     """Our skeleton standing as he stands, and the weights of one of our bodies put on him."""
 
@@ -389,7 +481,8 @@ class Rig:
         self.turn["Head"] = about_y(man["head_yaw"])
         self.lift, self.head, self.slit = man["lift"], man["head"], man["slit"]
 
-    def weigh(self, pos, nrm, tri, arm):
+    def weigh(self, pos, nrm, tri, arm, stood):
+        """`stood`: the points before Athlete: the heights in MEN are measured there."""
         far, near = self.tree.query(pos, 24)
         same_side = np.einsum("ijk,ik->ij", self.facing[near], nrm) > .1
         share = np.where(same_side, 1, 1e-6) / (far + .004) ** 2
@@ -399,7 +492,7 @@ class Rig:
         around = coo_matrix((np.ones(len(edges) * 2), both), (len(pos), len(pos))).tocsr()
         around = diags(1 / np.maximum(1, np.asarray(around.sum(1)).ravel())) @ around
         arm_bone = np.array(["Arm" in n or "Hand" in n for n in self.names])
-        high, side = pos[:, 1] - self.lift, np.sign(pos[:, 0])
+        high, side = stood[:, 1] - self.lift, np.sign(pos[:, 0])
         # How much an arm may pull the trunk (and the trunk an arm), and a leg the other leg.
         mixed = np.clip((high - ARMPIT[0]) / (ARMPIT[1] + .015 - ARMPIT[0]), 0, 1)
         joined = high > CROTCH
@@ -429,16 +522,49 @@ class Rig:
             w = tidy(.5 * w + .5 * (around @ w))
         for at, wide, bones in [((0, CROTCH), .3, {"Hips": .7})] + [
                 ((s * self.slit[1], ARMPIT[1]), .13, {n + "Arm": .5, n + "Shoulder": .15, "Spine2": .35}) for s, n in ((1, "Left"), (-1, "Right"))]:
-            hold = np.clip(1 - np.hypot(pos[:, 0] - at[0], high - at[1]) / wide, 0, 1)
+            hold = np.clip(1 - np.hypot(stood[:, 0] - at[0], high - at[1]) / wide, 0, 1)
             hold = (hold * hold * (3 - 2 * hold))[:, None]
             held = np.array([bones.get(n, 0.) for n in self.names])
             w = (1 - hold) * w + hold * (held + (1 - held.sum()) * w)
         for _ in range(6):
             w = .5 * w + .5 * (around @ w)
-        head = pos[:, 1] > self.head
+        self.bend(w, pos)
+        self.bend_back(w, pos[:, 1])
+        head = stood[:, 1] > self.head
         w[head] = 0
         w[head, self.names.index("Head")] = 1
         return w
+
+    def bend(self, w, pos):
+        """The tidying above spreads a joint over the whole limb, which then bends like rubber: here an elbow, a
+        knee, a wrist and an ankle bend within a few centimeters, as on our bodies."""
+        for side in ("Left", "Right"):
+            for limb, soft in ((("Arm", "ForeArm", "Hand"), (.045, .03)), (("UpLeg", "Leg", "Foot"), (.065, .04))):
+                own = [self.names.index(side + n) for n in limb]
+                last = own[2:] + [self.names.index(side + n) for n in ("ToeBase", "Toe_End") if limb[2] == "Foot" and side + n in self.names]
+                a, b, c = (self.fit[side + n] for n in limb)
+                part = lambda way, at, wide: np.clip(.5 + (pos - at) @ unit(way) / (2 * wide), 0, 1)
+                smooth = lambda x: x * x * (3 - 2 * x)
+                low, end = smooth(part(c - a, b, soft[0])), smooth(part(c - b, c, soft[1]))
+                every = own[:2] + last
+                mass, inner = w[:, every].sum(1), w[:, last] + 1e-9
+                w[:, own[0]], w[:, own[1]] = mass * (1 - low), mass * low * (1 - end)
+                w[:, last] = (mass * low * end)[:, None] * inner / inner.sum(1)[:, None]
+
+    def bend_back(self, w, y):
+        """The same for the trunk: each height follows its own part of the spine, and above the hips no thigh
+        pulls on the back."""
+        fit = self.fit
+        spine = [self.names.index(n) for n in ("Hips", "Spine", "Spine1", "Spine2")]
+        middle = lambda a, b: (fit[a][1] + fit[b][1]) / 2
+        at = [fit["Hips"][1], middle("Spine", "Spine1"), middle("Spine1", "Spine2"), middle("Spine2", "Neck")]
+        thighs = [self.names.index(n) for n in ("LeftUpLeg", "RightUpLeg")]
+        held = np.clip((y - fit["Hips"][1]) / .12, 0, 1)[:, None]
+        loose = (w[:, thighs] * held).sum(1)
+        w[:, thighs] *= 1 - held
+        mass = w[:, spine].sum(1) + loose
+        for k, i in enumerate(spine):
+            w[:, i] = mass * np.interp(y, at, np.eye(4)[k])
 
     def bones(self):
         """The skeleton for glb_io.write_glb: resting in the T-pose of the movements, bound as he stands."""
@@ -535,7 +661,48 @@ class Light:
         self.nrm = unit(near.sum(1) + own * .5)
         seam = np.interp(self.pos[:, 1] - self.lift, [.33, .56], full.man["seam"])
         self.arm = np.where(self.pos[:, 1] > self.lift + ARMPIT[1] - .004, abs(self.pos[:, 0]) > seam, self.loose(arm))
+        self.part_arms()
         say("light:", len(self.tri), "triangles,", len(web), "between hand and clothes")
+
+    @staticmethod
+    def drop_bits(bm):
+        """Pieces of a few triangles that hang in the air."""
+        seen = set()
+        for first in list(bm.faces):
+            if first in seen:
+                continue
+            piece, ways = {first}, [first]
+            while ways:
+                for edge in ways.pop().edges:
+                    for f in edge.link_faces:
+                        if f not in piece:
+                            piece.add(f)
+                            ways.append(f)
+            seen |= piece
+            if len(piece) < 40:
+                for f in piece:
+                    f.tag = True
+        bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.tag], context="FACES_ONLY")
+
+    def part_arms(self):
+        """The last triangles between an arm and the shirt go, and the two holes are closed: else a raised arm
+        pulls a flap of cloth out of his side."""
+        self.mesh.update()
+        bm = bmesh.new()
+        bm.from_mesh(self.mesh)
+        faces = [f for f in bm.faces if 0 < sum(self.arm[v.index] for v in f.verts) < len(f.verts)
+                 and WRIST - .05 < f.calc_center_median().y - self.lift < ARMPIT[1] - .035]
+        bmesh.ops.delete(bm, geom=faces, context="FACES_ONLY")
+        filled = bmesh.ops.holes_fill(bm, edges=[e for e in bm.edges if e.is_boundary], sides=0)["faces"]
+        filled = bmesh.ops.triangulate(bm, faces=filled)["faces"]
+        # A hole that still reaches from the arm to the shirt stays open.
+        bmesh.ops.delete(bm, geom=[f for f in filled if 0 < sum(self.arm[v.index] for v in f.verts) < 3
+                                   and f.calc_center_median().y - self.lift < ARMPIT[1] - .035], context="FACES_ONLY")
+        self.drop_bits(bm)
+        say("arm parted from the shirt:", len(faces), "triangles, left open:", sum(e.is_boundary for e in bm.edges))
+        bm.to_mesh(self.mesh)
+        bm.free()
+        self.tri = np.array([list(q.vertices) for q in self.mesh.polygons])
 
     def loose(self, arm):
         """Under the armpits an arm is a piece of its own: every point of a piece without the middle of him."""
@@ -547,11 +714,15 @@ class Light:
         for k in range(piece.max() + 1):
             here = ids[piece == k]
             if abs(self.pos[here, 0]).min() > .13:
-                out[here] = arm[here].mean() > .5
+                # find_arms stops at the sleeve: a piece that goes out this far is an arm with its sleeve.
+                out[here] = arm[here].mean() > .5 or abs(self.pos[here, 0]).max() > .23
             elif abs(self.pos[here, 0]).max() < .23:
                 out[here] = False
             else:
-                say("an arm still holds to the shirt at", len(here), "points")
+                # The slit did not go through everywhere: what is outside of it is the arm.
+                out[here] = abs(self.pos[here, 0]) > np.interp(high[here], ARMPIT, self.full.man["slit"])
+                say("an arm still holds to the shirt:", len(here), "points,",
+                    int((np.ptp(out[self.tri[np.isin(self.tri, here).all(1)]].astype(int), 1) > 0).sum()), "triangles between")
         return out
 
     def cut_sleeves_free(self, ob):
@@ -588,22 +759,7 @@ class Light:
         """After the cuts: no loose bits of a few triangles in the air, no holes."""
         bm = bmesh.new()
         bm.from_mesh(self.mesh)
-        seen = set()
-        for first in list(bm.faces):
-            if first in seen:
-                continue
-            piece, ways = {first}, [first]
-            while ways:
-                for edge in ways.pop().edges:
-                    for f in edge.link_faces:
-                        if f not in piece:
-                            piece.add(f)
-                            ways.append(f)
-            seen |= piece
-            if len(piece) < 40:
-                for f in piece:
-                    f.tag = True
-        bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.tag], context="FACES")
+        self.drop_bits(bm)
         bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS")
         # The model was closed: every hole comes from the cuts, under an arm or behind a hand.
         filled = bmesh.ops.holes_fill(bm, edges=[e for e in bm.edges if e.is_boundary], sides=0)["faces"]
@@ -769,8 +925,8 @@ def team_kit(full, at, way, color, read):
     return color, kit, around(full.fold)[:, None]
 
 
-def dressed(full, light, rig):
-    """The vertices as footballer_photo.gdshader wants them. COLOR: r region, g back of the shirt,
+def dressed(full, light):
+    """The skeleton, and the vertices as footballer_photo.gdshader wants them. COLOR: r region, g back of the shirt,
     b ambient shade, a how far ahead of the middle. UV2: the kit laid flat, sleeves beside it."""
     man, v = full.man, light.vertex
     near = cKDTree(full.pos + full.nrm * .012).query(light.pos + light.nrm * .012)[1]
@@ -791,12 +947,20 @@ def dressed(full, light, rig):
     class Solid:
         pos, faces = light.pos, light.tri.tolist()
     shade = outfit.Shade([Solid]).at(light.pos, light.nrm)[v]
-    weights = rig.weigh(light.pos, light.nrm, light.tri, light.arm)[v]
+    athlete = Athlete(man, light.pos, light.arm)
+    shaped = athlete.shape(light.pos, light.arm)
+    # On dark cloth the light alone does not show the muscles.
+    shade = np.clip(shade * (.86 + MUSCLE_LIGHT * athlete.relief[v]), 0, 1)
+    rig = Rig({**man, "joints": {n: athlete.joint(n, at) for n, at in man["joints"].items()}})
+    weights = rig.weigh(shaped, normals(shaped, light.tri), light.tri, light.arm, light.pos)[v]
+    # The normals turn as the surface did.
+    turned = light.nrm + normals(shaped, light.tri) - normals(light.pos, light.tri)
+    pos, nrm = shaped[v], unit(turned)[v]
     best = np.argsort(-weights, 1)[:, :4]
     share = np.take_along_axis(weights, best, 1)
     share /= share.sum(1)[:, None]
     best[share <= 0] = 0
-    return dict(pos=pos, nrm=nrm, uv=light.flat, uv2=kit, tan=np.concatenate([light.tangent, light.hand[:, None]], 1),
+    return rig, dict(pos=pos, nrm=nrm, uv=light.flat, uv2=kit, tan=np.concatenate([light.tangent, light.hand[:, None]], 1),
                 col=np.stack([region / 15, (nrm[:, 2] < 0).astype(float), shade, .5 + 2 * pos[:, 2]], 1),
                 joints=best, weights=share, idx=light.idx)
 
@@ -814,8 +978,8 @@ def main():
     full.cut_hands_free()
     light = Light(full)
     bake(full, light, out)
-    rig = Rig(man)
-    glb_io.write_glb(out + ".glb", rig.bones(), {"body": dressed(full, light, rig)})
+    rig, body = dressed(full, light)
+    glb_io.write_glb(out + ".glb", rig.bones(), {"body": body})
     say("man_%d" % number, "tone of his skin (body.json photo_men):", [round(float(x), 3) for x in full.tone])
 
 

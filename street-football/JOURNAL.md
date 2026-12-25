@@ -19,6 +19,10 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
+### 2026-12-25: the men get an athlete's body (no APK)
+- User report on 0.9.15: "they have lost their body... they don't feel like normal humans", then shoulders, chest, back and joints named one by one. Filmed in a real match beside the old bodies: the shirt was a tube, the shoulders 5 cm too narrow, the legs short; elbows and knees bent over 25 cm like rubber; the upper back followed the hips and the thighs; the left upper arm of `man_0` counted as shirt; black cloth was crushed to pure black in the shade.
+- Fixed in `photo_player.py` (`Athlete`, `Rig.bend`, `Rig.bend_back`, `Light.part_arms`) and `footballer_photo.gdshader` (`own_black`, `shade_fill`, `black_fill` in `body.json`). Stretched cloth edges per frame: defender 27 to 15, winger 20 to 15, first man 32 to 13. 13 suites pass. Shown on the motion page; the next APK waits for the user.
+
 ### 2026-12-25: 0.9.15 (code 24): own men, new menus, faster buttons, DeepMotion long pass
 - User request: "Generate the apk", then "No usé deepmontion" (read as: use DeepMotion). First APK sent with the Meshy men, the blue night menus and the 0.9.14 buttons (0.9.14 itself was never sent).
 - Long pass: clip `passe_longue_deepmotion`, from his BVH with `tools/players/captured_moves.py`. The one before stays in the file; switching back is one word in `body.json`. The free DeepMotion plan is non-commercial only: see `player-body-and-animation.md` before selling.

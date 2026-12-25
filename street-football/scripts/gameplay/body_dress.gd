@@ -122,6 +122,8 @@ func wear(meshes: Array[MeshInstance3D], body: String) -> void:
 		_material.set_shader_parameter("own_outfit", own)
 		_material.set_shader_parameter("own_light", float(_cfg("own_light", 0.75)))
 		_material.set_shader_parameter("own_contrast", float(_cfg("own_contrast", 1.55)))
+		for light: String in ["own_black", "shade_fill", "black_fill"]:
+			_material.set_shader_parameter(light, float(_cfg(light, 0.0)))
 		for map: String in ["photo", "relief"] if own else ["photo", "kit", "relief"]:
 			_material.set_shader_parameter(map + "_map", load("%s_%s.png" % [body.get_basename(), map]))
 		var tone: Array = _cfg("photo_tone", [0.356, 0.253, 0.186])
