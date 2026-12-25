@@ -54,15 +54,15 @@
 		"crest": "crown",
 		"home_court": "cage_concrete",
 		"colors": {
-			"kit": "#ff5c1a",
-			"keeper": "#ffd61a",
+			"kit": "#17191f",
+			"keeper": "#e8eef8",
 			"alt_kit": "#f2f2f2",
 			"alt_keeper": "#2f2f36",
 			"trim": "#ffffff",
-			"shorts": "#ffffff",
-			"socks": "#ff5c1a",
-			"alt_trim": "#ff5c1a",
-			"alt_shorts": "#1c1c22",
+			"shorts": "#111318",
+			"socks": "#17191f",
+			"alt_trim": "#17191f",
+			"alt_shorts": "#17191f",
 			"alt_socks": "#f2f2f2"
 		},
 		"kit_pattern": "sash"

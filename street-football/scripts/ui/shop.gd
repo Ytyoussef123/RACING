@@ -1,116 +1,90 @@
 extends MenuScreen
-## Shop: sign free agents and unlock courts with coins. Signed players join My Crew's bench.
+## Shop: sign free agents and unlock courts with coins, on two pages (players, courts). A tap on a
+## player opens his statistics. Signed players join My Crew's bench.
+
+const PLAYER_TILE := Vector2(412.0, 690.0)
+const COURT_TILE := Vector2(540.0, 690.0)
+const GAP := 28
 
 var _player_card: PlayerCard
-var _coins: Label
-var _players_box: VBoxContainer
-var _courts_box: VBoxContainer
+var _players_box: HBoxContainer
+var _courts_box: HBoxContainer
 
 
 func _ready() -> void:
 	build_frame("MENU_SHOP")
+	top_bar.add_child(UiBuild.segments("Page", [["players", "SHOP_PLAYERS"], ["courts", "SHOP_COURTS"]], "players", _show_page))
+	add_coins()
+	_players_box = _page()
+	_courts_box = _page()
 	_player_card = PlayerCard.new()
-	_coins = UiBuild.label("", "body", "accent_2")
-	_coins.auto_translate_mode = AUTO_TRANSLATE_MODE_DISABLED
-	content.add_child(_coins)
-	var columns := UiBuild.hbox(40)
-	columns.size_flags_vertical = SIZE_EXPAND_FILL
-	_players_box = _section(columns, "SHOP_PLAYERS", 1.6)
-	_courts_box = _section(columns, "SHOP_COURTS", 1.0)
-	content.add_child(columns)
-	add_footer_button("BTN_BACK", go_back)
 	add_child(_player_card)
+	_show_page("players")
 	_refresh()
 
 
 func go_back() -> void:
+	if _player_card.visible:
+		_player_card.hide()
+		return
 	Screens.go("main_menu")
 
 
-func _section(parent: Container, title_key: String, stretch: float) -> VBoxContainer:
-	var card := UiBuild.card()
-	card.size_flags_horizontal = SIZE_EXPAND_FILL
-	card.size_flags_stretch_ratio = stretch
-	var box := UiBuild.vbox(8)
-	card.add_child(box)
-	box.add_child(UiBuild.label(title_key, "body", "accent_3"))
+## A row of goods that scrolls sideways.
+func _page() -> HBoxContainer:
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = SIZE_EXPAND_FILL
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	var rows := UiBuild.vbox(8)
-	rows.size_flags_horizontal = SIZE_EXPAND_FILL
-	scroll.add_child(rows)
-	box.add_child(scroll)
-	parent.add_child(card)
-	return rows
+	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	content.add_child(scroll)
+	var row := UiBuild.hbox(GAP)
+	scroll.add_child(row)
+	return row
+
+
+func _show_page(id: String) -> void:
+	(_players_box.get_parent() as Control).visible = id == "players"
+	(_courts_box.get_parent() as Control).visible = id == "courts"
 
 
 func _refresh() -> void:
-	_coins.text = tr("COINS_FMT") % SaveGame.coins
-	for box in [_players_box, _courts_box]:
-		for child in (box as Node).get_children():
+	coins_pill.refresh()
+	for box: Container in [_players_box, _courts_box]:
+		for child in box.get_children():
 			box.remove_child(child)
 			child.queue_free()
-	var any_player := false
+	var agents: Array[PlayerProfile] = []
 	for player_id in Roster.free_agent_ids():
-		if SaveGame.owned.has(player_id):
-			continue
-		any_player = true
-		_players_box.add_child(_player_row(player_id))
-	if not any_player:
-		_players_box.add_child(UiBuild.label("SHOP_EMPTY", "small", "text_dim"))
-	var any_court := false
+		if not SaveGame.owned.has(player_id):
+			agents.append(Roster.player(player_id))
+	agents.sort_custom(func(a: PlayerProfile, b: PlayerProfile) -> bool: return Ratings.best_overall(a) > Ratings.best_overall(b))
+	for profile in agents:
+		var tile := PlayerTile.new(profile, PLAYER_TILE)
+		tile.pressed.connect(func() -> void: _player_card.show_player(profile, 0))
+		_add_goods(_players_box, tile, "Buy_" + profile.id, SaveGame.player_price(profile), SaveGame.buy_player.bind(profile.id))
 	for court_id in Config.get_value("match", "courts", []):
 		var id := str(court_id)
 		if SaveGame.court_unlocked(id):
 			continue
-		any_court = true
-		_courts_box.add_child(_court_row(id))
-	if not any_court:
-		_courts_box.add_child(UiBuild.label("SHOP_EMPTY", "small", "text_dim"))
+		var court := CourtData.load_court(id)
+		var tile := PictureTile.new(court.name_key, tr("COURT_SIZE_FMT") % [int(court.length), int(court.width)])
+		tile.cover_picture = PlayerPictures.court(id)
+		tile.custom_minimum_size = COURT_TILE
+		tile.mouse_filter = MOUSE_FILTER_IGNORE
+		_add_goods(_courts_box, tile, "Unlock_" + id, SaveGame.court_price(id), SaveGame.unlock_court.bind(id))
+	for box: Container in [_players_box, _courts_box]:
+		if box.get_child_count() == 0:
+			box.add_child(UiBuild.label("SHOP_EMPTY", "body", "text_dim"))
 
 
-func _player_row(player_id: String) -> HBoxContainer:
-	var profile: PlayerProfile = Roster.player(player_id)
-	var row := UiBuild.hbox(10)
-	var text := UiBuild.label("%s   %s   %d   %s" % [profile.short_name, UiBuild.position_name(str(profile.positions[0])),
-		Ratings.best_overall(profile), tr("PLAYSTYLE_" + profile.playstyle.to_upper())], "small")
-	text.auto_translate_mode = AUTO_TRANSLATE_MODE_DISABLED
-	text.size_flags_horizontal = SIZE_EXPAND_FILL
-	row.add_child(text)
-	var info := UiBuild.button("BTN_INFO", "", 150.0)
-	info.add_theme_font_size_override("font_size", UiTheme.font_size("small"))
-	info.pressed.connect(func() -> void: _player_card.show_player(profile, 0))
-	row.add_child(info)
-	var price := SaveGame.player_price(profile)
-	var buy := UiBuild.button("", "AccentButton", 280.0)
-	buy.name = "Buy_" + player_id
-	buy.auto_translate_mode = AUTO_TRANSLATE_MODE_DISABLED
-	buy.add_theme_font_size_override("font_size", UiTheme.font_size("small"))
-	buy.text = tr("BTN_BUY") % price
-	buy.disabled = SaveGame.coins < price
-	buy.pressed.connect(func() -> void:
-		SaveGame.buy_player(player_id)
+func _add_goods(box: Container, tile: Control, button_name: String, price: int, buy: Callable) -> void:
+	var goods := UiBuild.vbox(20)
+	goods.add_child(tile)
+	var button := UiBuild.price_button("", price, "")
+	button.name = button_name
+	UiBuild.set_payable(button, SaveGame.coins >= price)
+	button.pressed.connect(func() -> void:
+		buy.call()
 		_refresh())
-	row.add_child(buy)
-	return row
-
-
-func _court_row(court_id: String) -> HBoxContainer:
-	var court := CourtData.load_court(court_id)
-	var row := UiBuild.hbox(10)
-	var text := UiBuild.label(court.name_key, "small")
-	text.size_flags_horizontal = SIZE_EXPAND_FILL
-	row.add_child(text)
-	var price := SaveGame.court_price(court_id)
-	var buy := UiBuild.button("", "AccentButton", 280.0)
-	buy.name = "Unlock_" + court_id
-	buy.auto_translate_mode = AUTO_TRANSLATE_MODE_DISABLED
-	buy.add_theme_font_size_override("font_size", UiTheme.font_size("small"))
-	buy.text = tr("BTN_BUY") % price
-	buy.disabled = SaveGame.coins < price
-	buy.pressed.connect(func() -> void:
-		SaveGame.unlock_court(court_id)
-		_refresh())
-	row.add_child(buy)
-	return row
+	goods.add_child(button)
+	box.add_child(goods)

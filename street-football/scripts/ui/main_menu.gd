@@ -1,71 +1,82 @@
 extends MenuScreen
-## Main menu: quick match, my crew, shop, settings, and the coins. Android back quits the app here.
+## Home page: the crew's best man on the night court and three big doors: quick match, my crew and
+## shop. Settings is the gear in the corner. Android back quits the app here.
+
+const TILES_PART := 0.486
+const GAP := 24
 
 
 func _ready() -> void:
-	build_frame("")
-	title_label.visible = false
-	var hero := UiBuild.vbox(4)
-	hero.add_child(UiBuild.label("TITLE", "title", "text"))
-	hero.add_child(UiBuild.label("MENU_TAGLINE", "body", "accent_2"))
-	content.add_child(hero)
-	var buttons := UiBuild.vbox(18)
-	buttons.size_flags_horizontal = SIZE_SHRINK_BEGIN
-	buttons.size_flags_vertical = SIZE_EXPAND_FILL
-	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
-	_menu_button(buttons, "MENU_QUICK_MATCH", "team_select", true)
-	_menu_button(buttons, "MENU_MY_CREW", "squad", false)
-	_menu_button(buttons, "MENU_SHOP", "shop", false)
-	_menu_button(buttons, "MENU_SETTINGS", "settings", false)
-	content.add_child(buttons)
-	footer.alignment = BoxContainer.ALIGNMENT_BEGIN
-	_add_tag()
-	_add_coins()
-	var info := UiBuild.label(_device_info(), "small", "text_dim")
-	info.auto_translate_mode = AUTO_TRANSLATE_MODE_DISABLED
-	footer.add_child(info)
+	build_frame("", ScreenBackground.new(0.0, 0.4))
+	var crew := SaveGame.my_crew_data()
+	var man := HeroView.new(PlayerPictures.face_of(crew), 0.97)
+	man.anchor_left = 0.03
+	man.anchor_right = 0.57
+	man.anchor_bottom = 1.0
+	add_child(man)
+	move_child(man, 1)
+	top_bar.add_child(CrewBadge.pill(crew))
+	top_bar.move_child(top_bar.get_child(-1), 0)
+	add_coins()
+	var gear := UiBuild.round_button("gear", func() -> void: Screens.go("settings"))
+	gear.name = "MENU_SETTINGS"
+	top_bar.add_child(gear)
+	var row := UiBuild.hbox(0)
+	row.mouse_filter = MOUSE_FILTER_IGNORE
+	row.size_flags_vertical = SIZE_EXPAND_FILL
+	content.add_child(row)
+	var left := UiBuild.spacer()
+	left.mouse_filter = MOUSE_FILTER_IGNORE
+	left.size_flags_stretch_ratio = 1.0 - TILES_PART
+	row.add_child(left)
+	row.add_child(_doors())
 
 
 func go_back() -> void:
 	get_tree().quit()
 
 
-func _add_coins() -> void:
-	var coins := UiBuild.label(tr("COINS_FMT") % SaveGame.coins, "heading", "accent_2", HORIZONTAL_ALIGNMENT_RIGHT)
-	coins.name = "Coins"
-	coins.auto_translate_mode = AUTO_TRANSLATE_MODE_DISABLED
-	coins.anchor_left = 1.0
-	coins.anchor_right = 1.0
-	coins.offset_left = -700.0
-	coins.offset_right = -72.0
-	coins.offset_top = 40.0
-	coins.offset_bottom = 120.0
-	add_child(coins)
+func _doors() -> VBoxContainer:
+	var doors := UiBuild.vbox(GAP)
+	doors.size_flags_horizontal = SIZE_EXPAND_FILL
+	doors.size_flags_stretch_ratio = TILES_PART
+	var play := _door("MENU_QUICK_MATCH", tr("MENU_QUICK_MATCH_SUB"), "team_select")
+	play.fill = UiTheme.color("go")
+	play.ink = UiTheme.color("go_ink")
+	play.title_size = 122
+	play.size_flags_stretch_ratio = 1.12
+	play.side_picture = load("res://assets/art/ui/ball.webp")
+	play.side_height = 1.0
+	play.side_center = Vector2(0.88, 0.36)
+	doors.add_child(play)
+	var pair := UiBuild.hbox(GAP)
+	pair.size_flags_vertical = SIZE_EXPAND_FILL
+	doors.add_child(pair)
+	var crew := _door("MENU_MY_CREW", tr("MENU_MY_CREW_SUB") % SaveGame.owned.size(), "squad")
+	crew.fill = UiTheme.color("tile_flat")
+	crew.side_picture = PlayerPictures.bust(_second_man())
+	crew.side_height = 0.98
+	crew.side_center = Vector2(0.81, 0.53)
+	crew.side_text_edge = 0.24
+	pair.add_child(crew)
+	var shop := _door("MENU_SHOP", tr("MENU_SHOP_SUB"), "shop")
+	shop.cover_picture = ScreenBackground.COURT
+	pair.add_child(shop)
+	return doors
 
 
-## Big tilted "5v5" on the right, like a spray-painted tag on a wall.
-func _add_tag() -> void:
-	var tag := Label.new()
-	tag.text = "5v5"
-	tag.auto_translate_mode = AUTO_TRANSLATE_MODE_DISABLED
-	tag.mouse_filter = MOUSE_FILTER_IGNORE
-	tag.add_theme_font_size_override("font_size", 340)
-	tag.add_theme_color_override("font_color", UiTheme.color("accent"))
-	tag.add_theme_color_override("font_outline_color", UiTheme.color("background"))
-	tag.add_theme_constant_override("outline_size", 40)
-	tag.anchor_left = 0.58
-	tag.anchor_top = 0.28
-	tag.rotation_degrees = -9.0
-	add_child(tag)
+func _door(text_key: String, line: String, screen_id: String) -> PictureTile:
+	var tile := PictureTile.new(text_key, line)
+	tile.name = text_key
+	tile.size_flags_horizontal = SIZE_EXPAND_FILL
+	tile.size_flags_vertical = SIZE_EXPAND_FILL
+	tile.pressed.connect(func() -> void: Screens.go(screen_id))
+	return tile
 
 
-func _menu_button(parent: Container, text_key: String, screen_id: String, accent: bool) -> void:
-	var b := UiBuild.button(text_key, "AccentButton" if accent else "", 680.0)
-	b.pressed.connect(func() -> void: Screens.go(screen_id))
-	parent.add_child(b)
-
-
-func _device_info() -> String:
-	var screen := DisplayServer.screen_get_size()
-	return "%s  ·  %s" % ["v" + str(ProjectSettings.get_setting("application/config/version", "")), tr("DEVICE_INFO") % [screen.x, screen.y, OS.get_name(),
-		Engine.get_version_info().get("string", "?")]]
+## Someone else than the man standing on the left.
+func _second_man() -> String:
+	var others := SaveGame.my_crew_data()
+	var first := PlayerPictures.face_of(others)
+	others.players = others.players.filter(func(entry: Dictionary) -> bool: return str(entry.get("id", "")) != first)
+	return PlayerPictures.face_of(others)

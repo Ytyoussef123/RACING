@@ -1,30 +1,34 @@
 class_name StatBar
 extends Control
-## One attribute as a bar 0..99, colored by level (thresholds in ui.json -> stat_bar_colors).
+## One value as a thin rounded bar. For a comparison between two crews, `split` fills the rest in
+## the other crew's color.
 
 var value: float = 0.0:
 	set(v):
 		value = v
 		queue_redraw()
+var top_value := 99.0
+var split := false
 
 
-func _init() -> void:
-	custom_minimum_size = Vector2(160.0, 16.0)
+func _init(height: float = 10.0) -> void:
+	custom_minimum_size = Vector2(60.0, height)
+	size_flags_horizontal = SIZE_EXPAND_FILL
 	size_flags_vertical = SIZE_SHRINK_CENTER
 	mouse_filter = MOUSE_FILTER_IGNORE
 
 
 func _draw() -> void:
-	var rect := Rect2(Vector2.ZERO, size)
-	draw_rect(rect, UiTheme.color("background"))
-	var fill := Rect2(Vector2.ZERO, Vector2(size.x * clampf(value / 99.0, 0.0, 1.0), size.y))
-	draw_rect(fill, level_color(value))
-
-
-static func level_color(v: float) -> Color:
-	var levels: Array = Config.get_value("ui", "stat_bar_colors", [])
-	for level in levels:
-		var pair: Array = level
-		if v >= float(pair[0]):
-			return Color.html(str(pair[1]))
-	return Color.WHITE
+	var part := clampf(value / maxf(top_value, 0.001), 0.0, 1.0)
+	var radius := size.y * 0.5
+	var full := Rect2(Vector2.ZERO, size)
+	if not split:
+		HudDraw.box(self, full, UiTheme.color("bar_track"), radius)
+		HudDraw.box(self, Rect2(Vector2.ZERO, Vector2(maxf(size.y, size.x * part), size.y)), UiTheme.color("bar"), radius)
+		return
+	const GAP := 6.0
+	var middle := size.x * part
+	if middle > GAP:
+		HudDraw.box(self, Rect2(0.0, 0.0, middle - GAP * 0.5, size.y), UiTheme.color("bar"), radius)
+	if size.x - middle > GAP:
+		HudDraw.box(self, Rect2(middle + GAP * 0.5, 0.0, size.x - middle - GAP * 0.5, size.y), UiTheme.color("bar_rival"), radius)

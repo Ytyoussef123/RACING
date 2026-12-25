@@ -1,6 +1,7 @@
 {
 	"_note": "Menu look and navigation. Colors are #rrggbb, sizes in pixels of the 1920x1080 base screen.",
 	"screens": {
+		"opening": "res://scenes/menus/opening.tscn",
 		"main_menu": "res://scenes/menus/main_menu.tscn",
 		"team_select": "res://scenes/menus/team_select.tscn",
 		"formation_select": "res://scenes/menus/formation_select.tscn",
@@ -12,19 +13,30 @@
 		"shop": "res://scenes/menus/shop.tscn"
 	},
 	"colors": {
-		"background": "#15161b",
-		"background_2": "#1d1f26",
-		"panel": "#23252e",
-		"panel_border": "#363944",
-		"button": "#2b2e38",
-		"button_hover": "#363a47",
-		"text": "#f2f2f2",
-		"text_dim": "#9aa0aa",
-		"accent": "#ff5c1a",
+		"background": "#040817",
+		"background_2": "#0b1434",
+		"panel": "#070d22d9",
+		"panel_border": "#8fb0ff3d",
+		"button": "#070d22d9",
+		"button_hover": "#16224cd9",
+		"text": "#ffffff",
+		"text_dim": "#c4d4ff",
+		"accent": "#2a62ff",
 		"accent_2": "#ffd61a",
-		"accent_3": "#20c4d8",
+		"accent_3": "#9cc4ff",
+		"go": "#ffffff",
+		"go_held": "#c4d4ff",
+		"go_ink": "#0a1230",
+		"tile_top": "#3b6bf0",
+		"tile_bottom": "#1a3390",
+		"tile_shade": "#070d22",
+		"tile_flat": "#2a55d9",
+		"selected": "#ffffff",
+		"bar_track": "#ffffff2b",
+		"bar": "#4c80ff",
+		"bar_rival": "#20c4d8",
 		"good": "#4fd16b",
-		"bad": "#ff4f4f",
+		"bad": "#ff7a7a",
 		"power_red_zone": "#ff2a1a70",
 		"power_fill_red": "#ff2a1a",
 		"hud_dark": "#0d0f15",
@@ -32,8 +44,8 @@
 		"hud_paper": "#f7f7f4",
 		"hud_glass": "#0e10169e",
 		"hud_glass_held": "#4a5268d9",
-		"hud_main": "#ff5c1ae6",
-		"hud_main_held": "#ff8a52ff",
+		"hud_main": "#2a62ffe6",
+		"hud_main_held": "#6f97ffff",
 		"hud_stick": "#0e101657",
 		"hud_line": "#ffffff33",
 		"hud_line_strong": "#ffffff6b",
@@ -41,16 +53,26 @@
 		"hud_shadow": "#0000004d",
 		"hud_soft_shadow": "#00000029"
 	},
+	"formation_view": {
+		"_note": "Camera of the picture night_pitch.webp (tests/menu_pictures.gd): the formation page uses it to place the players on the court.",
+		"from": [-1.0, 17.0, 27.0],
+		"to": [-1.0, 0.0, 1.2],
+		"fov": 44.2,
+		"figure_scale": 2.8,
+		"spread_x": 0.92,
+		"spread_z": 0.95,
+		"shift_z": 1.0
+	},
 	"font_sizes": {
-		"title": 112,
-		"heading": 60,
-		"button": 42,
-		"body": 34,
-		"small": 26
+		"title": 120,
+		"heading": 76,
+		"button": 50,
+		"body": 44,
+		"small": 38
 	},
 	"button_min_height": 104,
-	"corner_radius": 14,
-	"screen_margin_x": 72,
+	"corner_radius": 40,
+	"screen_margin_x": 104,
 	"screen_margin_y": 40,
 	"match_minutes": [
 		3,
@@ -62,24 +84,6 @@
 		"normal": 1.0,
 		"large": 1.18
 	},
-	"stat_bar_colors": [
-		[
-			85,
-			"#20c4d8"
-		],
-		[
-			75,
-			"#4fd16b"
-		],
-		[
-			60,
-			"#ffd61a"
-		],
-		[
-			0,
-			"#ff4f4f"
-		]
-	],
 	"match_hud": {
 		"_note": "Match overlay, pixels of the base screen. dark_kit_*: a nearly black shirt color is drawn lighter on the dark score card. light_fill_luminance: above it, marks and letters on a color are dark.",
 		"side_margin": 56,

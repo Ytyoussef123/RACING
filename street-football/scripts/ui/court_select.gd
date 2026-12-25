@@ -6,67 +6,60 @@ const DIFFICULTY_KEYS := {"easy": "DIFF_EASY", "normal": "DIFF_NORMAL", "hard": 
 
 func _ready() -> void:
 	build_frame("TITLE_COURT")
-	var courts := GridContainer.new()
-	courts.columns = 2
-	courts.add_theme_constant_override("h_separation", 24)
-	courts.add_theme_constant_override("v_separation", 16)
+	add_coins()
+	var courts := UiBuild.hbox(28)
+	courts.size_flags_vertical = SIZE_EXPAND_FILL
 	var court_group := ButtonGroup.new()
 	for court_id in Config.get_value("match", "courts", ["cage_concrete"]):
-		courts.add_child(_court_chip(str(court_id), court_group))
+		courts.add_child(_court_tile(str(court_id), court_group))
 	content.add_child(courts)
-	var diff_row := _option_row("LABEL_DIFFICULTY")
-	var diff_group := ButtonGroup.new()
+	var difficulties: Array = []
 	for diff in Config.get_value("match", "difficulties", ["easy", "normal", "hard"]):
-		var id := str(diff)
-		var chip := UiBuild.chip(str(DIFFICULTY_KEYS.get(id, id)), diff_group, 260.0)
-		chip.name = "Diff_" + id
-		chip.button_pressed = id == MatchSetup.get_difficulty()
-		chip.pressed.connect(func() -> void: MatchSetup.difficulty = id)
-		diff_row.add_child(chip)
-	var length_row := _option_row("LABEL_MATCH_LENGTH")
-	var length_group := ButtonGroup.new()
+		difficulties.append([str(diff), str(DIFFICULTY_KEYS.get(str(diff), diff))])
+	_option("LABEL_DIFFICULTY", UiBuild.segments("Diff", difficulties, MatchSetup.get_difficulty(),
+		func(id: String) -> void: MatchSetup.difficulty = id))
+	var lengths: Array = []
 	for minutes in Config.get_value("ui", "match_minutes", [3, 4, 5]):
-		var m := int(minutes)
-		var chip := UiBuild.chip(tr("MINUTES_FMT") % m, length_group, 200.0)
-		chip.name = "Minutes_%d" % m
-		chip.auto_translate_mode = AUTO_TRANSLATE_MODE_DISABLED
-		chip.button_pressed = m == MatchSetup.get_match_minutes()
-		chip.pressed.connect(func() -> void: MatchSetup.match_minutes = m)
-		length_row.add_child(chip)
-	add_footer_button("BTN_BACK", go_back)
-	add_footer_button("BTN_PLAY", func() -> void: Screens.go("match"), true)
+		lengths.append([str(int(minutes)), tr("MINUTES_FMT") % int(minutes)])
+	_option("LABEL_MATCH_LENGTH", UiBuild.segments("Minutes", lengths, str(MatchSetup.get_match_minutes()),
+		func(id: String) -> void: MatchSetup.match_minutes = int(id), false))
+	footer.add_theme_constant_override("separation", 48)
+	footer.add_child(UiBuild.spacer())
+	var play := add_footer_button("BTN_PLAY", func() -> void: Screens.go("match"), true)
+	play.custom_minimum_size = Vector2(360.0, 132.0)
+	play.size_flags_vertical = SIZE_SHRINK_END
+	play.add_theme_font_size_override("font_size", 64)
 
 
 func go_back() -> void:
 	Screens.go("formation_select")
 
 
-func _court_chip(court_id: String, group: ButtonGroup) -> Button:
+func _court_tile(court_id: String, group: ButtonGroup) -> PictureTile:
 	var court := CourtData.load_court(court_id)
 	var rule := tr("COURT_WALLS_ON") if court.walls else tr("COURT_WALLS_OFF")
 	if court.ball_friction_mult > 1.2:
-		rule = "%s · %s" % [rule, tr("COURT_SAND")]
-	var size_text := tr("COURT_SIZE_FMT") % [int(court.length), int(court.width)]
+		rule = tr("COURT_SAND")
 	var unlocked := SaveGame.court_unlocked(court_id)
-	if not unlocked:
-		size_text = tr("LOCKED_FMT") % SaveGame.court_price(court_id)
-	var text := "%s\n%s\n%s" % [tr(court.name_key), rule, size_text]
-	var chip := UiBuild.chip(text, group, 860.0)
-	chip.name = "Court_" + court_id
-	chip.auto_translate_mode = AUTO_TRANSLATE_MODE_DISABLED
-	chip.custom_minimum_size.y = 180.0
-	chip.disabled = not unlocked
+	var tile := PictureTile.new(court.name_key, rule)
+	tile.name = "Court_" + court_id
+	tile.cover_picture = PlayerPictures.court(court_id)
+	tile.title_size = 60
+	tile.size_flags_horizontal = SIZE_EXPAND_FILL
+	tile.toggle_mode = true
+	tile.button_group = group
+	tile.disabled = not unlocked
+	tile.price = 0 if unlocked else SaveGame.court_price(court_id)
 	if not unlocked and MatchSetup.get_court_id() == court_id:
 		MatchSetup.court_id = ""
-	chip.button_pressed = unlocked and court_id == MatchSetup.get_court_id()
-	chip.pressed.connect(func() -> void: MatchSetup.court_id = court_id)
-	return chip
+	tile.button_pressed = unlocked and court_id == MatchSetup.get_court_id()
+	tile.pressed.connect(func() -> void: MatchSetup.court_id = court_id)
+	return tile
 
 
-func _option_row(title_key: String) -> HBoxContainer:
-	var row := UiBuild.hbox(20)
-	var title := UiBuild.label(title_key, "body", "accent_3")
-	title.custom_minimum_size = Vector2(420.0, 0.0)
-	row.add_child(title)
-	content.add_child(row)
-	return row
+func _option(title_key: String, choices: Control) -> void:
+	var box := UiBuild.vbox(6)
+	box.size_flags_vertical = SIZE_SHRINK_END
+	box.add_child(UiBuild.label(title_key, "small", "text_dim"))
+	box.add_child(choices)
+	footer.add_child(box)

@@ -64,13 +64,13 @@ TITLE_PAUSE,PAUSED,PAUSE
 LABEL_YOUR_CREW,YOUR CREW,TON ÉQUIPE
 LABEL_OPPONENT,OPPONENT,ADVERSAIRE
 LABEL_TEAM_RATING,Team rating %d,Note d'équipe %d
-LABEL_DIFFICULTY,DIFFICULTY,DIFFICULTÉ
-LABEL_MATCH_LENGTH,MATCH LENGTH,DURÉE DU MATCH
+LABEL_DIFFICULTY,Difficulty,Difficulté
+LABEL_MATCH_LENGTH,Match length,Durée du match
 MINUTES_FMT,%d min,%d min
 COURT_WALLS_ON,Walls: the ball bounces back,Murs : le ballon rebondit
 COURT_WALLS_OFF,No walls: kick-ins and corners,Sans murs : rentrées et corners
 COURT_SIZE_FMT,%d × %d m,%d × %d m
-LABEL_GOALS,GOALS,BUTS
+LABEL_GOALS,Goals,Buts
 LABEL_STATS,MATCH STATS,STATISTIQUES
 STAT_SHOTS,Shots,Tirs
 STAT_SAVES,Saves,Arrêts
@@ -93,7 +93,7 @@ CARD_WEAK_FOOT,Weak foot,Mauvais pied
 CARD_SKILL_MOVES,Skill moves,Gestes techniques
 CARD_SPECIAL_SKILLS,Special skills,Compétences spéciales
 GROUP_ATTACK,Attack,Attaque
-GROUP_CONTROL,Ball control,Contrôle
+GROUP_CONTROL,Control,Contrôle
 GROUP_PASSING,Passing,Passes
 GROUP_PHYSICAL,Physical,Physique
 GROUP_DEFENSE,Defense,Défense
@@ -138,8 +138,8 @@ SETTING_CAMERA,Camera,Caméra
 CAMERA_CLOSE,Close,Proche
 CAMERA_NORMAL,Normal,Normale
 CAMERA_WIDE,Wide,Large
-ON,ON,OUI
-OFF,OFF,NON
+ON,On,Oui
+OFF,Off,Non
 SETTING_SOUND,Sound,Sons
 SETTING_MUSIC,Music,Musique
 SKILL_STEP_OVER,Step-over!,Passement de jambes !
@@ -149,15 +149,15 @@ SKILL_FAILED,Lost it!,Raté !
 MENU_SHOP,SHOP,BOUTIQUE
 COINS_FMT,%d coins,%d pièces
 MY_CREW_NAME,My Crew,Mon équipe
-LABEL_STARTERS,STARTERS,TITULAIRES
-LABEL_BENCH,BENCH,REMPLAÇANTS
+LABEL_STARTERS,Starters,Titulaires
+LABEL_BENCH,Bench,Remplaçants
 LABEL_LEVEL,Lv %d,Niv %d
 LABEL_MAX_LEVEL,MAX LEVEL,NIVEAU MAX
 BTN_INFO,INFO,INFO
 BTN_BUY,BUY · %d,ACHETER · %d
 BTN_UPGRADE,LV %d · %d,NIV %d · %d
-SHOP_PLAYERS,FREE AGENTS,JOUEURS LIBRES
-SHOP_COURTS,COURTS,TERRAINS
+SHOP_PLAYERS,Players,Joueurs
+SHOP_COURTS,Courts,Terrains
 SHOP_EMPTY,Nothing left to buy!,Plus rien à acheter !
 LOCKED_FMT,Locked · %d coins,Verrouillé · %d pièces
 REWARD_FMT,+%d coins  (total %d),+%d pièces  (total %d)
@@ -166,5 +166,19 @@ SQUAD_SWAP_HINT,Tap two players to swap them. INFO opens the card. LV upgrades a
 SQUAD_NO_KEEPER,No keeper among the starters!,Pas de gardien parmi les titulaires !
 COURT_ROOFTOP,Rooftop Cage,Cage sur le toit
 COURT_BEACH,Beach Court,Terrain de plage
-COURT_SAND,sand: the ball rolls slower,sable : le ballon roule moins
+COURT_SAND,Sand: the ball rolls slower,Sable : le ballon roule moins
 SETTING_SHADOWS,Shadows (off = faster),Ombres (désactiver = plus rapide)
+TITLE_LINE_1,STREET,STREET
+TITLE_LINE_2,FOOTBALL,FOOTBALL
+OPEN_START,TAP TO START,TOUCHE POUR JOUER
+MENU_QUICK_MATCH_SUB,"Choose crews, formation and court","Équipes, formation et terrain"
+MENU_MY_CREW_SUB,%d players,%d joueurs
+MENU_SHOP_SUB,"Players, courts","Joueurs, terrains"
+BTN_STATS,STATISTICS,STATISTIQUES
+BTN_DONE,DONE,TERMINÉ
+BTN_SWAP,SWAP PLAYER,ÉCHANGER
+BTN_LEVEL_UP,LEVEL %d,NIVEAU %d
+SQUAD_LEVEL_HINT,Level %d. Tap another player to swap.,Niveau %d. Touche un autre joueur pour l'échanger.
+SQUAD_LEVEL,Level %d,Niveau %d
+COINS_EARNED,+%d coins,+%d pièces
+LABEL_VS,VS,VS

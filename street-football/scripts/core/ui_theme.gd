@@ -1,10 +1,15 @@
 extends Node
-## Autoload "UiTheme": builds the street-style theme from data/config/ui.json and applies it to
-## every screen. Type variations: "AccentButton" (filled orange), "ChipButton" (toggle chip),
-## "CardPanel" (rounded card).
+## Autoload "UiTheme": builds the "blue night court" theme from data/config/ui.json and applies it
+## to every screen. Type variations: "AccentButton" (white, the main action), "ChipButton" (toggle
+## chip, blue when selected), "SegmentButton" (choice inside a glass pill), "RoundButton" (icon in
+## a circle), "BareButton" (nothing drawn: the button draws itself), "CardPanel" and "PillPanel".
 ## The theme is merged into Godot's default theme so it also reaches controls that are not under
 ## another control (the match HUD and pause menu live in CanvasLayers, which stop theme
 ## inheritance).
+
+const FONT: Font = preload("res://assets/fonts/BarlowCondensed-Bold.ttf")
+const FONT_STRONG: Font = preload("res://assets/fonts/BarlowCondensed-ExtraBold.ttf")
+const BORDER := 3
 
 var theme: Theme
 
@@ -14,6 +19,7 @@ func _ready() -> void:
 	var base := ThemeDB.get_default_theme()
 	if base != null:
 		base.merge_with(theme)
+		base.default_font = FONT
 		base.default_font_size = font_size("body")
 	get_tree().root.theme = theme
 
@@ -30,65 +36,84 @@ func font_size(key: String) -> int:
 
 func _build() -> Theme:
 	var t := Theme.new()
+	t.default_font = FONT
 	t.default_font_size = font_size("body")
-	var radius := int(Config.get_value("ui", "corner_radius", 14))
-	# Buttons: dark slabs with an orange stripe on the left, like street tape.
-	t.set_stylebox("normal", "Button", _box(color("button"), color("accent"), radius, 6))
-	t.set_stylebox("hover", "Button", _box(color("button_hover"), color("accent_2"), radius, 6))
-	t.set_stylebox("pressed", "Button", _box(color("accent"), color("accent_2"), radius, 6))
-	t.set_stylebox("focus", "Button", _outline(color("accent_2"), radius))
-	t.set_stylebox("disabled", "Button", _box(color("panel"), color("panel_border"), radius, 6))
-	t.set_color("font_color", "Button", color("text"))
-	t.set_color("font_hover_color", "Button", color("text"))
-	t.set_color("font_pressed_color", "Button", color("background"))
-	t.set_color("font_focus_color", "Button", color("text"))
-	t.set_color("font_disabled_color", "Button", color("text_dim"))
+	# More than half of any button: the ends are always round.
+	var pill := 200
+	var clear := Color.TRANSPARENT
+	var glass := color("button")
+	var line := color("panel_border")
+	# Buttons: dark glass pills.
+	_buttons(t, "Button", [_box(glass, line, pill), _box(color("button_hover"), line, pill), _box(color("accent"), color("selected"), pill),
+		_box(Color(glass, 0.5), line, pill)], color("text"), color("text"))
+	t.set_font("font", "Button", FONT_STRONG)
 	t.set_font_size("font_size", "Button", font_size("button"))
-	# Accent button: the main action on a screen.
+	t.set_constant("h_separation", "Button", 16)
+	t.set_stylebox("focus", "Button", StyleBoxEmpty.new())
+	# The main action of a screen: white.
 	t.set_type_variation("AccentButton", "Button")
-	t.set_stylebox("normal", "AccentButton", _box(color("accent"), color("accent_2"), radius, 6))
-	t.set_stylebox("hover", "AccentButton", _box(color("accent").lightened(0.15), color("accent_2"), radius, 6))
-	t.set_stylebox("pressed", "AccentButton", _box(color("accent_2"), color("accent"), radius, 6))
-	t.set_color("font_color", "AccentButton", color("background"))
-	t.set_color("font_hover_color", "AccentButton", color("background"))
-	# Chip: a choice among several (formation, difficulty...). Pressed = selected.
+	var go := color("go")
+	_buttons(t, "AccentButton", [_box(go, clear, pill), _box(go, clear, pill), _box(color("go_held"), clear, pill), _box(Color(go, 0.35), clear, pill)],
+		color("go_ink"), color("go_ink"))
+	# A choice among several (formation...). Pressed = selected.
 	t.set_type_variation("ChipButton", "Button")
-	t.set_stylebox("normal", "ChipButton", _box(color("button"), color("panel_border"), radius, 0))
-	t.set_stylebox("hover", "ChipButton", _box(color("button_hover"), color("panel_border"), radius, 0))
-	t.set_stylebox("pressed", "ChipButton", _box(color("accent_3"), color("accent_3"), radius, 0))
-	t.set_stylebox("hover_pressed", "ChipButton", _box(color("accent_3").lightened(0.1), color("accent_3"), radius, 0))
-	t.set_color("font_pressed_color", "ChipButton", color("background"))
-	t.set_color("font_hover_pressed_color", "ChipButton", color("background"))
-	t.set_font_size("font_size", "ChipButton", font_size("body"))
+	var chosen := _box(color("accent"), color("selected"), pill)
+	_buttons(t, "ChipButton", [_box(glass, line, pill), _box(color("button_hover"), line, pill), chosen, _box(Color(glass, 0.5), line, pill)],
+		color("text"), color("text"))
+	t.set_stylebox("hover_pressed", "ChipButton", chosen)
+	# A choice inside a glass pill (UiBuild.segments).
+	t.set_type_variation("SegmentButton", "Button")
+	var picked := _box(color("accent"), clear, pill)
+	_buttons(t, "SegmentButton", [_box(clear, clear, pill), _box(clear, clear, pill), picked, _box(clear, clear, pill)], color("text_dim"), color("text"))
+	t.set_stylebox("hover_pressed", "SegmentButton", picked)
+	t.set_font("font", "SegmentButton", FONT)
+	t.set_font_size("font_size", "SegmentButton", font_size("body"))
+	t.set_type_variation("RoundButton", "Button")
+	for state: String in ["normal", "hover", "pressed", "disabled"]:
+		var round_box: StyleBoxFlat = t.get_stylebox(state, "Button").duplicate()
+		round_box.set_content_margin_all(24)
+		t.set_stylebox(state, "RoundButton", round_box)
+	t.set_type_variation("BareButton", "Button")
+	for state: String in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
+		t.set_stylebox(state, "BareButton", StyleBoxEmpty.new())
 	# Cards and labels.
 	t.set_type_variation("CardPanel", "PanelContainer")
-	var card := _box(color("panel"), color("panel_border"), radius, 0)
-	card.set_border_width_all(2)
-	card.set_content_margin_all(28)
+	var card := _box(color("panel"), line, int(Config.get_value("ui", "corner_radius", 40)))
+	card.content_margin_left = 40.0
+	card.content_margin_right = 40.0
+	card.content_margin_top = 28.0
+	card.content_margin_bottom = 28.0
 	t.set_stylebox("panel", "CardPanel", card)
+	t.set_type_variation("PillPanel", "PanelContainer")
+	var pill_box := _box(color("panel"), line, pill)
+	pill_box.set_content_margin_all(8)
+	t.set_stylebox("panel", "PillPanel", pill_box)
 	t.set_color("font_color", "Label", color("text"))
 	t.set_color("font_outline_color", "Label", Color.BLACK)
 	return t
 
 
-## Flat box with a colored stripe on its left side (stripe 0 = plain border).
-func _box(fill: Color, stripe: Color, radius: int, stripe_width: int) -> StyleBoxFlat:
+## boxes: normal, hover, pressed, disabled.
+func _buttons(t: Theme, type: String, boxes: Array[StyleBoxFlat], ink: Color, held_ink: Color) -> void:
+	var states: Array[String] = ["normal", "hover", "pressed", "disabled"]
+	for i in range(states.size()):
+		t.set_stylebox(states[i], type, boxes[i])
+	for key: String in ["font_color", "font_hover_color", "font_focus_color"]:
+		t.set_color(key, type, ink)
+	for key: String in ["font_pressed_color", "font_hover_pressed_color"]:
+		t.set_color(key, type, held_ink)
+	t.set_color("font_disabled_color", type, Color(ink, 0.55))
+
+
+func _box(fill: Color, border: Color, radius: int) -> StyleBoxFlat:
 	var box := StyleBoxFlat.new()
 	box.bg_color = fill
 	box.set_corner_radius_all(radius)
-	box.border_color = stripe
-	box.border_width_left = stripe_width
-	box.content_margin_left = 28.0 + stripe_width
-	box.content_margin_right = 28.0
-	box.content_margin_top = 14.0
-	box.content_margin_bottom = 14.0
-	return box
-
-
-func _outline(outline: Color, radius: int) -> StyleBoxFlat:
-	var box := StyleBoxFlat.new()
-	box.draw_center = false
-	box.set_corner_radius_all(radius)
-	box.border_color = outline
-	box.set_border_width_all(4)
+	box.corner_detail = 12
+	box.border_color = border
+	box.set_border_width_all(BORDER if border.a > 0.0 else 0)
+	box.content_margin_left = 44.0
+	box.content_margin_right = 44.0
+	box.content_margin_top = 12.0
+	box.content_margin_bottom = 12.0
 	return box

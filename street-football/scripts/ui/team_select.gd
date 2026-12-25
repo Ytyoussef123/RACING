@@ -1,6 +1,9 @@
 extends MenuScreen
-## Quick match, step 1: your crew and the opponent crew, each changed with < and >.
-## Tap a player to see his card.
+## Quick match, step 1: your crew against the opponent, each changed with the arrows.
+## Tap a player to see his statistics.
+
+const ARROW_EDGE := 24.0
+const VS_SIDE := 148.0
 
 var _home_card: TeamCard
 var _away_card: TeamCard
@@ -12,43 +15,63 @@ func _ready() -> void:
 	_player_card = PlayerCard.new()
 	var row := UiBuild.hbox(40)
 	row.size_flags_vertical = SIZE_EXPAND_FILL
-	_home_card = TeamCard.new()
-	_away_card = TeamCard.new()
-	row.add_child(_side("LABEL_YOUR_CREW", "Home", _home_card))
-	row.add_child(_side("LABEL_OPPONENT", "Away", _away_card))
+	_home_card = _side(row, "Home", 0)
+	_away_card = _side(row, "Away", 1)
 	content.add_child(row)
-	add_footer_button("BTN_BACK", go_back)
+	var middle := CenterContainer.new()
+	middle.mouse_filter = MOUSE_FILTER_IGNORE
+	middle.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	middle.offset_bottom = -60.0
+	add_child(middle)
+	middle.add_child(_versus())
 	add_footer_button("BTN_NEXT", func() -> void: Screens.go("formation_select"), true)
 	add_child(_player_card)
 	_refresh()
 
 
 func go_back() -> void:
+	if _player_card.visible:
+		_player_card.hide()
+		return
 	Screens.go("main_menu")
 
 
-func _side(title_key: String, prefix: String, card: TeamCard) -> VBoxContainer:
-	var box := UiBuild.vbox(12)
-	box.size_flags_horizontal = SIZE_EXPAND_FILL
-	var top := UiBuild.hbox(16)
-	var prev := UiBuild.button("<", "", 120.0)
-	prev.name = prefix + "Prev"
-	prev.auto_translate_mode = AUTO_TRANSLATE_MODE_DISABLED
-	prev.pressed.connect(_cycle.bind(prefix == "Home", -1))
-	var next := UiBuild.button(">", "", 120.0)
-	next.name = prefix + "Next"
-	next.auto_translate_mode = AUTO_TRANSLATE_MODE_DISABLED
-	next.pressed.connect(_cycle.bind(prefix == "Home", 1))
-	var title := UiBuild.label(title_key, "body", "accent_3", HORIZONTAL_ALIGNMENT_CENTER)
-	title.size_flags_horizontal = SIZE_EXPAND_FILL
-	top.add_child(prev)
-	top.add_child(title)
-	top.add_child(next)
-	box.add_child(top)
-	card.size_flags_vertical = SIZE_EXPAND_FILL
+func _side(row: HBoxContainer, prefix: String, side: int) -> TeamCard:
+	var card := TeamCard.new(side)
 	card.player_pressed.connect(_player_card.show_player)
-	box.add_child(card)
-	return box
+	row.add_child(card)
+	_arrow(card, prefix + "Prev", "back", side == 0, prefix == "Home", -1)
+	_arrow(card, prefix + "Next", "next", side == 1, prefix == "Home", 1)
+	return card
+
+
+## The outer arrow is in the middle of the edge, the inner one below, away from the VS badge.
+func _arrow(card: TeamCard, id: String, icon: String, outer: bool, home: bool, step: int) -> void:
+	var arrow := UiBuild.round_button(icon, _cycle.bind(home, step))
+	arrow.name = id
+	var on_left := icon == "back"
+	var edge := ARROW_EDGE if outer else 72.0
+	var side := UiBuild.ROUND_SIZE
+	arrow.anchor_left = 0.0 if on_left else 1.0
+	arrow.anchor_right = arrow.anchor_left
+	arrow.anchor_top = 0.5 if outer else 1.0
+	arrow.anchor_bottom = arrow.anchor_top
+	arrow.offset_left = edge if on_left else -edge - side
+	arrow.offset_right = arrow.offset_left + side
+	arrow.offset_top = -side * 0.5 if outer else -side - 32.0
+	arrow.offset_bottom = arrow.offset_top + side
+	card.add_child(arrow)
+
+
+func _versus() -> Control:
+	var badge := Control.new()
+	badge.mouse_filter = MOUSE_FILTER_IGNORE
+	badge.custom_minimum_size = Vector2(VS_SIDE, VS_SIDE)
+	badge.draw.connect(func() -> void:
+		var middle := Vector2(VS_SIDE, VS_SIDE) * 0.5
+		HudDraw.disc(badge, middle, VS_SIDE * 0.5, UiTheme.color("go"))
+		HudDraw.text(badge, UiTheme.FONT_STRONG, tr("LABEL_VS"), middle, 72, UiTheme.color("go_ink")))
+	return badge
 
 
 func _cycle(home: bool, step: int) -> void:
