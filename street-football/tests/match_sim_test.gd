@@ -69,6 +69,9 @@ var _type_goals: Dictionary = {}
 var _through := [0, 0, 0]
 var _through_team := -1
 var _seen_kick := -1
+## "-- play=0.5": both sides play the tactics (TeamPlays) that often, to compare with and without.
+var _play_chance := -1.0
+var _plays := PlaysWatch.new()
 var _seen_saves := 0
 
 
@@ -76,6 +79,8 @@ func _ready() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("seeds="):
 			SEEDS.assign(Array(arg.trim_prefix("seeds=").split(",")).map(func(v: String) -> int: return int(v)))
+		if arg.begins_with("play="):
+			_play_chance = float(arg.trim_prefix("play="))
 	Engine.max_fps = 0
 	MatchSetup.test_mode = true
 	MatchSetup.test_match_seconds = MATCH_SECONDS
@@ -103,6 +108,11 @@ func _start_next() -> void:
 	add_child(_match)
 	_seen_kick = -1
 	_seen_saves = 0
+	_plays.next_match()
+	if _play_chance >= 0.0:
+		for team: Team in _match.ctx.teams:
+			team.tuning.play_chance = _play_chance
+			team.tuning.press_back_chance = _play_chance
 	_match.goal_scored.connect(_on_goal)
 	_match.full_time.connect(_on_full_time)
 
@@ -115,6 +125,7 @@ func _physics_process(delta: float) -> void:
 	var ball := ctx.ball
 	var court := ctx.court
 	_count_shot_types(ctx)
+	_plays.watch(ctx, _elapsed)
 	if ctx.possession.holder == null and ball.velocity.length() < 0.1 and _match.flow.state == MatchFlow.State.PLAYING:
 		_stuck_time += delta
 		_max_stuck = maxf(_max_stuck, _stuck_time)
@@ -300,6 +311,7 @@ func _report() -> void:
 				int(_type_saves.get(type, 0)), int(_type_goals.get(type, 0))])
 	print("MATCH SHOT TYPES (%d matches): " % SEEDS.size() + "; ".join(parts))
 	print("MATCH THROUGH (%d matches): %d through passes, %d to a teammate, %d lost" % [SEEDS.size(), _through[0], _through[1], _through[2]])
+	_plays.report()
 	_check("every match reaches full time", _all_finished)
 	_check("goals are scored", _total_goals >= MIN_TOTAL_GOALS, "total=%d" % _total_goals)
 	_check("score matches goals", not _score_mismatch)

@@ -1,8 +1,6 @@
 extends MenuScreen
 ## Main menu: quick match, my crew, shop, settings, and the coins. Android back quits the app here.
 
-const VERSION_TEXT := "v0.7"
-
 
 func _ready() -> void:
 	build_frame("")
@@ -69,5 +67,5 @@ func _menu_button(parent: Container, text_key: String, screen_id: String, accent
 
 func _device_info() -> String:
 	var screen := DisplayServer.screen_get_size()
-	return "%s  ·  %s" % [VERSION_TEXT, tr("DEVICE_INFO") % [screen.x, screen.y, OS.get_name(),
+	return "%s  ·  %s" % ["v" + str(ProjectSettings.get_setting("application/config/version", "")), tr("DEVICE_INFO") % [screen.x, screen.y, OS.get_name(),
 		Engine.get_version_info().get("string", "?")]]

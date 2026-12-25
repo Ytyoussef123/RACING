@@ -28,6 +28,34 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 - Checks: the 10 other suites, 0 failures. Matches: seeds 44, 55 and 66 give the same score as the version before, 44 and 55 down to every statistic. Found on the way: a seed of `match_sim_test` does not always give the same match (seed 33 gives 4-3 or 5-3 with the old code too), so compare several runs before saying that a change moved the balance.
 - Not tested on a phone, no APK. The rest of the plan for the links of the series waits for his answer.
 
+### 2026-12-25 — Five tactics played together
+
+#### What was done
+- User request: new tactics, explained first, then built. Counter-attack, cut-back, overlap, third man and press back (`TeamPlays`), for both sides, less often on easy.
+- 3D page, "Tactiques": the five of them, with the same start with and without the tactic.
+
+#### Checks
+- All 12 suites: 0 failures (`plays_test` is new). Numbers with and without each tactic, and balance, in `docs/features/tactics.md`: each helps from a prepared start; in whole matches the gain is smaller. More goals between computers (4.67 a match, 3.50 before). Not tested on a phone, no APK.
+
+#### Next
+- The user looks at the page and says what to change. Then an APK, and special passers.
+
+### 2026-12-24 — 0.9.11 (code 20): fairer balance for the human's side
+
+#### What was done
+- User request (2026-12-24): matches are too hard, opponents take the ball too fast, too many passes are lost.
+- New per-difficulty numbers in `data/config/ai.json`, read by `AiTuning` (easy / normal / hard). `steal_wait` 1.1 / 0.8 / 0.4 s: an opponent cannot steal, and the computer does not try a tackle, until the carrier has had the ball this long; it also holds for steals by the human's side (0.4 s). `pass_reaction` 0.45 / 0.3 / 0.1 s: after a pass of the other side the players keep running as they were. `intercept_reach` 0.7 / 0.85 / 1.0: share of the interception radius.
+- Normal `tackle_attempt_chance` 0.45 -> 0.35. The human's teammates have their own set "teammates" (the old normal numbers, not in the menu).
+- Merged in the duel rules of branch `claude/project-thread-92bdny` (shielding, tackles by position); alone they did not change the measured losses. Merged the animation links of `claude/project-thread-uxabsz`.
+- The menu shows the real version instead of "v0.7".
+- New `tests/balance_lab.tscn` with `BalanceBot`, a stand-in for a person (sees 0.25 s late, aims roughly) that drives the human's side. It is not calibrated on a real person.
+
+#### Checks
+- 8 matches of 120 s, same seeds, normal, before / after: ball taken from the human by tackle or steal 9.6 -> about 4 per match; human passes lost 31 -> 22 %; computer goals 1.75 -> 1.1 to 1.5. Easy about 2 losses per match, hard about 9. All 11 suites: 0 failures. Not tested on a phone.
+
+#### Next
+- The user plays it and says if it is too easy or too hard.
+
 ### 2026-12-24 — "Séries" part of the 3D page, and smoother links between movements
 
 - User request: see several movements in a row (pass, control, run, cross, control...), between the movements and the tactics, to judge how they chain. Three series agreed with him. Details in `docs/features/motion-series.md`.
@@ -183,6 +211,22 @@ The user sent two videos (made with AI) of a player controlling a long ball. Com
 
 #### Checks
 All 11 suites 0 failures, motion lab 0 failures. The usual 6 matches gave 3.17 goals / 10.7 shots / 4.5 saves, against 3.33 / 15.0 / 6.5 before. Because the shots fell, 24 other seeds were played with the old and the new code: 12.3 +- 0.8 shots per match before, 14.0 +- 0.6 after; passes completed 67.5 % and 68.8 %. So the drop came from the small sample. No new APK, not seen on the phone.
+### 2026-12-23 — Duels: shielding and tackles by position (branch `claude/project-thread-92bdny`)
+
+#### Why
+Compared with the open source game Gameplay Football (public domain code; ideas only, nothing copied). In our game touching players were pushed apart equally, and a tackle had the same chance from any side. Started on the coordinator's go-ahead; the user has not approved it yet. Kept out of 0.9.3, on its own branch based on `77fcff2`.
+
+#### What was done
+- New `scripts/gameplay/body_contact.gd` (`BodyContact.share`): between two opponents who touch, the push apart is shared by who holds his ground better: strength plus a little balance (`ShoulderCharge.duel_power` x `contact_strength_factor` 0.01 per point), and, only when one of them is within `contact_ball_distance` 1.5 m of the ball: nearness to the ball (`contact_ball_weight` 0.3), having it (`contact_carrier_bonus` 0.2), back turned to the other (`contact_back_weight` 0.4). Nobody takes less than `contact_min_share` 0.1. Teammates still share equally. `PlayerCollisions.resolve` now takes the `MatchContext`.
+- `TackleRules.way_in`, used by `success_chance` (new optional argument `ball`): the tackle chance (standing and slide, human and AI) is multiplied by 1 from the side, down to 1 - `tackle_behind_penalty` (0.6, so x0.4) with the carrier's body between the tackler and the ball, up to 1 + `tackle_front_bonus` (0.15) from the ball's side. Ball closer than `tackle_open_distance` 0.15 m to the carrier's middle: x1. The AI chaser (`SupportAI._chase`) also tries fewer tackles when the body is in the way.
+- Unchanged: shoulder charge, where the ball goes after a won tackle, the 0.3 s hold-up, stuns, the clips.
+- Numbers in `data/config/player.json` (`contact_*`, `tackle_behind_penalty`, `tackle_front_bonus`, `tackle_open_distance`).
+
+#### Checks
+6 new checks in `tests/physics_smoke_test.gd` (`_test_body_contact`, `_test_tackle_way_in`). Balance, 24 AI matches with the same seeds, run locally (before / after): goals 3.67 / 3.79, shots 12.7 / 12.7, saves 5.0 / 5.0, balls won 18.0 / 17.6, passes completed 67 % / 67 %. No APK, not seen on the phone.
+
+#### Next
+To feel on the phone: shielding the ball with the back turned; is a slide from behind now too hard?
 
 ### 2026-12-23 — APK 0.9.3
 

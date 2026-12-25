@@ -29,6 +29,8 @@ func _ready() -> void:
 	_test_double_pull()
 	_test_steal_ball_knocked_ahead()
 	_test_shoulder_charge()
+	_test_body_contact()
+	_test_tackle_way_in()
 	_test_skill_moves()
 	_test_keeper_hands()
 	print("TESTS DONE: %d failure(s)" % _failures)
@@ -467,11 +469,15 @@ func _test_steal_ball_knocked_ahead() -> void:
 	ctx.possession.take(holder, ctx.ball)
 	defender.intent = PlayerIntent.new()
 	defender.handling.update(DT, defender, ctx)
+	_check("steal: a ball just taken cannot be stolen yet", ctx.possession.holder == holder)
+	holder.handling.time_on_ball = defender.team.tuning.steal_wait
+	defender.handling.update(DT, defender, ctx)
 	_check("steal: ball knocked ahead is taken by the closer opponent", ctx.possession.holder == defender)
 	ctx.ball.place(Vector3(0.5, ball_radius(), 0.0))
 	holder.handling.reset()
 	defender.handling.reset()
 	ctx.possession.take(holder, ctx.ball)
+	holder.handling.time_on_ball = defender.team.tuning.steal_wait
 	defender.reset_to(Vector3(1.0, 0.0, 0.3), Vector3.LEFT)
 	defender.handling.update(DT, defender, ctx)
 	_check("steal: ball at the dribbler's feet is safe", ctx.possession.holder == holder)
@@ -514,6 +520,64 @@ func _test_shoulder_charge() -> void:
 		ShoulderCharge.success_chance(charger, carrier) > ShoulderCharge.success_chance(carrier, charger))
 	carrier.queue_free()
 	charger.queue_free()
+
+
+## A carrier at the origin facing +x with the ball in front, and an opponent at `at` facing +x too.
+func _duel_setup(at: Vector3) -> Array:
+	var home := _make_team(0, 1.0)
+	var away := _make_team(1, -1.0)
+	var carrier := _spawn(home, Vector3.ZERO, Vector3.RIGHT)
+	var rival := _spawn(away, at, Vector3.RIGHT)
+	var ctx := MatchContext.new()
+	ctx.court = CourtData.load_court("cage_concrete")
+	ctx.ball = _new_ball(Vector3(0.5, ball_radius(), 0.0), Vector3.ZERO)
+	ctx.all_players.append_array([carrier, rival] as Array[Player])
+	ctx.possession.take(carrier, ctx.ball)
+	return [ctx, carrier, rival]
+
+
+## Opponents who touch: the one who shields the ball holds his ground, and strength counts.
+func _test_body_contact() -> void:
+	var setup := _duel_setup(Vector3(-0.5, 0.0, 0.0))
+	var ctx: MatchContext = setup[0]
+	var carrier: Player = setup[1]
+	var rival: Player = setup[2]
+	PlayerCollisions.resolve(ctx)
+	var carrier_moved := carrier.position.length()
+	var rival_moved := (rival.position - Vector3(-0.5, 0.0, 0.0)).length()
+	_check("contact: the carrier with his back to the opponent holds his ground", carrier_moved < rival_moved * 0.5,
+		"carrier=%.3f rival=%.3f" % [carrier_moved, rival_moved])
+	_check("contact: they no longer overlap",
+		carrier.flat_distance_to(rival.position) >= carrier.radius + rival.radius - 0.001)
+	var even := BodyContact.share(carrier, rival, ctx)
+	rival.strength = 90.0
+	_check("contact: a stronger opponent moves the carrier more", BodyContact.share(carrier, rival, ctx) > even)
+	rival.strength = carrier.strength
+	ctx.ball.place(Vector3(10.0, ball_radius(), 0.0))
+	ctx.possession.reset(ctx.ball)
+	_check("contact: away from the ball, equal players share the push",
+		absf(BodyContact.share(carrier, rival, ctx) - 0.5) < 0.001)
+	carrier.queue_free()
+	rival.queue_free()
+
+
+## A tackle through the carrier's back has much less chance than one from the front.
+func _test_tackle_way_in() -> void:
+	var setup := _duel_setup(Vector3(-0.7, 0.0, 0.0))
+	var ctx: MatchContext = setup[0]
+	var carrier: Player = setup[1]
+	var rival: Player = setup[2]
+	var behind := TackleRules.success_chance(rival, carrier, ctx.ball)
+	rival.position = Vector3(0.0, 0.0, 0.7)
+	var side := TackleRules.success_chance(rival, carrier, ctx.ball)
+	rival.position = Vector3(1.0, 0.0, 0.0)
+	var front := TackleRules.success_chance(rival, carrier, ctx.ball)
+	_check("tackle: hard from behind, easier from the side, best from the front",
+		behind < side * 0.6 and side < front, "behind=%.2f side=%.2f front=%.2f" % [behind, side, front])
+	_check("tackle: from the side the chance is the usual one",
+		absf(side - TackleRules.success_chance(rival, carrier)) < 0.001)
+	carrier.queue_free()
+	rival.queue_free()
 
 
 ## Sets up a dribbler (with optional special skills) facing +x with the ball at his feet, and an

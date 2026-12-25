@@ -143,7 +143,7 @@ static func _maybe_run(team: Team, off: Array[Player], carrier: Player, ctx: Mat
 		return
 	for p in off:
 		var s := p.ai
-		if s.attack_role != AiPlayerState.AttackRole.FORWARD or s.run_left > 0.0 or s.run_cooldown > 0.0:
+		if team.brain.plays.part_of(p) != TeamPlays.Part.NONE or s.attack_role != AiPlayerState.AttackRole.FORWARD or s.run_left > 0.0 or s.run_cooldown > 0.0:
 			continue
 		s.run_z = AttackShape.run_lane(p, ctx)
 		if not AttackShape.may_run(p, carrier, ctx):

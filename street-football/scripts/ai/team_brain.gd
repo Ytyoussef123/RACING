@@ -15,8 +15,13 @@ var cover: Player = null
 var support_angle: float = 90.0
 var forward_side: float = 1.0
 var kick_seen: int = -1
+## Tactics played together (counter-attack, cut-back, overlap, third man, press back).
+var plays := TeamPlays.new()
 
 var _think_timer: float = 0.0
+## Seconds left before the side reacts to a pass of the other one, and the last kick seen.
+var _surprise: float = 0.0
+var _pass_seen: int = -1
 ## Our side had the ball last frame: winning it gives the jobs at once (the shape forms sooner).
 var _had_ball: bool = false
 
@@ -27,17 +32,21 @@ func _init(owner_team: Team) -> void:
 
 func reset() -> void:
 	_think_timer = 0.0
+	_surprise = 0.0
 	_had_ball = false
 	chaser = null
 	cover = null
+	plays.reset()
 
 
 func update(delta: float, ctx: MatchContext, human_player: Player) -> void:
 	AttackRoles.tick(self, delta, ctx)
+	plays.tick(team, delta, ctx, human_player)
 	var has_ball := AttackRoles.in_possession(team, ctx)
 	if has_ball and not _had_ball:
 		AttackRoles.assign(self, ctx, human_player)
 	_had_ball = has_ball
+	var surprised := _is_surprised(delta, ctx)
 	_think_timer -= delta
 	if _think_timer <= 0.0:
 		_think_timer = team.tuning.decision_interval
@@ -45,10 +54,31 @@ func update(delta: float, ctx: MatchContext, human_player: Player) -> void:
 	for p in team.players:
 		if p == human_player:
 			continue
-		p.intent = _intent_for(p, delta, ctx)
+		p.intent = _keep_running(p) if surprised and not p.is_keeper else _intent_for(p, delta, ctx)
 		if not p.is_keeper:
 			AfterPass.adjust(p, p.intent, delta, ctx)
 			SteadyRun.apply(p, p.intent, delta)
+
+
+## True for pass_reaction seconds after a pass of the other side, until somebody has the ball.
+func _is_surprised(delta: float, ctx: MatchContext) -> bool:
+	var possession := ctx.possession
+	if possession.kick_count != _pass_seen:
+		_pass_seen = possession.kick_count
+		var theirs := possession.last_kick_kind == "pass" and possession.last_kicker != null \
+			and possession.last_kicker.team != team
+		_surprise = team.tuning.pass_reaction if theirs else 0.0
+	_surprise = maxf(0.0, _surprise - delta)
+	return _surprise > 0.0 and possession.holder == null
+
+
+## He has not seen the pass yet: he goes on as he was.
+static func _keep_running(p: Player) -> PlayerIntent:
+	var same := PlayerIntent.new()
+	same.move = p.intent.move
+	same.sprint = p.intent.sprint
+	same.face = p.intent.face
+	return same
 
 
 func _intent_for(p: Player, delta: float, ctx: MatchContext) -> PlayerIntent:
@@ -66,6 +96,7 @@ func _assign_roles(ctx: MatchContext, human_player: Player) -> void:
 		p.ai.mark = null
 	if AttackRoles.in_possession(team, ctx):
 		AttackRoles.assign(self, ctx, human_player)
+		plays.look(team, ctx, human_player)
 		return
 	AttackRoles.clear(team)
 	var ball_pos := ctx.ball.position
@@ -104,12 +135,14 @@ func _pick_cover(ctx: MatchContext, human_player: Player, presser: Player) -> Pl
 ## closest marker-opponent pair is matched first, again and again, so markers do not cross.
 func _assign_marks(ctx: MatchContext, human_player: Player) -> void:
 	var court := ctx.court
-	var zone := Steering.num("mark_zone_frac", 0.62)
+	var zone := Steering.num("mark_zone_frac", 0.62) if plays.press_left <= 0.0 else 1.0
 	var free_opponents: Array[Player] = []
 	for opp in team.opponent.outfield():
 		if opp != ctx.possession.holder and team.to_frac(opp.position.x, court) < zone:
 			free_opponents.append(opp)
 	free_opponents.sort_custom(func(a: Player, b: Player) -> bool:
+		if plays.press_left > 0.0:
+			return a.flat_distance_to(ctx.ball.position) < b.flat_distance_to(ctx.ball.position)
 		return team.to_frac(a.position.x, court) < team.to_frac(b.position.x, court))
 	var markers: Array[Player] = []
 	for p in team.outfield():

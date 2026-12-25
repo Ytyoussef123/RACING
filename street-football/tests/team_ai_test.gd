@@ -24,6 +24,7 @@ func _ready() -> void:
 	_test_keeper_ball_no_jobs()
 	_test_defense_cover_and_marks()
 	_test_press_loose_ball()
+	_test_pass_reaction()
 	_test_after_pass()
 	_test_brains_run()
 	print("TEAM AI TESTS DONE: %d failure(s)" % _failures)
@@ -258,6 +259,27 @@ func _test_defense_cover_and_marks() -> void:
 ## Both brains drive every player for 2 s of a loose ball, an attack and a defense without errors.
 ## A loose ball is there to be won whoever touched it last: the human's buttons are the defense
 ## ones and PRESS (no stick) runs his player to the ball; his own pass on its way keeps the attack ones.
+## After a pass of the other side, a side goes on as it was for pass_reaction seconds, then chases.
+func _test_pass_reaction() -> void:
+	_place([[-17, 0], [-8, 1], [0, 0], [3, -5], [9, 6]],
+		[[17, 0], [12, -2], [2, 4], [14, 0], [10, -6]], _home.players[2])
+	_away.brain.reset()
+	_away.brain.update(DT, _ctx, null)
+	_ctx.ball.velocity = Vector3(3.0, 0.0, 9.0)
+	_ctx.possession.kicked(_home.players[2], _home.players[4], _ctx.ball, "pass")
+	var before: Array[Vector3] = []
+	for p in _away.outfield():
+		before.append(p.intent.move)
+	_away.brain.update(DT, _ctx, null)
+	var same := true
+	for i in range(before.size()):
+		same = same and _away.outfield()[i].intent.move.distance_to(before[i]) < 0.2
+	_check("pass reaction: the other side goes on as it was at first", same and _away.brain._surprise > 0.0)
+	for i in range(ceili(_away.tuning.pass_reaction / DT)):
+		_away.brain.update(DT, _ctx, null)
+	_check("pass reaction: then it reacts", _away.brain._surprise <= 0.0)
+
+
 func _test_press_loose_ball() -> void:
 	_place([[-17, 0], [-8, 1], [0, 0], [3, -5], [9, 6]],
 		[[17, 0], [12, -2], [12, 3], [14, 0], [10, -6]], null, Vector3(4.0, 0.0, 0.0))

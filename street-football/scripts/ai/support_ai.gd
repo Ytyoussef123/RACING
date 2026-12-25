@@ -19,9 +19,16 @@ static func intent_for(player: Player, delta: float, ctx: MatchContext, brain: T
 	if AttackRoles.in_possession(player.team, ctx):
 		return AttackShape.intent_for(player, delta, ctx, brain)
 	if player == brain.chaser:
-		return _chase(player, delta, ctx)
+		var chase := _chase(player, delta, ctx)
+		if brain.plays.press_left > 0.0 and player.flat_distance_to(ctx.ball.position) > Steering.num("press_back_sprint_distance", 1.5):
+			chase.sprint = true
+		return chase
+	if player == brain.cover and brain.plays.press_left > 0.0:
+		return _double(player, delta, ctx)
 	if player == brain.cover:
 		return _hold(player, _apart(player, cover_point(player.team, ctx), ctx), delta)
+	if player.ai.mark != null and brain.plays.press_left > 0.0:
+		return _hold(player, AttackShape.clamp_to_court(TeamPlays.tight_mark(player.ai.mark, ctx), ctx.court), delta)
 	if player.ai.mark != null:
 		return _hold(player, _apart(player, _keep_room(player, _goal_side(player, _mark_point(player, player.ai.mark, ctx), ctx), ctx), ctx), delta)
 	return _hold(player, _apart(player, _keep_room(player, _goal_side(player, FormationPositions.slot_target(player, ctx, false), ctx), ctx), ctx), delta)
@@ -88,11 +95,26 @@ static func _chase(player: Player, delta: float, ctx: MatchContext) -> PlayerInt
 	var state := player.ai
 	state.tackle_timer -= delta
 	var reach := float(Config.get_value("player", "tackle_reach", 1.3)) * Steering.num("tackle_reach_factor", 0.9)
-	if player.flat_distance_to(ctx.ball.position) <= reach and state.tackle_timer <= 0.0:
+	if player.flat_distance_to(ctx.ball.position) <= reach and state.tackle_timer <= 0.0 \
+			and carrier.handling.time_on_ball >= player.team.tuning.steal_wait:
 		state.tackle_timer = Steering.num("tackle_check_interval", 0.4)
-		if ctx.rng.randf() < player.team.tuning.tackle_attempt_chance * player.stat("tackle_attempt_mult", 1.0):
+		# With the carrier's body in the way he mostly waits, and goes round him.
+		var way_in := minf(1.0, TackleRules.way_in(player, carrier, ctx.ball))
+		if ctx.rng.randf() < player.team.tuning.tackle_attempt_chance * player.stat("tackle_attempt_mult", 1.0) * way_in:
 			intent.tackle_pressed = true
 			intent.tackle_slide = ctx.rng.randf() < Steering.num("slide_tackle_chance", 0.15)
+	return intent
+
+
+## Press back: the second one comes at the carrier too, from the side of our goal.
+static func _double(player: Player, delta: float, ctx: MatchContext) -> PlayerIntent:
+	var ball := Steering.flat(ctx.ball.position)
+	var own_goal := Vector3(player.team.own_goal_x(ctx.court), 0.0, 0.0)
+	var spot := ball + (own_goal - ball).limit_length(Steering.num("press_back_double", 1.8))
+	if player.flat_distance_to(spot) < 1.0 and ctx.possession.holder != null:
+		return _chase(player, delta, ctx)
+	var intent := Steering.seek(player, spot)
+	intent.sprint = true
 	return intent
 
 

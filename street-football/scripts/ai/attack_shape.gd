@@ -20,6 +20,9 @@ static func intent_for(player: Player, delta: float, ctx: MatchContext, brain: T
 	elif s.run_left > 0.0:
 		target = run_spot(player, ctx)
 		sprint = true
+	elif brain.plays.part_of(player) != TeamPlays.Part.NONE:
+		target = brain.plays.spot(player, ctx)
+		sprint = player.flat_distance_to(target) > Steering.num("play_sprint_distance", 2.5)
 	else:
 		if carrier != null and s.attack_role == AiPlayerState.AttackRole.SUPPORT:
 			target = support_spot(carrier, ctx, brain.support_angle)
