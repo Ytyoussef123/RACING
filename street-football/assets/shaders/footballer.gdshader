@@ -245,11 +245,13 @@ void fragment() {
 			// The badge of the club on his heart: a shield with a band across.
 			vec2 at = vec2(UV.x - 0.585, UV.y - 0.17);
 			float half_wide = 0.021 * sqrt(clamp((0.030 - at.y) / 0.040, 0.0, 1.0));
-			float shield = min(half_wide - abs(at.x), at.y + 0.026) - step(0.030, at.y);
-			color = mix(color, shirt_color * 0.3, cut(min(shield, 0.030 - at.y) + 0.0025));
-			color = mix(color, min(trim_color, vec3(cloth_white)), cut(shield));
+			float shield = min(half_wide - abs(at.x), at.y + 0.026);
+			// Under its point there is nothing.
+			float here = 1.0 - smoothstep(0.0320, 0.0330, at.y);
+			color = mix(color, shirt_color * 0.3, here * cut(min(shield, 0.030 - at.y) + 0.0025));
+			color = mix(color, min(trim_color, vec3(cloth_white)), here * cut(shield));
 			vec3 inside = mix(shorts_color, shirt_color, cut(0.006 - abs(at.y + 0.004 + at.x * 0.5)));
-			color = mix(color, min(inside, vec3(cloth_white)), cut(shield - 0.004));
+			color = mix(color, min(inside, vec3(cloth_white)), here * cut(shield - 0.004));
 		}
 		color *= region == 5 ? 1.0 : 1.0 - 0.25 * cut(0.0015 - abs(seam)) * (1.0 - smoothstep(0.001, 0.003, fwidth(UV.x)));
 		fold = texture(cloth_map, flat_at * 1.7 + vec2(float(number) * 0.37 + (region == 4 && seam < 0.0 ? 0.5 : 0.0), 0.0) + sway.xz).rgb;

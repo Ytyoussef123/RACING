@@ -195,7 +195,7 @@ else if(region<=5){float seam=abs(vP.x-.5)-.205,s=region==5?0.:motif(vP,(vPart.a
  if(region==4){s*=1.-cut(.15-abs(vP.x-.5))*cut(.14-abs(vP.y-.24));if(uPattern>=4)s=0.;s=max(s,shirtNo(vP,vec2(.5,.24),.21));}
  else if(region==3){if(uPattern==1||uPattern==3)s*=1.-cut(.048-abs(vP.x-.41))*cut(.045-abs(vP.y-.17));s=mix(s,1.-s,shirtNo(vP,vec2(.41,.17),.07));}
  col=min(mix(uShirt,uTrim,max(s,edge)),vec3(.8));
- if(region==3){vec2 q=vec2(vP.x-.585,vP.y-.17);float sh=min(.021*sqrt(clamp((.030-q.y)/.040,0.,1.))-abs(q.x),q.y+.026)-step(.030,q.y);col=mix(col,uShirt*.3,cut(min(sh,.030-q.y)+.0025));col=mix(col,min(uTrim,vec3(.8)),cut(sh));col=mix(col,min(mix(uShorts,uShirt,cut(.006-abs(q.y+.004+q.x*.5))),vec3(.8)),cut(sh-.004));}
+ if(region==3){vec2 q=vec2(vP.x-.585,vP.y-.17);float sh=min(.021*sqrt(clamp((.030-q.y)/.040,0.,1.))-abs(q.x),q.y+.026),hr=1.-smoothstep(.032,.033,q.y);col=mix(col,uShirt*.3,hr*cut(min(sh,.030-q.y)+.0025));col=mix(col,min(uTrim,vec3(.8)),hr*cut(sh));col=mix(col,min(mix(uShorts,uShirt,cut(.006-abs(q.y+.004+q.x*.5))),vec3(.8)),hr*cut(sh-.004));}
 if(region!=5)col*=1.-.25*cut(.0015-abs(seam))*(1.-smoothstep(.001,.003,fwidth(vP.x)));fold=texture2D(uCloth,at*1.7+vec2(float(uNumber)*.37+(region==4&&seam<0.?.5:0.),0.)).rgb;}
 else if(region==6){col=min(mix(uShorts,uShorts*.8,edge),vec3(.8));fold=texture2D(uCloth,at*2.1+vec2(float(uNumber)*.61,.3)).rgb;}
 else if(region==7)col=min(mix(uSocks,uTrim,edge),vec3(.8))*(1.-.1*(.5+.5*sin(vP.x*900.))*(1.-smoothstep(1.,3.,fwidth(vP.x*900.))));
