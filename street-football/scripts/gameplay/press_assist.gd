@@ -25,6 +25,10 @@ static func apply(player: Player, intent: PlayerIntent, delta: float, ctx: Match
 		var goal_side := Steering.flat(own_goal - carrier.position)
 		if goal_side.length() > 0.01:
 			target = carrier.position + goal_side.normalized() * _cfg("press_goal_side_offset", 0.6)
+	# The carrier runs past him: shoulder to shoulder.
+	var shoulder := BodyDuel.beside(player, carrier)
+	if shoulder != Vector3.ZERO:
+		target = shoulder
 	var to := Steering.flat(target - player.position)
 	if to.length() > 0.05:
 		intent.move = to.normalized()

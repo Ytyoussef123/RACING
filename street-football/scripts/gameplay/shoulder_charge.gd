@@ -34,6 +34,7 @@ static func attempt(charger: Player, ctx: MatchContext) -> bool:
 		ctx.ball.kick(carried + dir * _cfg("shoulder_ball_push", 1.0), 0.0)
 		ctx.stats.balls_won[charger.team.index] += 1
 		ctx.emit_event("shoulder_won", carrier.position)
+		BodyDuel.knock(carrier, charger, _cfg("shoulder_knock", 0.6), ctx)
 		return true
 	charger.motion.velocity = -dir * _cfg("shoulder_bounce_speed", 2.0)
 	charger.stun_timer = _cfg("shoulder_fail_stun", 0.5)

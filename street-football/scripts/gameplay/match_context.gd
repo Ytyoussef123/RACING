@@ -10,7 +10,7 @@ var teams: Array[Team] = []
 var all_players: Array[Player] = []
 var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 ## Things that happened this frame, for sounds and effects: {"kind", "position", "strength"}.
-## Kinds: "pass", "shot", "tackle_won", "shoulder_won", "foul", "save", and the ball hits "ground",
+## Kinds: "pass", "shot", "tackle_won", "shoulder_won", "foul", "duel_stagger", "duel_fall", "save", and the ball hits "ground",
 ## "wall", "post", "net". The match plays them and clears the list every frame.
 var events: Array[Dictionary] = []
 ## The foul the referee has just seen (Fouls.commit), empty when none; the match stops for it.

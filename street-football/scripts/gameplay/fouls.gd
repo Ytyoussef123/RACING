@@ -19,9 +19,14 @@ static func slide_contact(tackler: Player, ctx: MatchContext) -> bool:
 		if to.length() > _n("foul_contact_distance", 0.95) or to.normalized().dot(way) < _n("foul_contact_ahead", 0.3):
 			continue
 		tackler.slide_judged = true
-		# From the front or the side he often jumps over the leg; from behind he does not see it.
-		var behind := smoothstep(0.0, 0.7, way.dot(opp.motion.facing))
-		if ctx.rng.randf() >= lerpf(_n("foul_slide_chance", 0.35), _n("foul_slide_behind_chance", 0.85), behind):
+		# From the front or the side (also shoulder to shoulder) he often jumps over the leg; from behind
+		# he does not see it.
+		var behind := smoothstep(0.0, 0.7, minf(way.dot(opp.motion.facing), to.normalized().dot(opp.motion.facing)))
+		var chance := lerpf(_n("foul_slide_chance", 0.35), _n("foul_slide_behind_chance", 0.85), behind)
+		# They were already leaning on each other: he feels it coming.
+		if tackler.footing.just_leaned() and opp.footing.just_leaned():
+			chance *= _n("foul_duel_mult", 0.25)
+		if ctx.rng.randf() >= chance:
 			return false
 		commit(tackler, opp, ctx)
 		return true
