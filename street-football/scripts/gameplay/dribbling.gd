@@ -200,6 +200,9 @@ static func can_steal(player: Player, ctx: MatchContext) -> bool:
 		return false
 	if player.team.tuning != null and holder.handling.time_on_ball < player.team.tuning.steal_wait:
 		return false
+	# Leaning on him, he has to win the duel first: the carrier must stagger.
+	if player.footing.just_leaned() and holder.footing.just_leaned() and holder.footing.stagger_left <= 0.0:
+		return false
 	var holder_dist := holder.flat_distance_to(ctx.ball.position)
 	var exposed := holder.stat("dribble_exposed_distance", _cfg("dribble_exposed_distance", 0.8))
 	return holder_dist > exposed and player.flat_distance_to(ctx.ball.position) < holder_dist

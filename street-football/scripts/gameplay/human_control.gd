@@ -42,6 +42,10 @@ func update(delta: float, intent: PlayerIntent, ctx: MatchContext) -> void:
 		select(team.closest_outfield_to(ball_pos, controlled))
 		return
 	var defending := holder == null or holder.team != team
+	# On the ground he is no use: the nearest one takes over.
+	if defending and controlled.is_down():
+		select(team.closest_outfield_to(ball_pos))
+		return
 	if defending and _switch_timer <= 0.0 and bool(Config.get_value("match", "auto_switch", true)):
 		var nearest := team.closest_outfield_to(ball_pos)
 		var margin := float(Config.get_value("match", "auto_switch_margin", 2.5))

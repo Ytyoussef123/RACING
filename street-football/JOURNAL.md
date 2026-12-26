@@ -29,6 +29,15 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 - Found on the way and fixed: a ball caught in a dive could be stolen while the keeper was still on the ground.
 - New checks in `keeper_test`. Balance about the same (3.67 -> 3.33 goals a match, 6 matches). Details: `docs/features/ai.md`.
 
+### 2026-12-26: duels: shoulder to shoulder, loss of balance, falls and getting up (no APK)
+- User showed an eFootball match video as the model and picked "duels" from a list of improvements.
+- Opponents running side by side near the ball lean on each other and lose footing (new `BodyDuel`, `Footing`): under 0.5 a stagger, at 0 a fall (no foul, loose ball, up in about 2 s). A kick under pressure, a won shoulder charge or a clean slide can also put a man down. A beaten defender runs at the carrier's shoulder. `duel_force` per difficulty. Details in `docs/features/defending.md`.
+- Fouls: a slide is "from behind" only from really behind; just after a shoulder duel the chance is x 0.25. Fixed: the contact lean went away from the opponent.
+- Decided: `duel_run_lead_seconds` 0.1 (at 0.3 the person's side lost the ball about 50 % more and fouled twice as much).
+- Measured (8 matches of 2 min, normal, stand-in for a person, noisy): goals 27 -> 19, shots 61 -> 66, balls lost by the person's side 28 -> 26, by the computer 46 -> 54, fouls 10 -> 15.
+- Not tested on a phone, no APK, version unchanged. Branch `claude/project-thread-3tthuk`, based on 0.9.16.
+- Next: phone test; tune with `duel_*` and `footing_*` in `data/config/player.json`.
+
 ### 2026-12-26: his two MotionForge turns play in the match (no APK)
 - User: "Oui" to finish `virage_course` and `changement_direction`, in the pack since November but played by nobody. Both are half turns: turning back (from 130 degrees) above 5.2 m/s plays `changement_direction` (very low), below it `virage_course` (upright). New `TurnBack`; the cut to the side keeps its movement.
 - The recordings turn by themselves and the game strips that: their heading is now taken out at loading (`heading` in `body.json`) and given back to the whole body, stretched to the real turn, at the pace he really brakes. Look only: two filmed matches give the same statistics as before, 19 such turns in about 2 minutes of film.

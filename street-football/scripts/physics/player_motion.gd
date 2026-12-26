@@ -18,6 +18,8 @@ var turn_rate: float = 0.0
 var speed_factor: float = 1.0
 ## Multiplies the top speed: tiredness (1.0 = fresh), set by Player every frame.
 var energy_mult: float = 1.0
+## Below 1 while he leans on an opponent or staggers (Footing).
+var duel_mult: float = 1.0
 ## Multiplies the turning speed: calmer while receiving a pass (Reception).
 var turn_factor: float = 1.0
 ## Above 0: he slows down this hard (m/s2) instead of `deceleration` (RunOn), set by Player every frame.
@@ -86,7 +88,7 @@ func reset(new_facing: Vector3) -> void:
 
 ## Current top speed, m/s.
 func top_speed(sprint: bool, dribbling: bool = false) -> float:
-	var speed := (_sprint_speed * _sprint_mult if sprint else _run_speed * _run_mult) * speed_factor * energy_mult
+	var speed := (_sprint_speed * _sprint_mult if sprint else _run_speed * _run_mult) * speed_factor * energy_mult * duel_mult
 	return speed * _dribble_factor if dribbling else speed
 
 

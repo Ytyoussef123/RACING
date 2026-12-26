@@ -108,6 +108,11 @@ static func _chase(player: Player, delta: float, ctx: MatchContext) -> PlayerInt
 	var intent := Steering.seek(player, carrier.position + goal_side * lerpf(0.6, Steering.num("chase_room", 1.0), in_front))
 	if in_front > 0.5 and from_him.length() < Steering.num("chase_face_distance", 2.2):
 		intent.face = Steering.flat(ctx.ball.position - player.position)
+	var shoulder := BodyDuel.beside(player, carrier)
+	if shoulder != Vector3.ZERO:
+		# The carrier runs past him: he runs at his shoulder and leans on him.
+		intent = Steering.seek(player, shoulder)
+		intent.sprint = Steering.flat(carrier.motion.velocity).length() > float(Config.get_value("player", "duel_sprint_speed", 4.7))
 	var state := player.ai
 	state.tackle_timer -= delta
 	var reach := float(Config.get_value("player", "tackle_reach", 1.3)) * Steering.num("tackle_reach_factor", 0.9)

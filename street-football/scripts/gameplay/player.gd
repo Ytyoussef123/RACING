@@ -18,6 +18,8 @@ var handling: BallHandling = BallHandling.new()
 var reception: Reception = Reception.new()
 ## The roulette he is doing, if any: it moves him and the ball.
 var roulette: RouletteMove = RouletteMove.new()
+## How steady he is on his legs (BodyDuel).
+var footing: Footing = Footing.new()
 var ai: AiPlayerState = AiPlayerState.new()
 ## Seconds left slowed down after a missed tackle or a lost shoulder duel (or fooled by a skill).
 var stun_timer: float = 0.0
@@ -128,6 +130,7 @@ func update_look(delta: float, part: float = 1.0) -> void:
 	_animator.ball_known = ball != null
 	_animator.team = team
 	_animator.rival = _contact_way if _contact_left > 0.0 and down_time <= 0.0 else Vector3.ZERO
+	_animator.duel = footing.lean if down_time <= 0.0 else 0.0
 	_animator.hurt = injury_left > 0.0 and down_time <= 0.0
 	_animator.beat = float(number + (team.index * 7 if team != null else 0))
 	if ball != null:
@@ -275,6 +278,7 @@ func reset_to(ground_position: Vector3, facing: Vector3) -> void:
 	roulette.cancel()
 	ai.reset()
 	reception.reset()
+	footing.reset()
 	slide_time = 0.0
 	tackle_pending = false
 	down_time = 0.0
@@ -339,6 +343,7 @@ func move(delta: float, court: CourtData, dribbling: bool) -> void:
 	Stamina.update(self, delta, (sprint or knock_on) and dir.length() > 0.2, walk or dir.length() < 0.2)
 	# On the ground after a dive, he does not turn.
 	var face := motion.facing if is_diving() else intent.face
+	motion.duel_mult = footing.speed_mult()
 	motion.turn_factor *= roulette.turn_share(delta)
 	motion.soft_braking = RunOn.braking(self, dribbling)
 	motion.step(delta, dir, sprint, dribbling, walk, knock_on, face)
@@ -374,11 +379,20 @@ func watch(point: Vector3) -> void:
 ## Brought down (Fouls): `forward` on his hands and chest, else on his back; he stays on the ground
 ## `longer` seconds more when he is hurt.
 func fall(forward: bool, side: float, longer: float) -> void:
+	_go_down("fall" if forward else "fall_back", side, longer)
+
+
+## Off his feet in a fair duel (BodyDuel): he goes down the way he runs and is soon up again.
+func stumble_down() -> void:
+	_go_down("fall_light", 1.0, 0.0)
+
+
+func _go_down(movement: String, side: float, longer: float) -> void:
 	slide_time = 0.0
 	tackle_pending = false
 	roulette.cancel()
 	handling.reset()
-	_animator.play("fall" if forward else "fall_back", side)
+	_animator.play(movement, side)
 	_animator.hold_left = longer
 	# He can walk again a moment before the movement ends.
 	down_time = _animator.action_duration + longer - 0.3

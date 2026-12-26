@@ -23,6 +23,7 @@
 		"net": "net",
 		"tackle_won": "tackle",
 		"shoulder_won": "tackle",
+		"duel_fall": "tackle",
 		"save": "save"
 	},
 	"min_ground_bounce_speed": 2.0,

@@ -15,6 +15,8 @@ var flow := MatchFlow.new()
 var _input: HumanInput
 var _human: HumanControl
 var _frame: int = 0
+## Shoulder to shoulder duels, and the falls.
+var _duels: BodyDuel = BodyDuel.new()
 var _goals: Array[Dictionary] = []
 var _pause_menu: PauseMenu
 ## The goal being celebrated, or null.
@@ -106,6 +108,7 @@ func _physics_process(delta: float) -> void:
 		p.move(delta, ctx.court, ctx.possession.holder == p)
 	PlayerCollisions.resolve(ctx)
 	if playing:
+		_duels.update(ctx, delta)
 		for team in ctx.teams:
 			KeeperAI.try_save(team.keeper, ctx)
 		_update_ball_handling(delta)
@@ -142,7 +145,7 @@ func _play_events() -> void:
 		var strength := float(e["strength"])
 		Sfx.play_event(kind, strength)
 		match kind:
-			"tackle_won", "shoulder_won", "foul":
+			"tackle_won", "shoulder_won", "foul", "duel_fall":
 				_effects.dust(at)
 			"post":
 				_camera.shake(_anim("hit_shake_strength", 0.12), _anim("hit_shake_seconds", 0.2))
