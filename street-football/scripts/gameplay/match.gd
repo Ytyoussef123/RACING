@@ -24,6 +24,7 @@ var _bench: MatchBench
 ## The goal being celebrated, or null.
 var _celebration: GoalCelebration = null
 var _message_left: float = 0.0
+var _commentator: Commentator
 
 @onready var _builder: CourtBuilder = $Court
 @onready var _ball: Ball = $Ball
@@ -68,6 +69,11 @@ func _ready() -> void:
 	FrameRate.watch_match()
 	tree_exiting.connect(FrameRate.stop_watching)
 	_kick_off(ctx.teams[ctx.rng.randi_range(0, 1)])
+	_commentator = Commentator.new(ctx, flow)
+	add_child(_commentator)
+	goal_scored.connect(_commentator.on_goal)
+	full_time.connect(_commentator.on_full_time)
+	_commentator.open()
 	_camera.snap_to(ctx.ball.position, ctx.court)
 
 
@@ -127,6 +133,7 @@ func _physics_process(delta: float) -> void:
 		_check_play(event, delta)
 	else:
 		_run_pending(flow.tick_stop(delta))
+	_commentator.update(delta)
 	_play_events()
 	_hud.set_score(flow.scores[0], flow.scores[1])
 	_hud.set_clock(flow.clock_text())
@@ -281,10 +288,12 @@ func _on_replacements(lineup: Array[String]) -> void:
 
 func _make_changes() -> void:
 	var lines: Array[String] = []
-	for change in _bench.apply():
+	var changes := _bench.apply()
+	for change in changes:
 		lines.append(tr("MSG_REPLACEMENT") % [change["in"], change["out"]])
 	if not lines.is_empty():
 		_hud.show_notice("\n".join(lines))
+		_commentator.on_replacements(changes)
 
 
 func _open_pause() -> void:

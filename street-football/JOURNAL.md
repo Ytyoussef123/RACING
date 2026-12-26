@@ -19,6 +19,19 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
+### 2026-12-26: replacements, real look, 85 power and commentary joined into 0.9.17 (NO APK built yet)
+- Branch `claude/project-thread-wwzhm6` now also holds `claude/project-thread-evamo2` (celebration end), `claude/project-thread-vrxx3y` (replacements), `claude/project-thread-b1iumk` (the first man's real look, his three men at 85) and `claude/project-thread-i4ugt6` (English commentary).
+- The user said "Generate the apk", then "Wait", then asked for the real look, replacements and power around 85. The APK waits for his go.
+- Only `JOURNAL.md` and the CI workflow conflicted (both new test steps kept).
+- New: the commentator tells replacements (see `docs/features/audio-and-effects.md`).
+- All 20 suites 0 failures. Not tested on a phone. Version stays 0.9.17 (code 26).
+
+### 2026-12-26: English commentary during the match (no APK)
+- User: wants commentary (التعليق) during the match, in English first. His message about the tone was cut; chosen: calm in build-up play, excited on big moments.
+- Voice: Kokoro-82M (Apache 2.0, commercial use allowed), a blend of two of its voices, recorded in advance: works without internet, adds 2.6 MB. 155 sentences, the 47 players' names (calm and excited), the crews and the scores.
+- `Commentator` decides, `CommentaryVoice` speaks. Switch in Settings. The match plays exactly the same with or without it (checked with a fixed seed). New `commentary_test` in CI.
+- Checked by a speech recogniser, not by a human ear: pronunciation of the names and the tone need the user's opinion. Not tested on a phone.
+
 ### 2026-12-26: the first man in his real clothes and body, the user's men at 85 (no APK)
 - User request: the first man must be like the defender and the winger, with his real clothes and real body, not modified; his generated players around 85.
 - `man_0` made again from the original file: own outfit and jewels, own build. Only the maker's sign on his shoes is gone (no real brands). My Crew only: other home crews wear the usual bodies in their kit. Kanderé, Benzerrak and Achterbosch are rated 85 at level 1.

@@ -159,6 +159,16 @@ jobs:
             exit 1
           fi
 
+      - name: Match commentary tests (headless)
+        run: |
+          godot --headless --path "$PROJECT_DIR" res://tests/commentary_test.tscn --quit-after 3000 2>&1 | tee commentary.log
+          grep -E "TEST (PASS|FAIL)" commentary.log || true
+          if ! grep -q "COMMENTARY TESTS DONE: 0 failure" commentary.log; then
+            echo "::error::Match commentary tests failed or did not finish (see above)."
+            awk '/SCRIPT ERROR|ERROR:/ && !seen[$0]++' commentary.log | head -30
+            exit 1
+          fi
+
       - name: Kick power tests (headless)
         run: |
           godot --headless --path "$PROJECT_DIR" res://tests/kick_power_test.tscn --quit-after 3000 2>&1 | tee kick_power.log

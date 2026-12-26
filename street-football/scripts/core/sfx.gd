@@ -2,6 +2,9 @@ extends Node
 ## Autoload "Sfx": sound effects and music. Sounds are listed in data/config/audio.json;
 ## match events are mapped to sounds there too. Sound and music can be switched off in Settings.
 
+## Added to every sound while the commentator speaks (CommentaryVoice).
+var duck_db: float = 0.0
+
 var _streams: Dictionary = {}
 var _defs: Dictionary = {}
 var _pool: Array[AudioStreamPlayer] = []
@@ -45,7 +48,7 @@ func play(sound_name: String, strength: float = -1.0) -> void:
 	if strength >= 0.0:
 		loudness = clampf(strength / maxf(0.01, float(def.get("full_at", 1.0))),
 			float(Config.get_value("audio", "min_volume", 0.15)), 1.0)
-	player.volume_db = float(def.get("volume_db", 0.0)) + linear_to_db(loudness)
+	player.volume_db = float(def.get("volume_db", 0.0)) + linear_to_db(loudness) + duck_db
 	player.play()
 
 

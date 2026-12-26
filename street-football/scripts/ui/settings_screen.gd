@@ -1,5 +1,5 @@
 extends MenuScreen
-## Settings: language, camera view, sound, size of the touch buttons, music, shadows, FPS counter.
+## Settings: language, camera view, sound, size of the touch buttons, music, commentary, shadows, FPS counter.
 ## Saved on the device (Settings).
 
 const LANGUAGES := [["en", "English"], ["fr", "Français"]]
@@ -22,6 +22,7 @@ func _ready() -> void:
 	_on_off("SETTING_SOUND", "Sound", Settings.sound_on, Settings.set_sound_on)
 	_row("SETTING_CONTROLS_SIZE", UiBuild.segments("Size", SIZES, Settings.controls_size, Settings.set_controls_size))
 	_on_off("SETTING_MUSIC", "Music", Settings.music_on, Settings.set_music_on)
+	_on_off("SETTING_COMMENTARY", "Commentary", Settings.commentary_on, Settings.set_commentary_on)
 	_on_off("SETTING_SHADOWS", "Shadows", Settings.shadows_on, Settings.set_shadows_on)
 	_on_off("SETTING_SHOW_FPS", "Fps", Settings.show_fps, Settings.set_show_fps)
 

@@ -10,6 +10,7 @@ Last change: 2026-12-25, all menus rebuilt, "blue night court" (branch `claude/p
 - Player statistics: full page, big picture, identity, attributes in groups with the group's average. For a signed player: SWAP and level buttons.
 - Shop: two pages, Players and Courts. A tap on a player opens his statistics.
 - Results: YOU WIN / DRAW / YOU LOSE, score with badges, goals, six comparison bars, coins earned, REMATCH and MAIN MENU. The man on the left is your best scorer.
+- Settings has a "Commentary" switch (`Settings.commentary_on`, on by default, 2026-12-26).
 - Settings has a "Shadows" switch (`Settings.shadows_on`, on by default): off = only the soft disc under each player, faster.
 - Settings, saved in `user://settings.cfg`: language (English / Français), show FPS, touch button size (small / normal / large), Sound on/off, Music on/off, camera view (Close / Normal / Wide).
 - Android back button: quits on the opening screen and the home page, goes back on other screens, pauses or resumes in the match.
