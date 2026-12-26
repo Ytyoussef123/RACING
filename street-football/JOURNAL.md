@@ -19,6 +19,12 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
+### 2026-12-26: new app icon and loading picture (no APK)
+- User request: a great logo for the app. Three drawn icons were shown; the user preferred his own Nano Banana picture (real player, graffiti "STREETS 5") and chose version B, closer: player, ball and the 5.
+- `tools/app_icon/make_icon.py` cuts and arranges the picture and writes every Android size, `icon.png` and the loading picture. The loading screen showed Godot's own logo because no picture was set.
+- Checked: the real game started, loading picture then opening screen; `ui_flow_test` 0 failure; the icon files stay out of the game data. Not checked: the icon on a phone, it needs the next APK.
+- Branch `claude/project-thread-80ye0n`, made from `claude/project-thread-wwzhm6`.
+
 ### 2026-12-26: natural running and kicking, step 1 of the plan for the complete game (no APK)
 - User: 5v5 first, continue this game; from the plan he chose "Natural running and kicking" first.
 - Run: the ball stays about 0.5 m ahead (0.4 to 0.62 by the dribbling stat) instead of up to 1 m. Kicks: the leg swings back and goes up after the ball, the arms open, the chest leans back on a lofted pass (`KickShape`). The buttons answer as fast as before.

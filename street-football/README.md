@@ -136,7 +136,7 @@ More detail and the project rules are in [CLAUDE.md](CLAUDE.md).
 
 | Asset | Source | License |
 |---|---|---|
-| `icon.svg` | Original, made for this project | Same as the project |
+| `icon.png`, `assets/art/app_icon/*.png`, `assets/art/ui/boot_logo.png` (app icon and loading screen) | A picture the user generated with Nano Banana (`tools/app_icon/picture.jpg`; the man is not a real person), arranged by `tools/app_icon/make_icon.py` | Given by the user for this game |
 | `assets/fonts/BarlowCondensed-*.ttf` (match overlay) | The Barlow Project Authors, github.com/jpt/barlow (Google Fonts) | SIL Open Font License 1.1 (`BarlowCondensed-OFL.txt`) |
 | Crew badges and button pictograms | Drawn in code (`crew_crest.gd`, `hud_icons.gd`), original | Same as the project (original work) |
 | Default Godot font | Godot Engine | MIT (Godot Engine is MIT-licensed) |

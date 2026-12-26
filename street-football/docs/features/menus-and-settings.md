@@ -1,8 +1,9 @@
 # Menus, settings, translations
 
-Last change: 2026-12-25, all menus rebuilt, "blue night court" (branch `claude/project-thread-fy6w51`). Before that: 2026-12-22, Shadows switch in Settings (branch `claude/project-thread-pg22pv`). Before that: 2026-11-14, camera view row in Settings (branch `feature/broadcast-camera`, commit `a66b096`)
+Last change: 2026-12-26, app icon and loading picture (branch `claude/project-thread-80ye0n`). Before that: 2026-12-25, all menus rebuilt, "blue night court" (branch `claude/project-thread-fy6w51`). Before that: 2026-12-22, Shadows switch in Settings (branch `claude/project-thread-pg22pv`). Before that: 2026-11-14, camera view row in Settings (branch `feature/broadcast-camera`, commit `a66b096`)
 
 ## What it does now
+- App icon: a street player, the ball and a graffiti 5. The same picture shows while the game loads (before, it was Godot's logo). On Android 13 and later with "themed icons" on, a one-color 5 with a ball.
 - Start scene: opening screen (`scenes/menus/opening.tscn`): the name of the game, two men on the court at night, TAP TO START. A tap anywhere opens the home page.
 - Home: crew badge and rating, coins, gear (settings), my crew's best man, three doors: QUICK MATCH (white), MY CREW, SHOP.
 - Quick match in 3 steps: crews (two panels face to face, arrows, tap a player for his statistics), formation (the men stand on the court with number, name and rating; 5 formations), court and rules (4 court pictures, locked ones with their price; difficulty; 3/4/5 minutes), then PLAY.
@@ -18,6 +19,7 @@ Last change: 2026-12-25, all menus rebuilt, "blue night court" (branch `claude/p
 - All visible text is translated (English and French) from `locale/strings.csv`.
 
 ## Where it lives
+- App icon: `tools/app_icon/make_icon.py` makes every size from the user's picture: `icon.png`, `assets/art/app_icon/` (named in `export_presets.cfg`, `launcher_icons/`; kept out of the game data), `assets/art/ui/boot_logo.png` (`boot_splash/image` in `project.godot`).
 - Code: `scripts/ui/menu_screen.gd` (MenuScreen): base class (`build_frame`, `add_footer_button`, `go_back`).
 - Code: `scripts/ui/ui_build.gd` (UiBuild): helpers that build layouts in code.
 - Code: one file per screen in `scripts/ui/` and a minimal .tscn in `scenes/menus/`. Pieces: `player_tile.gd`, `picture_tile.gd`, `team_card.gd`, `player_card.gd` (statistics page), `formation_preview.gd`, `formation_chip.gd`, `crew_badge.gd`, `coins_pill.gd`, `stat_bar.gd`, `hero_view.gd`, `screen_background.gd`.
@@ -30,6 +32,7 @@ Last change: 2026-12-25, all menus rebuilt, "blue night court" (branch `claude/p
 - Tests: `tests/ui_flow_test.gd`: navigation of every screen, choices stored, results, player card, settings (language, FPS, button size, sound, music, camera chips), every translation key has English and French. Look: `tests/screenshot_tour.gd`.
 
 ## History (newest first)
+- 2026-12-26: new app icon and loading picture. Why: the user wanted a great logo; of 3 drawn icons none was kept, he made a graffiti picture with Nano Banana ("it should be real") and chose the close version, B. Seen on the phone: not yet. Branch `claude/project-thread-80ye0n`.
 - 2026-12-26: REPLACEMENTS in the pause menu (see `match-flow.md`). Branch `claude/project-thread-vrxx3y`.
 - 2026-12-25: all menus rebuilt, new opening screen. Why: the user wanted a better entry and better pages; he refused orange and chose "Blue night court" from pictures, then approved every page. Phone test pending. Branch `claude/project-thread-fy6w51`.
 - 2026-12-22: Shadows switch for slow phones; Sound and Music on one row so BACK stays on screen. Branch `claude/project-thread-pg22pv`.
@@ -44,6 +47,7 @@ Last change: 2026-12-25, all menus rebuilt, "blue night court" (branch `claude/p
 - 2026-11-14: Phase 1: boot test screen with tap counter, EN/FR switch, FPS counter, device info; `locale/strings.csv`. Branch `main`, commit `3193378`.
 
 ## Do not undo
+- The app icon is a real-looking player, not a drawing (user, 2026-12-26). It is a close view because the full picture is too small on a phone.
 - No orange in the menus and on the match buttons (user, 2026-12-25).
 - The menus use pictures, not 3D scenes. Reason: light on the phone, and the same look everywhere.
 - `formation_view` and `night_pitch.webp` go together: after a change to that camera, run `tests/menu_pictures.gd -- job=court court=cage_concrete` again, or the men do not stand on the lines.

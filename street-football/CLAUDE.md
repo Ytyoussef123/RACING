@@ -22,7 +22,7 @@ This project lives in `street-football/`. The rest of the repository is another 
 
 ```
 street-football/
-  project.godot, export_presets.cfg, icon.svg
+  project.godot, export_presets.cfg, icon.png
   scenes/        .tscn files: menus/, match/, player/, ball/, ui/
   scripts/
     core/        autoloads: Config, FrameRate, Roster, SaveGame, MatchSetup, UiTheme, Screens, Settings, Sfx
