@@ -19,6 +19,12 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
+### 2026-12-26: our method written down (documents only, no APK)
+- User request: a written method of everything learned, so the next player, movement or celebration is right much sooner and nothing is forgotten.
+- New folder `docs/method/`: an index and one page per subject (new player, movements, celebrations, duels, tactics and difficulty, goalkeeper, screens, commentary, replacements, APK), each with the steps in order, the problems we had and what fixed them, and what to check before showing the user. Sources: this journal, the feature files, the work threads; paths and names checked against the files.
+- `CLAUDE.md` rule 12: follow the page before doing such work, and add each new lesson to it.
+- No change to the game, no version change, no test run. Branch `claude/project-thread-uhubk1`, made from `claude/project-thread-wwzhm6`.
+
 ### 2026-12-26: replacements, real look, 85 power and commentary joined into 0.9.17 (code 26, APK built)
 - Branch `claude/project-thread-wwzhm6` now also holds `claude/project-thread-evamo2` (celebration end), `claude/project-thread-vrxx3y` (replacements), `claude/project-thread-b1iumk` (the first man's real look, his three men at 85) and `claude/project-thread-i4ugt6` (English commentary).
 - The user said "Generate the apk", then "Wait", then asked for the real look, replacements and power around 85. The APK waits for his go.

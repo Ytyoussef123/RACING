@@ -1,0 +1,111 @@
+# Method: add a new player
+
+From a picture to a player in the match. The three men done this way (Kanderé, Benzerrak,
+Achterbosch) needed several rounds of corrections; the lessons are here.
+Feature files: `../features/player-body-and-animation.md`, `../features/player-stats.md`.
+
+**The rule above all others: the user's player is not modified.** His real face, body, clothes and
+jewels stay. Only the sign of a real brand and stains are removed.
+
+## Steps
+
+### 1. Get a good model (the user's part)
+
+1. Give this prompt for the picture, with the `<...>` filled in:
+
+   > Photorealistic full-body studio photo of one fictional adult man, `<age>`, `<build>`, `<skin>`,
+   > `<hair>`, `<beard, tattoos>`. Stylish street football look: `<shirt>`, `<shorts>`, knee-high
+   > socks, street football shoes. Standing straight, facing the camera, feet shoulder-width apart,
+   > confident calm face, mouth closed. A-pose: both arms straight and held away from the body, hands
+   > about 20 cm from the hips on each side, clear empty space between arms and torso, fingers
+   > slightly open. Whole body visible from hair to shoes, centered, eye-level camera, no perspective
+   > distortion. Plain light grey background, soft even light, no hard shadows, sharp focus. No
+   > jewellery, no watch, no hat, no logos, no text, no ball.
+
+2. In Meshy, turn the picture into 3D. Press **Texture** first, then **Download** ("Télécharger"),
+   format **GLB**, textures 2K or 4K. Don't reduce the polygons, don't add a skeleton or an animation.
+   Not the green "Print" ("Imprimer") button: a print file is grey, without colors.
+3. Check the licence of the plan used (Meshy, Tripo) before the game is sold.
+
+### 2. Look at the model before any work
+
+4. Open it: colors there? arms away from the body? two whole feet? If not, ask for another file now.
+   Nothing later repairs a bad model.
+5. Keep the original in the project files, `street-football/player-design/sources/`, never in the
+   repository (Kanderé's file, `Midnight Confidence...glb`, is one level up). Make its pictures (front, side, back): they are the reference to the end.
+
+### 3. Turn him into a player
+
+6. In `tools/players/photo_player.py`, add his entry to `MEN` (his number N is his place in the list).
+   Meters, soles at 0, facing +Z, his left at +X. Read the joints and the heights on slices of the
+   model. Start from the entry of the man who looks most like him, with:
+   - `own=True`: he keeps his clothes. Always, for the user's men.
+   - `build=False`: he keeps his body exactly. Start with this one. Without it, `Athlete` gives him
+     wider shoulders, a slimmer waist and longer legs: ask the user first.
+   - `slit`: where the sleeves are cut free from the shirt. `sign`: the brand sign on the shoes.
+7. Run it (about 40 s):
+
+       python3 -m pip install --target /tmp/bpy bpy scipy numpy pillow
+       PYTHONPATH=/tmp/bpy python3 -B tools/players/photo_player.py <man.glb> <N> [out folder]
+
+   It writes `man_N.glb` (18 000 triangles), `man_N_photo.png` and `man_N_relief.png` in
+   `assets/art/players/bodies/`.
+8. Copy the `.png.import` files of another man for his pictures (compressed, mipmaps,
+   `fix_alpha_border=false`), then import the project.
+
+### 4. Put him in the team
+
+9. `data/config/body.json`: add `"<player id>": ".../man_N.glb"` to `home_men` and `man_N` to
+   `photo_own`. If he is too dark or too light in the match, give him his own values in `own_looks`.
+   Always by **player id**, never by role.
+10. A new person also needs `data/players/<id>.json` (format: `../player-data.md`), his place in
+    `data/config/progression.json`, and his name said by the commentator ([commentary.md](commentary.md)).
+    Update the counts in `tests/stats_test.gd` (47 players, 17 free agents today).
+11. His power: the user wants his own men around **85** at level 1 (upgrades add 2 per level). Raise
+    the attributes of his position, not all of them. He shows less when he plays out of position.
+12. His menu pictures, from the original model:
+
+        xvfb-run -a godot --path . --rendering-driver opengl3 res://tests/menu_pictures.tscn -- job=model id=<id> file=<man.glb>
+
+13. Add him to the body checks in `tests/progression_test.gd` and to the asset table of `README.md`.
+
+### 5. Judge him, then show him
+
+14. Make one picture with three columns: **original / before / now**, same angle, same size.
+15. Watch him walk, run, sprint, turn, kick and raise his arms: motion lab (add him to
+    `STAR_PLAYERS` and `STAR_NUMBERS` in `tests/motion_lab.gd`, then `star=<his id>`), then a
+    real match filmed with `tests/match_film.tscn` and read by `tools/motion_lab/audit.py`.
+16. Correct with the table below. Show him to the user only when the list of checks is complete.
+
+## Problems we had, and what fixed them
+
+| What was seen | Cause | Fix |
+|---|---|---|
+| The model is grey | Downloaded with the print button, or before "Texture" | Texture first, then Download, GLB |
+| "Why the quality is so low?" | Colors missing, details cut away with the triangles | Bake the pictures from the full model (color and relief, 2048) before cutting to 18 000 triangles |
+| "He is not like the defender and the winger... why you have modified?" | He was put in the team shirt, his jewels taken off, his body reshaped | `own=True`, `build=False`. Don't change his look without asking |
+| "The animation is bad": clothes tear, a hole under the arm | Sleeves glued to the shirt, one leg pulled by the other | `slit` cuts the sleeves free; each arm and leg follows only its own bones |
+| The tool says "an arm still holds to the shirt" | The cut failed on a rough surface | Try another `ease` for him (`limbs=.75` worked twice) |
+| "They have lost their body" (0.9.15) | A tube of cloth, narrow shoulders, short legs, joints like rubber, and pure black cloth that hides the shape | `Athlete` (with the user's yes), elbows and knees that bend in one place (`Rig.bend`), black shown as dark grey (`own_black`, `black_fill`, `shade_fill`) |
+| Low shoulders, round back, bent knees, head back | Slope of the shoulders meant for the old bodies; the recorded posture is round | `posture.gd` (`posture_*` in `animation.json`) and the photo men's own shoulder values in `body.json` |
+| Bits of arm painted on the shirt | Two triangles share the same pixels | The line "pixels of two triangles" must be about 0 |
+| Another player gets his body when the formation changes | Body given by role | Body given by player id (`home_men`) |
+| His face in the menu is not his face in the match | Old menu pictures | Make the menu pictures again (step 12) |
+| All the others look like the first man | `home_body` gives `man_0` to who has no man yet | Say it to the user; it ends when each one has his model |
+| The game becomes slow | A body with 49 000 triangles (first Mixamo body) | 18 000 triangles at most, compressed pictures |
+| Skin with stains, hair like a helmet (older bodies) | Skin and hair drawn by code | Real photographs, free of rights |
+
+## Check before showing
+
+- [ ] Next to the original: same face, hair, body, clothes, jewels. No real brand, no stain.
+- [ ] Tool: pixels of two triangles about 0, no "arm still holds", few holes left.
+- [ ] Arms raised: no hole under the arm, the shirt doesn't follow the hand.
+- [ ] Standing: straight back, shoulders level, knees not bent, chin level.
+- [ ] Run, sprint, turn and kick seen in a **real match**, on a bright court and on a dark one.
+- [ ] Dark clothes: the shape of the body is still visible.
+- [ ] He keeps his body in all five formations, on the bench and after a replacement.
+- [ ] Menu face = match face. Power and position are right.
+- [ ] `progression_test`, `stats_test`, `feet_test`, `celebration_test`, `replacements_test`,
+      `commentary_test`, `ui_flow_test`: 0 failure.
+- [ ] Say to the user: not tested on a phone. Ask to look at Settings, "Show FPS": the speed with
+      several of these men has not been measured on a phone yet.

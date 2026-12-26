@@ -1,0 +1,105 @@
+# Method: movements and animations
+
+Feature files: `../features/player-body-and-animation.md`, `motion-lab.md`, `motion-series.md`,
+`passing-and-receiving.md`, `crossing.md`, `motionforge-pipeline.md`.
+
+## Which way to make it
+
+We tried five ways. From the best to the worst:
+
+1. **A video made with Google Flow, then DeepMotion** (file BVH). The way we use now: long pass, cross on the run, control.
+2. **A recorded player** from a free collection (the football pack given by the user, CMU). Very good
+   when the movement exists there: pass, shots, tackle, celebrations. Look there first: it is ready and free to sell.
+3. **MotionForge** (the user's app), one GLB with all the movements: some turns.
+4. **Following a video image by image on this computer** (`track_video.py`): guesses the depth, only a help.
+5. **Posing by hand** from pictures. The user: better, but not realistic. Last choice.
+
+## Steps
+
+### 1. Choose and prepare
+
+1. **One movement at a time.** Say which one, and in which situations the game plays it.
+2. Record "before" (keep the file, it can't be made again after the change):
+
+       godot --headless --path . res://tests/motion_lab.tscn --quit-after 20 -- out=/tmp/before.json only=<case> [star=<player id>]
+
+### 2. The video (the user's part)
+
+3. Give a prompt for Google Flow with all of this in it:
+   - 5 seconds, one continuous action, **already running in the first image**, one kick, and he
+     **keeps running to the end**. No standing before, no stop after.
+   - "Real-time normal speed, no slow motion, no cuts."
+   - One fictional anonymous amateur who does not resemble any real person, plain fitted clothes, no
+     logo. Avoid "football player" and "athletic": Flow took him for a celebrity and refused.
+   - Exact side view, camera fixed at waist height. Don't write "tripod": one can appear in the image.
+   - Whole body and **both feet always visible**, bright even light.
+   - For the front view, ask to change only the camera of the same video.
+4. Check the video **before** DeepMotion: two normal legs, feet always in the image, right foot, no
+   stop, no cut. If not, make another video.
+5. DeepMotion: one player per video, export **BVH**.
+
+### 3. Into our game
+
+6. `tools/players/captured_moves.py`, table `TAKES`: a name, the foot that kicks (`kick`) or the
+   moment he touches the ball (`touch`), `contact` 0.45, `length`, and **`slowed`**. Our three files
+   were about **2.5 times too slow**. Measure: on a long pass the foot goes 12 to 16 m/s, and the
+   knee goes from bent to straight in 0.10 to 0.15 s.
+
+       python3 tools/players/captured_moves.py <file.bvh> <name>
+
+   The clip goes into `assets/art/players/motions/motions.glb`. The BVH stays out of the repository.
+7. Show it beside the movement of today, before it goes in the game:
+
+       python3 tools/motion_lab/pack.py <page folder> before=/tmp/before.json
+       python3 tools/motion_lab/bvh_case.py <page folder> <file.bvh> [case of CASES]
+
+   DeepMotion gives no ball: we add it. The page is the artifact
+   [Mouvements des joueurs](https://claude.ai/artifact/TiKFyEwGPXzQiKe4LidL4K). Read the live version
+   again before publishing, and keep its other parts (Séries, Tactiques). It opens at normal speed.
+8. After the user's yes: `data/config/body.json`, `model_clips`: change **only `anim`** of the action,
+   and set `start` to the contact (0.45). Keep the old clip in the file, to be able to go back.
+
+### 4. In the match
+
+9. Look at the movement **before** and **after** it: does he slow down, freeze, or turn twice?
+   (`tests/series_lab.tscn`, `LINK` lines: the largest jump of a limb.)
+10. Film a real match and read it with `tools/motion_lab/audit.py`.
+11. Test the neighbour movements too (sprint, U-turn, first touch): a change often breaks another one.
+
+## Problems we had, and what fixed them
+
+| What was seen | Cause | Fix |
+|---|---|---|
+| "Why you have kept the movement of DeepMotion as a slow motion?" | The video is about 2.5 times slower than life | `slowed` in `TAKES`; check the speed of the foot |
+| All movements look slow on the page | The page opened at half speed | It opens at normal speed |
+| Useless gestures before and after the kick | The video began standing and ended with a stop | Already running, keeps running, 5 s |
+| Flow refuses: celebrity | "Football player", "athletic" | "Anonymous amateur who does not resemble any real person" |
+| Feet slide | The body moves faster than the steps | `FootPlanter`; the clip stays on the spot, the game moves the body. `feet_test`: average 0.3 m/s at most |
+| The leg stops at the ball, the pass looks weak | The foot was held at the ball | The foot lets go at once and finishes its swing |
+| Stiff legs, he brakes when PASS is held on the run | The body waited in the wind-up pose | A held button never brakes or freezes him: `run_on.gd`, `model_windup_weight` 0 |
+| The pass leaves late after the button | A long swing before the contact | At most 0.12 s for a person's kick (`kick_swing_button_max`); an early tap waits for the ball. Measure with `tests/button_delay_lab.tscn` |
+| The limbs jump between two movements | Each clip began from its own pose | `PoseCarry` starts each one from the pose he is in |
+| He turns twice when he receives | He faced the ball, then his way | One turn, toward the meeting point (`reception.gd`) |
+| He is folded in two when he turns back | Pose made by hand | A recorded turn |
+| He starts and stops like a robot | Too much acceleration | Softer values in `player.json` |
+| The U-turn became late after a change of the sprint | The ball went further ahead | He brakes at once. Test the neighbours (step 11) |
+| Two different kicks look the same | One gesture for both | One clip per situation; compare them side by side |
+| The kicker in the video is left-footed | | Mirror it, our clips kick with the right foot |
+| Movements vanish from `motions.glb` | `build_motions.py` without `--add` writes the file again **without the DeepMotion clips** | Use `--add <name>`; after a full build, run `captured_moves.py` again for the three of them |
+| "... is already in motions.glb" | The tools never replace a clip | Take the `motions.glb` that does not have it |
+
+**Before the game is sold:** the DeepMotion clips (`pass_long`, `cross_run`, `receive_front`) come
+from the free plan, not for commercial use. Make them again with a paid plan, or go back to the older clips.
+
+## Check before showing
+
+- [ ] Normal speed, measured (foot, knee), not guessed.
+- [ ] The ball leaves **when the foot touches it**.
+- [ ] No stop, no jump, no second turn: seen image by image, at the links too.
+- [ ] Feet don't slide, body upright, arms open in the kick.
+- [ ] Seen on the user's own men, not only on a plain body.
+- [ ] Seen in a real match at the distance of the camera, not only close.
+- [ ] The button answers as fast as before.
+- [ ] `feet_test`, `kick_power_test`, `lofted_pass_test`, `shot_types_test`, `dribble_test`,
+      `physics_smoke_test`, `match_sim_test`: 0 failure.
+- [ ] Before / after ready, at normal speed first.

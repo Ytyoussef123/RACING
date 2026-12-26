@@ -37,6 +37,7 @@ feature, so the last change to one feature is found in one place.
 | Audio and visual effects | [audio-and-effects.md](audio-and-effects.md) |
 | Tests and CI (screenshots, motion study, balance, APK) | [testing-and-ci.md](testing-and-ci.md) |
 
+How to do the work, step by step (new player, movement, celebration, APK...): [../method/README.md](../method/README.md).
 Android export and signing: [../android-export.md](../android-export.md). Early design choices:
 [../design-decisions.md](../design-decisions.md). Player and crew data format: [../player-data.md](../player-data.md).
 

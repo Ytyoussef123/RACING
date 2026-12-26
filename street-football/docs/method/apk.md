@@ -1,0 +1,54 @@
+# Method: join the work and make the APK
+
+Feature file: `../features/testing-and-ci.md`. Signing: `../android-export.md`.
+
+**An APK is built only when the user asks for it** ("Generate the APK", "go"). On 2026-12-25 a build was started
+without a request and could not be stopped. If the user then says "Wait", stop.
+
+**Any push that touches `street-football/` starts a build**, even for documents. Until the user asks,
+every pushed commit has `[skip ci]` in its message (the last commit of the push is the one that counts).
+
+## Steps
+
+### 1. While the work is done
+
+1. One branch per thread, made from the latest **joined** branch, not from an old one.
+2. Say to the other threads which files you change. Commit with `[skip ci]`.
+3. A new test needs its own step in `../../../.github/workflows/street-football-apk.yml`.
+
+### 2. Join
+
+4. List all the branches and ask: which finished work is **not** in the joined branch?
+5. Merge them one by one into the joined branch. `JOURNAL.md`, `testing-and-ci.md` and the workflow
+   conflict most often: keep **both** sides.
+6. Import, then run **all** the suites of the workflow once (20 today), then `balance_lab` (24 matches). Each part
+   can be fine alone and wrong together: the goals went from 3.2 to about 2.2 like this.
+
+### 3. Build, after the user's yes
+
+7. The number: `export_presets.cfg` (`version/code` + 1, `version/name`), `project.godot`
+   (`config/version`), `README.md` (Status), `JOURNAL.md`. After 0.9.17 (code 26) comes 0.9.18 (code 27).
+8. Commit **without** `[skip ci]` and push. It takes about 11 to 15 minutes.
+9. Read the run: every suite "0 failure", no script error. Look at the screenshots:
+   `python3 ../.github/scripts/decode_screenshots.py <log> <folder>`.
+10. Send to the user: the link of the artifact, what is new, **what to try first**, and what was not
+    tested on a phone.
+
+## Problems we had, and what fixed them
+
+| What was seen | Cause | Fix |
+|---|---|---|
+| "Why you have started building?" | A push without `[skip ci]` | Only after a clear yes |
+| The APK can't be downloaded in the Claude app | File too big for the app | The GitHub link, opened in Chrome, signed in to GitHub; open the zip, install over the old one. The link lives 14 days |
+| Finished work missing in the APK | It stayed on its own branch | Step 4 |
+| Green here, red on GitHub (0.9.15) | A fresh copy has nothing imported yet | Try from a fresh copy when an autoload changed |
+| Movements "failed loading" after a merge | Old import | Delete `.godot/imported/mouvements*`, import again |
+| Unwanted files in the commit | Godot writes `.uid`, `.import` and extracted pictures | Read `git status` before the commit |
+
+## Check before sending
+
+- [ ] The user asked for this build.
+- [ ] Version and code are new, and the same everywhere.
+- [ ] All suites 0 failure **on GitHub**, screenshots looked at.
+- [ ] The link opens the right artifact.
+- [ ] The message says what is not tested on a phone.

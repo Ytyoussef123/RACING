@@ -16,6 +16,7 @@ This project lives in `street-football/`. The rest of the repository is another 
 9. **Phases:** work phase by phase (see `JOURNAL.md`). Stop at the end of each phase and wait for the user's phone test. Ask before any decision that is hard to undo.
 10. **Keep the code ready for online play later.** Gameplay logic works on the flat ground plane (x, z) with ball height separate, and the match simulation is kept apart from input and rendering.
 11. **Before changing a feature, read its file in `docs/features/`** (what it does now, every past change, "Do not undo"). Build on the last change; never redo or undo a past decision without saying so to the user. After the change, add it to the top of that file's History (date, what, why, branch, commit) and update "What it does now". Index: `docs/features/README.md`.
+12. **Before making something of a kind we already made** (a player, a movement, a celebration, a menu, an APK...), **follow its page in `docs/method/`** (index: `docs/method/README.md`): the steps in order, the problems we had and what fixed them, what to check before showing the user. Every new lesson, and every correction by the user, is added to that page in the same commit as the work.
 
 ## Folder structure
 
@@ -42,6 +43,7 @@ street-football/
   tools/         generators for original assets (python3 tools/generate_audio.py)
   docs/          design notes, Android export guide, player data format
     features/    one file per feature: what it does now, files and numbers, history, do not undo
+    method/      how to do the work, one page per subject: steps, problems and fixes, checks before showing
   tests/         headless checks run by CI (excluded from the APK)
 ```
 
