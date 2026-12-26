@@ -19,6 +19,12 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
+### 2026-12-26: English commentary during the match (no APK)
+- User: wants commentary (التعليق) during the match, in English first. His message about the tone was cut; chosen: calm in build-up play, excited on big moments.
+- Voice: Kokoro-82M (Apache 2.0, commercial use allowed), a blend of two of its voices, recorded in advance: works without internet, adds 2.6 MB. 155 sentences, the 47 players' names (calm and excited), the crews and the scores.
+- `Commentator` decides, `CommentaryVoice` speaks. Switch in Settings. The match plays exactly the same with or without it (checked with a fixed seed). New `commentary_test` in CI.
+- Checked by a speech recogniser, not by a human ear: pronunciation of the names and the tone need the user's opinion. Not tested on a phone.
+
 ### 2026-12-26: a celebration ends before the kick-off, calm heads (no APK)
 - User, with two screenshots from his phone: at the end of the celebration the heads swing, not realistic; and after the kick-off the players keep the pose of the celebration. He wants before/after videos.
 - Stuck pose: nothing ended the movement at the kick-off, and the longest lasts 5 s. `Player.reset_to` now clears the pose, for every restart.
