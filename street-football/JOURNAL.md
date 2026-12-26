@@ -19,6 +19,18 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
+### 2026-12-26: everything since 0.9.16 brought together, 0.9.17 prepared (code 26, NO APK built yet)
+- User: check the whole and prepare the next APK without forgetting anything. He first sends another video, so the APK is not built.
+- Branch `claude/project-thread-wwzhm6` = `claude/project-thread-uu7uho` (0.9.16 + MotionForge turns + calm keeper + offered runs and closer marking) + `claude/project-thread-3tthuk` (duels) + `claude/project-thread-4gepex` (pass line and arrow). Only docs conflicted.
+- Not included: the sprint with the ball (branch `claude/project-thread-gq4bd3`, PR 1), because the user has not said yes. Trial merge on top: only `JOURNAL.md`, `docs/features/passing-and-receiving.md` and `docs/features/testing-and-ci.md` conflict, all suites pass.
+- Compared with every branch: nothing else finished is missing.
+- Added the missing `keeper_scoop_height` 0.5 to `data/config/player.json`. The code used this default: same behaviour, no more warnings.
+- `balance_lab`, 24 matches of 2 min, normal, stand-in for a person. Order: 0.9.16 -> all together -> with the sprint too. Goals (person's side to computer): 1.75 to 1.42 -> 1.46 to 0.83 -> 1.33 to 0.88. Total goals: 3.17 -> 2.29 -> 2.21. Shots: 3.5 to 4.0 -> 4.4 to 3.3 -> 3.2 to 3.5. Balls stolen from the person: 3.6 -> 3.3 -> 4.6 (probably the longer sprint touches, easier to steal now that defenders are closer; the cause was not checked).
+- Easy, 6 matches: 3.00 to 1.00 -> 2.33 to 0.50. Hard, 6 matches: 1.50 to 1.83 -> 1.00 to 1.00. Fewer goals too, but too few matches to be sure.
+- `match_sim_test` (6 AI matches): 3.33 goals, 11.5 shots, 4.5 saves. Nothing retuned: the user decides after playing.
+- To build: on this branch, a push that touches `street-football/` without `[skip ci]` in the message, or a manual start of the workflow. Every commit so far carries `[skip ci]`.
+- Not tested on a phone.
+
 ### 2026-12-26: teammates run to offer a pass, defenders mark closer (no APK)
 - User: a match video of the mobile football game he likes, then "3 4 5" on the list of improvements; this is point 4. In the video a teammate always shows for the ball, and every attacker has a defender near him.
 - `scripts/ai/offer_run.gd` (new): a teammate who cannot be found sprints to a place where the ball reaches him, waits a moment, goes back. `scripts/ai/marking.gd` (new): a marker follows his man closely, a moment late by difficulty; the cover leans toward the man nobody marks.

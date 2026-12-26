@@ -44,6 +44,8 @@
 	"kick_pass_through_seconds": 0.15,
 	"_keeper_hands": "Keeper with the ball in his hands: held keeper_hands_height high, keeper_hands_forward in front, never closer than keeper_hands_line_margin to his goal line; thrown automatically after keeper_hands_seconds. Throw = pass speed with keeper_throw_lift, error x keeper_throw_error_mult. Long kick lands about keeper_long_kick_landing of the way to the teammate.",
 	"keeper_hands_seconds": 6.0,
+	"_keeper_scoop": "A ball lower than keeper_scoop_height (m) is scooped up from the ground, a higher one is caught.",
+	"keeper_scoop_height": 0.5,
 	"keeper_hands_height": 1.0,
 	"keeper_hands_forward": 0.3,
 	"keeper_hands_line_margin": 0.3,
