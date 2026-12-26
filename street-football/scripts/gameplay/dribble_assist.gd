@@ -24,7 +24,9 @@ static func adjust(player: Player, ctx: MatchContext) -> void:
 		intent.move = move.normalized()
 		move = intent.move
 	if not (wants_kick or no_input):
-		_turn_to_ball(intent, move, to_ball, d)
+		# After a sprint touch he turns at once: braking, he slides on to the ball, and turns it on the way.
+		if not (player.handling.dribbling.sprint_touch and d <= float(Config.get_value("player", "dribble_sprint_turn_reach", 1.3))):
+			_turn_to_ball(intent, move, to_ball, d)
 		return
 	if d <= float(Config.get_value("player", "dribble_touch_reach", 0.75)) * 0.8:
 		return

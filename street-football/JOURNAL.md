@@ -26,6 +26,7 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 - 14 headless suites pass. Six computer matches (`match_sim`, seeds 11 to 66): goals 3.67 per match before and after, shots 11.2 -> 10.7, saves 5.0 both.
 - Known limit: a tap while sprinting can meet the ball further away (at most 0.99 m, 0.76 before) and leave later (at most 21 frames after the finger lifts, 8 before).
 - No APK, version still 0.9.16, not tested on the phone. Branch `claude/project-thread-gq4bd3`.
+- Corrected the same day, seen by the thread of the MotionForge turns: with the ball pushed far ahead he first ran on to it, so a turn out of a sprint started 18 to 22 frames after the stick (5 to 8 before) and was too slow for the low turn `turn_sprint`. Now he brakes at once and slides on to the ball (`dribble_sprint_turn_reach` 1.3), which slows by `dribble_turn_check_friction` 20 until his foot turns it within `dribble_sprint_turn_contact` 0.92 m. Answer: 5 frames on a U-turn, 8 at 90 degrees; `turn_sprint` plays for the four men tried. Six matches: 3.83 goals, 12.0 shots, 5.2 saves.
 
 ### 2026-12-26: his two MotionForge turns play in the match (no APK)
 - User: "Oui" to finish `virage_course` and `changement_direction`, in the pack since November but played by nobody. Both are half turns: turning back (from 130 degrees) above 5.2 m/s plays `changement_direction` (very low), below it `virage_course` (upright). New `TurnBack`; the cut to the side keeps its movement.

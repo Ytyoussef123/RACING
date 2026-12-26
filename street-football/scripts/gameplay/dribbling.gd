@@ -127,6 +127,10 @@ func update(player: Player, ctx: MatchContext, delta: float, kick_waiting: bool,
 		if mode == Mode.SPRINT and not _turning and _bend(player, dir) > _cfg("dribble_touch_redirect_degrees", 35.0):
 			# He turned while the foot was on its way: the same touch turns the ball with him.
 			_turning = true
+		if _windup <= 0.0 and _turning and sprint_touch and dist > _cfg("dribble_sprint_turn_contact", 0.92) \
+				and to_ball.dot(ball_vel - Steering.flat(player.motion.velocity)) < 0.0:
+			# Still sliding on to it: the foot turns it a moment later, when it gets there.
+			_windup = 0.001
 		# The foot reaches the ball now (unless a kick takes over or the ball got away).
 		if _windup <= 0.0 and _turning:
 			_turning = false
@@ -276,6 +280,9 @@ func _check_friction(player: Player, ball: BallPhysics, to_ball: Vector3, dir: V
 	var turning := way.dot(dir) < way.length() * cos(deg_to_rad(_cfg("dribble_sprint_bend_degrees", 25.0)))
 	# From the press on, before the finger lifts: the ball is already coming back when the leg swings.
 	var pressed := player.intent.pass_held or player.intent.through_held or player.intent.shoot_held
+	if turning and not wants_kick:
+		# He brakes at once and slides on to it: it must not run away from his foot meanwhile.
+		return _cfg("dribble_turn_check_friction", 20.0)
 	return _cfg("dribble_check_friction", 9.0) if wants_kick or pressed or turning or mode != Mode.SPRINT else 0.0
 
 
