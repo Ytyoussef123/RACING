@@ -35,12 +35,14 @@ static func running(player: Player) -> bool:
 
 ## A kick waits while he runs onto a ball his foot would not reach yet at the end of the swing (run_on_wait
 ## seconds at most). Only while he gains on it: a ball he has just pushed is played at once, the button answers.
+## After a long sprint touch he waits even so: the ball slows for him (Dribbling) and his foot would be short.
 static func still_far(player: Player, ctx: MatchContext, swing: float, waited: float) -> bool:
-	if waited >= _n("run_on_wait", 0.15) or ctx.possession.holder != player or not running(player):
+	if waited >= _n("run_on_wait", 0.2) or ctx.possession.holder != player or not running(player):
 		return false
 	var gap := Steering.flat(ctx.ball.position - player.position)
 	var closing := Steering.flat(ctx.ball.velocity - player.motion.velocity)
-	return (gap + closing * swing).length() > _n("run_on_contact", 0.8) and gap.dot(closing) < 0.0
+	return (gap + closing * swing).length() > _n("run_on_contact", 0.8) \
+		and (gap.dot(closing) < 0.0 or player.handling.dribbling.sprint_touch)
 
 
 static func _n(key: String, fallback: float) -> float:
