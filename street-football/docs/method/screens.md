@@ -32,6 +32,9 @@ Feature files: `../features/menus-and-settings.md`, `touch-controls-and-hud.md`,
 | The number of FPS over a button; BACK out of the screen | Not looked at on the real size | Step 3 |
 | The build failed only on GitHub (0.9.15) | Fonts `preload`ed in `ui_theme.gd` before the first import | `load` them. Test from a fresh copy after touching an autoload |
 | Our edges hidden by the camera hole of the phone | | The top corners move inward |
+| Night trial (2026-12-26): players in black lost on the dark court | Dark clothes, dark ground | More lamp light on the ground, not lighter clothes (they turned grey: his own clothes must not change) |
+| Night trial: lamps, rain and signs all piled up in the middle of the court | Nodes added while the match is paused, drawn before the tree placed them | Wait 3 pictures of the tree (`process_frame`) before drawing |
+| Night: signs and light cones missing, only the halos seen | A shader that writes `POSITION` in one branch must write it for every point | Always write `POSITION` |
 
 ## Check before showing
 

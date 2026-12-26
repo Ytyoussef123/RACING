@@ -101,6 +101,8 @@ func _test_squad() -> void:
 func _test_courts() -> void:
 	SaveGame.start_new()
 	_check("courts: too expensive at first", not SaveGame.unlock_court("beach_sand"))
+	SaveGame.courts.assign(["cage_concrete"])
+	_check("courts: a free court is open in a save older than it, and not sold", SaveGame.court_unlocked("city_night") and not SaveGame.unlock_court("city_night"))
 	SaveGame.coins = 2000
 	_check("courts: unlock with coins", SaveGame.unlock_court("beach_sand") and SaveGame.court_unlocked("beach_sand")
 		and SaveGame.coins == 2000 - SaveGame.court_price("beach_sand"))

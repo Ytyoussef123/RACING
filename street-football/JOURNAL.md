@@ -25,6 +25,19 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 - Found on the way: on some strides the ball left while the foot was still up to 0.7 m away. Fixed: at most 0.04 m on the 6 strides measured for 8 kinds of kick.
 - New tool `tests/kick_film.tscn`. All 20 suites 0 failures; match balance 2.50 goals, 9.8 shots, 4.7 saves per 150 s. Not tested on a phone. Branch `claude/project-thread-fm1zba`, from `claude/project-thread-wwzhm6` (9cc76dd).
 
+### 2026-12-26: "City Night", the rainy night court (no APK yet)
+- The user chose "B: City lights" on the pictures. It is now in the game as a fifth court, free, with the same size and play as the Concrete Cage; the day court stays. All in `docs/features/night-court.md`.
+- It gets lighter by itself on a slow phone (3 steps). Not tested on a phone.
+- The trial files (`tests/night/`) are gone; `tests/night_lab.tscn` stays as a tool. New suite `tests/night_test.tscn` (CI step).
+- All 21 suites pass locally, 0 failure; 3.17 goals, 8.7 shots, 4.0 saves per match. `[skip ci]`, no version change. Branch `claude/project-thread-htee3s`.
+
+### 2026-12-26: rainy night match, pictures only (trial, not in the game, no APK)
+- User request: a night match in the rain, from 6 pictures of a racing game; "send me screen before". The game itself is not changed: everything is in `tests/` (not in the APK).
+- `tests/night_lab.tscn` stops a real match and photographs the same instant by day and in two looks, "blue" and "city" (`tests/night/looks.json`). Pictures: project files, `street-football/rainy-night/`.
+- How it stays light: no sun shadows and no light computed on the ground (one small light picture made once), reflections in a picture 0.4 times the screen, rain, splashes and player shades in one draw call each, lamps' light as flat glows, no full-screen effect.
+- Counted at the same instant (frame 600): 309 draw calls and 196,876 triangles by day, 405 and 156,422 at night. Not measured on a phone.
+- Next: the user chooses a look (or none) before anything goes into the game. Branch `claude/project-thread-htee3s`, made from `claude/project-thread-wwzhm6`.
+
 ### 2026-12-26: our method written down (documents only, no APK)
 - User request: a written method of everything learned, so the next player, movement or celebration is right much sooner and nothing is forgotten.
 - New folder `docs/method/`: an index and one page per subject (new player, movements, celebrations, duels, tactics and difficulty, goalkeeper, screens, commentary, replacements, APK), each with the steps in order, the problems we had and what fixed them, and what to check before showing the user. Sources: this journal, the feature files, the work threads; paths and names checked against the files.

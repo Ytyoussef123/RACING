@@ -160,7 +160,9 @@ func _courts(court_id: String) -> void:
 	stage.get_node("Players").visible = false
 	stage.get_node("Effects").visible = false
 	_camera.make_current()
-	_night(stage)
+	# A court with its own night keeps it.
+	if stage._night == null:
+		_night(stage)
 	var ball: Node3D = stage.get_node("Ball")
 	ball.position = Vector3(0.0, 0.11, 0.0)
 	await _shot("courts/" + court_id, COURT_SIZE, Vector3(-9.0, 3.4, 11.0), Vector3(3.0, 0.2, -2.0), 46.0)

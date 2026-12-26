@@ -2,6 +2,7 @@ keys,en,fr
 TITLE,STREET FOOTBALL 5v5,STREET FOOTBALL 5v5
 FPS_LABEL,FPS: %d,IPS : %d
 COURT_CAGE,Concrete Cage,Cage en béton
+COURT_NIGHT,City Night,Nuit en ville
 COURT_OPEN,Open Lot,Terrain ouvert
 BTN_SHOOT,SHOOT,TIR
 BTN_CLEAR,CLEAR,DÉGAGER

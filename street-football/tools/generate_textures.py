@@ -211,6 +211,28 @@ def ball():
     save(np.stack([a, a, a * 1.01], -1), "assets/art/courts/ball.png")
 
 
-for draw in (ground, court_wear, brick, facade, fence_and_net, digits, ball):
+def night():
+    """Rainy night court: where the water stands (repeats), and the neon signs of the street in a row."""
+    a = .6 * noise(22, (256, 256)) + .3 * noise(9, (256, 256)) + .15 * noise(3, (256, 256))
+    save(.5 + a * .17, COURTS + "puddles.png")
+    turn = lambda k, n, r: (.5 + r * math.sin(k * 2 * math.pi / n), .5 - r * math.cos(k * 2 * math.pi / n))
+    signs = [
+        [[turn(k, 48, .34) for k in range(49)], [turn(k, 5, .13) for k in range(6)]] + [[turn(k, 5, .13), turn(k, 5, .34)] for k in range(5)],
+        [[(.58, .14), (.3, .54), (.48, .54), (.4, .86), (.7, .42), (.52, .42), (.58, .14)]],
+        [[(.2, .72), (.16, .32), (.35, .52), (.5, .22), (.65, .52), (.84, .32), (.8, .72), (.2, .72)]],
+        [[(.25, .2), (.5, .5), (.25, .8)], [(.5, .2), (.75, .5), (.5, .8)]],
+    ]
+    side, big = 128, 512
+    row = []
+    for lines in signs:
+        im = Image.new("L", (big, big), 0)
+        for line in lines:
+            ImageDraw.Draw(im).line([(x * big, y * big) for x, y in line], fill=255, width=22, joint="curve")
+        tube = np.asarray(im.resize((side, side), Image.LANCZOS)) / 255
+        row.append(np.maximum(tube, gaussian_filter(tube, 5) * .9))
+    save(np.concatenate(row, 1), COURTS + "signs.png")
+
+
+for draw in (ground, court_wear, brick, facade, fence_and_net, digits, ball, night):
     if not sys.argv[1:] or draw.__name__ in sys.argv[1:]:
         draw()
