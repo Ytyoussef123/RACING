@@ -70,11 +70,11 @@ func update(delta: float, speed: float, forward: float, sideways: float, facing:
 		limbs.lean_side += deg_to_rad(_n("limp_lean_degrees", 7.0)) * step * _limp * _a.move
 		limbs.lean_forward += deg_to_rad(_n("limp_forward_degrees", 5.0)) * (0.4 + 0.6 * step) * _limp * _a.move
 	if _a.brace > 0.0:
-		# He leans on the other one, a little lower on his legs.
+		# He leans on the other one, a little lower on his legs (lean_side: + to his left).
 		var to := _a.rival if _a.rival != Vector3.ZERO else facing
 		var on_side := to.z * facing.x - to.x * facing.z
 		_press = _press.lerp(Vector2(on_side, to.dot(facing)), 1.0 - exp(-8.0 * delta))
-		limbs.lean_side += deg_to_rad(_n("brace_lean_degrees", 7.0)) * _press.x * _a.brace
+		limbs.lean_side -= deg_to_rad(lerpf(_n("brace_lean_degrees", 7.0), _n("duel_lean_degrees", 14.0), _a.duel)) * _press.x * _a.brace
 		limbs.lean_forward += deg_to_rad(_n("brace_lean_degrees", 7.0)) * 0.25 * maxf(0.0, _press.y) * _a.brace
 	_model.brace = smoothstep(0.0, 1.0, _a.brace) * _n("brace_arm_weight", 0.8)
 	_model.brace_side = _a.brace_side

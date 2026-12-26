@@ -84,6 +84,8 @@ var hold_left: float = 0.0
 var rival: Vector3 = Vector3.ZERO
 var brace: float = 0.0
 var brace_side: float = 1.0
+## Shoulder to shoulder on the run (0..1): he leans harder.
+var duel: float = 0.0
 ## He runs with his arms open (a goal), and how much they are.
 var cheering: bool = false
 var cheer: float = 0.0

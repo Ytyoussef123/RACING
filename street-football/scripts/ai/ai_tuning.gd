@@ -38,6 +38,8 @@ var shot_power_error: float = 0.08
 var pass_reaction: float = 0.0
 var steal_wait: float = 0.0
 var intercept_reach: float = 1.0
+## How hard its players lean in a shoulder to shoulder duel (BodyDuel): x what the other one loses.
+var duel_force: float = 1.0
 
 
 static func for_difficulty(difficulty_name: String) -> AiTuning:
@@ -69,4 +71,5 @@ static func for_difficulty(difficulty_name: String) -> AiTuning:
 	t.pass_reaction = float(d.get("pass_reaction", t.pass_reaction))
 	t.steal_wait = float(d.get("steal_wait", t.steal_wait))
 	t.intercept_reach = float(d.get("intercept_reach", t.intercept_reach))
+	t.duel_force = float(d.get("duel_force", t.duel_force))
 	return t

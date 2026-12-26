@@ -89,6 +89,9 @@ static func _resolve(tackler: Player, ctx: MatchContext) -> bool:
 	possession.touched(tackler)
 	ctx.stats.balls_won[tackler.team.index] += 1
 	ctx.emit_event("tackle_won", ball.position)
+	# The slide takes the ball, and often his legs with it.
+	if tackler.slide_time > 0.0:
+		BodyDuel.knock(carrier, null, _cfg("tackle_slide_knock", 0.7), ctx)
 	return true
 
 
