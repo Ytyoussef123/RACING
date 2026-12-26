@@ -393,7 +393,7 @@ func _run_with_ball(mode: String) -> Array:
 
 
 ## Speed modes with the ball: walking keeps it at the feet, running touches it ahead, sprinting
-## keeps it close at speed, the knock-on pushes it a fixed distance ahead and runs onto it faster.
+## pushes it further and runs after it, the knock-on pushes it a fixed distance ahead and runs onto it faster.
 func _test_touch_dribbling() -> void:
 	var walk := _run_with_ball("walk")
 	var run := _run_with_ball("run")
@@ -409,7 +409,7 @@ func _test_touch_dribbling() -> void:
 	_check("walk dribble: walking pace, ball kept at the feet", bool(walk[0]) and float(walk[3]) > walk_pace * 0.7
 		and float(walk[3]) < walk_pace * 1.3 and float(walk[1]) < 0.8,
 		"speed=%.2f pace=%.2f lead=%.2f" % [walk[3], walk_pace, walk[1]])
-	_check("sprint dribble: faster than running, ball still close", float(sprint[1]) < 1.0
+	_check("sprint dribble: faster than running, longer touches, ball still his", bool(sprint[0]) and float(sprint[1]) > float(run[1]) and float(sprint[1]) < 1.4
 		and float(sprint[3]) > float(run[3]) * 1.2, "lead=%.2f speed=%.2f run speed=%.2f" % [sprint[1], sprint[3], run[3]])
 	_check("knock-on: ball pushed 1 to 1.6 m ahead and caught again", bool(knock[0]) and int(knock[2]) >= 2
 		and float(knock[1]) > 1.0 and float(knock[1]) < 1.6, "touches=%d lead=%.2f" % [knock[2], knock[1]])

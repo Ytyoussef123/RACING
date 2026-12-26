@@ -19,6 +19,14 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
+### 2026-12-26: in a sprint the ball is pushed further ahead (no APK)
+- User shared a match video of a commercial football game as the model and said yes to: in a sprint the ball is pushed further ahead and he runs after it; slowing down or turning, the touches are short and the ball stays close. Replaces his 2026-11-15 design "sprint keeps the ball close". The knock-on stays the far push (1.3 m).
+- Found first: sprinting kept the ball closer than running (at most 0.67 m against 1.02 m), and after a sprint it ran off (up to 2.40 m after a 90 degree turn).
+- Now (average player): sprint at most 1.19 m; at most 1.30 m easing to run or walk; 1.19 m on a stop or a 45, 90 or 180 degree turn. Details in `docs/features/dribbling.md`.
+- 14 headless suites pass. Six computer matches (`match_sim`, seeds 11 to 66): goals 3.67 per match before and after, shots 11.2 -> 10.7, saves 5.0 both.
+- Known limit: a tap while sprinting can meet the ball further away (at most 0.99 m, 0.76 before) and leave later (at most 21 frames after the finger lifts, 8 before).
+- No APK, version still 0.9.16, not tested on the phone. Branch `claude/project-thread-gq4bd3`.
+
 ### 2026-12-26: his two MotionForge turns play in the match (no APK)
 - User: "Oui" to finish `virage_course` and `changement_direction`, in the pack since November but played by nobody. Both are half turns: turning back (from 130 degrees) above 5.2 m/s plays `changement_direction` (very low), below it `virage_course` (upright). New `TurnBack`; the cut to the side keeps its movement.
 - The recordings turn by themselves and the game strips that: their heading is now taken out at loading (`heading` in `body.json`) and given back to the whole body, stretched to the real turn, at the pace he really brakes. Look only: two filmed matches give the same statistics as before, 19 such turns in about 2 minutes of film.

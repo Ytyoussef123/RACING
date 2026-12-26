@@ -17,12 +17,18 @@ static func adjust(player: Player, ctx: MatchContext) -> void:
 	var no_input := move.length() < 0.2
 	var to_ball := Steering.flat(ctx.ball.position - player.position)
 	var d := to_ball.length()
+	# A sprint touch sent it far: he runs to it before he walks or stops with it.
+	var far := d > float(Config.get_value("player", "dribble_trap_far", 0.9))
+	if far and intent.walk:
+		intent.walk = false
+		intent.move = move.normalized()
+		move = intent.move
 	if not (wants_kick or no_input):
 		_turn_to_ball(intent, move, to_ball, d)
 		return
 	if d <= float(Config.get_value("player", "dribble_touch_reach", 0.75)) * 0.8:
 		return
-	var speed := 1.0 if wants_kick else float(Config.get_value("player", "dribble_trap_move", 0.6))
+	var speed := 1.0 if wants_kick or far else float(Config.get_value("player", "dribble_trap_move", 0.6))
 	intent.move = to_ball / d * speed
 	intent.trap = no_input and not wants_kick
 

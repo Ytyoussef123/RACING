@@ -18,6 +18,7 @@ func _ready() -> void:
 			"sprint_past_opponent", "run_past_opponent", "knock_on",
 			"run_onto_ball_beside", "sprint_onto_ball_beside", "sprint_onto_ball_crossing", "run_onto_ball_behind_side"]:
 		_scenario(scenario)
+	_touch_lengths()
 	print("DRIBBLE TESTS DONE: %d failure(s)" % _failures)
 	get_tree().quit(1 if _failures > 0 else 0)
 
@@ -130,6 +131,71 @@ func _scenario(scenario: String) -> void:
 	var detail := "kept=%s behind_frames=%d most_behind=%.2f max_ahead=%.2f" % [kept, behind_frames, -worst, max_ahead]
 	print("DRIBBLE ", scenario, ": ", detail)
 	_check("dribble %s: the ball is never left behind" % scenario, kept and behind_frames == 0, detail)
+
+
+## Long touches in a straight sprint, short ones once he slows down or turns, whenever he does it
+## between two touches (24 moments).
+func _touch_lengths() -> void:
+	var run := _farthest("run", 120)
+	var sprint := _farthest("sprint", 120)
+	_check("touches: a straight sprint pushes the ball further than a run", sprint.x > run.x + 0.05 and sprint.x > 0.95 and sprint.x < 1.4,
+		"sprint=%.2f run=%.2f" % [sprint.x, run.x])
+	for change: String in ["slow", "walk", "stop", "turn45", "turn90", "turn180"]:
+		var far := 0.0
+		var settled := 0.0
+		var kept := true
+		for offset in range(24):
+			var seen := _farthest(change, 120 + offset)
+			far = maxf(far, seen.x)
+			settled = maxf(settled, seen.y)
+			kept = kept and seen.x < 50.0
+		print("DRIBBLE CHANGE %s: ball at most %.2f m from him, %.2f m from 0.7 s on" % [change, far, settled])
+		# Turning, he sprints on: only the turn itself counts.
+		var close := far < 1.3 if change.begins_with("turn") else far < 1.4 and settled < 1.1
+		_check("touches: ball close after %s" % change, kept and close, "far=%.2f settled=%.2f" % [far, settled])
+
+
+## Sprints, then does `change` at frame `at`. Returns the farthest the ball gets from him in the 1.5 s that follow,
+## and the same from 0.7 s on (99: ball lost).
+func _farthest(change: String, at: int) -> Vector2:
+	var team := _make_team(0, 1.0)
+	var player := _spawn(team, Vector3(-18.0, 0.0, 0.0), Vector3.RIGHT)
+	var ctx := MatchContext.new()
+	ctx.court = CourtData.load_court("cage_concrete")
+	ctx.add_team(team)
+	ctx.ball = BallPhysics.new()
+	ctx.ball.place(Vector3(-17.45, float(Config.get_value("ball", "radius", 0.11)), 0.0))
+	ctx.possession.take(player, ctx.ball)
+	var seen := Vector2.ZERO
+	for i in range(at + 90):
+		var after := i >= at
+		var intent := PlayerIntent.new()
+		intent.move = Vector3.RIGHT
+		intent.sprint = change != "run" and not (after and change in ["slow", "walk", "stop"])
+		if after:
+			match change:
+				"walk":
+					intent.walk = true
+				"stop":
+					intent.move = Vector3.ZERO
+				"turn45", "turn90", "turn180":
+					intent.move = Vector3.RIGHT.rotated(Vector3.UP, deg_to_rad(float(change.trim_prefix("turn"))))
+		player.intent = intent
+		DribbleAssist.adjust(player, ctx)
+		player.move(DT, ctx.court, ctx.possession.holder == player)
+		player.handling.update(DT, player, ctx)
+		ctx.ball.step(DT)
+		CourtBounds.resolve(ctx.ball, ctx.court)
+		if ctx.possession.holder != player:
+			seen = Vector2(99.0, 99.0)
+			break
+		var gap := player.flat_distance_to(ctx.ball.position)
+		if after:
+			seen.x = maxf(seen.x, gap)
+		if i >= at + 42:
+			seen.y = maxf(seen.y, gap)
+	player.free()
+	return seen
 
 
 func _make_team(index: int, attack_sign: float) -> Team:
