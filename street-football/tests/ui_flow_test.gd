@@ -180,6 +180,8 @@ func _test_formation_select() -> void:
 
 func _test_court_select() -> void:
 	var screen := _open("court_select")
+	_press(screen, "Court_city_night")
+	_check("court: City Night can be chosen without coins", MatchSetup.get_court_id() == "city_night")
 	_press(screen, "Court_open_lot")
 	_check("court: choice stored", MatchSetup.get_court_id() == "open_lot")
 	_press(screen, "Diff_hard")

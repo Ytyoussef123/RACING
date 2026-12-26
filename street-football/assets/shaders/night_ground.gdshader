@@ -14,6 +14,9 @@ uniform sampler2D mirror : source_color, filter_linear, repeat_disable;
 // Where the water stands (r).
 uniform sampler2D puddles : filter_linear_mipmap, repeat_enable;
 uniform float wet = 0.8;
+// Off on a phone too slow for reflections: the ground then shows the color of the sky.
+uniform bool mirror_on = true;
+uniform vec3 sky : source_color = vec3(0.05, 0.06, 0.12);
 varying vec3 at;
 
 void vertex() {
@@ -34,11 +37,14 @@ void fragment() {
 	vec2 look = vec2(SCREEN_UV.x, 1.0 - SCREEN_UV.y) + slope * mix(0.010, 0.0015, water) * vec2(0.5, 1.0);
 	// Rough ground draws the lights out along the view: five looks up and down.
 	float spread = mix(0.013, 0.002, water);
-	vec3 seen = texture(mirror, look).rgb * 0.3;
-	seen += texture(mirror, look + vec2(0.0, spread)).rgb * 0.22;
-	seen += texture(mirror, look - vec2(0.0, spread)).rgb * 0.22;
-	seen += texture(mirror, look + vec2(0.0, spread * 2.1)).rgb * 0.13;
-	seen += texture(mirror, look - vec2(0.0, spread * 2.1)).rgb * 0.13;
+	vec3 seen = sky;
+	if (mirror_on) {
+		seen = texture(mirror, look).rgb * 0.3;
+		seen += texture(mirror, look + vec2(0.0, spread)).rgb * 0.22;
+		seen += texture(mirror, look - vec2(0.0, spread)).rgb * 0.22;
+		seen += texture(mirror, look + vec2(0.0, spread * 2.1)).rgb * 0.13;
+		seen += texture(mirror, look - vec2(0.0, spread * 2.1)).rgb * 0.13;
+	}
 	float shine = mix(0.8, 1.25, water) * (0.45 + 0.9 * flat_view * flat_view) * wet;
 	ALBEDO = color + seen * shine;
 }

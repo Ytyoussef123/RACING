@@ -249,6 +249,16 @@ jobs:
             exit 1
           fi
 
+      - name: Rainy night court tests (headless)
+        run: |
+          godot --headless --fixed-fps 60 --path "$PROJECT_DIR" res://tests/night_test.tscn --quit-after 6000 2>&1 | tee night.log
+          grep -E "TEST (PASS|FAIL)" night.log || true
+          if ! grep -q "NIGHT TESTS DONE: 0 failure" night.log; then
+            echo "::error::Rainy night court tests failed or did not finish (see above)."
+            awk '/SCRIPT ERROR|ERROR:/ && !seen[$0]++' night.log | head -30
+            exit 1
+          fi
+
       - name: AI vs AI match test (headless)
         run: |
           godot --headless --fixed-fps 60 --path "$PROJECT_DIR" res://tests/match_sim_test.tscn --quit-after 90000 2>&1 | tee match_test.log

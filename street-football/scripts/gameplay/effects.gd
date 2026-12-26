@@ -5,9 +5,12 @@ extends Node3D
 
 static var _disc: GradientTexture2D
 
+## Dust, or water on a wet court.
+var dust_color := Color(0.78, 0.74, 0.66, 0.35)
+
 
 func dust(at: Vector3) -> void:
-	_burst(at + Vector3.UP * 0.1, 14, 0.5, Color(0.78, 0.74, 0.66, 0.35), 1.6, Vector3.UP, 60.0, 0.32, -2.0)
+	_burst(at + Vector3.UP * 0.1, 14, 0.5, dust_color, 1.6, Vector3.UP, 60.0, 0.32, -2.0)
 
 
 func confetti(at: Vector3, colors: Array[Color]) -> void:

@@ -1,0 +1,31 @@
+{
+	"name_key": "COURT_NIGHT",
+	"length": 42.0,
+	"width": 25.0,
+	"goal_width": 3.0,
+	"goal_height": 2.0,
+	"goal_depth": 1.0,
+	"post_radius": 0.06,
+	"walls": true,
+	"wall_height": 0.9,
+	"fence_height": 4.2,
+	"center_circle_radius": 3.0,
+	"goal_area_depth": 3.5,
+	"goal_area_width": 8.0,
+	"line_width": 0.1,
+	"apron": 40.0,
+	"worn": 1,
+	"wall_texture": "brick",
+	"scenery": "street",
+	"look": "night",
+	"colors": {
+		"ground": "#86827b",
+		"surround": "#6b6965",
+		"lines": "#f2f2f2",
+		"walls": "#e2dcd6",
+		"accent": "#c9c3b8",
+		"goal": "#f5f5f5",
+		"area": "#8f4a3a",
+		"fence": "#39423f"
+	}
+}

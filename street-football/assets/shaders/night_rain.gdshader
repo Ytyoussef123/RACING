@@ -14,7 +14,8 @@ void vertex() {
 	vec3 fall = normalize(vec3(0.10, 1.0, 0.0));
 	vec3 side = normalize(cross(fall, to_eye));
 	vec3 place = at + side * VERTEX.x + fall * VERTEX.y;
-	shown = INSTANCE_CUSTOM.x;
+	// Drops close to the camera would be thick white bars over the play.
+	shown = INSTANCE_CUSTOM.x * smoothstep(5.0, 16.0, distance(CAMERA_POSITION_WORLD, at));
 	POSITION = PROJECTION_MATRIX * VIEW_MATRIX * vec4(place, 1.0);
 }
 

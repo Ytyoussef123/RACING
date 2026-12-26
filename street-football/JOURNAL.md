@@ -19,6 +19,12 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
+### 2026-12-26: "City Night", the rainy night court (no APK yet)
+- The user chose "B: City lights" on the pictures. It is now in the game as a fifth court, free, with the same size and play as the Concrete Cage; the day court stays. All in `docs/features/night-court.md`.
+- It gets lighter by itself on a slow phone (3 steps). Not tested on a phone.
+- The trial files (`tests/night/`) are gone; `tests/night_lab.tscn` stays as a tool. New suite `tests/night_test.tscn` (CI step).
+- All 21 suites pass locally, 0 failure; 3.17 goals, 8.7 shots, 4.0 saves per match. `[skip ci]`, no version change. Branch `claude/project-thread-htee3s`.
+
 ### 2026-12-26: rainy night match, pictures only (trial, not in the game, no APK)
 - User request: a night match in the rain, from 6 pictures of a racing game; "send me screen before". The game itself is not changed: everything is in `tests/` (not in the APK).
 - `tests/night_lab.tscn` stops a real match and photographs the same instant by day and in two looks, "blue" and "city" (`tests/night/looks.json`). Pictures: project files, `street-football/rainy-night/`.

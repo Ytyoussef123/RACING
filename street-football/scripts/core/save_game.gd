@@ -178,8 +178,9 @@ func upgrade(player_id: String) -> bool:
 	return true
 
 
+## "free_courts" are open to everybody, also in saves older than them.
 func court_unlocked(court_id: String) -> bool:
-	return courts.has(court_id)
+	return courts.has(court_id) or (_cfg("free_courts", []) as Array).has(court_id)
 
 
 func court_price(court_id: String) -> int:
@@ -189,7 +190,7 @@ func court_price(court_id: String) -> int:
 
 func unlock_court(court_id: String) -> bool:
 	var price := court_price(court_id)
-	if courts.has(court_id) or coins < price:
+	if court_unlocked(court_id) or coins < price:
 		return false
 	coins -= price
 	courts.append(court_id)

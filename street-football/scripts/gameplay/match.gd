@@ -25,6 +25,8 @@ var _bench: MatchBench
 var _celebration: GoalCelebration = null
 var _message_left: float = 0.0
 var _commentator: Commentator
+## The rainy night of a court whose look is "night", or null.
+var _night: NightMatch
 
 @onready var _builder: CourtBuilder = $Court
 @onready var _ball: Ball = $Ball
@@ -48,6 +50,11 @@ func _ready() -> void:
 	_builder.build(ctx.court)
 	CourtLight.apply($Sun, $WorldEnvironment)
 	_build_teams()
+	if NightMatch.wanted(ctx.court):
+		_night = NightMatch.new()
+		add_child(_night)
+		_night.build(ctx, _builder, $Sun, $WorldEnvironment, _ball)
+		_effects.dust_color = _night.dust_color()
 	_input = HumanInput.new(_touch)
 	if not MatchSetup.test_mode:
 		_human = HumanControl.new(ctx.teams[0])
@@ -289,6 +296,8 @@ func _on_replacements(lineup: Array[String]) -> void:
 func _make_changes() -> void:
 	var lines: Array[String] = []
 	var changes := _bench.apply()
+	if _night != null and not changes.is_empty():
+		_night.show_players()
 	for change in changes:
 		lines.append(tr("MSG_REPLACEMENT") % [change["in"], change["out"]])
 	if not lines.is_empty():

@@ -1,16 +1,16 @@
 extends "res://tests/balance_lab.gd"
-## Trial of a rainy night (tests/night/): stops a real match at the same picture and photographs it as
-## it is in the game, then in each night look. Nothing of the game itself is changed.
+## Photographs one instant of a real match on a court, to compare its look with another court's: the
+## same seed on a court of the same size gives the same instant (city_night and cage_concrete do).
 ##   xvfb-run -a -s "-screen 0 2400x1080x24" godot --path . --rendering-driver opengl3 --resolution 2400x1080 \
-##     --fixed-fps 60 res://tests/night_lab.tscn -- out=/tmp/night seeds=2 frame=600 looks=day,blue,city
-## scan=1: small pictures of the day match every second instead, to choose a frame.
-## mirror=1: also the picture of the reflections alone.
+##     --fixed-fps 60 res://tests/night_lab.tscn -- out=/tmp/night court=city_night seeds=2 frame=600
+## scan=1: small pictures every second instead, to choose a frame. step=1: that step of night.json.
 ## cam=x,y,z,tx,ty,tz,fov: a camera of our own instead of the one of the match (the HUD is hidden).
-## Prints "NIGHT COST" (draw calls and triangles of each look).
+## Prints "NIGHT COST" (draw calls and triangles).
 
 var _out := "/tmp/night"
 var _at := 600
-var _looks: PackedStringArray = ["day", "blue", "city"]
+var _court_id := "city_night"
+var _step := 0
 var _scan := false
 var _cam: Array = []
 var _frame := 0
@@ -23,11 +23,14 @@ func _ready() -> void:
 		match parts[0]:
 			"out": _out = parts[1]
 			"frame": _at = int(parts[1])
-			"looks": _looks = parts[1].split(",")
+			"court": _court_id = parts[1]
+			"step": _step = int(parts[1])
 			"scan": _scan = parts[1] == "1"
 			"cam": _cam = Array(parts[1].split(",")).map(func(v: String) -> float: return float(v))
 	SaveGame.in_memory = true
 	SaveGame.start_new()
+	MatchSetup.court_id = _court_id
+	NightMatch._step = _step
 	MatchSetup.home_team_id = SaveGame.MY_CREW_ID
 	process_priority = 100
 	DirAccess.make_dir_recursive_absolute(_out)
@@ -67,30 +70,12 @@ func _shoot() -> void:
 		own.look_at_from_position(Vector3(_cam[0], _cam[1], _cam[2]), Vector3(_cam[3], _cam[4], _cam[5]))
 		own.make_current()
 		(_match.get_node("UI") as CanvasLayer).visible = false
-	# So that every look shows the very same instant.
 	for i in range(3):
 		await get_tree().process_frame
-	for look in _looks:
-		if look != "day":
-			var old: Node = _match.get_node_or_null("Night")
-			if old != null:
-				# A look is put on a day court: build that again first.
-				_match.remove_child(old)
-				old.free()
-				for node in _match.get_node("Court").get_children():
-					node.free()
-				_match._builder.build(_match.ctx.court)
-			var night := NightLook.put_on(_match, look)
-			night.name = "Night"
-		# New nodes only take their places at the next picture of the tree.
-		for i in range(3):
-			await get_tree().process_frame
-			RenderingServer.force_draw(false)
-		_save(look)
-		if look != "day" and OS.get_cmdline_user_args().has("mirror=1"):
-			(_match.get_node("Night") as NightLook)._mirror.get_texture().get_image().save_jpg("%s/%s_mirror.jpg" % [_out, look], 0.94)
-		print("NIGHT COST %s: %d draw calls, %d triangles" % [look, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
-			RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)])
+		RenderingServer.force_draw(false)
+	_save(_court_id)
+	print("NIGHT COST %s: %d draw calls, %d triangles" % [_court_id, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
+		RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)])
 	print("NIGHT LAB DONE")
 	get_tree().quit()
 

@@ -45,6 +45,9 @@
 		1000
 	],
 	"attribute_bonus_per_level": 2,
+	"free_courts": [
+		"city_night"
+	],
 	"court_prices": {
 		"rooftop_cage": 600,
 		"beach_sand": 900
