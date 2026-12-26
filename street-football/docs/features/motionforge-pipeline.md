@@ -29,7 +29,8 @@ Last change: 2026-12-22, extra movements file `motions.glb`; "plongeon" also giv
 | arret_haut | catch | 1.2 s |
 | ramassage | scoop | 0.6 s |
 | poser_ballon | place | 0.6 s |
-| virage_course, changement_direction | in the pack, not used yet | |
+| virage_course | turn_run (turning back out of a run) | 0.4 s, turned round at 1.1 s |
+| changement_direction | turn_sprint (turning back out of a sprint) | 0.42 s, turned round at 0.98 s |
 
 - Source Mixamo clips: sprint = Running; marche = Strut Walking; footing = Jog Forward; course = Running 1 with no sprint; footing_arriere = Jog Backward; passe = Soccer Pass; tir = Strike Forward Jog; pique = Chip; degagement_gardien = Goalkeeper Drop Kick; reception = Receive; tacle = Soccer Tackle; tacle_course = Running Slide; plongeon = Goalkeeper Diving Save; arret_haut = Goalkeeper Catch; ramassage = Goalkeeper Scoop; poser_ballon = Goalkeeper Placing Ball; virage_course = Running To Turn; changement_direction = Change Direction.
 - Kicks in the pack have a ball added by the app's physics simulation: kick at 0.433 s for passe and tir, 0.500 s for pique.
@@ -45,11 +46,13 @@ Last change: 2026-12-22, extra movements file `motions.glb`; "plongeon" also giv
 - Tests: the 10 CI suites and the screenshot tour / motion study (see `testing-and-ci.md`).
 
 ## History (newest first)
+- 2026-12-26: `virage_course` and `changement_direction` are played (`TurnBack`). Why: user request. Branch `claude/project-thread-uxabsz`.
 - 2026-12-22: 0.9.0: second GLB `motions.glb` for movements the pack lacks; `ModelLibrary.clips` loads `model_clips`, with "scene" for another GLB; "plongeon" also gives the keeper's ready stance and getting up. Why: rebuild step 2 (more versions of movements). Phone test pending. Branch `claude/project-thread-pg22pv`, commit: see git log.
 - 2026-12-22: the character of the GLB is no longer shown; its movements play on the new human bodies. Branch `claude/project-thread-pg22pv`.
 - 2026-11-22: one GLB from the user's MotionForge Studio app replaces the 18 FBX files. The starting pack was built with the app itself, driven headless (Playwright): 18 clips imported and named, ball added to the three kicks by the app's physics, example scene, exported with "Exporter GLB". Game: `body.json` `model_scene` = the GLB, `model_clips` use "anim" instead of "file", "start_at_kick" and `model_kick_speed`; new `ModelLibrary`; `ModelBody` removes the "Ballon" node and skips duplicate bones. Why: the user built their own animation app and asked for points 1-5 (one GLB, a naming contract, kick moment from the ball track, scenes only for checking, root motion stripped). CI run 44964595165 green, all 10 suites 0 failures, balance unchanged (2.33 / 12.0 / 7.8). APK 48.5 -> 31.4 MB. Phone test pending. Branch `feature/motionforge-pack`, commit `bbdf9d4`.
 
 ## Do not undo
+- `heading` of turn_run and turn_sprint (`body.json`): the turn of the recording is taken out of the hips by it and given back to the body by `scripts/gameplay/turn_back.gd` with the same table. Correcting one of these movements in the app means reading its heading again.
 - Feet are planted by `LimbPlacer`, so movements must stay "on the spot" recordings.
 - One GLB, movements found by name: keep the names of the contract above when correcting movements in the app. Renaming one breaks its link to the game action.
 - The game takes only the hips' height from a movement, never its way forward (point 5).

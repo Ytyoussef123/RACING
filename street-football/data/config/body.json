@@ -84,6 +84,8 @@
 		"drag_back": {"scene": "res://assets/art/players/motions/motions.glb", "anim": "roulette", "start": 0.0, "rate": 1.2, "in": 0.0, "out": 0.6},
 		"roulette": {"scene": "res://assets/art/players/motions/motions.glb", "anim": "roulette_complete", "start": 0.0, "in": 0.08, "out": 0.86},
 		"guard": {"scene": "res://assets/art/players/motions/motions.glb", "anim": "garde"},
+		"turn_sprint": {"anim": "changement_direction", "start": 0.42, "pivot": 0.98, "rate": 2.2, "in": 0.02, "out": 0.6, "heading": [[0.4, 0], [0.55, 32], [0.75, 66], [1.0, 88], [1.13, 107], [1.27, 142], [1.47, 163], [1.75, 180]]},
+		"turn_run": {"anim": "virage_course", "start": 0.4, "pivot": 1.1, "rate": 1.4, "in": 0.02, "out": 0.6, "heading": [[0.4, 0], [0.67, 28], [0.8, 56], [1.0, 108], [1.13, 133], [1.33, 151], [1.67, 166], [1.8, 169]]},
 		"cut": {"scene": "res://assets/art/players/motions/motions.glb", "anim": "crochet", "start": 0.0, "in": 0.08, "out": 0.55},
 		"side_step": {"scene": "res://assets/art/players/motions/motions.glb", "anim": "pas_cote"},
 		"kick_power": {"scene": "res://assets/art/players/motions/motions.glb", "anim": "frappe_puissante", "start": 0.45},

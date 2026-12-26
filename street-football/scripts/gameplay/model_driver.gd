@@ -36,10 +36,10 @@ func _init(model: ModelBody, animator: PlayerAnimator) -> void:
 func update(delta: float, speed: float, forward: float, sideways: float, facing: Vector3, velocity: Vector3) -> void:
 	var limbs := _model.limbs
 	_stance.update(delta, _a, limbs, _model.place(), facing, velocity)
-	_model.turn(_stance.turn + _steady(delta, facing))
+	_cut.update(delta, _a, _model, facing, velocity)
+	_model.turn(_stance.turn + _steady(delta, facing) + _cut.back.turn)
 	if _model.dress != null:
 		_model.dress.blow(delta, velocity, _model.way())
-	_cut.update(delta, _a, limbs, _model.place(), facing, velocity)
 	var side_steps := 0.0
 	if _a.strafing and speed > _n("side_step_min_speed", 0.4) and speed < _n("side_step_max_speed", 3.6) \
 			and absf(sideways) > absf(forward) * _n("side_step_ratio", 1.3):
@@ -82,7 +82,7 @@ func update(delta: float, speed: float, forward: float, sideways: float, facing:
 	_model.guard = move_toward(_model.guard, 1.0 if _a.guarding and _a.action.is_empty() else 0.0, delta * _n("guard_rate", 5.0))
 	if absf(sideways) > 0.3 and _model.guard < 0.05:
 		_model.guard_side = signf(sideways)
-	limbs.travel = move_toward(limbs.travel, 0.0 if side_steps != 0.0 else (_a.travel + _stance.turn) * _a.move, delta * _n("travel_turn_rate", 9.0))
+	limbs.travel = move_toward(limbs.travel, 0.0 if side_steps != 0.0 or TurnBack.playing(_a) else (_a.travel + _stance.turn) * _a.move, delta * _n("travel_turn_rate", 9.0))
 	limbs.standing = 1.0 - _a.move
 	if limbs.posture != null:
 		var still := _a.action.is_empty() and _a.move < 0.2 and not _a.keeper and _model.guard < 0.05
