@@ -71,6 +71,9 @@ func _tour() -> void:
 	match_node.call("_open_pause")
 	await _settle(SETTLE_FRAMES)
 	await _shot("match_pause")
+	match_node._pause_menu._replacements.open(match_node._bench)
+	await _settle(SETTLE_FRAMES)
+	await _shot("match_replacements")
 	get_tree().paused = false
 	match_node.queue_free()
 	await _settle(2)

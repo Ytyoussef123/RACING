@@ -149,6 +149,16 @@ jobs:
             exit 1
           fi
 
+      - name: Replacements tests (headless)
+        run: |
+          godot --headless --path "$PROJECT_DIR" res://tests/replacements_test.tscn --quit-after 3000 2>&1 | tee replacements.log
+          grep -E "TEST (PASS|FAIL)" replacements.log || true
+          if ! grep -q "REPLACEMENTS TESTS DONE: 0 failure" replacements.log; then
+            echo "::error::Replacements tests failed or did not finish (see above)."
+            awk '/SCRIPT ERROR|ERROR:/ && !seen[$0]++' replacements.log | head -30
+            exit 1
+          fi
+
       - name: Kick power tests (headless)
         run: |
           godot --headless --path "$PROJECT_DIR" res://tests/kick_power_test.tscn --quit-after 3000 2>&1 | tee kick_power.log

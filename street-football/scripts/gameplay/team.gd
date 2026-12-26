@@ -63,7 +63,7 @@ func nearest_distance_to(pos: Vector3) -> float:
 	return best
 
 
-## Applies a new formation and puts every player in the slot that suits him.
+## Applies a new formation and puts every player in the slot that suits him. Who is in goal stays there.
 func set_formation(new_formation: FormationData) -> void:
 	formation = new_formation
 	assign_slots()
@@ -80,7 +80,7 @@ func assign_slots() -> void:
 		profiles.append(p.profile)
 	var order: Array[int] = []
 	if profiles.size() == players.size():
-		order = SlotAssigner.assign(profiles, formation)
+		order = SlotAssigner.assign(profiles, formation, players.find(keeper))
 	else:
 		for i in range(players.size()):
 			order.append(i)

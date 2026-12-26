@@ -19,6 +19,12 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
+### 2026-12-26: replacements during the match (no APK)
+
+- User request: be able to replace players during the match. Pause -> REPLACEMENTS: tap a player, tap the one who takes his place, CONFIRM AND PLAY. No limit, and who went off can come back.
+- The newcomer takes the exact place of the other (also with the ball) and is fresh; the tired one rests on the bench. During a goal celebration the change is made at the kick-off.
+- Only My Crew has a bench; the opponents have five players. Details: `docs/features/match-flow.md`. Branch `claude/project-thread-vrxx3y`.
+
 ### 2026-12-26: a celebration ends before the kick-off, calm heads (no APK)
 - User, with two screenshots from his phone: at the end of the celebration the heads swing, not realistic; and after the kick-off the players keep the pose of the celebration. He wants before/after videos.
 - Stuck pose: nothing ended the movement at the kick-off, and the longest lasts 5 s. `Player.reset_to` now clears the pose, for every restart.

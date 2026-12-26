@@ -4,8 +4,8 @@ extends RefCounted
 ## the 4 outfield players in the order that gives the highest total overall rating for the roles.
 
 
-## Returns, for each slot, the index of the profile placed there.
-static func assign(profiles: Array[PlayerProfile], formation: FormationData) -> Array[int]:
+## Returns, for each slot, the index of the profile placed there. in_goal: who keeps the goal (-1: the best keeper).
+static func assign(profiles: Array[PlayerProfile], formation: FormationData, in_goal: int = -1) -> Array[int]:
 	var count := mini(profiles.size(), formation.slots.size())
 	var result: Array[int] = []
 	result.resize(count)
@@ -18,6 +18,8 @@ static func assign(profiles: Array[PlayerProfile], formation: FormationData) -> 
 		if rating > best_keeper:
 			best_keeper = rating
 			keeper = i
+	if in_goal >= 0:
+		keeper = in_goal
 	result[0] = keeper
 	var rest: Array[int] = []
 	for i in range(profiles.size()):

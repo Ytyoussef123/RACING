@@ -33,9 +33,14 @@ static func build(parent: Node3D, player_scene: PackedScene, index: int, data: T
 		elif index == 0 and not model_role.is_empty() and p.role == model_role:
 			model_role = ""
 			p.use_model_body()
-		p.set_kit(team.keeper_color if p.is_keeper else team.color, data.kit_style(alt_kit, p.is_keeper))
+		dress(team, p, alt_kit)
 	team.brain = TeamBrain.new(team)
 	return team
+
+
+## The keeper's kit or the others', with his number.
+static func dress(team: Team, p: Player, alt_kit: bool) -> void:
+	p.set_kit(team.keeper_color if p.is_keeper else team.color, team.data.kit_style(alt_kit, p.is_keeper))
 
 
 ## True when two kits are too alike to tell apart (the away team then wears its alternate kit).

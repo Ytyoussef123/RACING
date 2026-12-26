@@ -29,6 +29,7 @@ Last change: 2026-12-25, all menus rebuilt, "blue night court" (branch `claude/p
 - Tests: `tests/ui_flow_test.gd`: navigation of every screen, choices stored, results, player card, settings (language, FPS, button size, sound, music, camera chips), every translation key has English and French. Look: `tests/screenshot_tour.gd`.
 
 ## History (newest first)
+- 2026-12-26: REPLACEMENTS in the pause menu (see `match-flow.md`). Branch `claude/project-thread-vrxx3y`.
 - 2026-12-25: all menus rebuilt, new opening screen. Why: the user wanted a better entry and better pages; he refused orange and chose "Blue night court" from pictures, then approved every page. Phone test pending. Branch `claude/project-thread-fy6w51`.
 - 2026-12-22: Shadows switch for slow phones; Sound and Music on one row so BACK stays on screen. Branch `claude/project-thread-pg22pv`.
 - 2026-11-14: New Camera row in Settings (Close / Normal / Wide), saved with the other settings; the menu flow test presses the camera chips. Branch `feature/broadcast-camera`, commit `a66b096`.

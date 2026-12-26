@@ -1,13 +1,19 @@
 class_name PauseMenu
 extends CanvasLayer
-## In-match pause: RESUME, FORMATION (changes your formation) and QUIT MATCH.
+## In-match pause: RESUME, REPLACEMENTS (when your crew has a bench), FORMATION (changes your
+## formation) and QUIT MATCH.
 ## Works while the game is paused (process mode Always in the scene).
 
 signal resume_pressed
 signal formation_pressed
 signal quit_pressed
+## The five the person wants on the court (ReplacementsView).
+signal replacements_confirmed(lineup: Array[String])
 
 var _formation_button: Button
+var _replace_button: Button
+var _replacements: ReplacementsView
+var _bench: MatchBench
 
 
 func _ready() -> void:
@@ -29,6 +35,9 @@ func _ready() -> void:
 	var resume := UiBuild.button("BTN_RESUME", "AccentButton", 620.0)
 	resume.pressed.connect(func() -> void: resume_pressed.emit())
 	box.add_child(resume)
+	_replace_button = UiBuild.button("TITLE_REPLACEMENTS", "", 620.0)
+	_replace_button.pressed.connect(func() -> void: _replacements.open(_bench))
+	box.add_child(_replace_button)
 	_formation_button = UiBuild.button("", "", 620.0)
 	_formation_button.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	_formation_button.pressed.connect(func() -> void: formation_pressed.emit())
@@ -36,16 +45,30 @@ func _ready() -> void:
 	var quit := UiBuild.button("BTN_QUIT_MATCH", "", 620.0)
 	quit.pressed.connect(func() -> void: quit_pressed.emit())
 	box.add_child(quit)
+	_replacements = ReplacementsView.new()
+	_replacements.confirmed.connect(func(lineup: Array[String]) -> void: replacements_confirmed.emit(lineup))
+	root.add_child(_replacements)
 	visible = false
 
 
-func open(formation_id: String) -> void:
+func open(formation_id: String, bench: MatchBench) -> void:
+	_bench = bench
+	_replace_button.visible = bench.has_players()
 	set_formation_name(formation_id)
 	visible = true
 
 
 func close() -> void:
+	_replacements.hide()
 	visible = false
+
+
+## Android back: leaves the replacements first. False when there is only the pause itself to leave.
+func go_back() -> bool:
+	if not _replacements.visible:
+		return false
+	_replacements.hide()
+	return true
 
 
 func set_formation_name(formation_id: String) -> void:

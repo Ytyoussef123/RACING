@@ -209,6 +209,25 @@ func apply_profile(new_profile: PlayerProfile, new_role: String, shirt_number: i
 	set_role(new_role)
 
 
+## Somebody else takes his place during the match (MatchBench): same spot, same job, same ball.
+## `human`: the newcomer's body.
+func become(new_profile: PlayerProfile, shirt_number: int, human: String) -> void:
+	stun_timer = 0.0
+	slide_time = 0.0
+	tackle_pending = false
+	down_time = 0.0
+	roulette.cancel()
+	footing.reset()
+	var worn := _animator.model
+	_animator.model = null
+	if worn != null:
+		worn.take_off()
+	apply_profile(new_profile, role, shirt_number)
+	if worn != null and not use_model_body(human):
+		$Body/Pose.visible = true
+	_animator.reset()
+
+
 ## Changes the role (formation slot) and recomputes the stat sheet for it.
 func set_role(new_role: String) -> void:
 	role = new_role

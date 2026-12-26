@@ -123,6 +123,12 @@ func build(parent: Node3D, height: float, human: String = "") -> bool:
 	return true
 
 
+## Removes the body from the player: somebody else takes his place.
+func take_off() -> void:
+	_model.hide()
+	_model.queue_free()
+
+
 ## The recorded movements, with this body's hips height over the one of their skeleton.
 func _load_clips(pack: String) -> void:
 	_setups = ModelLibrary.clips(_cfg("model_clips", {}), pack, str(_cfg("model_folder", "")))

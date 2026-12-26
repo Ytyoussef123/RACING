@@ -19,6 +19,8 @@ var _frame: int = 0
 var _duels: BodyDuel = BodyDuel.new()
 var _goals: Array[Dictionary] = []
 var _pause_menu: PauseMenu
+## Replacements of the home crew.
+var _bench: MatchBench
 ## The goal being celebrated, or null.
 var _celebration: GoalCelebration = null
 var _message_left: float = 0.0
@@ -54,6 +56,7 @@ func _ready() -> void:
 	add_child(_pause_menu)
 	_pause_menu.resume_pressed.connect(_close_pause)
 	_pause_menu.formation_pressed.connect(_on_formation_pressed)
+	_pause_menu.replacements_confirmed.connect(_on_replacements)
 	_pause_menu.quit_pressed.connect(func() -> void: Screens.go("main_menu"))
 	_hud.formation_pressed.connect(_on_formation_pressed)
 	_hud.set_court_name(ctx.court.name_key)
@@ -83,10 +86,12 @@ func _build_teams() -> void:
 	away.opponent = home
 	ctx.add_team(home)
 	ctx.add_team(away)
+	_bench = MatchBench.new(home)
 
 
 func _physics_process(delta: float) -> void:
 	_frame += 1
+	_bench.rest(delta)
 	var human_player: Player = _human.controlled if _human != null else null
 	if _human != null:
 		var attacking := _human.is_attacking(ctx)
@@ -249,6 +254,7 @@ func _kick_off(kicking: Team) -> void:
 	_celebration = null
 	_hud.hide_message()
 	Sfx.play("whistle_short")
+	_make_changes()
 	RestartPlacer.kickoff(ctx, kicking)
 	if _human != null:
 		_human.select(RestartPlacer.most_attacking(ctx.teams[0]))
@@ -265,12 +271,28 @@ func _on_formation_pressed() -> void:
 	_pause_menu.set_formation_name(team.formation.id)
 
 
+## At once, behind the pause menu; during a goal celebration, at the kick-off.
+func _on_replacements(lineup: Array[String]) -> void:
+	_bench.plan(lineup)
+	if _celebration == null:
+		_make_changes()
+	_close_pause()
+
+
+func _make_changes() -> void:
+	var lines: Array[String] = []
+	for change in _bench.apply():
+		lines.append(tr("MSG_REPLACEMENT") % [change["in"], change["out"]])
+	if not lines.is_empty():
+		_hud.show_notice("\n".join(lines))
+
+
 func _open_pause() -> void:
 	if flow.state == MatchFlow.State.FULL_TIME:
 		return
 	_touch.release_all()
 	get_tree().paused = true
-	_pause_menu.open(ctx.teams[0].formation.id)
+	_pause_menu.open(ctx.teams[0].formation.id, _bench)
 
 
 func _close_pause() -> void:
@@ -282,7 +304,8 @@ func _close_pause() -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
 		if get_tree().paused:
-			_close_pause()
+			if not _pause_menu.go_back():
+				_close_pause()
 		else:
 			_open_pause()
 

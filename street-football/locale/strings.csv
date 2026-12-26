@@ -166,3 +166,11 @@ SQUAD_LEVEL_HINT,Level %d. Tap another player to swap.,Niveau %d. Touche un autr
 SQUAD_LEVEL,Level %d,Niveau %d
 COINS_EARNED,+%d coins,+%d pièces
 LABEL_VS,VS,VS
+TITLE_REPLACEMENTS,REPLACEMENTS,REMPLACEMENTS
+LABEL_ON_COURT,On the court,Sur le terrain
+REPLACE_HINT,"Tap a player, then the one who takes his place.","Touche un joueur, puis celui qui prend sa place."
+REPLACE_NO_KEEPER,The one in goal is not a keeper!,Celui qui est dans les buts n'est pas gardien !
+BTN_CONFIRM_PLAY,CONFIRM AND PLAY,VALIDER ET JOUER
+TAG_IN,IN,ENTRE
+TAG_OUT,OUT,SORT
+MSG_REPLACEMENT,%s comes on for %s,%s remplace %s

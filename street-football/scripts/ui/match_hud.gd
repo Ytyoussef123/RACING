@@ -23,6 +23,7 @@ signal formation_pressed
 ## Red end of the power bar (too much power), and the fill color below it.
 var _red_zone: ColorRect
 var _fill_color: Color
+var _notice_tween: Tween
 
 
 func _ready() -> void:
@@ -96,8 +97,18 @@ func hide_message() -> void:
 
 ## Shown when the match starts, then it fades out.
 func set_court_name(key: String) -> void:
-	_court_name.text = tr(key)
+	show_notice(tr(key))
+
+
+## An already translated text at the top of the screen, for a few seconds.
+func show_notice(text: String) -> void:
+	if _notice_tween != null:
+		_notice_tween.kill()
+	_court_name.text = text
+	_court_name.modulate.a = 1.0
+	_court_name.show()
 	var tween := create_tween()
+	_notice_tween = tween
 	tween.tween_interval(HudDraw.num("court_name_seconds", 3.0))
 	tween.tween_property(_court_name, "modulate:a", 0.0, HudDraw.num("court_name_fade_seconds", 0.6))
 	tween.tween_callback(_court_name.hide)
