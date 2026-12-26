@@ -45,6 +45,7 @@ Last change: 2026-12-26, runs to offer a pass (`OfferRun`) and closer marking (`
 ## History (newest first)
 - 2026-12-26: `OfferRun` and `Marking`. Why: the user shared a video of the mobile football game he wants to feel like and chose "teammates make more runs to offer a pass, defenders mark closer". In 0.9.16 only the forward ran (in behind), the others drifted to their spots. Measured:
   - `balance_lab`, 18 matches on normal (0.9.16 -> now): defenders to the opponents ahead of the ball 3.15 -> 2.86 m (human attacks) and 3.37 -> 2.88 m (computer attacks), one within 2 m 33 -> 41 % and 30 -> 41 %; about 65 offered runs per minute of possession (none before). Goals 2.28 to 1.78 -> 2.06 to 1.44, shots 4.7 to 4.9 -> 4.9 to 4.8, passes completed 71 -> 72 %. Free teammates 1.32 -> 1.22: the runs do not quite make up for the closer marking.
+  - With the calm keeper restarts merged in (18 matches, normal): goals 1.78 to 1.17, shots 5.3 to 4.2. Fewer goals than 0.9.16, in the person's favour.
   - Hard, 6 matches: goals 1.67 to 3.33 -> 1.50 to 2.33. Easy, 6 matches, now 2.50 to 1.33. Not tested on a phone.
 - 2026-12-25: tactics played together (`TeamPlays`) come before the usual jobs. Why and numbers: `tactics.md`.
 - 2026-12-24: the run in behind goes to the open lane (`ThroughLane`), more often when there is one (`run_open_lane_mult`). Why and numbers: `tactics.md`.
