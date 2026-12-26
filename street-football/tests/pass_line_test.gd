@@ -1,7 +1,7 @@
 extends "res://tests/kick_power_test.gd"
 ## Headless checks of the pass line (PassPreview, PassLine) and the arrow of the circle, run by CI:
 ##   godot --headless --path street-football res://tests/pass_line_test.tscn
-## The main one: the teammate and the place shown just before the finger lifts are those of the real
+## Also the shot line and the green circle of a sprint. The main one: the teammate and the place shown just before the finger lifts are those of the real
 ## kick. Prints "TEST PASS" / "TEST FAIL" lines, then "PASS LINE TESTS DONE: N failure(s)".
 
 
@@ -14,6 +14,8 @@ func _ready() -> void:
 	_test_follows_stick()
 	_test_line_fades()
 	_test_arrow()
+	_test_shot()
+	_test_sprint_circle()
 	print("PASS LINE TESTS DONE: %d failure(s)" % _failures)
 	get_tree().quit(1 if _failures > 0 else 0)
 
@@ -158,4 +160,50 @@ func _test_arrow() -> void:
 		ring.point(Vector3.FORWARD, DT)
 	_check("arrow: right at once on a new player, then turns with the stick",
 		at_once < 0.01 and ring.basis.z.angle_to(Vector3.FORWARD) < 0.05)
+	_free(setup)
+
+
+## SHOOT held: the line goes to the point of the goal the real shot goes to, then fades out.
+func _test_shot() -> void:
+	for type: String in ["", "low", "curl"]:
+		var setup := _setup(Vector3(6.0, 0.0, -5.0))
+		var ctx: MatchContext = setup[0]
+		var line := PassLine.new()
+		add_child(line)
+		for i in range(20):
+			var hold := _asking("", Vector3.RIGHT)
+			hold.shoot_held = true
+			hold.shot_type = type
+			_step(setup, hold)
+		var shown := PassPreview.plan(setup[1], ctx)
+		line.follow(setup[1], ctx, DT, 1.0)
+		var drawn := line.visible
+		var from := ctx.ball.position
+		for i in range(SWING_FRAMES):
+			if ctx.possession.holder == setup[1]:
+				_step(setup, _asking("", Vector3.RIGHT))
+		var turned := Steering.flat(ctx.ball.velocity).angle_to(Steering.flat(shown["end"] - from))
+		var goal_x: float = setup[1].team.target_goal_x(ctx.court)
+		# A curled shot starts beside the line and comes back to it.
+		var most := deg_to_rad(20.0 if type == "curl" else 6.0)
+		_check("shot line%s: to the goal, where the shot goes" % ("" if type.is_empty() else " (%s)" % type), drawn and bool(shown["shot"])
+			and absf(shown["end"].x - goal_x) < 0.01 and ctx.possession.last_kick_kind == "shot" and turned < most, "%.1f degrees" % rad_to_deg(turned))
+		line.free()
+		_free(setup)
+
+
+func _test_sprint_circle() -> void:
+	var setup := _setup(Vector3(10.0, 0.0, 0.0))
+	var player: Player = setup[1]
+	var ring: SelectionRing = player.get_node("SelectionRing")
+	player.set_selected(true)
+	var seen: Array[bool] = []
+	for sprint: bool in [false, true, false]:
+		player.intent = PlayerIntent.new()
+		player.intent.move = Vector3.RIGHT
+		player.intent.sprint = sprint
+		player.move(DT, setup[0].court, false)
+		player._process(DT)
+		seen.append(ring.material_override != null)
+	_check("circle: green only while he sprints", seen == [false, true, false], str(seen))
 	_free(setup)

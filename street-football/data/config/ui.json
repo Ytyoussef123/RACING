@@ -40,6 +40,8 @@
 		"power_red_zone": "#ff2a1a70",
 		"aim_line": "#ffd61af2",
 		"aim_mark": "#ffd61af2",
+		"aim_shot": "#2fe08cd9",
+		"aim_sprint": "#2fe08cf2",
 		"aim_edge": "#0a123099",
 		"power_fill_red": "#ff2a1a",
 		"hud_dark": "#0d0f15",
@@ -108,7 +110,9 @@
 		"flow_speed": 2.5,
 		"glide_speed": 22.0,
 		"show_seconds": 0.06,
-		"fade_seconds": 0.25
+		"fade_seconds": 0.25,
+		"_shot": "SHOOT held: a plain line (color aim_shot) to the point of the goal he aims at; it stays shot_fade_seconds after the ball has left.",
+		"shot_fade_seconds": 0.5
 	},
 	"selection_arrow": {
 		"_note": "Arrow on the circle of the person's player (SelectionRing), in meters from his middle. turn_speed: how fast it follows the stick (per second).",

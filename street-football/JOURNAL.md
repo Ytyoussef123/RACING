@@ -19,10 +19,23 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
+### 2026-12-26: sprint ball at about 1 m, shot line, green sprint circle (no APK)
+- User sent a second eFootball video (training, goalkeeper only) and said yes to three changes: sprint with the ball at about 1 m, a shot line, a green circle when sprinting.
+- Sprint with the ball (branch `claude/project-thread-gq4bd3`, PR 1) is now merged. `dribble_sprint_gap` 1.1 -> 0.95 (farthest ball measured 1.20 -> 1.06 m; in the video about 1.05 m). Just out of a sprint and still faster than a run, the touch now aims at `dribble_sprint_gap_short` (without it the ball ran 1.46 m away when he slowed down). `dribble_test`: sprint farthest between run + 0.02 and 1.15 m.
+- Shot line: while SHOOT is held, and 0.5 s after the ball leaves (`ui.json` -> `pass_line.shot_fade_seconds`), `PassLine` draws a plain green line to the point of the goal aimed at. It shows no aim error. Look only.
+- Green circle: the circle and arrow turn green while the person's player sprints or knocks the ball on, moving. Look only.
+- 4 new checks in `pass_line_test`. Version stays 0.9.17 (code 26), no APK built.
+- Balance: `balance_lab`, 24 matches of 2 minutes, normal difficulty: 2.08 goals per match (1.17 for
+  the person's side, 0.92 for the computer), 3.92 steals from the person. The same version without the
+  sprint change gives 2.29 goals and 3.29 steals, with the gap at 1.1 m 2.21 goals and 4.62 steals,
+  and 0.9.16 gives 3.17 goals and 3.58 steals. `match_sim`: 18 AI matches give 2.6 goals per match,
+  against 3.2 without the sprint change. CI's own 6 seeds are at the low end (1.5 goals, 9 in total).
+- Audit, NOT done, waiting for the user's choice: in a normal run the ball goes 1.02 m ahead (about 0.5 m in the video); kicks need more arms, swing and follow-through (never freeze the running legs while a button is held, user 2026-11-16).
+
 ### 2026-12-26: everything since 0.9.16 brought together, 0.9.17 prepared (code 26, NO APK built yet)
 - User: check the whole and prepare the next APK without forgetting anything. He first sends another video, so the APK is not built.
 - Branch `claude/project-thread-wwzhm6` = `claude/project-thread-uu7uho` (0.9.16 + MotionForge turns + calm keeper + offered runs and closer marking) + `claude/project-thread-3tthuk` (duels) + `claude/project-thread-4gepex` (pass line and arrow). Only docs conflicted.
-- Not included: the sprint with the ball (branch `claude/project-thread-gq4bd3`, PR 1), because the user has not said yes. Trial merge on top: only `JOURNAL.md`, `docs/features/passing-and-receiving.md` and `docs/features/testing-and-ci.md` conflict, all suites pass.
+- Not included: the sprint with the ball (branch `claude/project-thread-gq4bd3`, PR 1), because the user has not said yes. Trial merge on top: only `JOURNAL.md`, `docs/features/passing-and-receiving.md` and `docs/features/testing-and-ci.md` conflict, all suites pass. (Added later the same day, see above.)
 - Compared with every branch: nothing else finished is missing.
 - Added the missing `keeper_scoop_height` 0.5 to `data/config/player.json`. The code used this default: same behaviour, no more warnings.
 - `balance_lab`, 24 matches of 2 min, normal, stand-in for a person. Order: 0.9.16 -> all together -> with the sprint too. Goals (person's side to computer): 1.75 to 1.42 -> 1.46 to 0.83 -> 1.33 to 0.88. Total goals: 3.17 -> 2.29 -> 2.21. Shots: 3.5 to 4.0 -> 4.4 to 3.3 -> 3.2 to 3.5. Balls stolen from the person: 3.6 -> 3.3 -> 4.6 (probably the longer sprint touches, easier to steal now that defenders are closer; the cause was not checked).
@@ -49,6 +62,15 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 - Measured (8 matches of 2 min, normal, stand-in for a person, noisy): goals 27 -> 19, shots 61 -> 66, balls lost by the person's side 28 -> 26, by the computer 46 -> 54, fouls 10 -> 15.
 - Not tested on a phone, no APK, version unchanged. Branch `claude/project-thread-3tthuk`, based on 0.9.16.
 - Next: phone test; tune with `duel_*` and `footing_*` in `data/config/player.json`.
+
+### 2026-12-26: in a sprint the ball is pushed further ahead (no APK)
+- User shared a match video of a commercial football game as the model and said yes to: in a sprint the ball is pushed further ahead and he runs after it; slowing down or turning, the touches are short and the ball stays close. Replaces his 2026-11-15 design "sprint keeps the ball close". The knock-on stays the far push (1.3 m).
+- Found first: sprinting kept the ball closer than running (at most 0.67 m against 1.02 m), and after a sprint it ran off (up to 2.40 m after a 90 degree turn).
+- Now (average player): sprint at most 1.19 m; at most 1.30 m easing to run or walk; 1.19 m on a stop or a 45, 90 or 180 degree turn. Details in `docs/features/dribbling.md`.
+- 14 headless suites pass. Six computer matches (`match_sim`, seeds 11 to 66): goals 3.67 per match before and after, shots 11.2 -> 10.7, saves 5.0 both.
+- Known limit: a tap while sprinting can meet the ball further away (at most 0.99 m, 0.76 before) and leave later (at most 21 frames after the finger lifts, 8 before).
+- No APK, version still 0.9.16, not tested on the phone. Branch `claude/project-thread-gq4bd3`.
+- Corrected the same day, seen by the thread of the MotionForge turns: with the ball pushed far ahead he first ran on to it, so a turn out of a sprint started 18 to 22 frames after the stick (5 to 8 before) and was too slow for the low turn `turn_sprint`. Now he brakes at once and slides on to the ball (`dribble_sprint_turn_reach` 1.3), which slows by `dribble_turn_check_friction` 20 until his foot turns it within `dribble_sprint_turn_contact` 0.92 m. Answer: 5 frames on a U-turn, 8 at 90 degrees; `turn_sprint` plays for the four men tried. Six matches: 3.83 goals, 12.0 shots, 5.2 saves.
 
 ### 2026-12-26: his two MotionForge turns play in the match (no APK)
 - User: "Oui" to finish `virage_course` and `changement_direction`, in the pack since November but played by nobody. Both are half turns: turning back (from 130 degrees) above 5.2 m/s plays `changement_direction` (very low), below it `virage_course` (upright). New `TurnBack`; the cut to the side keeps its movement.

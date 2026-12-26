@@ -98,6 +98,16 @@ func asked_pass(player: Player) -> Dictionary:
 	return {}
 
 
+## The shot he is asking for, held or waiting for the ball ({}: none): "point" in the goal and "type"
+## (ShotTypes). PassPreview shows it.
+func asked_shot(player: Player, ctx: MatchContext) -> Dictionary:
+	if is_charging:
+		return {"point": ShotAim.target(player, ctx, _stick(player.intent)), "type": _shot_type}
+	if _queued == "shot":
+		return {"point": _queued_point, "type": _queued_shot_type}
+	return {}
+
+
 ## The power bar above the human's player: the shot charge, or a held pass, through or clear.
 func bar_value() -> float:
 	return shot_charge if is_charging else held_kick.bar_value()

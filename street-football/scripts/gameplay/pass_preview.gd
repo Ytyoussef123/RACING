@@ -1,14 +1,18 @@
 class_name PassPreview
 extends RefCounted
-## Where the pass he is asking for would go if his finger lifted now: the teammate it is for and the
-## place it is sent to. Nothing is decided here: it asks the same functions as the kick (Kicks,
-## PassTargeting, ThroughLane, LoftedKick), without the player's aim error.
+## Where the pass or shot he is asking for would go if his finger lifted now: the teammate it is for
+## and the place it is sent to. Nothing is decided here: it asks the same functions as the kick (Kicks,
+## PassTargeting, ThroughLane, LoftedKick, ShotAim, ShotTypes), without the player's aim error.
 ## Drawn by PassLine. Numbers: data/config/ui.json (pass_line -> open_length, wall_gap).
 
 
-## {} when no pass is asked, else "target" (Player, null: nobody on that side), "end" (Vector3 on the
-## ground, inside the court) and "lofted" (the ball goes in the air and comes down at "end").
+## {} when no kick is asked, else "target" (Player, null: nobody on that side), "end" (Vector3 on the
+## ground, inside the court; for a shot, on the goal line), "lofted" (the ball goes in the air and comes
+## down at "end") and "shot".
 static func plan(player: Player, ctx: MatchContext) -> Dictionary:
+	var shot := _shot(player, ctx)
+	if not shot.is_empty():
+		return shot
 	var found := _plan(player, ctx)
 	if not found.is_empty():
 		found["end"] = _inside(ctx.ball.position, found["end"], ctx.court)
@@ -27,6 +31,18 @@ static func _asked(player: Player, ctx: MatchContext) -> Dictionary:
 	if holder != null and holder != player or player.is_down():
 		return {}
 	return player.handling.asked_pass(player)
+
+
+## The shot: straight to its point in the goal; a curled one to the far post, where it curls back in.
+static func _shot(player: Player, ctx: MatchContext) -> Dictionary:
+	var holder := ctx.possession.holder
+	if holder != null and holder != player or player.is_down():
+		return {}
+	var asked := player.handling.asked_shot(player, ctx)
+	if asked.is_empty():
+		return {}
+	var point: Vector3 = ShotTypes.curl_target(player, ctx) if asked["type"] == "curl" else asked["point"]
+	return _result(null, point, false, true)
 
 
 static func _plan(player: Player, ctx: MatchContext) -> Dictionary:
@@ -91,8 +107,8 @@ static func _inside(from: Vector3, end: Vector3, court: CourtData) -> Vector3:
 	return start + way * part
 
 
-static func _result(target: Player, end: Vector3, lofted: bool) -> Dictionary:
-	return {"target": target, "end": Steering.flat(end), "lofted": lofted}
+static func _result(target: Player, end: Vector3, lofted: bool, shot: bool = false) -> Dictionary:
+	return {"target": target, "end": Steering.flat(end), "lofted": lofted, "shot": shot}
 
 
 static func _n(key: String, fallback: float) -> float:
