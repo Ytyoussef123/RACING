@@ -19,10 +19,23 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
+### 2026-12-26: sprint ball at about 1 m, shot line, green sprint circle (no APK)
+- User sent a second eFootball video (training, goalkeeper only) and said yes to three changes: sprint with the ball at about 1 m, a shot line, a green circle when sprinting.
+- Sprint with the ball (branch `claude/project-thread-gq4bd3`, PR 1) is now merged. `dribble_sprint_gap` 1.1 -> 0.95 (farthest ball measured 1.20 -> 1.06 m; in the video about 1.05 m). Just out of a sprint and still faster than a run, the touch now aims at `dribble_sprint_gap_short` (without it the ball ran 1.46 m away when he slowed down). `dribble_test`: sprint farthest between run + 0.02 and 1.15 m.
+- Shot line: while SHOOT is held, and 0.5 s after the ball leaves (`ui.json` -> `pass_line.shot_fade_seconds`), `PassLine` draws a plain green line to the point of the goal aimed at. It shows no aim error. Look only.
+- Green circle: the circle and arrow turn green while the person's player sprints or knocks the ball on, moving. Look only.
+- 4 new checks in `pass_line_test`. Version stays 0.9.17 (code 26), no APK built.
+- Balance: `balance_lab`, 24 matches of 2 minutes, normal difficulty: 2.08 goals per match (1.17 for
+  the person's side, 0.92 for the computer), 3.92 steals from the person. The same version without the
+  sprint change gives 2.29 goals and 3.29 steals, with the gap at 1.1 m 2.21 goals and 4.62 steals,
+  and 0.9.16 gives 3.17 goals and 3.58 steals. `match_sim`: 18 AI matches give 2.6 goals per match,
+  against 3.2 without the sprint change. CI's own 6 seeds are at the low end (1.5 goals, 9 in total).
+- Audit, NOT done, waiting for the user's choice: in a normal run the ball goes 1.02 m ahead (about 0.5 m in the video); kicks need more arms, swing and follow-through (never freeze the running legs while a button is held, user 2026-11-16).
+
 ### 2026-12-26: everything since 0.9.16 brought together, 0.9.17 prepared (code 26, NO APK built yet)
 - User: check the whole and prepare the next APK without forgetting anything. He first sends another video, so the APK is not built.
 - Branch `claude/project-thread-wwzhm6` = `claude/project-thread-uu7uho` (0.9.16 + MotionForge turns + calm keeper + offered runs and closer marking) + `claude/project-thread-3tthuk` (duels) + `claude/project-thread-4gepex` (pass line and arrow). Only docs conflicted.
-- Not included: the sprint with the ball (branch `claude/project-thread-gq4bd3`, PR 1), because the user has not said yes. Trial merge on top: only `JOURNAL.md`, `docs/features/passing-and-receiving.md` and `docs/features/testing-and-ci.md` conflict, all suites pass.
+- Not included: the sprint with the ball (branch `claude/project-thread-gq4bd3`, PR 1), because the user has not said yes. Trial merge on top: only `JOURNAL.md`, `docs/features/passing-and-receiving.md` and `docs/features/testing-and-ci.md` conflict, all suites pass. (Added later the same day, see above.)
 - Compared with every branch: nothing else finished is missing.
 - Added the missing `keeper_scoop_height` 0.5 to `data/config/player.json`. The code used this default: same behaviour, no more warnings.
 - `balance_lab`, 24 matches of 2 min, normal, stand-in for a person. Order: 0.9.16 -> all together -> with the sprint too. Goals (person's side to computer): 1.75 to 1.42 -> 1.46 to 0.83 -> 1.33 to 0.88. Total goals: 3.17 -> 2.29 -> 2.21. Shots: 3.5 to 4.0 -> 4.4 to 3.3 -> 3.2 to 3.5. Balls stolen from the person: 3.6 -> 3.3 -> 4.6 (probably the longer sprint touches, easier to steal now that defenders are closer; the cause was not checked).

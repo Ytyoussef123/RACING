@@ -244,6 +244,9 @@ func _touch(player: Player, ctx: MatchContext, to_ball: Vector3, dir: Vector3, p
 		extra = _push_for_gap(_cfg("dribble_walk_gap", 0.45) * closer, ahead, player_along)
 	elif mode == Mode.SPRINT:
 		extra = _push_for_gap(minf(_sprint_gap(player, dir, player_along) * closer, _cfg("knock_on_distance", 1.3)), ahead, player_along)
+	elif sprint_touch and player_along > player.motion.top_speed(false, true):
+		# Just out of a sprint, still faster than a run: a short touch, he is slowing down.
+		extra = _push_for_gap(_cfg("dribble_sprint_gap_short", 0.55) * closer, ahead, player_along)
 	else:
 		var run_speed := _cfg("run_speed", 4.5) * player.motion.speed_factor
 		extra = lerpf(_cfg("dribble_touch_extra_min", 1.2), _cfg("dribble_touch_extra_run", 1.7),

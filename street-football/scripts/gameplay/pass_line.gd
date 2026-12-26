@@ -3,7 +3,8 @@ extends MeshInstance3D
 ## While PASS or THROUGH is held: dashes on the ground from the ball to the place the pass will go
 ## (PassPreview), and a circle under the teammate who will get it. An arrow head ends a pass on the
 ## ground; a dot marks where a ball in the air comes down. Once the ball has left, the last line
-## fades out. Look only. Numbers: data/config/ui.json (pass_line, colors aim_line and aim_edge).
+## fades out. While SHOOT is held: one plain green line to the point of the goal he aims at.
+## Look only. Numbers: data/config/ui.json (pass_line, colors aim_line, aim_shot and aim_edge).
 
 var _marks: ImmediateMesh = ImmediateMesh.new()
 var _plan: Dictionary = {}
@@ -16,6 +17,7 @@ var _age: float = 0.0
 var _from: Vector3 = Vector3.ZERO
 var _end: Vector3 = Vector3.ZERO
 var _alpha: float = 0.0
+var _fresh: bool = true
 var _flow: float = 0.0
 
 
@@ -27,7 +29,7 @@ func _ready() -> void:
 	visible = false
 
 
-## Every picture. `player`: the person's player, or null when no pass can be asked (play is stopped).
+## Every picture. `player`: the person's player, or null when no kick can be asked (play is stopped).
 func follow(player: Player, ctx: MatchContext, delta: float, part: float) -> void:
 	_age += delta
 	# The plan only changes with the game's steps; the pictures in between keep it.
@@ -39,14 +41,17 @@ func follow(player: Player, ctx: MatchContext, delta: float, part: float) -> voi
 			var now := PassPreview.plan(player, ctx)
 			_asked = not now.is_empty()
 			if _asked:
+				# From a pass to a shot the line starts anew, it does not sweep across the court.
+				_fresh = _plan.is_empty() or bool(_plan["shot"]) != bool(now["shot"])
 				_plan = now
 				_age = 0.0
 	if _asked:
 		_from = Steering.flat(ctx.ball.shown(part))
-		_end = _plan["end"] if not visible else _end.lerp(_plan["end"], 1.0 - exp(-_n("glide_speed", 22.0) * delta))
+		_end = _plan["end"] if not visible or _fresh else _end.lerp(_plan["end"], 1.0 - exp(-_n("glide_speed", 22.0) * delta))
+		_fresh = false
 		_alpha = minf(1.0, _alpha + delta / maxf(0.01, _n("show_seconds", 0.06)))
 	else:
-		_alpha = maxf(0.0, _alpha - delta / maxf(0.01, _n("fade_seconds", 0.25)))
+		_alpha = maxf(0.0, _alpha - delta / maxf(0.01, _n("shot_fade_seconds", 0.5) if _is_shot() else _n("fade_seconds", 0.25)))
 	visible = _alpha > 0.0 and not _plan.is_empty()
 	if not visible:
 		_plan = {}
@@ -56,7 +61,7 @@ func follow(player: Player, ctx: MatchContext, delta: float, part: float) -> voi
 
 
 func _render(part: float) -> void:
-	var line := UiTheme.color("aim_line")
+	var line := UiTheme.color("aim_shot" if _is_shot() else "aim_line")
 	var edge := UiTheme.color("aim_edge")
 	line.a *= _alpha
 	edge.a *= _alpha
@@ -69,6 +74,10 @@ func _render(part: float) -> void:
 	var way := _end - _from
 	var length := way.length()
 	way = way / length if length > 0.01 else Vector3.RIGHT
+	if _is_shot():
+		_band(way, _n("start_gap", 0.35), length, line, edge, border)
+		_marks.surface_end()
+		return
 	# A receiver who waits there: the line stops at his circle.
 	var stop := length
 	if target != null:
@@ -97,16 +106,24 @@ func _render(part: float) -> void:
 func _dashes(way: Vector3, stop: float, line: Color, edge: Color, border: float) -> void:
 	var start := _n("start_gap", 0.35)
 	var dash := _n("dash", 0.55)
-	var width := _n("width", 0.16)
 	var at := start + _flow - dash - _gap()
 	while at < stop:
 		var a := maxf(start, at)
 		var b := minf(stop, at + dash)
 		if b - a > 0.05:
 			var strength := lerpf(_n("near_alpha", 0.45), 1.0, clampf(a / maxf(0.1, stop), 0.0, 1.0))
-			GroundMarks.band(_marks, _from + way * (a - border), _from + way * (b + border), width + border * 2.0, Color(edge, edge.a * strength))
-			GroundMarks.band(_marks, _from + way * a, _from + way * b, width, Color(line, line.a * strength))
+			_band(way, a, b, Color(line, line.a * strength), Color(edge, edge.a * strength), border)
 		at += dash + _gap()
+
+
+func _band(way: Vector3, a: float, b: float, line: Color, edge: Color, border: float) -> void:
+	var width := _n("width", 0.16)
+	GroundMarks.band(_marks, _from + way * (a - border), _from + way * (b + border), width + border * 2.0, edge)
+	GroundMarks.band(_marks, _from + way * a, _from + way * b, width, line)
+
+
+func _is_shot() -> bool:
+	return bool(_plan.get("shot", false))
 
 
 func _gap() -> float:

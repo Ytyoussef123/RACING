@@ -139,7 +139,7 @@ func _scenario(scenario: String) -> void:
 func _touch_lengths() -> void:
 	var run := _farthest("run", 120)
 	var sprint := _farthest("sprint", 120)
-	_check("touches: a straight sprint pushes the ball further than a run", sprint.x > run.x + 0.05 and sprint.x > 0.95 and sprint.x < 1.4,
+	_check("touches: a straight sprint pushes the ball further than a run", sprint.x > run.x + 0.02 and sprint.x > 0.95 and sprint.x < 1.15,
 		"sprint=%.2f run=%.2f" % [sprint.x, run.x])
 	for change: String in ["slow", "walk", "stop", "turn45", "turn90", "turn180"]:
 		var far := 0.0

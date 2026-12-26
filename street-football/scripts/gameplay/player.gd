@@ -39,6 +39,8 @@ var weak_foot: int = 4
 var sheet: Dictionary = {}
 ## Stamina left, 0..1: sprinting uses it, the rest of the time it comes back.
 var energy: float = 1.0
+## He sprints now (his circle shows it).
+var sprinting: bool = false
 ## Keeper only: the ball is in his hands (KeeperHands), and for how long (seconds).
 var ball_in_hands: bool = false
 var hands_time: float = 0.0
@@ -109,6 +111,7 @@ func _process(delta: float) -> void:
 	_show_at(shown_position(part) - position, _glide.yaw(_yaw(), part))
 	if selected:
 		_ring.point(handling.aim_direction(self, intent), delta)
+		_ring.show_sprint(sprinting)
 	update_look(delta, part)
 
 
@@ -342,7 +345,8 @@ func move(delta: float, court: CourtData, dribbling: bool) -> void:
 		dir *= float(Config.get_value("player", "kick_swing_slow", 1.0))
 		sprint = false
 		knock_on = false
-	Stamina.update(self, delta, (sprint or knock_on) and dir.length() > 0.2, walk or dir.length() < 0.2)
+	sprinting = (sprint or knock_on) and dir.length() > 0.2
+	Stamina.update(self, delta, sprinting, walk or dir.length() < 0.2)
 	# On the ground after a dive, he does not turn.
 	var face := motion.facing if is_diving() else intent.face
 	motion.duel_mult = footing.speed_mult()
