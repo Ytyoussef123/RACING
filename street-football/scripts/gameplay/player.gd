@@ -261,18 +261,15 @@ func model_scene() -> String:
 		return ""
 	var own := ""
 	if team != null and team.index == 0:
-		# A player keeps his man in every formation. A team without such a player gives them by
-		# role, each man once. The others share home_body.
-		own = BodyDress.home_man(profile.id)
-		var named := team.players.any(func(p: Player) -> bool:
-			return p.profile != null and not BodyDress.home_man(p.profile.id).is_empty())
-		if not named:
+		# In My Crew a player keeps his man in every formation. Another crew gives them by role,
+		# each man once, and the others wear its kit.
+		if team.data != null and team.data.id == SaveGame.MY_CREW_ID:
+			own = BodyDress.crew_man(profile.id)
+		else:
 			own = BodyDress.home_man(role)
 			var same := team.players.filter(func(p: Player) -> bool: return BodyDress.home_man(p.role) == own)
 			if not same.is_empty() and same[0] != self:
 				own = ""
-		if own.is_empty():
-			own = str(Config.get_value("body", "home_body", ""))
 	return own if not own.is_empty() else BodyDress.body_scene(profile.id, _skin())
 
 

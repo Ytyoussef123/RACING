@@ -57,6 +57,9 @@ def xyz(*p):
 # own: he keeps the clothes of his photograph (then also: the bottom of the collar, sleeves and shirt).
 # slit: where the sleeves are glued to the sides of the shirt, from the lowest place up to the armpit.
 # touch: up to here his arms touch the shirt (without it: only his hands, WRIST).
+# build: False: he keeps the build of his model exactly (no Athlete). sign: where the sides of his shoes bear the
+# sign of a real maker (lowest, highest, furthest back and ahead): made plain, the game shows no real brand.
+# slit_top: up to here white stains on the sides of his black shirt are painted black.
 # seam: where the sleeves are sewn, at the armpit and at the shoulder. face: from the chin to the hair.
 def mirrored(joints):
     """The joints of the left side, on both sides."""
@@ -68,7 +71,7 @@ def mirrored(joints):
 
 
 MEN = [dict(
-    lift=.952, head_yaw=-.04, head_middle=.008,
+    own=True, build=False, slit_top=1.36, sign=(.032, .092, -.075, .07), lift=.952, head_yaw=-.04, head_middle=.008,
     joints={
         "Hips": xyz(0, 1.02, -.02), "Neck": xyz(0, 1.572, -.05), "Head": xyz(.005, 1.652, -.03),
         "HeadTop_End": xyz(.01, 1.857, -.035),
@@ -81,7 +84,7 @@ MEN = [dict(
         "LeftFoot": xyz(.172, .092, -.062), "RightFoot": xyz(-.180, .092, -.08),
         "LeftToeBase": xyz(.205, .03, .10), "RightToeBase": xyz(-.225, .03, .075)},
     fingers={"Left": xyz(.238, .80, .055), "Right": xyz(-.248, .80, .065)},
-    shorts=.592, socks=.477, shoe=.107, touch=.285, slit=(.154, .166), seam=(.187, .206), head=1.652, face=(1.652, 1.814), head_detail=1.2), dict(
+    collar=1.59, sleeve=1.235, hem=.95, shorts=.63, socks=.235, shoe=.115, touch=.285, ease=dict(limbs=.75), slit=(.154, .166), seam=(.187, .206), head=1.652, face=(1.652, 1.814), head_detail=1.2), dict(
     own=True, lift=.952, head_yaw=0, head_middle=0,
     joints=mirrored({
         "Hips": xyz(0, 1.02, -.01), "Neck": xyz(0, 1.572, -.04), "Head": xyz(0, 1.645, -.01),
@@ -226,6 +229,25 @@ class Surface:
         shorts = ~self.arm & (y <= man["hem"]) & (y > man["shorts"])
         self.wears = np.stack([shirt, shorts, (y < man["socks"]) & (y >= man["shoe"]), y < man["shoe"]], 1).astype(np.float32)
         self.tone = np.median(self.color[self.arm & (y < man["sleeve"] - .05)], 0)
+        if "sign" in man:
+            self.plain_shoes(*man["sign"])
+
+    def plain_shoes(self, low, high, back, ahead):
+        """The sides of his shoes without the maker's sign, in form and in color."""
+        y, z = self.pos[:, 1], self.pos[:, 2]
+        side = self.soft(abs(self.nrm[:, 0]), 20) > .55
+        self.plain = self.soft((y > low) & (y < high) & (z > back) & (z < ahead) & side, 12)
+        share = self.plain[:, None]
+        for _ in range(400):
+            self.pos = np.where(share > .001, self.pos * (1 - share) + (self.around @ self.pos) * share, self.pos)
+        self.nrm = normals(self.pos, self.tri)
+        self.fill = self.soft(self.color, 150)
+        # The model has white stains on the black shirt where the arms touched it.
+        shirt = ~self.arm & (y > self.man["hem"] + .05) & (y < self.man["slit_top"]) & (abs(self.pos[:, 0]) > .09)
+        stain = shirt & (self.soft(shirt & (self.color.max(1) > .16), 6) > .02)
+        self.fill[stain] = np.median(self.color[shirt], 0)
+        self.plain = np.maximum(self.plain, self.soft(stain, 2))
+        say("shoes made plain:", int((self.plain > .5).sum()), "points,", int(stain.sum()), "points of stains")
 
     def undress(self):
         """Masks of what he wears, his skin without jewels, the trims and the folds."""
@@ -968,6 +990,9 @@ def bake(full, light, out):
     fold = np.ones((len(at), 1))
     if not full.man.get("own"):
         pictures["photo"], pictures["kit"], fold = team_kit(full, at, way, pictures["photo"], read, trunk[f])
+    elif hasattr(full, "plain"):
+        plain = read(full.plain[:, None])
+        pictures["photo"] = pictures["photo"] * (1 - plain) + read(full.fill) * plain
     t = unit(mix(light.tangent[light.idx]))
     side = unit(np.cross(facing, t) * light.hand[light.idx[f, 0]][:, None])
     real = unit(read(full.nrm))
@@ -1041,11 +1066,14 @@ def dressed(full, light):
     class Solid:
         pos, faces = light.pos, light.tri.tolist()
     shade = outfit.Shade([Solid]).at(light.pos, light.nrm)[v]
-    athlete = Athlete(man, light.pos, light.arm)
-    shaped = athlete.shape(light.pos, light.arm)
-    # On dark cloth the light alone does not show the muscles.
-    shade = np.clip(shade * (.86 + MUSCLE_LIGHT * athlete.relief[v]), 0, 1)
-    rig = Rig({**man, "joints": {n: athlete.joint(n, at) for n, at in man["joints"].items()}})
+    shaped, joints = light.pos, man["joints"]
+    if man.get("build", True):
+        athlete = Athlete(man, light.pos, light.arm)
+        shaped = athlete.shape(light.pos, light.arm)
+        # On dark cloth the light alone does not show the muscles.
+        shade = np.clip(shade * (.86 + MUSCLE_LIGHT * athlete.relief[v]), 0, 1)
+        joints = {n: athlete.joint(n, at) for n, at in joints.items()}
+    rig = Rig({**man, "joints": joints})
     weights = rig.weigh(shaped, normals(shaped, light.tri), light.tri, light.arm, light.pos)[v]
     # The normals turn as the surface did.
     turned = light.nrm + normals(shaped, light.tri) - normals(light.pos, light.tri)

@@ -172,8 +172,8 @@ func _test_my_crew_team() -> void:
 			and men["ilyes_benzerrak"] == "man_1" and men["leon_achterbosch"] == "man_2"
 			and men.values().count("man_1") == 1 and men.values().count("man_2") == 1, str(men))
 	var others := _men(Roster.team("concrete_kings"), "2-1-1").values()
-	_check("another crew at home: the men by role, each once",
-		others.count("man_1") == 1 and others.count("man_2") == 1 and others.count("man_0") == 3, str(others))
+	_check("another crew at home: the men by role, each once, the others in its kit",
+		others.count("man_1") == 1 and others.count("man_2") == 1 and others.count("man_0") == 0, str(others))
 
 
 ## The body each player of a home team wears: {player id: "man_0"}.

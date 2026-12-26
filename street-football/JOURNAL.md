@@ -19,6 +19,11 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
+### 2026-12-26: the first man in his real clothes and body, the user's men at 85 (no APK)
+- User request: the first man must be like the defender and the winger, with his real clothes and real body, not modified; his generated players around 85.
+- `man_0` made again from the original file: own outfit and jewels, own build. Only the maker's sign on his shoes is gone (no real brands). My Crew only: other home crews wear the usual bodies in their kit. Kanderé, Benzerrak and Achterbosch are rated 85 at level 1.
+- All 19 suites pass, 3.17 goals per match in `match_sim_test`. Not tested on a phone. Details in `player-body-and-animation.md` and `player-stats.md`. Branch `claude/project-thread-b1iumk`.
+
 ### 2026-12-26: replacements during the match (no APK)
 
 - User request: be able to replace players during the match. Pause -> REPLACEMENTS: tap a player, tap the one who takes his place, CONFIRM AND PLAY. No limit, and who went off can come back.

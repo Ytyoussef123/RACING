@@ -50,6 +50,12 @@ static func home_man(who: String) -> String:
 	return str((_cfg("home_men", {}) as Dictionary).get(who, ""))
 
 
+## The body of a player of My Crew: his own man, or the one the others share.
+static func crew_man(player_id: String) -> String:
+	var own := home_man(player_id)
+	return own if not own.is_empty() else str(_cfg("home_body", ""))
+
+
 static func is_photo(body: String) -> bool:
 	return body.get_file().begins_with("man_")
 
@@ -120,8 +126,9 @@ func wear(meshes: Array[MeshInstance3D], body: String) -> void:
 	if _photo:
 		var own := (_cfg("photo_own", []) as Array).has(body.get_file().get_basename())
 		_material.set_shader_parameter("own_outfit", own)
-		_material.set_shader_parameter("own_light", float(_cfg("own_light", 0.75)))
-		_material.set_shader_parameter("own_contrast", float(_cfg("own_contrast", 1.55)))
+		var looks: Dictionary = (_cfg("own_looks", {}) as Dictionary).get(body.get_file().get_basename(), {})
+		_material.set_shader_parameter("own_light", float(looks.get("own_light", _cfg("own_light", 0.75))))
+		_material.set_shader_parameter("own_contrast", float(looks.get("own_contrast", _cfg("own_contrast", 1.55))))
 		for light: String in ["own_black", "shade_fill", "black_fill"]:
 			_material.set_shader_parameter(light, float(_cfg(light, 0.0)))
 		for map: String in ["photo", "relief"] if own else ["photo", "kit", "relief"]:

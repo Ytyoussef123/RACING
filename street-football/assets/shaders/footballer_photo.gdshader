@@ -203,12 +203,6 @@ void fragment() {
 	rough = mix(rough, 0.42, boot);
 	shine = mix(shine, 0.5, boot);
 
-	if (gloves) {
-		float hand = abs(UV2.x - 0.5) - glove_from;
-		vec3 glove = mix(glove_color, shirt_color * 0.3, cut(0.022 - hand)) * mix(0.75, 1.0, bumps.b);
-		color = mix(color, glove, cut(hand));
-		rough = mix(rough, 0.8, cut(hand));
-	}
 	if (!FRONT_FACING && abs(UV2.x - 0.5) < 0.25 && UV2.y > 0.1) {
 		// The inside of the clothes, seen where a hand touched them or under the hem.
 		color = min(UV2.y > 0.62 ? shorts_color : shirt_color, vec3(cloth_white)) * 0.5;
@@ -217,12 +211,20 @@ void fragment() {
 		// His photograph; black cloth keeps a little light, or its folds are lost.
 		// Not by region: its edges are those of the triangles and would show at the collar and the cuffs.
 		color = pow(photo, vec3(own_contrast)) * own_light + 0.004;
-		// White cloth keeps its folds in the sun.
-		color = min(color, vec3(region >= 3 && region <= 7 ? 0.62 : 1.0));
+		// Black hair keeps a little light too, or its curls are one flat shape.
+		color += (1.0 - smoothstep(0.08, 0.2, photo.r)) * (1.0 - smoothstep(-0.09, -0.05, UV2.y)) * 0.022 * vec3(1.0, 0.92, 0.88);
+		// White cloth and white shoes keep their folds in the sun.
+		color = min(color, vec3(region >= 3 && region <= 8 ? 0.62 : 1.0));
 		rough = region == 0 || region == 1 ? 0.6 : region == 8 ? 0.5 : 0.85;
 		// Cloth has almost no shine: with the sun behind him black shoulders turned white.
 		float bare = smoothstep(0.03, 0.12, color.r - color.b) * (region == 0 || region == 1 ? 1.0 : 0.0);
 		shine = region == 8 ? 0.25 : mix(0.04, 0.2, bare);
+	}
+	if (gloves) {
+		float hand = abs(UV2.x - 0.5) - glove_from;
+		vec3 glove = mix(glove_color, shirt_color * 0.3, cut(0.022 - hand)) * mix(0.75, 1.0, bumps.b);
+		color = mix(color, glove, cut(hand));
+		rough = mix(rough, 0.8, cut(hand));
 	}
 	// Black cloth keeps a little light, more on the folds of the photograph than between them.
 	float dark = 1.0 - smoothstep(0.02, 0.14, max(color.r, max(color.g, color.b)));

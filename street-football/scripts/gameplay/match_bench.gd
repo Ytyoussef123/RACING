@@ -73,7 +73,7 @@ func apply() -> Array[Dictionary]:
 		_states[out.id] = {"energy": p.energy, "injury": p.injury_left}
 		waiting[waiting.find(id)] = out.id
 		var state: Dictionary = _states.get(id, {})
-		p.become(Roster.player(id), int(_numbers[id]), _body_of(id))
+		p.become(Roster.player(id), int(_numbers[id]), BodyDress.crew_man(id))
 		p.energy = float(state.get("energy", 1.0))
 		p.injury_left = float(state.get("injury", 0.0))
 		TeamFactory.dress(team, p, false)
@@ -90,10 +90,3 @@ func rest(delta: float) -> void:
 			var state: Dictionary = _states[player_id]
 			state["energy"] = minf(1.0, float(state["energy"]) + recover * delta)
 			state["injury"] = maxf(0.0, float(state["injury"]) - delta)
-
-
-## His own man or the home team's body: never the man of somebody who has just gone off, which
-## Player.model_scene could give him by role.
-static func _body_of(player_id: String) -> String:
-	var own := BodyDress.home_man(player_id)
-	return own if not own.is_empty() else str(Config.get_value("body", "home_body", ""))
