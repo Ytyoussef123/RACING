@@ -70,6 +70,7 @@ We tried five ways. From the best to the worst:
 
 | What was seen | Cause | Fix |
 |---|---|---|
+| "Only the big defender has the new reception" (2026-12-26) | `receive_front` played only below 2.5 m/s and within 50 degrees | Every speed, 80 degrees, `receive_front_run_weight` on the run. Check which clip each receiver plays: `tests/fix_film.tscn -- case=receive` prints them |
 | "Why you have kept the movement of DeepMotion as a slow motion?" | The video is about 2.5 times slower than life | `slowed` in `TAKES`; check the speed of the foot |
 | All movements look slow on the page | The page opened at half speed | It opens at normal speed |
 | Useless gestures before and after the kick | The video began standing and ended with a stop | Already running, keeps running, 5 s |

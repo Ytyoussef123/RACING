@@ -16,6 +16,7 @@ own test, played many times.
 
 | What was seen | Cause | Fix |
 |---|---|---|
+| "When I give a pass to the goalkeeper, it goes in" (2026-12-26) | The thumb still held the passer's run toward our goal; the keeper became ours and that stick ran him into his net. A keeper test without the person's stick never saw it | `HumanControl.stick_carried`; reproduce with `tests/fix_film.tscn -- case=back_pass` (the stick kept) |
 | Pushed into his goal with the ball | The bodies pushed him like any player | Nobody pushes him when he holds the ball: 0 goals in the test |
 | Gives the ball to the opponent in front of him | He looked only at his teammates | `KeeperOutlet`: only a teammate who gets there first, else he waits, steps aside or kicks long: 12 of 12 to at most 1 of 12 |
 | Plays too fast after a save | 1 to 2 s, never put the ball down | Holds 2 s, puts it down when nobody is near, passes: 4 to 5 s |

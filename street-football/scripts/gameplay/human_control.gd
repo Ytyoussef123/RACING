@@ -9,6 +9,9 @@ var team: Team
 var controlled: Player = null
 
 var _switch_timer: float = 0.0
+## The stick the thumb held for the player before a switch (ZERO: none). Until the thumb lets go or
+## moves it, it still means what it meant for that player (see stick_carried).
+var _carried: Vector3 = Vector3.ZERO
 
 
 func _init(human_team: Team) -> void:
@@ -26,6 +29,23 @@ func select(player: Player) -> void:
 
 
 func update(delta: float, intent: PlayerIntent, ctx: MatchContext) -> void:
+	var before := controlled
+	_update(delta, intent, ctx)
+	var stick := Steering.flat(intent.move)
+	if controlled != before and before != null:
+		_carried = stick if stick.length() > 0.3 else Vector3.ZERO
+	elif _carried != Vector3.ZERO and (stick.length() < 0.2 or stick.normalized().dot(_carried.normalized()) \
+			< cos(deg_to_rad(float(Config.get_value("match", "carried_stick_degrees", 30.0))))):
+		_carried = Vector3.ZERO
+
+
+## True while the stick still holds, unmoved, what the thumb was doing for the player before the
+## last switch (the passer's run): it is not yet an order for the new player.
+func stick_carried(intent: PlayerIntent) -> bool:
+	return _carried != Vector3.ZERO and Steering.flat(intent.move).length() > 0.2
+
+
+func _update(delta: float, intent: PlayerIntent, ctx: MatchContext) -> void:
 	_switch_timer = maxf(0.0, _switch_timer - delta)
 	var possession := ctx.possession
 	var holder := possession.holder

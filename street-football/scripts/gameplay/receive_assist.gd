@@ -156,6 +156,10 @@ static func _in_stride(player: Player, ctx: MatchContext, stick: Vector3) -> Vec
 	# Not after a skill move: he played the ball to himself and must go and get it.
 	if stick.length() < 0.3 or ctx.possession.last_kick_kind != "pass":
 		return Vector3.ZERO
+	if toward_own_goal(player, ctx, stick):
+		# The thumb still holds the way the passer ran (back toward our goal): the keeper or a
+		# defender near our goal would take the ball into his own net. He meets it instead.
+		return Vector3.ZERO
 	var run := stick.normalized() * player.motion.top_speed(false)
 	var sim := ctx.ball.copy()
 	var step := 1.0 / maxf(1.0, _cfg("receive_prediction_rate", 20.0))
@@ -171,6 +175,17 @@ static func _in_stride(player: Player, ctx: MatchContext, stick: Vector3) -> Vec
 			best = miss.length()
 			way = (run + miss / maxf(t, 0.25)).normalized()
 	return way
+
+
+## True when `way` leads a player near his own goal (or the keeper anywhere) back toward his own goal
+## line: receive_own_goal_room (m) from the line, within receive_own_goal_degrees of straight back.
+static func toward_own_goal(player: Player, ctx: MatchContext, way: Vector3) -> bool:
+	var team := player.team
+	var from_line := (player.position.x - team.own_goal_x(ctx.court)) * team.attack_sign
+	if not player.is_keeper and from_line > _cfg("receive_own_goal_room", 12.0):
+		return false
+	var back := Vector3(-team.attack_sign, 0.0, 0.0)
+	return Steering.flat(way).normalized().dot(back) > cos(deg_to_rad(_cfg("receive_own_goal_degrees", 70.0)))
 
 
 ## The pass is about to reach him and no opponent is near: he slows down to control it.

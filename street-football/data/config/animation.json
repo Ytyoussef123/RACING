@@ -199,6 +199,8 @@
 	"receive_hold_seconds": 0.18,
 	"receive_air_hold_seconds": 0.3,
 	"receive_run_weight": 0.3,
+	"_receive_front_run": "The control receive_front taken on the run (from 1.2 m/s, all of it at 3.5 m/s): only receive_front_run_weight of the recording until the ball, the legs keep their stride (0.9.19: every player uses it).",
+	"receive_front_run_weight": 0.6,
 	"_cut": "Changing direction by more than cut_min_degrees above cut_min_speed (m/s): the outside foot lands in cut_plant_seconds, cut_plant_ahead / cut_plant_out (m) from the body, at most cut_plant_reach; hips cut_crouch (m) lower, lean up to cut_lean_max (degrees). Running with the ball, the stride goes up to touch_stride_steer faster or slower so a foot is in front at the touch.",
 	"_turn_back": "Turning back the way he came (TurnBack), from turn_back_degrees between his run and where he wants to go: the user's movement for a sprint above turn_sprint_speed (m/s), the one for a run below. It joins his pose in turn_join_seconds, lasts turn_go_seconds after he has stopped going the old way (at most turn_most_seconds before); interrupted, the body comes back at turn_leave_rate. He gives it up, in turn_give_up_seconds, when less than turn_give_up_degrees is left to make in all.",
 	"turn_back_degrees": 130.0,

@@ -12,7 +12,10 @@ static func resolve(ball: BallPhysics, court: CourtData) -> Event:
 	for side: float in [-1.0, 1.0]:
 		_collide_posts(ball, court, side, post_e)
 		_collide_crossbar(ball, court, side, post_e)
-	if _in_goal_box(ball, court):
+	if not ball.in_net and _in_goal_box(ball, court) and absf(ball.position.x) > court.half_length + ball.radius:
+		# The whole ball is over the line: a goal. From now on the net keeps it.
+		ball.in_net = true
+	if ball.in_net or _in_goal_box(ball, court):
 		_keep_in_net(ball, court, float(Config.get_value("ball", "net_restitution", 0.15)))
 		return Event.NONE
 	if court.walls:
@@ -81,9 +84,26 @@ static func _keep_in_net(ball: BallPhysics, court: CourtData, e: float) -> void:
 		p.y = roof
 		if v.y > 0.0:
 			v.y = -v.y * e
+	if ball.in_net:
+		# The net takes the speed of the ball, which drops and stays in the goal: it never rolls back
+		# out over the line, even with spin (user, 0.9.18 test).
+		var front := court.half_length + ball.radius
+		if absf(p.x) < front:
+			var sx := signf(p.x)
+			p.x = sx * front
+			if v.x * sx < 0.0:
+				v.x = -v.x * e
+		var keep := exp(-float(Config.get_value("ball", "net_drag", 5.0)) * _step_seconds())
+		v.x *= keep
+		v.z *= keep
 	ball.spin = 0.0
 	ball.position = p
 	ball.velocity = v
+
+
+## The fixed physics step (the net slows the ball by so much each step).
+static func _step_seconds() -> float:
+	return 1.0 / float(Engine.physics_ticks_per_second)
 
 
 ## Posts are vertical cylinders at the two ends of each goal line.

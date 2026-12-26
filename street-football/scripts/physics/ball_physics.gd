@@ -12,6 +12,8 @@ var velocity: Vector3 = Vector3.ZERO
 var spin: float = 0.0
 ## True while a player dribbles the ball: no friction or curve, the player drives its speed.
 var controlled: bool = false
+## The whole ball went into a goal: the net holds it there until it is placed again (CourtBounds).
+var in_net: bool = false
 ## Last thing the ball hit this step ("ground", "wall", "post", "net", or ""), and how hard (m/s).
 ## Read by the ball node for sounds and effects, then cleared.
 var last_hit: String = ""
@@ -59,6 +61,7 @@ func place(new_position: Vector3) -> void:
 	velocity = Vector3.ZERO
 	spin = 0.0
 	controlled = false
+	in_net = false
 
 
 ## Where to draw it, `part` (0..1) of the way through the last step.

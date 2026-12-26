@@ -105,6 +105,21 @@ func _test_goal_detected_and_ball_stays_in_net() -> void:
 		max_x = maxf(max_x, ball.position.x)
 	_check("goal detected at +x", goal == 1, "goal=%d" % goal)
 	_check("ball stays in the net", max_x <= court.half_length + court.goal_depth, "max_x=%.2f" % max_x)
+	# Once in, it never rolls back out over the line, hard or soft, straight or curled (user, 0.9.18 test).
+	for shot: Array in [[25.0, 0.0, 0.0], [12.0, 0.0, 0.0], [22.0, 0.6, 0.8], [18.0, 1.5, -0.8]]:
+		var b := _new_ball(Vector3(court.half_length - 3.0, ball_radius(), 0.2), Vector3(float(shot[0]), float(shot[1]), 0.0))
+		b.spin = float(shot[2])
+		var scored := false
+		var back := 9.0
+		for i in range(300):
+			b.step(DT)
+			CourtBounds.resolve(b, court)
+			if not scored and GoalDetector.check(b, court) == 1:
+				scored = true
+			elif scored:
+				back = minf(back, b.position.x - court.half_length)
+		_check("ball does not come back out of the goal (%.0f m/s, spin %.1f)" % [shot[0], shot[2]], scored and back > 0.0,
+			"scored=%s, closest to the line after the goal %.2f m" % [scored, back])
 
 
 func _test_post_bounces_back() -> void:

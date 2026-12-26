@@ -108,6 +108,9 @@ func update(delta: float, speed: float, forward: float, sideways: float, facing:
 	if _a.action in ["pass", "pass_long", "kick", "kick_power", "kick_placed", "kick_long", "chip"] or _a.clip == "receive_front":
 		# Standing, the leg goes on after the ball to the end; running, his legs run again sooner.
 		_model.action_weight = 1.0 - smoothstep(1.2, 3.5, speed) * smoothstep(_run_again("kick_run_through", 0.16), _run_again("kick_run_out", 0.4), _a.action_time - _a.lead)
+		if _a.clip == "receive_front":
+			# Taken on the run (every player now, 0.9.19): his legs keep part of their stride until the ball.
+			_model.action_weight = minf(_model.action_weight, lerpf(1.0, _n("receive_front_run_weight", 0.6), smoothstep(1.2, 3.5, speed)))
 	_model.apply(delta, _a.pose, "" if _a.action.is_empty() else _a.clip, _a.action_time, _a.action_duration, _a.side if not _a.action.is_empty() else _a.windup_side,
 		_a.keeper, _a.windup, _a.windup_amount, _a.lead)
 

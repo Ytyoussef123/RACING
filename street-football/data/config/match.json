@@ -35,5 +35,8 @@
 		"open_lot",
 		"rooftop_cage",
 		"beach_sand"
-	]
+	],
+	"_carried_stick": "After a switch (a pass to a teammate, our keeper), the stick still held within carried_stick_degrees of the way it pointed for the passer is not an order for our keeper until the thumb lets go or moves it; with the ball at his feet the keeper does not walk closer than keeper_line_room (m) to his own goal line (user, 0.9.18 test: back pass own goals).",
+	"carried_stick_degrees": 30.0,
+	"keeper_line_room": 1.2
 }

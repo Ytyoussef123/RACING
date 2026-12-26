@@ -71,6 +71,7 @@ Last change: 2026-12-26, arms and leg of passes and lofted passes (branch `claud
 - Numbers (lofted pass): `data/config/player.json` -> `lofted_distance_min/max`, `lofted_apex_base`, `lofted_apex_per_meter`, `lofted_apex_min/max`, `air_control_*`, `air_heavy_touch_*`; `data/config/controls.json` -> `button_slide_fraction`; `data/config/stat_effects.json` -> `air_control_chance`. Tests: `tests/lofted_pass_test.tscn` (see `testing-and-ci.md`).
 
 ## History (newest first)
+- 2026-12-26: (1) a back pass makes our keeper ours while the thumb still holds the passer's run toward our goal: that carried stick does not move him until let go or moved (`HumanControl.stick_carried`, `match.json` `carried_stick_degrees`), no in-stride run toward our own goal near it (`ReceiveAssist.toward_own_goal`, `receive_own_goal_*`), and with the ball at his feet he stops `keeper_line_room` 1.2 m from his line (`HumanAssists._keeper_stick`). Before: 3 own goals of 3 in the film; after: 0 of 50 random back passes. (2) `receive_front` (the DeepMotion control) at every speed and within 80 degrees (`first_touch_front_*`, were 2.5 m/s and 50), with `receive_front_run_weight` 0.6 on the run. Why: user, 0.9.18 test: own goals on calm back passes; only the big defender had the new control. Branch `claude/four-fixes-0919`. Not tested on a phone.
 - 2026-12-26: KickShape for `pass`, `pass_long`, `cross_run`, `cross_stand`. On some strides a pass left with the foot 0.7 m from the ball (lofted 0.46 m); now it always meets it. Why: step 1 of the plan the user chose, "Natural running and kicking", modelled on his match video. Branch `claude/project-thread-fm1zba`. No APK, not tested on a phone.
 - 2026-12-26: pass line. Why: the user wants to know who will get the ball before lifting his finger (idea from an eFootball video, own design). The kick rules did not change: `Kicks` only had small parts moved into functions shared with the line. White was tried first and looked like the court lines. Phone test pending, no APK. Branch `claude/project-thread-4gepex`.
 - 2026-12-26: `run_on_wait` 0.15 -> 0.2 s, and after a sprint touch the swing waits even if he is not gaining on the ball (`run_on.gd`, `still_far`). Why: a sprint now pushes the ball further ahead (see `dribbling.md`). Branch `claude/project-thread-gq4bd3`. No APK, not tested on the phone.
@@ -96,6 +97,8 @@ Last change: 2026-12-26, arms and leg of passes and lofted passes (branch `claud
 - 2026-11-14: Phase 2: simple ground pass in the joystick direction. Branch `feature/core-match` (`main`), commit `19add2a`.
 
 ## Do not undo
+- A carried stick does not move our keeper after a back pass, and nobody near our goal runs in his stride toward it: the passer's stick ran the keeper into his own net (user report, 2026-12-26).
+- Every player takes a ball from in front with `receive_front` (user, 2026-12-26: only the big defender had it).
 - The pass line must use the same functions as the kick, never its own copy of the rules.
 - Holding a kick must not brake him or stop his touches (user, 2026-12-25).
 - The receiver turns once: his facing must not follow the ball, then the run, then the ball again.

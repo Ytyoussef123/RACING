@@ -12,6 +12,8 @@
 	"wall_restitution": 0.7,
 	"post_restitution": 0.6,
 	"net_restitution": 0.15,
+	"_net_drag": "Once the whole ball is in the goal, the net takes net_drag of its speed along the ground per second and it cannot roll back out over the line (user, 0.9.18 test: the ball came back out).",
+	"net_drag": 5.0,
 	"curve_accel": 9.0,
 	"curve_ground_factor": 0.25,
 	"spin_decay": 0.8,

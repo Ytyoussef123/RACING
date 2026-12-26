@@ -22,6 +22,7 @@ Last change: 2026-12-22, new look of the courts and ball (no physics change) (br
 - Tests: `tests/physics_smoke_test.gd`: "rolling ball stops", "ball bounces lower and settles", "side wall bounces the ball", "goal detected at +x", "ball stays in the net", "post bounces the ball back", "shot over the bar is no goal", "open court reports OUT". Sand surface check in `tests/progression_test.tscn` (ball rolls about half as far).
 
 ## History (newest first)
+- 2026-12-26: a ball wholly in the goal stays there (`BallPhysics.in_net`, set by `CourtBounds`, cleared by `place`): the goal line holds it from inside and `net_drag` 5 (ball.json) takes its speed. Why: user, 0.9.18 test, "the ball enters and goes out". Before: 2.7 to 3.6 m back onto the court. Branch `claude/four-fixes-0919`. Not tested on a phone.
 - 2026-12-22: textured courts, real shadows and light, finished Concrete Cage with a street around it, 32-panel ball. No physics change. Branch `claude/project-thread-pg22pv`.
 - 2026-11-16: courts enlarged again, the user's size: cage courts 36 x 22 -> 42 x 25 m, `open_lot` 34 x 20 -> 40 x 23, `beach_sand` 32 x 20 -> 38 x 23; goals (3 x 2 m) and goal areas unchanged. Ball physics unchanged. Branch `feature/windup-slide-pitch`, commits `7c9b167`, `4b3355d`.
 - 2026-11-14: the ball's rolling now matches its drawn size (it turned at the physics size before). Part of the player-motion work. Branch `feature/player-motion`, commit `1983d1f`.
@@ -32,6 +33,7 @@ Last change: 2026-12-22, new look of the courts and ball (no physics change) (br
 - 2026-11-14: Phase 1 setup: `Config` autoload that loads `data/config/*.json`. Branch `feature/phase1-setup` (`main`), commit `3193378`.
 
 ## Do not undo
+- A goal stays in the net (`in_net`, `net_drag`): before, a hard shot bounced off the back net and rolled 3 m back onto the court (user report, 2026-12-26). `physics_smoke_test` checks 4 shots.
 - Custom physics, not RigidBody: predictable, tunable from JSON, same on every phone, ready for online sync.
 - The ball is drawn 1.2x bigger (1.5x until 2026-12-23, the user found it too big) than its physics size (`ball_visual_scale`) so it reads on a phone. The rolling animation uses the drawn size. Do not change the physics radius to fix the look.
 - Keep `scripts/physics/` free of nodes (pure simulation).
