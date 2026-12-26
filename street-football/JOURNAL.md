@@ -19,7 +19,7 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
-### 2026-12-26: replacements, real look, 85 power and commentary joined into 0.9.17 (NO APK built yet)
+### 2026-12-26: replacements, real look, 85 power and commentary joined into 0.9.17 (code 26, APK built)
 - Branch `claude/project-thread-wwzhm6` now also holds `claude/project-thread-evamo2` (celebration end), `claude/project-thread-vrxx3y` (replacements), `claude/project-thread-b1iumk` (the first man's real look, his three men at 85) and `claude/project-thread-i4ugt6` (English commentary).
 - The user said "Generate the apk", then "Wait", then asked for the real look, replacements and power around 85. The APK waits for his go.
 - Only `JOURNAL.md` and the CI workflow conflicted (both new test steps kept).
