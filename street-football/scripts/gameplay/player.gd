@@ -76,7 +76,7 @@ var _animator: PlayerAnimator
 var _glide: StepGlide = StepGlide.new()
 
 @onready var _body: Node3D = $Body
-@onready var _ring: Node3D = $SelectionRing
+@onready var _ring: SelectionRing = $SelectionRing
 @onready var _shadow: Node3D = $Shadow
 
 
@@ -101,6 +101,8 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	var part := Engine.get_physics_interpolation_fraction()
 	_show_at(shown_position(part) - position, _glide.yaw(_yaw(), part))
+	if selected:
+		_ring.point(handling.aim_direction(self, intent), delta)
 	update_look(delta, part)
 
 
