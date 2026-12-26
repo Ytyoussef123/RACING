@@ -61,7 +61,8 @@ func plan(ids: Array[String]) -> void:
 	_planned = ids.duplicate()
 
 
-## Makes the changes asked for. Returns [{"in", "out"}], the names.
+## Makes the changes asked for. Returns [{"in", "out", "in_profile", "out_profile"}]: the names, and who they
+## are (the Player object is the same before and after).
 func apply() -> Array[Dictionary]:
 	var changes: Array[Dictionary] = []
 	for i in range(_planned.size()):
@@ -77,7 +78,7 @@ func apply() -> Array[Dictionary]:
 		p.energy = float(state.get("energy", 1.0))
 		p.injury_left = float(state.get("injury", 0.0))
 		TeamFactory.dress(team, p, false)
-		changes.append({"in": p.display_name, "out": out.short_name})
+		changes.append({"in": p.display_name, "out": out.short_name, "in_profile": p.profile, "out_profile": out})
 	_planned.clear()
 	return changes
 
