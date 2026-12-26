@@ -93,10 +93,35 @@ static func turned(anim: Animation, degrees: float) -> Animation:
 	return _turned[key]
 
 
+## A movement that turns round, without its turn: `heading` ([moment, degrees to his left]...) is taken out of
+## the hips, so that he always looks ahead; the game turns the body (TurnBack). Made once.
+static func headed(anim: Animation, heading: Array) -> Animation:
+	if not _turned.has(anim):
+		var copy: Animation = anim.duplicate(true)
+		for track in range(copy.get_track_count()):
+			var path := copy.track_get_path(track)
+			if copy.track_get_type(track) != Animation.TYPE_ROTATION_3D or path.get_subname_count() == 0 \
+					or short(str(path.get_subname(0))) != "Hips":
+				continue
+			for i in range(copy.track_get_key_count(track)):
+				var back := Quaternion(Vector3.UP, -deg_to_rad(heading_at(heading, copy.track_get_key_time(track, i))))
+				copy.track_set_key_value(track, i, back * (copy.track_get_key_value(track, i) as Quaternion))
+		_turned[anim] = copy
+	return _turned[anim]
+
+
+## The heading (degrees) at a moment of the movement.
+static func heading_at(heading: Array, at: float) -> float:
+	for i in range(1, heading.size()):
+		if at < float(heading[i][0]):
+			return remap(maxf(at, float(heading[i - 1][0])), float(heading[i - 1][0]), float(heading[i][0]), float(heading[i - 1][1]), float(heading[i][1]))
+	return float(heading[-1][1])
+
+
 ## The movements of body.json model_clips: action -> its entry plus "animation". An entry has "anim"
 ## (movement name in the GLB) or "file" (in `folder`), "scene" (a GLB other than `pack`), "start" (s),
 ## "rate", "clock" ([seconds, moment of the recording]..., instead of start and rate), "turn_degrees" (turned),
-## "out" (share of the action where it fades), "start_at_kick" (start when its ball leaves).
+## "heading" (headed), "out" (share of the action where it fades), "start_at_kick" (start when its ball leaves).
 static func clips(entries: Dictionary, pack: String, folder: String) -> Dictionary:
 	var found := {}
 	for action: String in entries:
@@ -107,7 +132,7 @@ static func clips(entries: Dictionary, pack: String, folder: String) -> Dictiona
 			continue
 		if bool(setup.get("start_at_kick", false)) and kick_time(anim) >= 0.0:
 			setup["start"] = kick_time(anim) - float(setup.get("before_kick", 0.0))
-		setup["animation"] = turned(anim, float(setup.get("turn_degrees", 0.0)))
+		setup["animation"] = headed(anim, setup["heading"]) if setup.has("heading") else turned(anim, float(setup.get("turn_degrees", 0.0)))
 		found[action] = setup
 	return found
 

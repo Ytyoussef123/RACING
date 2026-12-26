@@ -16,6 +16,7 @@ static var ALL: Dictionary = {
 	"turn": {"play": "_turn", "frames": 190, "skip": 10, "cast": {"A": _at(TEO, -4.0, 0.0)}},
 	"cut": {"play": "_cut", "frames": 120, "skip": 30, "cast": {"A": _at(TEO, -6.0, 0.0)}},
 	"cut_back": {"play": "_cut_back", "frames": 140, "skip": 30, "cast": {"A": _at(TEO, -6.0, 0.0)}},
+	"turn_back_run": {"play": "_turn_back_run", "frames": 140, "skip": 30, "cast": {"A": _at(TEO, -4.0, 0.0)}},
 	"cut_defender": {"play": "_cut_defender", "frames": 130, "skip": 20, "cast": {"A": _at(JAYLEN, -5.0, 0.0), "D": _at(DEFENDER, 1.6, 0.2, Vector3.LEFT)}},
 	"pass": {"play": "_pass", "frames": 160, "cast": {"A": _at(TEO, -4.0, 0.0), "B": _at(YANIS, 5.0, -1.5, Vector3.LEFT)}},
 	"pass_run": {"play": "_pass_run", "frames": 130, "skip": 10, "cast": {"A": _at(TEO, -6.0, 0.0), "B": _at(YANIS, 1.0, -6.0, Vector3.BACK)}},
@@ -102,6 +103,11 @@ func _cut(cast: Dictionary, _ctx: MatchContext, i: int) -> void:
 func _cut_back(cast: Dictionary, _ctx: MatchContext, i: int) -> void:
 	cast["A"].intent.move = Vector3.RIGHT if i < 75 else Vector3.LEFT
 	cast["A"].intent.sprint = i < 75
+
+
+## Running, turns back the way he came.
+func _turn_back_run(cast: Dictionary, _ctx: MatchContext, i: int) -> void:
+	cast["A"].intent.move = Vector3.RIGHT if i < 75 else Vector3.LEFT
 
 
 ## Runs at a defender and cuts across him.

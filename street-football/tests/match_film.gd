@@ -31,6 +31,7 @@ func _start_next() -> void:
 		var id := "%s%d" % ["K" if p.is_keeper else "P", _match.ctx.all_players.find(p)]
 		_lab._cast[id] = p
 		record["cast"][id] = {"at": [], "turn": [], "hips": [], "bones": [], "doing": [], "team": p.team.index}
+		p.set_meta("look", p.profile.id)
 		_lab._describe(p, p.profile.id, Roster.team("concrete_kings").kit_style(p.team.index == 1, p.is_keeper), _film)
 	_film["cases"]["match_%d" % _seeds[_index]] = record
 

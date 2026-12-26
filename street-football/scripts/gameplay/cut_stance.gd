@@ -9,6 +9,8 @@ extends RefCounted
 var lean_forward: float = 0.0
 var lean_side: float = 0.0
 var amount: float = 0.0
+## Turning back the way he came: the user's own movements.
+var back: TurnBack = TurnBack.new()
 
 var _push: Vector3 = Vector3.ZERO
 var _last: Vector3 = Vector3.ZERO
@@ -21,20 +23,31 @@ var _back: float = 0.0
 var _lands: float = 0.1
 
 
-func update(delta: float, a: PlayerAnimator, limbs: LimbPlacer, place: Vector3, facing: Vector3, velocity: Vector3) -> void:
+func update(delta: float, a: PlayerAnimator, model: ModelBody, facing: Vector3, velocity: Vector3) -> void:
 	if delta <= 0.0:
 		return
+	var limbs := model.limbs
+	var place := model.place()
 	_push = _push.lerp((velocity - _last) / delta, 1.0 - exp(-_n("cut_push_smoothing", 14.0) * delta))
 	_last = velocity
 	_rest = maxf(0.0, _rest - delta)
 	if _rest <= 0.0 and a.action.is_empty() and _turning_hard(a.wanted, velocity):
 		_start(a, limbs, place, velocity)
+		if TurnBack.wants(a, velocity):
+			back.start(a, model, facing, velocity)
+	back.update(delta, a, model, facing, velocity)
 	amount = 0.0
 	limbs.crouch = 0.0
 	if a.action != "cut":
 		_holding = false
 		return
 	amount = RigPose.envelope(clampf(a.action_time / a.action_duration, 0.0, 1.0), 0.18, 0.5)
+	if TurnBack.playing(a):
+		# The recording leans and stands by itself.
+		_holding = false
+		lean_forward = 0.0
+		lean_side = 0.0
+		return
 	limbs.crouch = _n("cut_crouch", 0.09) * amount * (1.0 - _back)
 	var most := lerpf(_n("cut_lean_max", 16.0), _n("cut_lean_max_back", 20.0), _back)
 	var lean := minf(rad_to_deg(atan(_push.length() / 9.81)) * lerpf(_n("cut_lean_share", 0.35), _n("cut_lean_share_back", 0.4), _back), most)
