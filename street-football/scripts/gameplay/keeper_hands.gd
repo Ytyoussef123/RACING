@@ -35,6 +35,7 @@ static func take(keeper: Player, ctx: MatchContext) -> void:
 	keeper.caught_at = ctx.ball.position - keeper.position
 	keeper.ball_in_hands = true
 	keeper.hands_time = 0.0
+	keeper.place_time = -1.0
 	hold(keeper, ctx)
 
 
@@ -66,12 +67,32 @@ static func hold(keeper: Player, ctx: MatchContext) -> void:
 	ball.velocity = Vector3(keeper.motion.velocity.x, 0.0, keeper.motion.velocity.z)
 
 
-## Puts the ball down at his feet: from now on he plays it like any player.
-static func drop(keeper: Player, ctx: MatchContext) -> void:
+## Begins to put the ball down: he bends, and his hands take it to the ground (put_down).
+static func drop(keeper: Player) -> void:
 	keeper.animate("place")
-	keeper.ball_in_hands = false
+	keeper.place_time = 0.0
+
+
+## He is putting the ball down (it is still in his hands: nobody can take it).
+static func placing(keeper: Player) -> bool:
+	return keeper.ball_in_hands and keeper.place_time >= 0.0
+
+
+## The ball goes down with his hands in keeper_place_seconds. On the ground it is at his feet: from
+## now on he plays it like any player; the computer's players come at it after
+## keeper_placed_room_seconds (KeeperRestart).
+static func put_down(keeper: Player, ctx: MatchContext, delta: float) -> void:
+	hold(keeper, ctx)
+	keeper.place_time += delta
 	var ball := ctx.ball
 	var feet := keeper.position + keeper.motion.facing * _num("dribble_distance", 0.48)
+	var down := smoothstep(_num("keeper_place_from", 0.1), _num("keeper_place_seconds", 0.5), keeper.place_time)
+	ball.position = ball.position.lerp(Vector3(feet.x, ball.radius, feet.z), down)
+	if down < 1.0:
+		return
+	keeper.ball_in_hands = false
+	keeper.place_time = -1.0
+	keeper.placed_left = _num("keeper_placed_room_seconds", 2.0)
 	ball.place(Vector3(feet.x, ball.radius, feet.z))
 	ball.velocity = Vector3(keeper.motion.velocity.x, 0.0, keeper.motion.velocity.z)
 	ball.controlled = true

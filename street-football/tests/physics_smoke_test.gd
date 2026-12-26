@@ -719,11 +719,17 @@ func _test_keeper_hands() -> void:
 	_check("keeper: with the ball at his feet he can be tackled", not TackleRules.is_protected(keeper, ctx))
 	# In his hands again, then a double tap puts the ball down.
 	_reset_keeper(keeper, ctx, goal_x)
-	keeper.handling.update(DT, keeper, ctx)
+	for i in range(40):
+		keeper.handling.update(DT, keeper, ctx)
 	var drop := PlayerIntent.new()
 	drop.drop_ball = true
 	keeper.intent = drop
 	keeper.handling.update(DT, keeper, ctx)
+	_check("keeper: putting the ball down, his hands take it there", keeper.ball_in_hands and ctx.ball.position.y > 0.5,
+		"y=%.2f" % ctx.ball.position.y)
+	keeper.intent = PlayerIntent.new()
+	for i in range(36):
+		keeper.handling.update(DT, keeper, ctx)
 	_check("keeper: a double tap puts the ball down at his feet", not keeper.ball_in_hands
 		and ctx.possession.holder == keeper and ctx.ball.position.y < 0.3, "y=%.2f" % ctx.ball.position.y)
 	# Held too long: after 6 s he throws it to the teammate.

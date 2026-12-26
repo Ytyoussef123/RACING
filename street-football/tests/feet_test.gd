@@ -39,8 +39,38 @@ func _ready() -> void:
 	_measure("side_steps", [[80, right * 0.6, 0, up], [80, -right * 0.6, 0, up]])
 	_measure("backward", [[100, right * 0.6, 0, -right]])
 	_measure("turn_on_the_spot", [[1, right, 1, Vector3.ZERO], [40, Vector3.ZERO, 0, up], [40, Vector3.ZERO, 0, -right], [40, Vector3.ZERO, 0, right]])
+	_turn_back("turn_sprint", 2)
+	_turn_back("turn_run", 0)
 	print("FEET TESTS DONE: %d failure(s)" % _failures)
 	get_tree().quit(1 if _failures > 0 else 0)
+
+
+## Turning back the way he came plays the user's movement (TurnBack), and the body ends where he goes;
+## going on after all, he drops it.
+func _turn_back(clip: String, mode: int) -> void:
+	for keeps in [true, false]:
+		_player.reset_to(Vector3(-8.0, 0.0, 4.0), Vector3.RIGHT)
+		var a := _player._animator
+		var frames := 0
+		var most := 0.0
+		for f in range(200):
+			var intent := PlayerIntent.new()
+			intent.move = Vector3.RIGHT if f < 80 or (not keeps and f > 90) else Vector3.LEFT
+			intent.sprint = mode == 2
+			_player.intent = intent
+			_player.move(DT, _court, false)
+			_player.update_look(DT)
+			var off := absf(a._driver._cut.back.turn)
+			most = maxf(most, off)
+			if a.action == "cut" and a.clip == clip:
+				frames += 1
+		var left := absf(a._driver._cut.back.turn)
+		var good := frames > 30 and most > 0.6 if keeps else frames > 0 and frames < 25
+		good = good and left < 0.02 and a.action.is_empty()
+		var label := "%s_%s" % [clip, "to_the_end" if keeps else "given_up"]
+		print("TURN %s: %d frames, body up to %.0f degrees behind, %.1f left" % [label, frames, rad_to_deg(most), rad_to_deg(left)])
+		_failures += 0 if good else 1
+		print("TEST %s %s" % ["PASS" if good else "FAIL", label])
 
 
 ## plan: [[frames, move, mode (0 run, 1 walk, 2 sprint), look], ...].

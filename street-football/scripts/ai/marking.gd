@@ -34,7 +34,11 @@ static func point(player: Player, man: Player, ctx: MatchContext) -> Vector3:
 	var to_ball := Steering.flat(ctx.ball.position - his).normalized()
 	var side := (to_goal + to_ball * _n("mark_ball_side", 0.35)).normalized()
 	var mult := tuning.mark_distance_mult if tuning != null else 1.0
-	return his + side * player.stat("mark_distance", _n("mark_distance", 1.5)) * mult
+	var near := player.stat("mark_distance", _n("mark_distance", 1.5)) * mult
+	if KeeperRestart.other_keeper_restarts(player.team, ctx):
+		# Their keeper plays it out calmly: a short pass stays possible.
+		near = maxf(near, _n("mark_keeper_distance", 3.0))
+	return his + side * near
 
 
 static func _n(key: String, fallback: float) -> float:

@@ -24,6 +24,16 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 - `scripts/ai/offer_run.gd` (new): a teammate who cannot be found sprints to a place where the ball reaches him, waits a moment, goes back. `scripts/ai/marking.gd` (new): a marker follows his man closely, a moment late by difficulty; the cover leans toward the man nobody marks.
 - Balance kept on normal (goals 2.06 to 1.44, were 2.28 to 1.78; shots even). Numbers in `docs/features/team-movement.md`. New `offer_test` in CI, `offer_lab` to measure. Not tested on a phone.
 
+### 2026-12-26: the keeper restarts calmly (no APK)
+- User: "3 4 5" on the list drawn from his eFootball video; this is point 5. The computer's keeper holds the ball 2 s, puts it down with his hands, stands over it, then passes: about 4 to 5 s instead of 1 to 2 s. The other side's computer players walk back meanwhile. With an opponent close he throws it from his hands.
+- Found on the way and fixed: a ball caught in a dive could be stolen while the keeper was still on the ground.
+- New checks in `keeper_test`. Balance about the same (3.67 -> 3.33 goals a match, 6 matches). Details: `docs/features/ai.md`.
+
+### 2026-12-26: his two MotionForge turns play in the match (no APK)
+- User: "Oui" to finish `virage_course` and `changement_direction`, in the pack since November but played by nobody. Both are half turns: turning back (from 130 degrees) above 5.2 m/s plays `changement_direction` (very low), below it `virage_course` (upright). New `TurnBack`; the cut to the side keeps its movement.
+- The recordings turn by themselves and the game strips that: their heading is now taken out at loading (`heading` in `body.json`) and given back to the whole body, stretched to the real turn, at the pace he really brakes. Look only: two filmed matches give the same statistics as before, 19 such turns in about 2 minutes of film.
+- He drops the movement when he goes on after all. Two new checks in `feet_test`, lab situation `turn_back_run`. `match_film` sets the looks `audit.py` needs again.
+
 ### 2026-12-25: 0.9.16 (code 25): new bodies, kicks while running, celebrations, three DeepMotion movements
 - User: "Genere le. Apk". It holds everything since 0.9.15: rebuilt bodies and straight posture, pass and cross while running with the power bar, goal celebrations, long pass at real speed, control in front and cross on the run from his DeepMotion files.
 - Menu pictures kept: his three men already come from his own models. The other 44 were rendered again (`tests/menu_pictures.gd`) and compared: no better, so not replaced.

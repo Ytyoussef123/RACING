@@ -62,6 +62,9 @@ var _guard_phase: float = 0.0
 ## How much of the action's recorded movement is played (0..1).
 var action_weight: float = 1.0
 
+## The moment of the action's recording, when the game decides it (TurnBack); below 0: its own clock.
+var clip_at: float = -1.0
+
 ## Running with the ball: the cycle goes this much faster (cycles per second), see ModelDriver.
 var steer: float = 0.0
 
@@ -146,6 +149,11 @@ func turn(yaw: float) -> void:
 
 func has_clip(action: String) -> bool:
 	return _clips.has(action)
+
+
+## The entry of a recorded movement (body.json model_clips).
+func setup_of(action: String) -> Dictionary:
+	return _setups[action]
 
 
 ## He brakes to a stop: plays the recorded stop from the leg that is in front.
@@ -280,6 +288,8 @@ func apply(delta: float, p: RigPose, action: String, time: float, duration: floa
 		var at := float(setup.get("start", 0.0)) + from_key
 		if setup.has("clock"):
 			at = _clock_at(setup["clock"], time)
+		if clip_at >= 0.0:
+			at = clip_at
 		_mix(key, at, w, side < 0.0)
 		if bool(setup.get("coded_arm", false)):
 			# The arm on the side of the opponent stays tucked, as PlayerActions poses it.
