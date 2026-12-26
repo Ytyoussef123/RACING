@@ -21,10 +21,13 @@ var _hips_world: Vector3 = Vector3.ZERO
 var _left: float = 0.0
 var _seconds: float = 0.1
 var _serial: int = 0
+## How the body was turned in the world.
+var _way: Basis = Basis.IDENTITY
 
 
 func reset() -> void:
 	_shown.clear()
+	_jump_left = [0.0, 0.0]
 	_feet.clear()
 	_left = 0.0
 
@@ -36,6 +39,10 @@ func finish(delta: float, skeleton: Skeleton3D, bones: Array[int], hips: int, se
 	if serial != _serial:
 		_serial = serial
 		if not _shown.is_empty():
+			var turned := skeleton.global_basis.orthonormalized().inverse() * _way
+			if turned.get_rotation_quaternion().get_angle() > 0.5:
+				# The player faces another way at once (Player.face_now): his body has not moved.
+				_shown[hips] = turned.get_rotation_quaternion() * (_shown[hips] as Quaternion)
 			_start(skeleton, bones, hips, lead, legs)
 	if _left > 0.0:
 		_left = maxf(0.0, _left - delta)
@@ -57,6 +64,7 @@ func finish(delta: float, skeleton: Skeleton3D, bones: Array[int], hips: int, se
 	for bone in bones:
 		_shown[bone] = skeleton.get_bone_pose_rotation(bone)
 	_hips = skeleton.get_bone_pose_position(hips)
+	_way = skeleton.global_basis.orthonormalized()
 	_feet.assign(legs.map(func(leg: Array) -> Transform3D: return skeleton.global_transform * skeleton.get_bone_global_pose(leg[2])))
 
 

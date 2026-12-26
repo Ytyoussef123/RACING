@@ -86,9 +86,14 @@ var brace: float = 0.0
 var brace_side: float = 1.0
 ## Shoulder to shoulder on the run (0..1): he leans harder.
 var duel: float = 0.0
-## He runs with his arms open (a goal), and how much they are.
-var cheering: bool = false
+## What his arms do after a goal (Player.gesture, CheerArms), and how much the coded arms are shown.
+var gesture: String = ""
+var gesture_at: Vector3 = Vector3.ZERO
 var cheer: float = 0.0
+## 1 arms straight up, 0 wide open.
+var _raised: float = 0.0
+## He looks at one thing without hurry (Player.watch).
+var calm: bool = false
 ## Hurt: he limps.
 var hurt: bool = false
 
@@ -114,6 +119,35 @@ func play(new_action: String, new_side: float = 1.0, reach: float = 0.0, contact
 	side = 1.0 if new_side >= 0.0 else -1.0
 	_reach = reach
 	action_duration = maxf(0.05, _n(action + "_seconds", 0.3))
+
+
+## The movement in progress ends here: he goes on from the pose he is in.
+func end_action() -> void:
+	if not action.is_empty():
+		action = ""
+		joins(-_n("end_action_seconds", 0.4))
+
+
+## Put in place for a restart: nothing of what he was doing is left.
+func reset() -> void:
+	action = ""
+	clip = ""
+	action_time = 0.0
+	hold_left = 0.0
+	lead = 0.0
+	kick_way = Vector3.ZERO
+	touch_time = -1.0
+	gesture = ""
+	cheer = 0.0
+	brace = 0.0
+	move = 0.0
+	accel = 0.0
+	turn_lean = 0.0
+	travel = 0.0
+	_prev_forward = 0.0
+	if model != null:
+		model.reset()
+	_driver = null
 
 
 ## Plays the action with another recorded movement, which has its own length.
@@ -215,14 +249,21 @@ func _brace(delta: float, facing: Vector3) -> void:
 	pose.blend_arm(brace_side, _n("brace_arm_forward", 38.0), _n("brace_arm_out", 42.0), _n("brace_elbow", 95.0), 1.0)
 
 
-## Running after his goal: both arms wide open, chest out, moving a little with his strides.
+## After a goal: both arms wide open on the run, moving with his strides, or up and shaking.
 func _open_arms(delta: float) -> void:
-	cheer = move_toward(cheer, 1.0 if cheering and action.is_empty() else 0.0, delta * _n("cheer_arms_rate", 4.0))
+	cheer = move_toward(cheer, 1.0 if gesture in ["open", "up"] and action.is_empty() else 0.0, delta * _n("cheer_arms_rate", 4.0))
 	if cheer <= 0.0:
+		_raised = 1.0 if gesture == "up" else 0.0
 		return
+	if not gesture.is_empty():
+		_raised = move_toward(_raised, 1.0 if gesture == "up" else 0.0, delta * _n("cheer_arms_rate", 4.0))
+	var up := smoothstep(0.0, 1.0, _raised)
 	for arm: float in [-1.0, 1.0]:
-		pose.blend_arm(arm, _n("cheer_arm_forward", 8.0), _n("cheer_arm_out", 82.0) + _n("cheer_arm_sway", 7.0) * sin(_phase) * arm,
-			_n("cheer_elbow", 14.0), smoothstep(0.0, 1.0, cheer))
+		# Up, the two arms do not shake together.
+		var shake := sin(_clock * TAU * _n("cheer_up_rate", 1.7) + arm * 0.5)
+		var out := lerpf(_n("cheer_arm_out", 82.0) + _n("cheer_arm_sway", 7.0) * sin(_phase) * arm, _n("cheer_up_out", 146.0) + _n("cheer_up_shake", 9.0) * shake, up)
+		pose.blend_arm(arm, lerpf(_n("cheer_arm_forward", 8.0), _n("cheer_up_forward", 16.0), up), out,
+			lerpf(_n("cheer_elbow", 14.0), _n("cheer_up_elbow", 30.0) - _n("cheer_up_shake", 9.0) * shake, up), smoothstep(0.0, 1.0, cheer))
 
 
 ## The running cycle advances with the distance covered (longer strides when faster), backward

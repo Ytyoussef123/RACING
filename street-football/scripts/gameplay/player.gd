@@ -65,8 +65,10 @@ var _contact_left: float = 0.0
 var _contact_way: Vector3 = Vector3.ZERO
 ## Led by GoalCelebration: he goes at this speed whatever his intent, his movement does the rest.
 var led: bool = false
-## He runs with his arms open (a goal).
-var open_arms: bool = false
+## What his arms do after a goal (CheerArms): "open" on the run, "up", "clap", "pat" (his hand on somebody),
+## or "" for nothing special; and the point his hand goes to.
+var gesture: String = ""
+var gesture_at: Vector3 = Vector3.ZERO
 ## What he looks at instead of the ball (watch).
 var _watched: Vector3 = Vector3.ZERO
 var _watching: bool = false
@@ -143,7 +145,9 @@ func update_look(delta: float, part: float = 1.0) -> void:
 		_animator.ball_known = true
 		_animator.ball_at = _watched
 		_animator.ball_speed = Vector3.ZERO
-	_animator.cheering = open_arms
+	_animator.gesture = gesture
+	_animator.gesture_at = gesture_at
+	_animator.calm = _watching
 	# A held kick winds the body up: the shot or clearance, or the pass.
 	_animator.windup = ""
 	_animator.windup_amount = 0.0
@@ -285,8 +289,9 @@ func reset_to(ground_position: Vector3, facing: Vector3) -> void:
 	tackle_pending = false
 	down_time = 0.0
 	led = false
-	open_arms = false
+	gesture = ""
 	_watching = false
+	_animator.reset()
 	_update_visual()
 
 
@@ -370,6 +375,26 @@ func start_slide(seconds: float, speed: float) -> void:
 func lead(velocity: Vector3) -> void:
 	led = true
 	motion.velocity = velocity
+
+
+## He is his own again after lead(), and the movement he was playing ends: he goes on from the pose he is in.
+func release() -> void:
+	led = false
+	_animator.end_action()
+
+
+## He faces `way` (flat) from now on, at once: for a movement that has turned his body by itself.
+func face_now(way: Vector3) -> void:
+	motion.facing = way
+	_update_visual()
+	_glide.begin(position, _yaw())
+
+
+## Where his shoulder is (world), on the side of `from`: for a hand that comes on it.
+func shoulder_toward(from: Vector3) -> Vector3:
+	if _animator.model == null:
+		return position + Vector3.UP * height * 0.8
+	return _animator.model.shoulder_toward(from)
 
 
 ## He looks at this point (world) instead of the ball, until reset_to.

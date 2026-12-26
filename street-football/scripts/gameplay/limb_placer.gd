@@ -38,10 +38,18 @@ var shift: Vector3 = Vector3.ZERO
 ## Hands on the ball (world), how much (0..1).
 var hands_goal: Vector3 = Vector3.ZERO
 var hands_weight: float = 0.0
+## Half the space between the two hands on the ball (m; below 0: reach_hands_gap).
+var hands_gap: float = -1.0
+## One hand on something else (a teammate's shoulder): +1 right / -1 left, where (world), how much (0..1).
+var touch_side: float = 1.0
+var touch_goal: Vector3 = Vector3.ZERO
+var touch_weight: float = 0.0
 ## Where the head is turned (HeadLook): radians to his left, down, and how much it is held there.
 var look_yaw: float = 0.0
 var look_pitch: float = 0.0
 var look_hold: float = 0.0
+## The most the head may be turned from the chest (radians), whatever the recorded movement does; 0: free.
+var neck_most: float = 0.0
 
 ## Where the middle of each foot is (world; left, right), and whether it stands there.
 var foot_at: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
@@ -61,6 +69,7 @@ var _toe_rest: float = 0.0
 var _ankle_rest: float = 0.0
 var _hips_drop: float = 0.0
 var _face_rest: Vector3 = Vector3.BACK
+var _chest_rest: Vector3 = Vector3.BACK
 
 
 ## `straight`: he holds himself upright (Posture).
@@ -81,6 +90,7 @@ func setup(clips: ClipBlender, straight: bool = false) -> void:
 		posture.setup(_s, _trunk)
 	_toe_rest = _s.get_bone_global_rest(_legs[0][3]).origin.y
 	_face_rest = _s.get_bone_global_rest(_trunk[_trunk.size() - 1]).basis.orthonormalized().inverse() * Vector3.BACK
+	_chest_rest = _s.get_bone_global_rest(_trunk[_trunk.size() - 3]).basis.orthonormalized().inverse() * Vector3.BACK
 	_ankle_rest = _s.get_bone_global_rest(_legs[0][2]).origin.y
 
 
@@ -197,11 +207,17 @@ func _place_trunk(locals: Array[Quaternion], hips_turn: Basis, hips_basis: Basis
 	var recorded := hips_turn
 	# The recorded head already looks somewhere: only the difference is added.
 	var face := hips_turn
+	var front := Vector3.BACK
 	for k in range(1, _trunk.size()):
 		face = face * Basis(locals[_trunk[k]])
+		if k == _trunk.size() - 3:
+			front = face * _chest_rest
 	var ahead := face * _face_rest
 	var keep := look_hold * _n("look_steady", 0.8)
 	var yaw := look_yaw - atan2(ahead.x, ahead.z) * keep
+	if neck_most > 0.0:
+		var turned := wrapf(atan2(ahead.x, ahead.z) + yaw - atan2(front.x, front.z), -PI, PI)
+		yaw += clampf(turned, -neck_most, neck_most) - turned
 	var pitch := look_pitch - atan2(-ahead.y, Vector2(ahead.x, ahead.z).length()) * keep
 	var parent := hips_basis
 	var at := hips_pos
@@ -231,13 +247,13 @@ func _place_trunk(locals: Array[Quaternion], hips_turn: Basis, hips_basis: Basis
 		if k <= _trunk.size() - 3:
 			chest = wanted
 			chest_at = at
-	if hands_weight > 0.001:
+	if hands_weight > 0.001 or touch_weight > 0.001:
 		_place_hands(locals, chest, chest_at, to_skeleton)
 
 
 func _place_hands(locals: Array[Quaternion], chest: Basis, chest_at: Vector3, to_skeleton: Transform3D) -> void:
 	var ball := to_skeleton * hands_goal
-	var gap := _n("reach_hands_gap", 0.13) * to_skeleton.basis.get_scale().y
+	var gap := (hands_gap if hands_gap >= 0.0 else _n("reach_hands_gap", 0.13)) * to_skeleton.basis.get_scale().y
 	for i in range(2):
 		var arm: Array = _arms[i]
 		var shoulder: int = _clips.parents[arm[0]]
@@ -253,7 +269,10 @@ func _place_hands(locals: Array[Quaternion], chest: Basis, chest_at: Vector3, to
 		var wrist := elbow + fore * _origin[arm[2]]
 		# Each hand on its side of the ball.
 		var side := (chest * Vector3.RIGHT) * (gap if i == 0 else -gap)
-		var turns := LimbSolver.solve(at, elbow, wrist, wrist.lerp(ball + side, hands_weight), 0.98)
+		var goal := wrist.lerp(ball + side, hands_weight)
+		if touch_weight > 0.001 and (touch_side < 0.0) == (i == 0):
+			goal = wrist.lerp(to_skeleton * touch_goal, touch_weight)
+		var turns := LimbSolver.solve(at, elbow, wrist, goal, 0.98)
 		upper = (turns[0] as Basis) * upper
 		_pose(arm[0], base, upper)
 		_pose(arm[1], upper, (turns[1] as Basis) * fore)

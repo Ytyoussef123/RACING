@@ -55,7 +55,7 @@ var guard_side: float = 1.0
 ## Body against body: how much of the coded arm (PlayerAnimator._brace) is shown, and which one (+1 right).
 var brace: float = 0.0
 var brace_side: float = 1.0
-## How much of the coded open arms (PlayerAnimator._open_arms) is shown.
+## How much of the coded arms after a goal (PlayerAnimator._open_arms) is shown.
 var cheer: float = 0.0
 var _guard_phase: float = 0.0
 
@@ -130,6 +130,24 @@ func _load_clips(pack: String) -> void:
 		var setup: Dictionary = _setups[action]
 		_clips[action] = setup["animation"]
 		setup["hips_ratio"] = _skeleton.get_bone_rest(_bones["Hips"]).origin.y / ModelLibrary.hips_height(str(setup.get("scene", pack)))
+
+
+## Put in place for a restart: he stands there, joined to nothing he did before.
+func reset() -> void:
+	_stop_time = -1.0
+	_side_steps = 0.0
+	guard = 0.0
+	brace = 0.0
+	cheer = 0.0
+	_carry.reset()
+	limbs.reset()
+
+
+## The shoulder (world) that is on the side of `from`.
+func shoulder_toward(from: Vector3) -> Vector3:
+	var left := _skeleton.global_transform * _skeleton.get_bone_global_pose(_bones["LeftArm"]).origin
+	var right := _skeleton.global_transform * _skeleton.get_bone_global_pose(_bones["RightArm"]).origin
+	return left if left.distance_to(from) < right.distance_to(from) else right
 
 
 ## Where the body stands (world).

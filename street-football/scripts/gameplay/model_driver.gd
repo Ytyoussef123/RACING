@@ -16,6 +16,7 @@ var _from: Vector3 = Vector3.ZERO
 var _stance: KickStance = KickStance.new()
 var _cut: CutStance = CutStance.new()
 var _head: HeadLook = HeadLook.new()
+var _arms: CheerArms = CheerArms.new()
 ## The way the body is shown (radians): see _steady.
 var _shown_way: float = 0.0
 var _steady_off: float = 0.0
@@ -90,10 +91,12 @@ func update(delta: float, speed: float, forward: float, sideways: float, facing:
 	var loose: Array = _cfg.get("plant_free_actions", [])
 	limbs.plant = move_toward(limbs.plant, 0.0 if loose.has(_a.action) else 1.0, delta * _n("plant_weight_rate", 8.0))
 	_reach_for_ball()
+	_arms.update(delta, _a, limbs, _model.place(), _model.way())
 	_head.update(delta, _a, _model.place(), _model.way(), loose.has(_a.action))
 	limbs.look_yaw = _head.yaw
 	limbs.look_pitch = _head.pitch
 	limbs.look_hold = _head.hold
+	limbs.neck_most = deg_to_rad(_n("look_neck_most", 55.0)) if _a.calm else 0.0
 	_model.started = _a.started
 	_model.started_lead = _a.started_lead
 	# Controlling the ball on the run, his legs keep running and only the foot goes to it.

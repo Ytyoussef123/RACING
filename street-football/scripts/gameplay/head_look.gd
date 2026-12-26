@@ -32,9 +32,11 @@ func update(delta: float, a: PlayerAnimator, place: Vector3, way: Basis, free_he
 	var target := _target(delta, a, place, way)
 	var to := way.orthonormalized().inverse() * (target - eyes)
 	var side := atan2(to.x, to.z)
-	var limit := deg_to_rad(_n("look_yaw_max", 72.0))
+	# Watching a celebration, the head turns less and slower: the body does the rest.
+	var limit := deg_to_rad(_n("look_calm_yaw_max", 40.0) if a.calm else _n("look_yaw_max", 72.0))
 	# Right behind him, he does not try to see it.
-	var seen := 1.0 - smoothstep(_n("look_behind_from", 2.3), _n("look_behind_to", 2.9), absf(side))
+	var seen := 1.0 - smoothstep(_n("look_calm_from", 1.2), _n("look_calm_to", 2.0), absf(side)) if a.calm \
+		else 1.0 - smoothstep(_n("look_behind_from", 2.3), _n("look_behind_to", 2.9), absf(side))
 	var goal_yaw := clampf(side, -limit, limit) * seen
 	var share := lerpf(_n("look_pitch_share", 0.6), _n("look_pitch_share_down", 0.85), _down)
 	var goal_pitch := clampf(atan2(-to.y, Vector2(to.x, to.z).length()) * share, deg_to_rad(_n("look_pitch_min", -22.0)), deg_to_rad(_n("look_pitch_max", 32.0)))
@@ -45,7 +47,7 @@ func update(delta: float, a: PlayerAnimator, place: Vector3, way: Basis, free_he
 	if delta <= 0.0:
 		return
 	# A spring without bounce, in small steps so that a slow picture does not shake it.
-	var rate := _n("look_rate", 13.0)
+	var rate := _n("look_calm_rate", 6.0) if a.calm else _n("look_rate", 13.0)
 	var steps := ceili(delta / 0.02)
 	for i in range(steps):
 		var dt := delta / steps
