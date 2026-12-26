@@ -27,7 +27,7 @@ every pushed commit has `[skip ci]` in its message (the last commit of the push 
 ### 3. Build, after the user's yes
 
 7. The number: `export_presets.cfg` (`version/code` + 1, `version/name`), `project.godot`
-   (`config/version`), `README.md` (Status), `JOURNAL.md`. After 0.9.17 (code 26) comes 0.9.18 (code 27).
+   (`config/version`), `README.md` (Status), `JOURNAL.md`. After 0.9.18 (code 27) comes 0.9.19 (code 28).
 8. Commit **without** `[skip ci]` and push. It takes about 11 to 15 minutes.
 9. Read the run: every suite "0 failure", no script error. Look at the screenshots:
    `python3 ../.github/scripts/decode_screenshots.py <log> <folder>`.
@@ -44,6 +44,8 @@ every pushed commit has `[skip ci]` in its message (the last commit of the push 
 | Green here, red on GitHub (0.9.15) | A fresh copy has nothing imported yet | Try from a fresh copy when an autoload changed |
 | Movements "failed loading" after a merge | Old import | Delete `.godot/imported/mouvements*`, import again |
 | Unwanted files in the commit | Godot writes `.uid`, `.import` and extracted pictures | Read `git status` before the commit |
+| Import crashed (signal 11, `propagate_notification`), then many suites failed for missing files | Import after a merge in a folder already imported | Import and test in a fresh worktree (that worked) |
+| A suite with no DONE line locally | `night_test` needs `--fixed-fps 60 --quit-after 6000` | Use the exact flags of the workflow |
 
 ## Check before sending
 

@@ -19,6 +19,12 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
+### 2026-12-26: 0.9.18 (code 27), APK built
+- User: "Generate the apk". Joined into `claude/project-thread-wwzhm6`: `claude/project-thread-fm1zba` (natural running and kicking), `claude/project-thread-htee3s` (City Night), `claude/project-thread-80ye0n` (new app icon and loading picture). Only `JOURNAL.md` and `testing-and-ci.md` conflicted.
+- All 21 suites 0 failures from a fresh copy.
+- `balance_lab`, 24 matches of 2 min, normal: 2.42 goals per match (person's side 1.71, computer 0.71), steals from the person 3.21, person wins 62%, computer 12%. In 0.9.17's sprint measure it was 2.08 goals (1.17 / 0.92), steals 3.92, wins 42% / 25%. So the person's side is now stronger on normal: watch the difficulty after his phone test.
+- Seen in pictures: the green shot line and circle read well at night. Not tested on a phone.
+
 ### 2026-12-26: new app icon and loading picture (no APK)
 - User request: a great logo for the app. Three drawn icons were shown; the user preferred his own Nano Banana picture (real player, graffiti "STREETS 5") and chose version B, closer: player, ball and the 5.
 - `tools/app_icon/make_icon.py` cuts and arranges the picture and writes every Android size, `icon.png` and the loading picture. The loading screen showed Godot's own logo because no picture was set.

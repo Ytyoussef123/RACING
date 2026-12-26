@@ -300,6 +300,19 @@ jobs:
           test -s "$GITHUB_WORKSPACE/build/street-football-debug.apk"
           ls -lh "$GITHUB_WORKSPACE/build"
 
+      - name: Show the version, signature and icons of the APK (for review, never blocks the build)
+        continue-on-error: true
+        run: |
+          APK="$GITHUB_WORKSPACE/build/street-football-debug.apk"
+          TOOLS=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$TOOLS/aapt2" dump badging "$APK" | grep -E "^package|^application:" || true
+          "$TOOLS/apksigner" verify --print-certs "$APK" | grep "SHA-256" || true
+          rm -rf /tmp/icons && mkdir -p /tmp/icons && unzip -oq "$APK" "res/*icon*" -d /tmp/icons || true
+          (cd /tmp/icons && find . -type f -size +0 | sort | xargs -r ls -l)
+          for f in $(cd /tmp/icons && find . -type f \( -name "*.png" -o -name "*.webp" \) | grep xxxhdpi); do
+            echo "ICON_FILE $f $(base64 -w0 "/tmp/icons/$f")"
+          done
+
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
