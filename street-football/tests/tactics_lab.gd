@@ -25,6 +25,8 @@ var _kicks := 0
 var _holder: Player = null
 var _first_through := {}
 var options := {}
+## The player a person drives (OfferLab), left alone by the brains.
+var _carrier: Player = null
 ## The tactic of the situation was on (draws seen), and when it was played.
 var _drawn := 0
 
@@ -235,7 +237,7 @@ func _run(name: String, number: int, jitter: float, out: Dictionary) -> Dictiona
 ## One game step, in the order of match.gd, with both team brains.
 func _play_step(i: int, look: bool) -> void:
 	for team in _ctx.teams:
-		team.brain.update(DT, _ctx, null)
+		team.brain.update(DT, _ctx, _carrier)
 	for p in _ctx.all_players:
 		DribbleAssist.adjust(p, _ctx)
 		p.reception.guide(p, _ctx, DT)

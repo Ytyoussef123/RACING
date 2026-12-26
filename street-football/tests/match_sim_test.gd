@@ -73,6 +73,7 @@ var _seen_kick := -1
 var _play_chance := -1.0
 var _plays := PlaysWatch.new()
 var _seen_saves := 0
+var _moves := MovesWatch.new()
 
 
 func _ready() -> void:
@@ -109,6 +110,7 @@ func _start_next() -> void:
 	_seen_kick = -1
 	_seen_saves = 0
 	_plays.next_match()
+	_moves.next_match()
 	if _play_chance >= 0.0:
 		for team: Team in _match.ctx.teams:
 			team.tuning.play_chance = _play_chance
@@ -126,6 +128,7 @@ func _physics_process(delta: float) -> void:
 	var court := ctx.court
 	_count_shot_types(ctx)
 	_plays.watch(ctx, _elapsed)
+	_moves.watch(ctx, _match.flow.state == MatchFlow.State.PLAYING, delta)
 	if ctx.possession.holder == null and ball.velocity.length() < 0.1 and _match.flow.state == MatchFlow.State.PLAYING:
 		_stuck_time += delta
 		_max_stuck = maxf(_max_stuck, _stuck_time)
@@ -312,6 +315,7 @@ func _report() -> void:
 	print("MATCH SHOT TYPES (%d matches): " % SEEDS.size() + "; ".join(parts))
 	print("MATCH THROUGH (%d matches): %d through passes, %d to a teammate, %d lost" % [SEEDS.size(), _through[0], _through[1], _through[2]])
 	_plays.report()
+	_moves.report()
 	_check("every match reaches full time", _all_finished)
 	_check("goals are scored", _total_goals >= MIN_TOTAL_GOALS, "total=%d" % _total_goals)
 	_check("score matches goals", not _score_mismatch)

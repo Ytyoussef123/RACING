@@ -17,6 +17,11 @@ var skill_tendency: float = 0.15
 ## Team movement: runs in behind per second (when the forward may run), chance per decision to
 ## play a through pass to a runner, chance that a passer runs forward after his pass.
 var run_rate: float = 0.5
+## Runs to offer a pass (OfferRun) started per second, and how near a marker stays to his man (share
+## of mark_distance) and how late he follows him (s).
+var offer_rate: float = 0.8
+var mark_distance_mult: float = 1.0
+var mark_late: float = 0.2
 var through_tendency: float = 0.55
 var give_go_chance: float = 0.6
 ## Tactics played together (TeamPlays): chance to play one when it is on, and to press at once
@@ -56,6 +61,9 @@ static func for_difficulty(difficulty_name: String) -> AiTuning:
 	t.keeper_save_chance = float(d.get("keeper_save_chance", t.keeper_save_chance))
 	t.skill_tendency = float(d.get("skill_tendency", t.skill_tendency))
 	t.run_rate = float(d.get("run_rate", t.run_rate))
+	t.offer_rate = float(d.get("offer_rate", t.offer_rate))
+	t.mark_distance_mult = float(d.get("mark_distance_mult", t.mark_distance_mult))
+	t.mark_late = float(d.get("mark_late", t.mark_late))
 	t.through_tendency = float(d.get("through_tendency", t.through_tendency))
 	t.give_go_chance = float(d.get("give_go_chance", t.give_go_chance))
 	t.play_chance = float(d.get("play_chance", t.play_chance))

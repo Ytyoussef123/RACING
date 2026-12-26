@@ -20,6 +20,7 @@ var _won := [0, 0]
 var _kick := -1
 ## The pass on its way: {"by", "side", "clear"}, or empty.
 var _pass := {}
+var _moves := MovesWatch.new()
 
 
 func _ready() -> void:
@@ -54,6 +55,7 @@ func _start_next() -> void:
 	_won = [0, 0]
 	_kick = -1
 	_pass = {}
+	_moves.next_match()
 	_match = MATCH_SCENE.instantiate()
 	add_child(_match)
 	_match.full_time.connect(_on_full_time)
@@ -85,6 +87,7 @@ func _physics_process(delta: float) -> void:
 	var now := ctx.possession.holder
 	var playing: bool = _match.flow.state == MatchFlow.State.PLAYING
 	_follow_pass(ctx, now, playing)
+	_moves.watch(ctx, playing, delta)
 	for side in range(2):
 		if ctx.stats.balls_won[side] > _won[side]:
 			_won[side] = ctx.stats.balls_won[side]
@@ -156,5 +159,6 @@ func _on_full_time(home: int, away: int) -> void:
 func _report() -> void:
 	set_physics_process(false)
 	_count["matches"] = _seeds.size()
+	_count.merge(_moves.values(["human", "computer"]))
 	print("BALANCE ", JSON.stringify(_count))
 	get_tree().quit()

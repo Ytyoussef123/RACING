@@ -99,6 +99,16 @@ jobs:
             exit 1
           fi
 
+      - name: Offered runs and marking tests (headless)
+        run: |
+          godot --headless --path "$PROJECT_DIR" res://tests/offer_test.tscn --quit-after 3000 2>&1 | tee offer.log
+          grep -E "TEST (PASS|FAIL)" offer.log || true
+          if ! grep -q "OFFER TESTS DONE: 0 failure" offer.log; then
+            echo "::error::Offered runs and marking tests failed or did not finish (see above)."
+            awk '/SCRIPT ERROR|ERROR:/ && !seen[$0]++' offer.log | head -30
+            exit 1
+          fi
+
       - name: Goalkeeper tests (headless)
         run: |
           godot --headless --path "$PROJECT_DIR" res://tests/keeper_test.tscn --quit-after 3000 2>&1 | tee keeper.log

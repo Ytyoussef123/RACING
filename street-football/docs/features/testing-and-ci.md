@@ -50,6 +50,7 @@ Last change: 2026-12-25, "run on" checks and kick run lab (branch `claude/projec
 - 2026-12-25: "run on" checks and `kick_run_lab`; 13 headless suites 0 failures. See `passing-and-receiving.md`.
 - 2026-12-25: `tests/menu_pictures.gd` makes the pictures of the menus (not a test, not run by CI); `ui_flow_test` covers the opening screen and the formation opened from My Crew; `screenshot_tour` shows the opening screen. Branch `claude/project-thread-fy6w51`.
 - 2026-12-25: `feet_test` no longer counts the last picture of a foot on the ground, when it is already leaving; limit 0.45 -> 0.3 m/s. Softer starts put more of these pictures in the quick turns (0.65 m/s with the old count, 0.44 before); with the new count the two versions are at 0.21-0.24, and stops slide less. The roulette test runs 20 steps longer (wind-up).
+- 2026-12-26: `offer_test` (new CI step), `offer_lab` (a person keeps the ball, same starts), `moves_watch.gd` in `match_sim_test` and `balance_lab`.
 - 2026-12-25: `plays_test` (new CI step), `MATCH PLAYS` lines in `match_sim_test` (`plays_watch.gd`), `study` with and without a tactic in `tactics_lab`.
 - 2026-12-24: 0.9.11: new `tests/balance_lab.tscn` with `BalanceBot`, to measure how hard a match is for the human's side. All 11 suites: 0 failures.
 - 2026-12-24: `match_sim_test` takes `-- seeds=11,22` and prints `MATCH THROUGH`; `tactics_lab` added (not run by CI); `kick_power_test`: the bar is compared between a short and a full hold, since a tap now picks its own spot, and a tap between two defenders is checked.

@@ -23,6 +23,17 @@ static func intent_for(player: Player, delta: float, ctx: MatchContext, brain: T
 	elif brain.plays.part_of(player) != TeamPlays.Part.NONE:
 		target = brain.plays.spot(player, ctx)
 		sprint = player.flat_distance_to(target) > Steering.num("play_sprint_distance", 2.5)
+	elif s.offer_left > 0.0:
+		if s.offer_there:
+			# He is where he wanted to be: he waits for the ball, facing it.
+			var waiting := PlayerIntent.new()
+			waiting.face = Steering.flat(ctx.ball.position - player.position)
+			return waiting
+		s.spot = s.offer_spot
+		s.has_spot = true
+		var going := Steering.seek(player, s.offer_spot)
+		going.sprint = true
+		return going
 	else:
 		if carrier != null and s.attack_role == AiPlayerState.AttackRole.SUPPORT:
 			target = support_spot(carrier, ctx, brain.support_angle)

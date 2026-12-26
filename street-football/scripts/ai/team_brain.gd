@@ -10,6 +10,8 @@ var team: Team
 var chaser: Player = null
 ## Outfield player covering behind the chaser, between the ball and our goal (or null).
 var cover: Player = null
+## The opponent nobody marks who is nearest the cover (or null): the cover leans toward him.
+var cover_man: Player = null
 ## Attack shape kept between decisions: the support player's angle from straight toward goal
 ## (degrees), the forward's side (+1 / -1 in z), and the last kick already seen (give-and-go).
 var support_angle: float = 90.0
@@ -36,6 +38,7 @@ func reset() -> void:
 	_had_ball = false
 	chaser = null
 	cover = null
+	cover_man = null
 	plays.reset()
 
 
@@ -92,6 +95,7 @@ func _intent_for(p: Player, delta: float, ctx: MatchContext) -> PlayerIntent:
 func _assign_roles(ctx: MatchContext, human_player: Player) -> void:
 	chaser = null
 	cover = null
+	cover_man = null
 	for p in team.players:
 		p.ai.mark = null
 	if AttackRoles.in_possession(team, ctx):
@@ -149,6 +153,9 @@ func _assign_marks(ctx: MatchContext, human_player: Player) -> void:
 		if p != chaser and p != cover and p != human_player:
 			markers.append(p)
 	if free_opponents.size() > markers.size():
+		for opp in free_opponents.slice(markers.size()):
+			if cover != null and (cover_man == null or cover.flat_distance_to(opp.position) < cover.flat_distance_to(cover_man.position)):
+				cover_man = opp
 		free_opponents.resize(markers.size())
 	while not markers.is_empty() and not free_opponents.is_empty():
 		var best_i := 0

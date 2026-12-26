@@ -25,6 +25,11 @@ var run_cooldown: float = 0.0
 var run_z: float = 0.0
 ## Give-and-go after his pass: seconds left of the run forward, and where he runs.
 var go_left: float = 0.0
+## Run to offer a pass (OfferRun): seconds left, where to, whether he is there, and the rest before the next.
+var offer_left: float = 0.0
+var offer_spot: Vector3 = Vector3.ZERO
+var offer_there: bool = false
+var offer_rest: float = 0.0
 ## Seconds left of the calm moment after his own pass (AfterPass): a short stop, then a jog.
 var after_pass: float = 0.0
 ## That pass was played on the run by the person: he runs on out of it (RunOn).
@@ -64,4 +69,7 @@ func reset() -> void:
 	run_left = 0.0
 	run_cooldown = 0.0
 	go_left = 0.0
+	offer_left = 0.0
+	offer_there = false
+	offer_rest = 0.0
 	hold_timer = 0.0

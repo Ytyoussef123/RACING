@@ -30,6 +30,7 @@ static func carrier_of(team: Team, ctx: MatchContext) -> Player:
 ## Every frame: counts the run and give-and-go timers down (a run also ends at its spot), and
 ## starts a give-and-go for the player of ours who just passed (not the last man back).
 static func tick(brain: TeamBrain, delta: float, ctx: MatchContext) -> void:
+	OfferRun.tick(brain.team, delta)
 	var outfield := brain.team.outfield()
 	for p in outfield:
 		var s := p.ai
@@ -77,6 +78,7 @@ static func assign(brain: TeamBrain, ctx: MatchContext, human_player: Player) ->
 	var spots := [AttackShape.support_spot(carrier, ctx, brain.support_angle), forward_spot, cover_spot]
 	_give_jobs(off, spots)
 	_maybe_run(team, off, carrier, ctx)
+	OfferRun.look(team, off, carrier, ctx)
 
 
 ## Our side lost the ball: no more jobs, runs or give-and-go.
@@ -93,6 +95,7 @@ static func end_run(p: Player) -> void:
 static func _stand_down(p: Player) -> void:
 	p.ai.attack_role = AiPlayerState.AttackRole.NONE
 	p.ai.go_left = 0.0
+	p.ai.offer_left = 0.0
 	if p.ai.run_left > 0.0:
 		end_run(p)
 
@@ -156,6 +159,7 @@ static func _maybe_run(team: Team, off: Array[Player], carrier: Player, ctx: Mat
 			rate *= Steering.num("run_open_lane_mult", 5.0)
 		if ctx.rng.randf() < rate * team.tuning.decision_interval:
 			s.run_left = Steering.num("run_seconds", 2.4)
+			s.offer_left = 0.0
 
 
 static func _job(index: int) -> AiPlayerState.AttackRole:

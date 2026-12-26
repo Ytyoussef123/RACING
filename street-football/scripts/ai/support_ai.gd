@@ -21,12 +21,12 @@ static func intent_for(player: Player, delta: float, ctx: MatchContext, brain: T
 	if player == brain.cover and brain.plays.press_left > 0.0:
 		return _double(player, delta, ctx)
 	if player == brain.cover:
-		return _hold(player, _apart(player, cover_point(player.team, ctx), ctx), delta)
+		return _hold(player, _apart(player, _cover_spot(player, brain.cover_man, ctx), ctx), delta)
 	if player.ai.mark != null and brain.plays.press_left > 0.0:
 		return _hold(player, AttackShape.clamp_to_court(TeamPlays.tight_mark(player.ai.mark, ctx), ctx.court), delta)
 	if player.ai.mark != null:
-		return _hold(player, _apart(player, _keep_room(player, _goal_side(player, _mark_point(player, player.ai.mark, ctx), ctx), ctx), ctx), delta)
-	return _hold(player, _apart(player, _keep_room(player, _goal_side(player, FormationPositions.slot_target(player, ctx, false), ctx), ctx), ctx), delta)
+		return Marking.intent_for(player, player.ai.mark, ctx)
+	return _hold(player, _apart(player, keep_room(player, goal_side(player, FormationPositions.slot_target(player, ctx, false), ctx), ctx), ctx), delta)
 
 
 ## Goes to a defending spot and stays there (SteadyRun).
@@ -36,7 +36,7 @@ static func _hold(player: Player, target: Vector3, delta: float) -> PlayerIntent
 
 ## Keeps a defending spot between the ball and our goal: at least goal_side_gap (m) nearer our goal
 ## line than the ball, unless the ball is itself deeper than goal_side_min_frac of the court.
-static func _goal_side(player: Player, spot: Vector3, ctx: MatchContext) -> Vector3:
+static func goal_side(player: Player, spot: Vector3, ctx: MatchContext) -> Vector3:
 	var team := player.team
 	var gap := Steering.num("goal_side_gap", 2.0) / ctx.court.length
 	var line := maxf(team.to_frac(ctx.ball.position.x, ctx.court) - gap, Steering.num("goal_side_min_frac", 0.15))
@@ -53,10 +53,11 @@ static func _apart(player: Player, target: Vector3, ctx: MatchContext) -> Vector
 
 
 ## While a teammate is nearer the ball (he presses it), a marker or zone player stays press_room
-## from the ball, on the same line out from it: never more than two of us around the ball.
-static func _keep_room(player: Player, spot: Vector3, ctx: MatchContext) -> Vector3:
+## (a marker: mark_press_room) from the ball, on the same line out from it: never more than two of
+## us around the ball.
+static func keep_room(player: Player, spot: Vector3, ctx: MatchContext, key: String = "press_room") -> Vector3:
 	var ball := Steering.flat(ctx.ball.position)
-	var room := Steering.num("press_room", 4.5)
+	var room := Steering.num(key, 4.5)
 	var away := Steering.flat(spot) - ball
 	var d := away.length()
 	if d >= room or player.team.closest_outfield_to(ctx.ball.position) == player:
@@ -76,6 +77,15 @@ static func cover_point(team: Team, ctx: MatchContext) -> Vector3:
 	if d < 0.01:
 		return own_goal
 	return ball + to_goal / d * minf(Steering.num("cover_defend_depth", 6.0), d * 0.5)
+
+
+## The cover point, leaning toward `man`, whom nobody marks.
+static func _cover_spot(player: Player, man: Player, ctx: MatchContext) -> Vector3:
+	var spot := cover_point(player.team, ctx)
+	if man == null:
+		return spot
+	var lean := Marking.point(player, man, ctx) - spot
+	return spot + (lean * Steering.num("cover_man_share", 0.5)).limit_length(Steering.num("cover_man_reach", 4.0))
 
 
 static func _chase(player: Player, delta: float, ctx: MatchContext) -> PlayerIntent:
@@ -116,11 +126,3 @@ static func _double(player: Player, delta: float, ctx: MatchContext) -> PlayerIn
 	var intent := Steering.seek(player, spot)
 	intent.sprint = true
 	return intent
-
-
-static func _mark_point(player: Player, opponent: Player, ctx: MatchContext) -> Vector3:
-	var own_goal := Vector3(player.team.own_goal_x(ctx.court), 0.0, 0.0)
-	var to_goal := Steering.flat(own_goal - opponent.position)
-	if to_goal.length() < 0.01:
-		return opponent.position
-	return opponent.position + to_goal.normalized() * player.stat("mark_distance", Steering.num("mark_distance", 1.5))

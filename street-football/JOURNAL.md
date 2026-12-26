@@ -19,6 +19,11 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
+### 2026-12-26: teammates run to offer a pass, defenders mark closer (no APK)
+- User: a match video of the mobile football game he likes, then "3 4 5" on the list of improvements; this is point 4. In the video a teammate always shows for the ball, and every attacker has a defender near him.
+- `scripts/ai/offer_run.gd` (new): a teammate who cannot be found sprints to a place where the ball reaches him, waits a moment, goes back. `scripts/ai/marking.gd` (new): a marker follows his man closely, a moment late by difficulty; the cover leans toward the man nobody marks.
+- Balance kept on normal (goals 2.06 to 1.44, were 2.28 to 1.78; shots even). Numbers in `docs/features/team-movement.md`. New `offer_test` in CI, `offer_lab` to measure. Not tested on a phone.
+
 ### 2026-12-25: 0.9.16 (code 25): new bodies, kicks while running, celebrations, three DeepMotion movements
 - User: "Genere le. Apk". It holds everything since 0.9.15: rebuilt bodies and straight posture, pass and cross while running with the power bar, goal celebrations, long pass at real speed, control in front and cross on the run from his DeepMotion files.
 - Menu pictures kept: his three men already come from his own models. The other 44 were rendered again (`tests/menu_pictures.gd`) and compared: no better, so not replaced.
