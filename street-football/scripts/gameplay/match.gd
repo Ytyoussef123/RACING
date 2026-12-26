@@ -27,6 +27,7 @@ var _message_left: float = 0.0
 @onready var _ball: Ball = $Ball
 @onready var _players_root: Node3D = $Players
 @onready var _effects: Effects = $Effects
+@onready var _pass_line: PassLine = $PassLine
 @onready var _camera: MatchCamera = $Camera
 @onready var _hud: MatchHud = $UI/Hud
 @onready var _touch: TouchControls = $UI/TouchControls
@@ -126,7 +127,7 @@ func _physics_process(delta: float) -> void:
 	_hud.set_clock(flow.clock_text())
 
 
-## Every picture: the camera and the player's tag follow what is drawn (between two steps).
+## Every picture: the camera, the pass line and the player's tag follow what is drawn (between two steps).
 func _process(delta: float) -> void:
 	var part := Engine.get_physics_interpolation_fraction()
 	_camera.close_up = _celebration != null
@@ -134,6 +135,7 @@ func _process(delta: float) -> void:
 		_camera.follow(delta, _celebration.scorer.shown_position(part), _celebration.scorer.motion.velocity, ctx.court)
 	else:
 		_camera.follow(delta, ctx.ball.shown(part), ctx.ball.velocity, ctx.court)
+	_pass_line.follow(_human.controlled if _human != null and flow.state == MatchFlow.State.PLAYING else null, ctx, delta, part)
 	PlayerTag.update(_hud, _camera, _human.controlled if _human != null and _celebration == null else null, part)
 
 

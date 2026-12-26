@@ -43,6 +43,10 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 - The recordings turn by themselves and the game strips that: their heading is now taken out at loading (`heading` in `body.json`) and given back to the whole body, stretched to the real turn, at the pace he really brakes. Look only: two filmed matches give the same statistics as before, 19 such turns in about 2 minutes of film.
 - He drops the movement when he goes on after all. Two new checks in `feet_test`, lab situation `turn_back_run`. `match_film` sets the looks `audit.py` needs again.
 
+### 2026-12-26: pass line and arrow on the player's circle (no APK)
+- User: an eFootball match video as the model, then yes to the improvements. While PASS or THROUGH is held, a yellow dashed line shows where the ball will go and a circle shows who gets it; an arrow on his player's circle shows his direction. Own design, look only: the kicks are unchanged.
+- The line asks the kick's own functions, so it cannot show another teammate than the real pass (`tests/pass_line_test.tscn`, new CI step). Seen in rendered matches, not on the phone. Branch from 0.9.16.
+
 ### 2026-12-25: 0.9.16 (code 25): new bodies, kicks while running, celebrations, three DeepMotion movements
 - User: "Genere le. Apk". It holds everything since 0.9.15: rebuilt bodies and straight posture, pass and cross while running with the power bar, goal celebrations, long pass at real speed, control in front and cross on the run from his DeepMotion files.
 - Menu pictures kept: his three men already come from his own models. The other 44 were rendered again (`tests/menu_pictures.gd`) and compared: no better, so not replaced.

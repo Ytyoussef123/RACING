@@ -87,6 +87,17 @@ func has_queued_kick() -> bool:
 	return not _queued.is_empty()
 
 
+## The pass or through pass he is asking for, held or waiting for the ball ({}: none): "kind", "power",
+## "lofted", "aim" and "mate" (the teammate the computer chose, or null). PassPreview shows it.
+func asked_pass(player: Player) -> Dictionary:
+	if held_kick.kind in ["pass", "through"]:
+		return {"kind": held_kick.kind, "power": held_kick.power(), "lofted": held_kick.lofted,
+			"aim": aim_direction(player, player.intent), "mate": null}
+	if _queued in ["pass", "through"]:
+		return {"kind": _queued, "power": _queued_charge, "lofted": _queued_lofted, "aim": _queued_aim, "mate": _queued_mate}
+	return {}
+
+
 ## The power bar above the human's player: the shot charge, or a held pass, through or clear.
 func bar_value() -> float:
 	return shot_charge if is_charging else held_kick.bar_value()
@@ -125,7 +136,7 @@ func update(delta: float, player: Player, ctx: MatchContext) -> void:
 		if not movement.is_empty() or not _air_touch.ready(ctx):
 			_first_touch.watch(player, ctx, movement, _kick_way(player, ctx))
 	_try_take(player, ctx)
-	var aim := _aim_direction(player, intent)
+	var aim := aim_direction(player, intent)
 	var has_ball := possession.holder == player
 	if intent.pass_pressed:
 		_queue("pass", intent.kick_power, aim, has_ball, intent.pass_lofted)
@@ -362,7 +373,7 @@ static func _stick(intent: PlayerIntent) -> Vector3:
 
 
 ## Kick direction: the intent's aim if set, else its move direction, else where the player faces.
-func _aim_direction(player: Player, intent: PlayerIntent) -> Vector3:
+func aim_direction(player: Player, intent: PlayerIntent) -> Vector3:
 	var aim := Vector3(intent.aim.x, 0.0, intent.aim.z)
 	if aim.length() > 0.3:
 		return aim.normalized()

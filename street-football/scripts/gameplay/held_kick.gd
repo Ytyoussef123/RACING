@@ -42,9 +42,8 @@ func update(intent: PlayerIntent, delta: float) -> Dictionary:
 		lofted = _lofted(intent, held)
 	else:
 		if not kind.is_empty():
-			var up := lofted or _lofted(intent, kind)
-			var power := loft_power() if up else (Kicks.AUTO if time <= _tap() else charge)
-			released = {"kind": kind, "power": power, "lofted": up}
+			lofted = lofted or _lofted(intent, kind)
+			released = {"kind": kind, "power": power(), "lofted": lofted}
 		kind = held
 		time = 0.0
 		lofted = _lofted(intent, held)
@@ -52,6 +51,11 @@ func update(intent: PlayerIntent, delta: float) -> Dictionary:
 	if not kind.is_empty():
 		charge = clampf((time - _tap()) / _charge_time(), 0.0, 1.0)
 	return released
+
+
+## The power of the kick if the finger lifted now.
+func power() -> float:
+	return loft_power() if lofted else (Kicks.AUTO if time <= _tap() else charge)
 
 
 ## Power of a lofted kick: the bar fills from the press.

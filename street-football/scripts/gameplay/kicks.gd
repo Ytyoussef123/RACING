@@ -18,8 +18,7 @@ static func pass_ball(handling: BallHandling, player: Player, ctx: MatchContext,
 	if player.ball_in_hands:
 		kick_velocity = KeeperHands.throw_velocity(player, target, aim, power)
 	elif target != null:
-		kick_velocity = PassTargeting.pass_velocity(player, target,
-			by_power(power, AUTO, _cfg("pass_power_speed_min", 8.0), _cfg("pass_power_speed_max", 20.0)))
+		kick_velocity = PassTargeting.pass_velocity(player, target, pass_speed(power))
 	else:
 		var speed := by_power(power, _cfg("pass_speed", 13.0), _cfg("pass_power_speed_min", 8.0),
 			_cfg("pass_power_speed_max", 20.0))
@@ -52,7 +51,7 @@ static func through_ball(handling: BallHandling, player: Player, ctx: MatchConte
 			_cfg("through_power_speed_max", 17.0))
 		kick(handling, player, ctx, KickAccuracy.with_error(aim * speed, error, ctx), 0.0, null, "pass")
 		return
-	var lane := ThroughLane.best(player, target, ctx, 0.0, _cfg("through_lane_kick_margin", 0.0)) if power < 0.0 else {}
+	var lane := through_lane(player, target, ctx, power)
 	if lane.is_empty() and mate != null:
 		# The way closed while his leg was swinging: the computer plays a plain pass instead.
 		ctx.stats.passes[player.team.index] -= 1
@@ -66,10 +65,24 @@ static func through_ball(handling: BallHandling, player: Player, ctx: MatchConte
 		kick(handling, player, ctx, KickAccuracy.with_error(to_spot, error, ctx), 0.0, target, "pass")
 		ctx.possession.last_through = true
 		return
-	var lead := by_power(power, AUTO, _cfg("through_power_lead_min", 2.0), _cfg("through_power_lead_max", 10.0))
-	kick(handling, player, ctx, KickAccuracy.with_error(PassTargeting.through_velocity(player, target, ctx, lead),
+	kick(handling, player, ctx, KickAccuracy.with_error(PassTargeting.through_velocity(player, target, ctx, through_lead(power)),
 		error, ctx), 0.0, target, "pass")
 	ctx.possession.last_through = true
+
+
+## Speed of a pass to a teammate from the bar (AUTO: by the distance, PassTargeting).
+static func pass_speed(power: float) -> float:
+	return by_power(power, AUTO, _cfg("pass_power_speed_min", 8.0), _cfg("pass_power_speed_max", 20.0))
+
+
+## The way between the defenders for a tapped through pass, or {} (held, the bar sets the lead).
+static func through_lane(player: Player, target: Player, ctx: MatchContext, power: float) -> Dictionary:
+	return ThroughLane.best(player, target, ctx, 0.0, _cfg("through_lane_kick_margin", 0.0)) if power < 0.0 else {}
+
+
+## How far in front of the runner a through pass goes, from the bar (AUTO: PassTargeting's).
+static func through_lead(power: float) -> float:
+	return by_power(power, AUTO, _cfg("through_power_lead_min", 2.0), _cfg("through_power_lead_max", 10.0))
 
 
 ## A shot at `target`, a point in the opponent's goal (ShotAim); `charge` 0..1 from the bar;
@@ -139,6 +152,17 @@ static func clear(handling: BallHandling, player: Player, ctx: MatchContext, aim
 ## as far as the bar says (LoftedKick). AUTO (no power given) lands it at him.
 static func lofted(handling: BallHandling, player: Player, ctx: MatchContext, aim: Vector3, power: float,
 		through: bool) -> void:
+	var plan := lofted_plan(player, ctx, aim, power, through)
+	var dir: Vector3 = plan["dir"]
+	var error := player.stat("keeper_kick_error_degrees" if player.is_keeper else "through_error_degrees", 0.0)
+	error *= KickAccuracy.weak_foot_mult(player, dir) * KickAccuracy.pace_mult(player) * red_zone_mult(power)
+	ctx.stats.passes[player.team.index] += 1
+	var kick_velocity := LoftedKick.velocity(ctx.ball.position, dir, float(plan["distance"]))
+	kick(handling, player, ctx, KickAccuracy.with_error(kick_velocity, error, ctx), 0.0, plan["target"], "pass")
+
+
+## Who a ball in the air is for ("target", or null), its direction ("dir") and length ("distance").
+static func lofted_plan(player: Player, ctx: MatchContext, aim: Vector3, power: float, through: bool) -> Dictionary:
 	var target := PassTargeting.choose(player, aim, ctx)
 	var dir := Steering.flat(aim).normalized()
 	var auto_distance := LoftedKick.distance_for(0.5)
@@ -151,12 +175,8 @@ static func lofted(handling: BallHandling, player: Player, ctx: MatchContext, ai
 		if to.length() > 0.01:
 			dir = to.normalized()
 			auto_distance = to.length()
-	var distance := by_power(power, auto_distance, LoftedKick.distance_for(0.0), LoftedKick.distance_for(1.0))
-	var error := player.stat("keeper_kick_error_degrees" if player.is_keeper else "through_error_degrees", 0.0)
-	error *= KickAccuracy.weak_foot_mult(player, dir) * KickAccuracy.pace_mult(player) * red_zone_mult(power)
-	ctx.stats.passes[player.team.index] += 1
-	var kick_velocity := LoftedKick.velocity(ctx.ball.position, dir, distance)
-	kick(handling, player, ctx, KickAccuracy.with_error(kick_velocity, error, ctx), 0.0, target, "pass")
+	return {"target": target, "dir": dir,
+		"distance": by_power(power, auto_distance, LoftedKick.distance_for(0.0), LoftedKick.distance_for(1.0))}
 
 
 static func kick(handling: BallHandling, player: Player, ctx: MatchContext, kick_velocity: Vector3, spin: float,

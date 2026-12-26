@@ -159,6 +159,16 @@ jobs:
             exit 1
           fi
 
+      - name: Pass line tests (headless)
+        run: |
+          godot --headless --path "$PROJECT_DIR" res://tests/pass_line_test.tscn --quit-after 3000 2>&1 | tee pass_line.log
+          grep -E "TEST (PASS|FAIL)" pass_line.log || true
+          if ! grep -q "PASS LINE TESTS DONE: 0 failure" pass_line.log; then
+            echo "::error::Pass line tests failed or did not finish (see above)."
+            awk '/SCRIPT ERROR|ERROR:/ && !seen[$0]++' pass_line.log | head -30
+            exit 1
+          fi
+
       - name: Lofted pass tests (headless)
         run: |
           godot --headless --path "$PROJECT_DIR" res://tests/lofted_pass_test.tscn --quit-after 3000 2>&1 | tee lofted.log

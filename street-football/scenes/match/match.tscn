@@ -7,6 +7,7 @@
 [ext_resource type="Script" path="res://scripts/ui/touch_controls.gd" id="6_touch"]
 [ext_resource type="PackedScene" path="res://scenes/ui/match_hud.tscn" id="7_hud"]
 [ext_resource type="Script" path="res://scripts/gameplay/effects.gd" id="8_effects"]
+[ext_resource type="Script" path="res://scripts/gameplay/pass_line.gd" id="9_pass_line"]
 
 [node name="Match" type="Node3D"]
 script = ExtResource("1_match")
@@ -24,6 +25,9 @@ script = ExtResource("2_court")
 
 [node name="Effects" type="Node3D" parent="."]
 script = ExtResource("8_effects")
+
+[node name="PassLine" type="MeshInstance3D" parent="."]
+script = ExtResource("9_pass_line")
 
 [node name="Camera" type="Camera3D" parent="."]
 current = true

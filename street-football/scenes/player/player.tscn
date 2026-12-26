@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/gameplay/player.gd" id="1_player"]
+[ext_resource type="Script" path="res://scripts/gameplay/selection_ring.gd" id="2_ring"]
 
 [sub_resource type="StandardMaterial3D" id="mat_ring"]
 transparency = 1
@@ -48,6 +49,7 @@ cast_shadow = 0
 position = Vector3(0, 0.03, 0)
 mesh = SubResource("mesh_ring")
 cast_shadow = 0
+script = ExtResource("2_ring")
 
 [node name="Body" type="Node3D" parent="."]
 
