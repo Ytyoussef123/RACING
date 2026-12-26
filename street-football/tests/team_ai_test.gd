@@ -14,6 +14,8 @@ var _away: Team
 
 
 func _ready() -> void:
+	# The usual behaviour, without a team sheet (sheet_test checks the sheets).
+	TeamSheet.sides_override = 0
 	_build()
 	_test_possession()
 	_test_jobs()

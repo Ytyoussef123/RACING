@@ -2,6 +2,8 @@ extends Node
 ## How hard a match is for a person: BalanceBot plays the human's side (switching, receive assist
 ## and PRESS as on the phone) against the computer, and the lab counts how the ball is lost.
 ##   godot --headless --fixed-fps 60 --path street-football res://tests/balance_lab.tscn -- seeds=1,2 difficulty=normal
+## Options: formation=1-2-1 (the human's side), sheet=0/1/2 (team sheets: none, human's side, both).
+## With them it also counts the shape of the human's side ("shape ..." keys, seconds).
 ## Prints "BALANCE ..." lines (measures only: it checks nothing).
 
 const MATCH_SCENE := preload("res://scenes/match/match.tscn")
@@ -35,6 +37,10 @@ func _ready() -> void:
 				_seconds = float(parts[1])
 			"away":
 				_away = parts[1]
+			"formation":
+				MatchSetup.formation_id = parts[1]
+			"sheet":
+				TeamSheet.sides_override = int(parts[1])
 	Engine.max_fps = 0
 	MatchSetup.test_mode = true
 	MatchSetup.test_match_seconds = _seconds
@@ -87,6 +93,8 @@ func _physics_process(delta: float) -> void:
 	var now := ctx.possession.holder
 	var playing: bool = _match.flow.state == MatchFlow.State.PLAYING
 	_follow_pass(ctx, now, playing)
+	if playing:
+		_shape(ctx, delta)
 	_moves.watch(ctx, playing, delta)
 	for side in range(2):
 		if ctx.stats.balls_won[side] > _won[side]:
@@ -138,6 +146,43 @@ func _end_pass(how: String) -> void:
 
 func _who(p: Player) -> String:
 	return "computer" if p.team.index == 1 else "human"
+
+
+## The human's side: is somebody of ours behind their most advanced player while they have the ball
+## (or none: "exposed"), and with our ball, how often a teammate holds each wall.
+func _shape(ctx: MatchContext, delta: float) -> void:
+	var home: Team = ctx.teams[0]
+	var holder := ctx.possession.holder
+	if holder == null or holder.is_keeper:
+		return
+	var court := ctx.court
+	if holder.team == home.opponent:
+		var theirs := TeamSheet.most_advanced_frac(home, ctx)
+		var ours := 1.0
+		for p in home.outfield():
+			ours = minf(ours, home.to_frac(p.position.x, court))
+		_add("shape their ball", delta)
+		if ours > theirs:
+			_add("shape exposed", delta)
+		return
+	_add("shape our ball", delta)
+	if _far_wall(home, ctx):
+		_add("shape far wall held", delta)
+
+
+## With the ball on one side, a teammate holds the other wall (with the ball in the middle, both
+## walls): the switch of play is on.
+static func _far_wall(home: Team, ctx: MatchContext) -> bool:
+	var hw := ctx.court.half_width
+	var bz := ctx.ball.position.z
+	var left := false
+	var right := false
+	for p in home.outfield():
+		left = left or p.position.z < -0.6 * hw
+		right = right or p.position.z > 0.6 * hw
+	if absf(bz) < 0.35 * hw:
+		return left and right
+	return right if bz < 0.0 else left
 
 
 func _add(key: String, amount: float = 1.0) -> void:

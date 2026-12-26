@@ -99,6 +99,16 @@ jobs:
             exit 1
           fi
 
+      - name: Team sheet tests (headless)
+        run: |
+          godot --headless --path "$PROJECT_DIR" res://tests/sheet_test.tscn --quit-after 3000 2>&1 | tee sheet.log
+          grep -E "TEST (PASS|FAIL)" sheet.log || true
+          if ! grep -q "SHEET TESTS DONE: 0 failure" sheet.log; then
+            echo "::error::Team sheet tests failed or did not finish (see above)."
+            awk '/SCRIPT ERROR|ERROR:/ && !seen[$0]++' sheet.log | head -30
+            exit 1
+          fi
+
       - name: Offered runs and marking tests (headless)
         run: |
           godot --headless --path "$PROJECT_DIR" res://tests/offer_test.tscn --quit-after 3000 2>&1 | tee offer.log

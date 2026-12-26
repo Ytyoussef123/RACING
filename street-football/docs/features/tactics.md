@@ -1,8 +1,13 @@
 # Tactics (through pass between defenders, and the "Tactiques" page)
 
-Last change: 2026-12-25, five tactics played together (`TeamPlays`, branch `claude/project-thread-uu7uho`). Before that: 2026-12-24, created (branch `claude/project-thread-uu7uho`).
+Last change: 2026-12-26, team sheets: wing play with 1-2-1 (`TeamSheet`, branch `claude/tactics-wing-121`). Before that: 2026-12-25, five tactics played together (`TeamPlays`, branch `claude/project-thread-uu7uho`). Before that: 2026-12-24, created (branch `claude/project-thread-uu7uho`).
 
 ## What it does now
+- **Team sheets (2026-12-26)** (`TeamSheet`, `scripts/ai/team_sheet.gd`; `data/sheets/<id>.json`; chosen by formation in `ai.json` `team_sheets`, for the sides in `team_sheet_sides`: 1 = the person's side only). A sheet is a style plus a formation: the instructions every computer player of that side follows (the user's coaching course, approved on 2026-12-26). The person's own player never follows it. First sheet: `wing_1-2-1` (wing play with 1-2-1):
+  - **The last man** (`TeamBrain.anchor`): the formation's DEF, or the deepest computer player when the person plays the DEF or the DEF is `anchor_takeover` 3 m further up than him. He always covers: with the ball `anchor_depth` 10 m behind it, never closer than `anchor_gap` 2 m to their most advanced player; without it, 2 m goal-side of their most advanced player. He never runs to offer a pass, never goes on a give-and-go, never gets a part in a tactic, never doubles a press back, and presses only within `anchor_press_distance` 11 m of our goal.
+  - **One player per lane** with the ball (`AttackRoles._sheet_jobs`): the walls are WIDE (`wide_width` 0.93 of the half width, `wide_ahead` 2 m in front of the ball), the middle is FORWARD; the carrier (and the person's player up with the ball) hold their lane. A wide player does not run to offer a pass: he holds his wall.
+  - **Corner run (faux attaquant)**: a wide carrier pressed (`corner_pressed` 3 m): the striker runs to that corner for `corner_seconds` 2.5.
+  - **Far post**: the ball deep in a corner (past `far_post_frac` 0.72): the far wide player goes to the far post.
 - **Tactics played together** (`TeamPlays`, one per `TeamBrain`): for a few seconds some teammates get a part instead of their usual job. The human's player never gets one; with the ball he sees the runs and chooses the pass. A play ends when the ball is lost, passed on or the time is over; when the pass reached its runner, the next play may follow at once.
   - COUNTER: ball won in our part, at most 3 defenders behind the ball, nobody on the winner: the two highest teammates sprint up, one on each side.
   - CUT_BACK: carrier deep on a side: one in front of the goal, one at the edge; the computer's carrier goes to the end first.
@@ -30,10 +35,13 @@ Seeds on the page: through_middle 74, through_side 41, one_two 155, switch_play 
     godot --headless --path . res://tests/tactics_lab.tscn -- only=overlap study=200 [noplay=1] [detail]
 
 ## History (newest first)
+- 2026-12-26: team sheets, first one wing play with 1-2-1. Why: the user approved the 1-2-1 coaching course (the defender always stays behind, wing play, a free corner) and asked for it in the game. 24 matches of 2 min (`balance_lab`, normal, the person's side in 1-2-1, same seeds without / with): nobody of ours behind their most advanced player while they have the ball 24.9 % -> 13.1 % of the time; the far wall held while we have the ball 2.8 % -> 16.5 %; goals per match person 2.00 -> 1.75, computer 0.83 -> 0.75; shots 5.67 -> 4.00 and 2.88 -> 2.58; passes to a teammate 17.0 -> 20.2. Films: `tests/sheet_film.tscn`. Not tested on a phone; no APK (the user said to wait). branch `claude/tactics-wing-121`.
 - 2026-12-25: `TeamPlays`. Why: the user liked the through pass and asked for new tactics, explained first. Same prepared starts with and without (`study`), within 5 s: counter 120 shots of 187 instead of 34; cut-back 100 goals of 200 instead of 49; overlap 66 shots of 200 instead of 53; third man 18 shots of 64 instead of 7; press back: ball won back 148 times of 200 instead of 112. In whole matches the effect is smaller and noisy (`MATCH PLAYS` lines; the counter was the clearest, about twice as many shots). Balance: 12 computer matches 4.67 goals, 15.2 shots (3.50 / 13.2 before); `balance_lab`, 18 matches on normal: human side 3.67 goals (2.83), computer 1.67 (1.28), shots 8.7 to 4.3 (7.1 to 4.0). Not tested on a phone.
 - 2026-12-24: created. Why: the user asked for the long pass on the ground between two or three defenders, arriving in front of the running teammate, and a second part of the page for tactics. 12 computer matches with the same seeds: through passes to a teammate 54 of 90 -> 78 of 87; all passes 69 -> 73 %; goals 4.50 -> 4.08, shots 14.25 -> 13.3, saves 5.4 -> 5.0. Not tested on a phone.
 
 ## Do not undo
+- A sheet's wide player never runs to offer a pass: with it, the offer runs pulled him off his wall and backward (far wall held only 7.5 % instead of 16.5 %).
+- The last man of a sheet is not always the DEF: when the person plays the DEF, or he is caught up the court, the deepest computer player takes the job (user's rule: there is always one behind).
 - Press back needs two at the ball. With one presser and the second on the easy pass, fewer balls were won back than without it (102 against 112 of 200).
 - The counter does not start with an opponent on the ball winner (`counter_room`): he needs help near him.
 - `press_back_chance` stays low on easy and normal: the user found the game too hard before 0.9.11.
@@ -44,6 +52,7 @@ Seeds on the page: through_middle 74, through_side 41, one_two 155, switch_play 
 - The recordings show real play chosen among several starts, not a script. Keep them out of the project folder.
 
 ## How to check after a change
+- `tests/sheet_test.tscn` (in CI): `SHEET TESTS DONE: 0 failure`. `balance_lab -- formation=1-2-1 sheet=0` then `sheet=1`, same seeds: the `shape exposed` / `shape their ball` and `shape far wall held` / `shape our ball` keys.
 - `tests/plays_test.tscn` (in CI): `PLAYS TESTS DONE: 0 failure(s)`; `match_sim_test`: `MATCH PLAYS` lines (add `play=0.5` to compare played and not played).
 - `tests/match_sim_test.tscn -- seeds=11,22,...`: the `MATCH THROUGH` line, against the version before with the same seeds (six matches at least: one match says little).
 - `tests/kick_power_test.tscn`: "a tap plays the ball on the ground between two defenders".

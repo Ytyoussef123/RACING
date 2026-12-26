@@ -54,6 +54,7 @@ Last change: 2026-12-26, rainy night suite, 21 suites (branch `claude/project-th
 - Run in the workflow: `--quit-after 2000` (physics), `3000` (stats, progression, menus), `90000` with `--fixed-fps 60` (AI match).
 
 ## History (newest first)
+- 2026-12-26: `tests/sheet_test.tscn` in CI (20 checks of the team sheet). `balance_lab` takes `formation=` and `sheet=` and prints `shape ...` keys. New film `tests/sheet_film.tscn` (high camera, a disc under each player, a yellow ring under the last man; cases `attack`, `counter`; `sheet=0/1`). branch `claude/tactics-wing-121`.
 - 2026-12-26: CI steps for `replacements_test` and `commentary_test` both kept when the branches were joined; 20 suites 0 failures. Branch `claude/project-thread-wwzhm6`.
 - 2026-12-26: 4 new `pass_line_test` checks (shot line, circle); new sprint bounds in `dribble_test`. See `shooting.md`, `dribbling.md`. Branch `claude/project-thread-wwzhm6`.
 - 2026-12-26: new CI step for `tests/duel_test.tscn`; `duel_lab` and `duel_film` added. See `defending.md`. Branch `claude/project-thread-3tthuk`.

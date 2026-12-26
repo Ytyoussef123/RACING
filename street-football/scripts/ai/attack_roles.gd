@@ -35,6 +35,7 @@ static func tick(brain: TeamBrain, delta: float, ctx: MatchContext) -> void:
 	for p in outfield:
 		var s := p.ai
 		s.go_left = maxf(0.0, s.go_left - delta)
+		s.corner_left = maxf(0.0, s.corner_left - delta)
 		s.run_cooldown = maxf(0.0, s.run_cooldown - delta)
 		if s.run_left > 0.0:
 			s.run_left -= delta
@@ -47,7 +48,7 @@ static func tick(brain: TeamBrain, delta: float, ctx: MatchContext) -> void:
 	var passer := possession.last_kicker
 	if passer == null or passer.team != brain.team or passer.is_keeper or possession.last_kick_kind != "pass":
 		return
-	if _deepest(outfield, ctx) == passer or ctx.rng.randf() >= brain.team.tuning.give_go_chance:
+	if _deepest(outfield, ctx) == passer or brain.is_anchor(passer) or ctx.rng.randf() >= brain.team.tuning.give_go_chance:
 		return
 	passer.ai.go_left = Steering.num("give_go_seconds", 1.6)
 	passer.ai.go_target = AttackShape.give_go_spot(passer, ctx, possession.pass_target)
@@ -68,6 +69,11 @@ static func assign(brain: TeamBrain, ctx: MatchContext, human_player: Player) ->
 		# Our keeper has the ball: everyone takes his formation slot to offer an outlet.
 		for p in off:
 			p.ai.attack_role = AiPlayerState.AttackRole.NONE
+		return
+	if brain.sheet != null:
+		_sheet_jobs(brain, ctx, off, carrier, human_player)
+		_maybe_run(team, off, carrier, ctx)
+		OfferRun.look(team, off, carrier, ctx)
 		return
 	var ball_z := ctx.ball.position.z
 	if absf(ball_z) >= Steering.num("forward_side_switch_z", 2.5):
@@ -94,6 +100,7 @@ static func end_run(p: Player) -> void:
 
 static func _stand_down(p: Player) -> void:
 	p.ai.attack_role = AiPlayerState.AttackRole.NONE
+	p.ai.corner_left = 0.0
 	p.ai.go_left = 0.0
 	p.ai.offer_left = 0.0
 	if p.ai.run_left > 0.0:
@@ -188,3 +195,100 @@ static func _deepest(players: Array[Player], ctx: MatchContext) -> Player:
 			best_frac = frac
 			best = p
 	return best
+
+
+## Jobs with a team sheet (TeamSheet): the last man covers behind; the others fill the lanes the
+## carrier (and the person's player, when he is up with the ball) leave free: a wall is WIDE, the
+## middle is FORWARD. The striker runs to the corner when the wide carrier is pressed.
+static func _sheet_jobs(brain: TeamBrain, ctx: MatchContext, off: Array[Player], carrier: Player, human: Player) -> void:
+	var team := brain.team
+	var sheet := brain.sheet
+	var court := ctx.court
+	var rest: Array[Player] = []
+	for p in off:
+		if brain.is_anchor(p):
+			p.ai.attack_role = AiPlayerState.AttackRole.COVER
+			p.ai.corner_left = 0.0
+		else:
+			rest.append(p)
+	var lanes := [-1, 0, 1]
+	var middle := sheet.middle_spot(team, ctx)
+	var carrier_lane := sheet.lane_of(carrier.position.z, court)
+	# A carrier deep in the middle leaves the middle lane up the court free.
+	if carrier_lane != 0 or carrier.flat_distance_to(middle) < Steering.num("support_distance", 7.5):
+		lanes.erase(carrier_lane)
+	if human != null and human != carrier and not brain.is_anchor(human) \
+			and team.to_frac(human.position.x, court) >= team.to_frac(ctx.ball.position.x, court) - 3.0 / court.length:
+		lanes.erase(sheet.lane_of(human.position.z, court))
+	_give_lanes(rest, lanes, sheet, team, ctx, middle)
+	if carrier_lane == 0 or ctx.possession.holder != carrier:
+		return
+	if team.opponent.nearest_distance_to(carrier.position) > sheet.num("corner_pressed", 3.0):
+		return
+	for p in rest:
+		if p.ai.attack_role == AiPlayerState.AttackRole.FORWARD and p.ai.run_left <= 0.0 and p.ai.corner_left <= 0.0 \
+				and team.brain.plays.part_of(p) == TeamPlays.Part.NONE:
+			p.ai.corner_left = sheet.num("corner_seconds", 2.5)
+			p.ai.corner_side = float(carrier_lane)
+
+
+## The cheapest way to put `players` in `lanes` (sum of distances to the lane spots; a striker
+## prefers the middle and a midfielder a wall, role_job_bonus; keeping one's lane, role_keep_bonus).
+## Players left over support the carrier.
+static func _give_lanes(players: Array[Player], lanes: Array, sheet: TeamSheet, team: Team, ctx: MatchContext, middle: Vector3) -> void:
+	var keep := Steering.num("role_keep_bonus", 3.0)
+	var suits := Steering.num("role_job_bonus", 2.0)
+	var spots := {}
+	for lane in lanes:
+		spots[lane] = middle if lane == 0 else sheet.wide_spot(team, ctx, float(lane))
+	var best: Array = []
+	var best_cost := INF
+	for order in _orders(lanes, players.size()):
+		var cost := 0.0
+		for i in range(order.size()):
+			var lane: int = order[i]
+			var p := players[i]
+			if lane == 99:
+				cost += 100.0
+				continue
+			cost += p.flat_distance_to(spots[lane])
+			if _lane_of_role(p) == lane:
+				cost -= keep
+			if (lane == 0) == (p.role == "ATT"):
+				cost -= suits
+		if cost < best_cost:
+			best_cost = cost
+			best = order
+	for i in range(players.size()):
+		var lane: int = best[i] if i < best.size() else 99
+		var s := players[i].ai
+		if lane == 99:
+			s.attack_role = AiPlayerState.AttackRole.SUPPORT
+		elif lane == 0:
+			s.attack_role = AiPlayerState.AttackRole.FORWARD
+		else:
+			s.attack_role = AiPlayerState.AttackRole.WIDE
+			s.wide_side = float(lane)
+			s.corner_left = 0.0
+
+
+## Every way to give `count` players a lane each (99 = no lane left: he supports).
+static func _orders(lanes: Array, count: int) -> Array:
+	if count == 0:
+		return [[]]
+	var result: Array = []
+	for rest_order in _orders(lanes, count - 1):
+		for lane in lanes + [99]:
+			if lane != 99 and rest_order.has(lane):
+				continue
+			result.append(rest_order + [lane])
+	return result
+
+
+## The lane a player had at the last decision (-1, 0, +1), or 98 for none.
+static func _lane_of_role(p: Player) -> int:
+	if p.ai.attack_role == AiPlayerState.AttackRole.FORWARD:
+		return 0
+	if p.ai.attack_role == AiPlayerState.AttackRole.WIDE:
+		return int(p.ai.wide_side)
+	return 98

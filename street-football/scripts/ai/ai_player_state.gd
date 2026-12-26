@@ -4,7 +4,7 @@ extends RefCounted
 
 enum Action { NONE, DRIBBLE, SHOOT }
 ## Job of a player without the ball while his side has it (AttackRoles, AttackShape).
-enum AttackRole { NONE, SUPPORT, FORWARD, COVER }
+enum AttackRole { NONE, SUPPORT, FORWARD, COVER, WIDE }
 
 var action: Action = Action.NONE
 ## Time until the next decision (reaction time comes from the difficulty).
@@ -18,6 +18,11 @@ var shot_type: String = ""
 var mark: Player = null
 var tackle_timer: float = 0.0
 var attack_role: AttackRole = AttackRole.NONE
+## Team sheet (TeamSheet): the wall of a WIDE player (+1 / -1 in z), and the seconds left of the
+## striker's run to the corner (faux attaquant) and its wall.
+var wide_side: float = 1.0
+var corner_left: float = 0.0
+var corner_side: float = 1.0
 ## Run in behind the last defender: seconds left, seconds before the next one may start, and
 ## the lane (z) of the run.
 var run_left: float = 0.0

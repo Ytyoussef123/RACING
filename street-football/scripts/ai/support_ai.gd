@@ -22,6 +22,11 @@ static func intent_for(player: Player, delta: float, ctx: MatchContext, brain: T
 		if brain.plays.press_left > 0.0 and player.flat_distance_to(ctx.ball.position) > Steering.num("press_back_sprint_distance", 1.5):
 			chase.sprint = true
 		return chase
+	if player == brain.presser2 and brain.plays.press_left > 0.0:
+		return _double(player, delta, ctx)
+	if brain.is_anchor(player):
+		# A sheet's last man: behind their most advanced player, between him and our goal.
+		return _hold(player, brain.sheet.anchor_defend_spot(player.team, ctx), delta)
 	if player == brain.cover and brain.plays.press_left > 0.0:
 		return _double(player, delta, ctx)
 	if player == brain.cover:

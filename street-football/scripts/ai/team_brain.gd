@@ -19,6 +19,11 @@ var forward_side: float = 1.0
 var kick_seen: int = -1
 ## Tactics played together (counter-attack, cut-back, overlap, third man, press back).
 var plays := TeamPlays.new()
+## Team sheet (TeamSheet) the side plays with now, or null; its last man, who stays behind; and,
+## with a sheet, the second player at the carrier during a press back (the last man never is).
+var sheet: TeamSheet = null
+var anchor: Player = null
+var presser2: Player = null
 
 var _think_timer: float = 0.0
 ## Seconds left before the side reacts to a pass of the other one, and the last kick seen.
@@ -39,6 +44,8 @@ func reset() -> void:
 	chaser = null
 	cover = null
 	cover_man = null
+	anchor = null
+	presser2 = null
 	plays.reset()
 
 
@@ -47,6 +54,7 @@ func update(delta: float, ctx: MatchContext, human_player: Player) -> void:
 	plays.tick(team, delta, ctx, human_player)
 	var has_ball := AttackRoles.in_possession(team, ctx)
 	if has_ball and not _had_ball:
+		_read_sheet(ctx, human_player)
 		AttackRoles.assign(self, ctx, human_player)
 	_had_ball = has_ball
 	var surprised := _is_surprised(delta, ctx)
@@ -92,10 +100,23 @@ func _intent_for(p: Player, delta: float, ctx: MatchContext) -> PlayerIntent:
 	return SupportAI.intent_for(p, delta, ctx, self)
 
 
+## The sheet of the side now (the formation can change during the match) and its last man.
+func _read_sheet(ctx: MatchContext, human_player: Player) -> void:
+	sheet = TeamSheet.for_team(team)
+	anchor = sheet.anchor(team, ctx, human_player) if sheet != null else null
+
+
+## True for the last man of a sheet.
+func is_anchor(p: Player) -> bool:
+	return anchor != null and p == anchor
+
+
 func _assign_roles(ctx: MatchContext, human_player: Player) -> void:
+	_read_sheet(ctx, human_player)
 	chaser = null
 	cover = null
 	cover_man = null
+	presser2 = null
 	for p in team.players:
 		p.ai.mark = null
 	if AttackRoles.in_possession(team, ctx):
@@ -105,9 +126,16 @@ func _assign_roles(ctx: MatchContext, human_player: Player) -> void:
 	AttackRoles.clear(team)
 	var ball_pos := ctx.ball.position
 	var closest := team.closest_outfield_to(ball_pos)
+	# A sheet's last man presses only near our goal: the next nearest goes instead.
+	if anchor != null and closest == anchor and not sheet.anchor_may_press(team, ctx):
+		closest = team.closest_outfield_to(ball_pos, anchor)
 	if closest != null and closest != human_player:
 		chaser = closest
 	cover = _pick_cover(ctx, human_player, closest)
+	if anchor != null and anchor != chaser:
+		cover = anchor
+		if plays.press_left > 0.0:
+			presser2 = _second_presser(ctx, human_player)
 	_assign_marks(ctx, human_player)
 
 
@@ -134,6 +162,20 @@ func _pick_cover(ctx: MatchContext, human_player: Player, presser: Player) -> Pl
 	return best
 
 
+## Press back with a sheet: the outfield player nearest the ball after the chaser, never the last man.
+func _second_presser(ctx: MatchContext, human_player: Player) -> Player:
+	var best: Player = null
+	var best_d := INF
+	for p in team.outfield():
+		if p == chaser or p == anchor or p == human_player:
+			continue
+		var d := p.flat_distance_to(ctx.ball.position)
+		if d < best_d:
+			best_d = d
+			best = p
+	return best
+
+
 ## Marking: of the free opponents in our part of the court (mark_zone_frac), the most advanced
 ## ones (as many as we have markers: outfield players not chasing or covering) are marked; the
 ## closest marker-opponent pair is matched first, again and again, so markers do not cross.
@@ -150,7 +192,7 @@ func _assign_marks(ctx: MatchContext, human_player: Player) -> void:
 		return team.to_frac(a.position.x, court) < team.to_frac(b.position.x, court))
 	var markers: Array[Player] = []
 	for p in team.outfield():
-		if p != chaser and p != cover and p != human_player:
+		if p != chaser and p != cover and p != human_player and p != presser2:
 			markers.append(p)
 	if free_opponents.size() > markers.size():
 		for opp in free_opponents.slice(markers.size()):
