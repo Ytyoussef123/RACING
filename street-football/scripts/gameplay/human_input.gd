@@ -9,12 +9,18 @@ extends RefCounted
 ## up on the button: the ball goes in the air (lofted pass, lofted through ball). SHOOT with the
 ## finger slid: up = chip, left or right = curled shot toward the far post, down = low shot.
 ## Double-tap the joystick without the ball: shoulder charge. Flick it with the ball: skill move.
+## SPRINT with the finger slid on the button (a fresh press: while sprinting, lift and press again),
+## with the ball: left or right = side dodge to his left or right, down = roulette (only a player
+## with the roulette special skill; the others just sprint). Keys: Z dodge left, X dodge right,
+## Y roulette.
 ## Speed steps: joystick pushed softly = walk, fully = run, SPRINT = sprint; pulled hard twice with
 ## the ball = knock-on mode (until the stick is softened or released, or a pass / shot / skill).
 ## Without the ball, PRESS with the joystick moved sprints where it points; PRESS alone presses.
 ## Keyboard, same order: R, Space, E, Shift; WASD / arrows move; Q always switches; F shoulder;
 ## C skill move in the direction held; Ctrl walk; K knock-on; T lofted pass, G lofted through ball;
 ## V chip, B curled shot, N low shot (hold for power).
+
+const SKILL_KEYS := {KEY_Z: "dodge_left", KEY_X: "dodge_right", KEY_Y: "roulette"}
 
 var _touch: TouchControls
 var _keys_down: Dictionary = {}
@@ -27,6 +33,8 @@ var _cancelled: Dictionary = {"pass": false, "through": false, "shoot": false}
 ## turns a held button into another kick (no accidental shot after a tackle, no shot from a held
 ## clearance, no clearance fired by crossing the line).
 var _pressed_as: Dictionary = {"shoot": "", "pass": "", "through": ""}
+## The SPRINT press can still ask for a skill move by a slide (one move per press).
+var _sprint_fresh: bool = false
 
 
 func _init(touch: TouchControls) -> void:
@@ -59,7 +67,11 @@ func read(attacking: bool, clearing: bool = false) -> PlayerIntent:
 	var g_tap := _key_tapped(KEY_G)
 	var pass_tap := _touch.consume_press("pass") or e_tap or t_tap
 	var through_tap := _touch.consume_press("through") or r_tap or g_tap
-	_touch.consume_press("sprint")
+	var sprint_tap := _touch.consume_press("sprint")
+	var sprint_move := _sprint_skill(sprint_tap)
+	for key in SKILL_KEYS:
+		if _key_tapped(key):
+			sprint_move = str(SKILL_KEYS[key])
 	var shoot_hold := _touch.is_held("shoot") or Input.is_physical_key_pressed(KEY_SPACE) \
 		or not _shot_key().is_empty()
 	var pass_hold := _touch.is_held("pass") or Input.is_physical_key_pressed(KEY_E) \
@@ -99,6 +111,7 @@ func read(attacking: bool, clearing: bool = false) -> PlayerIntent:
 		intent.sprint = sprint_hold
 		# Keeper with the ball in his hands: a double tap puts it down at his feet.
 		intent.drop_ball = double_tap
+		intent.skill_move = sprint_move
 		if flick != Vector2.ZERO:
 			intent.skill = Vector3(flick.x, 0.0, flick.y)
 		elif c_tap:
@@ -106,7 +119,7 @@ func read(attacking: bool, clearing: bool = false) -> PlayerIntent:
 		if double_pull != Vector2.ZERO:
 			_knock_on = true
 		if strength == 0.0 or intent.walk or pass_tap or through_tap or intent.shoot_held \
-				or intent.clear_held or intent.skill != Vector3.ZERO:
+				or intent.clear_held or intent.skill != Vector3.ZERO or not intent.skill_move.is_empty():
 			_knock_on = false
 		intent.knock_on = _knock_on or (Input.is_physical_key_pressed(KEY_K) and strength > 0.0)
 	else:
@@ -121,6 +134,34 @@ func read(attacking: bool, clearing: bool = false) -> PlayerIntent:
 		intent.shoulder_pressed = double_tap or f_tap
 	_touch.set_knock_on_active(intent.knock_on)
 	return intent
+
+
+## The move asked by a slide on SPRINT ("" when none): once per press, as soon as the finger has
+## slid far enough (or as it was lifted, for a very quick press). Screen axes: down = roulette,
+## left / right = dodge to his left / right; up = nothing (he just sprints).
+func _sprint_skill(pressed: bool) -> String:
+	if _touch == null:
+		return ""
+	if pressed:
+		_sprint_fresh = true
+	if not _sprint_fresh:
+		return ""
+	var slide := _touch.slide_direction("sprint")
+	if not _touch.is_held("sprint"):
+		_sprint_fresh = false
+	if slide == Vector2.ZERO:
+		return ""
+	_sprint_fresh = false
+	return sprint_move_for(slide)
+
+
+## The skill move of a slide on SPRINT (screen axes, y down).
+static func sprint_move_for(slide: Vector2) -> String:
+	if slide == Vector2.ZERO:
+		return ""
+	if absf(slide.y) >= absf(slide.x):
+		return "roulette" if slide.y > 0.0 else ""
+	return "dodge_right" if slide.x > 0.0 else "dodge_left"
 
 
 ## The finger slid up on `button` (more up than sideways): held, or as it was lifted.

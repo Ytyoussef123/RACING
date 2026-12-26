@@ -19,6 +19,14 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
+### 2026-12-26: side dodge and roulette on the SPRINT button (no APK: the user said to wait)
+- User (in French): skill moves should be "active" with the sprint button: while running, lift SPRINT, press it again and pull left, and he does a small side dribble ("esquive"); the same at normal speed; pull down for the roulette, which only one player can do, "notre winger". He asked for it after the 4 fixes.
+- Done as a slide of the finger on SPRINT, like the slides on PASS and SHOOT: left / right = side dodge to his own left / right, down = roulette, up or none = sprint. One move per press. The roulette player is L. Achterbosch (the only winger in the starting crew; special skill `roulette` added). R. Ouaddi, on the bench, already had the roulette before and keeps it.
+- Side dodge (`SideDodge`): the ball goes 40 degrees to that side ahead along his run at his speed + 1 m/s, his run bends 30 degrees and he follows it, body "feint" mirrored. Anyone can do it, success +0.25 over the other moves (0.97 for most). The roulette on SPRINT uses the existing RouletteMove (success 0.79 for Achterbosch, a miss loses the ball as with the flick).
+- Found while filming: in a sprint nobody holds the ball about half the time (the touch rolls ahead), so a move asked at that moment did nothing. A move asked with SPRINT now waits up to 0.5 s and is played when the ball is at his foot. The joystick flick keeps its old rule.
+- Film `tests/skill_film.tscn` (real match, City Night, game camera): before (the 4-fix build, the same thumb only sprints) on top, after below, normal speed then slow motion. All 3 cases: he keeps the ball and goes past the defender. All CI suites 0 failures. Not tested on a phone.
+- Branch `claude/skill-moves-sprint` from `claude/four-fixes-0919`. Version unchanged until the APK.
+
 ### 2026-12-26: the 4 problems of the 0.9.18 phone test fixed (no APK: the user said to wait)
 - User, after playing 0.9.18: (1) a goal comes back out of the net; (2) running with the ball, sometimes turning, sometimes straight, the player leaves it behind him and must turn back; (3) a normal back pass to our keeper slips past him into our goal; (4) only the big defender receives with the new control, the others with the old one. He asked for the fixes and before / after videos. Then: "Don't build the apk until I tell you".
 - (1) Net: once the whole ball is in, `BallPhysics.in_net` holds it: the goal line is a net from inside and `net_drag` 5 takes its speed. Before it came back 2.7 to 3.6 m onto the court, now it stays 0.4 m inside. New check in `physics_smoke_test` (4 shots, 2 curled).

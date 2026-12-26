@@ -12,7 +12,7 @@
 	],
 	"playstyle": "speedster",
 	"skill_moves": 3,
-	"special_skills": [],
+	"special_skills": ["roulette"],
 	"look": {
 		"skin": "#f1c7a5",
 		"hair": "#c9a15b",

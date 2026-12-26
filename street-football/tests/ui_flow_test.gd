@@ -361,6 +361,28 @@ func _test_touch_buttons() -> void:
 			var edge := from.center + from.center.direction_to(to.center) * from.radius
 			nearest_ok = nearest_ok and touch._button_at(edge) == from
 	_check("touch buttons: a finger on a button's edge presses that button", nearest_ok)
+	# SPRINT pressed and slid with the ball: a side dodge or a roulette, once per press.
+	var reader := HumanInput.new(touch)
+	var sprint: ActionButton = touch._buttons["sprint"]
+	var moves: Array[String] = []
+	for slide in [Vector2(-1.0, 0.0), Vector2(1.0, 0.0), Vector2(0.0, 1.0), Vector2(0.0, -1.0)]:
+		touch._finger_down(3, sprint.center)
+		var asked := reader.read(true).skill_move
+		sprint.drag(sprint.center + slide * sprint.radius * 0.8)
+		var first := reader.read(true)
+		var again := reader.read(true).skill_move
+		touch._finger_up(3)
+		var after := reader.read(true).skill_move
+		moves.append("%s|%s|%s|%s|%s" % [asked, first.skill_move, again, after, first.sprint])
+	_check("touch buttons: SPRINT slid left / right = dodge, down = roulette, up = sprint only, once per press",
+		moves == ["|dodge_left|||true", "|dodge_right|||true", "|roulette|||true", "||||true"], str(moves))
+	touch._finger_down(3, sprint.center)
+	reader.read(true)
+	touch._finger_up(3)
+	touch._finger_down(3, sprint.center)
+	sprint.drag(sprint.center + Vector2(-1.0, 0.0) * sprint.radius * 0.8)
+	touch._finger_up(3)
+	_check("touch buttons: a very quick press and slide on SPRINT still counts", reader.read(true).skill_move == "dodge_left")
 	remove_child(touch)
 	touch.free()
 

@@ -31,6 +31,8 @@ var _cooldown: float = 0.0
 var _tackle_cooldown: float = 0.0
 var _shoulder_cooldown: float = 0.0
 var _skill_cooldown: float = 0.0
+## The skill move asked by name (SPRINT slide) that waits, "" for a flick (`_queued_aim`).
+var _queued_move: String = ""
 ## Kick waiting for the ball: "" (none), "pass", "through" or "shot".
 var _queued: String = ""
 var _queued_charge: float = 0.0
@@ -159,6 +161,12 @@ func update(delta: float, player: Player, ctx: MatchContext) -> void:
 	elif intent.skill != Vector3.ZERO and has_ball and _skill_cooldown <= 0.0:
 		_skill_cooldown = float(Config.get_value("skills", "cooldown", 1.0))
 		_queue("skill", 0.0, intent.skill, true)
+	elif not intent.skill_move.is_empty() and _skill_cooldown <= 0.0 and _dribbling_it(player, ctx):
+		# Asked with SPRINT: also between two touches of his run (the ball rolls ahead, nobody holds
+		# it); it waits a moment (kick_buffer_seconds) and is played when the ball is at his foot.
+		_skill_cooldown = float(Config.get_value("skills", "cooldown", 1.0))
+		_queue("skill", 0.0, Vector3.ZERO, false)
+		_queued_move = intent.skill_move
 	var released := held_kick.update(intent, delta)
 	if not released.is_empty():
 		_queue(str(released["kind"]), float(released["power"]), aim, has_ball, bool(released["lofted"]))
@@ -291,6 +299,7 @@ func _queue(kind: String, charge: float, aim: Vector3, dribbling_now: bool, loft
 	_queued_aim = aim
 	_queued_mate = null
 	_queued_shot_type = ""
+	_queued_move = ""
 	_queue_timer = _cfg("kick_buffer_dribble_seconds", 1.2) if dribbling_now else _cfg("kick_buffer_seconds", 0.5)
 
 
@@ -336,13 +345,26 @@ func _play_queued(player: Player, ctx: MatchContext) -> void:
 		"clear":
 			Kicks.clear(self, player, ctx, _queued_aim, _queued_charge)
 		"skill":
-			# A flick that makes no move (forward with nobody close) gives the cooldown back.
-			if SkillMoves.perform(player, ctx, _queued_aim).is_empty():
+			# A flick that makes no move (forward with nobody close), or a move by name that this
+			# player cannot do, gives the cooldown back.
+			var done := SkillMoves.perform_named(player, ctx, _queued_move) if not _queued_move.is_empty() \
+				else SkillMoves.perform(player, ctx, _queued_aim)
+			if done.is_empty():
 				_skill_cooldown = 0.0
 	_queued = ""
 	_queue_timer = 0.0
 	is_charging = false
 	shot_charge = 0.0
+
+
+## He has the ball, or it rolls just ahead of him after his own touch (nobody holds it).
+func _dribbling_it(player: Player, ctx: MatchContext) -> bool:
+	var possession := ctx.possession
+	if possession.holder == player:
+		return true
+	return possession.holder == null and possession.last_touch_team == player.team.index \
+		and (possession.pass_target == null or possession.pass_target == player) \
+		and player.flat_distance_to(ctx.ball.position) <= Config.get_value("skills", "skill_queue_reach", 2.0)
 
 
 ## Ball low enough, close enough and not too fast to control (ball control, jump), or to cut

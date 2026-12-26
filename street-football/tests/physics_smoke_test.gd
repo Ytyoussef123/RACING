@@ -32,6 +32,7 @@ func _ready() -> void:
 	_test_body_contact()
 	_test_tackle_way_in()
 	_test_skill_moves()
+	_test_sprint_skill_moves()
 	_test_keeper_hands()
 	print("TESTS DONE: %d failure(s)" % _failures)
 	get_tree().quit(1 if _failures > 0 else 0)
@@ -686,6 +687,68 @@ func _test_skill_moves() -> void:
 	_check("skill: a failed move is a bad touch (ball lost)", move == "failed" and ctx.possession.holder == null,
 		"move=%s" % move)
 	_free_setup(s)
+
+
+## Skill moves asked with the SPRINT button (press, slide the finger): left / right = side dodge,
+## down = roulette, only for a player with the roulette special skill.
+func _test_sprint_skill_moves() -> void:
+	_check("sprint slide: left = dodge left, right = dodge right, down = roulette, up = nothing",
+		HumanInput.sprint_move_for(Vector2(-1.0, 0.1)) == "dodge_left" and HumanInput.sprint_move_for(Vector2(1.0, -0.2)) == "dodge_right"
+			and HumanInput.sprint_move_for(Vector2(0.2, 1.0)) == "roulette" and HumanInput.sprint_move_for(Vector2(0.0, -1.0)) == ""
+			and HumanInput.sprint_move_for(Vector2.ZERO) == "")
+	for way in ["dodge_right", "dodge_left"]:
+		var s := _skill_setup([], 0.0)
+		var ctx: MatchContext = s[0]
+		var p: Player = s[1]
+		p.motion.velocity = Vector3.RIGHT * 5.5
+		var move := SkillMoves.perform_named(p, ctx, way, 0.0)
+		var sign := 1.0 if way == "dodge_right" else -1.0
+		var v := ctx.ball.velocity
+		_check("sprint slide: %s pushes the ball ahead and to that side, and he follows it" % way,
+			move == "dodge" and v.x > 3.0 and v.z * sign > 2.0 and p.motion.facing.z * sign > 0.3
+				and p.motion.velocity.x > 3.0 and ctx.possession.pass_target == p,
+			"move=%s v=%s facing=%s" % [move, v, p.motion.facing])
+		_free_setup(s)
+	var s2 := _skill_setup([], 0.0)
+	var ctx2: MatchContext = s2[0]
+	var p2: Player = s2[1]
+	var move2 := SkillMoves.perform_named(p2, ctx2, "dodge_left", 0.999)
+	_check("sprint slide: a dodge can still fail (bad touch)", move2 == "failed" and ctx2.possession.holder == null, "move=%s" % move2)
+	_free_setup(s2)
+	s2 = _skill_setup([], 0.0)
+	ctx2 = s2[0]
+	p2 = s2[1]
+	move2 = SkillMoves.perform_named(p2, ctx2, "roulette", 0.0)
+	_check("sprint slide: no roulette for a player without the roulette skill (he keeps the ball)",
+		move2 == "" and not p2.roulette.active and ctx2.possession.holder == p2, "move=%s" % move2)
+	_free_setup(s2)
+	s2 = _skill_setup(["roulette"], 2.0)
+	ctx2 = s2[0]
+	p2 = s2[1]
+	move2 = SkillMoves.perform_named(p2, ctx2, "roulette", 0.0)
+	_check("sprint slide: the roulette player does a roulette", move2 == "roulette" and p2.roulette.active, "move=%s" % move2)
+	_free_setup(s2)
+	# Through the ball handling, as the touch controls send it.
+	s2 = _skill_setup([], 0.0)
+	ctx2 = s2[0]
+	p2 = s2[1]
+	p2.motion.velocity = Vector3.RIGHT * 4.0
+	var intent := PlayerIntent.new()
+	intent.move = Vector3.RIGHT
+	intent.sprint = true
+	intent.skill_move = "dodge_left"
+	p2.intent = intent
+	var kicked := false
+	for i in range(30):
+		p2.handling.update(DT, p2, ctx2)
+		p2.intent = PlayerIntent.new()
+		p2.intent.move = Vector3.RIGHT
+		if ctx2.possession.last_kick_kind == "skill":
+			kicked = true
+			break
+	_check("sprint slide: the intent from the button plays the dodge", kicked and ctx2.ball.velocity.z < -1.5,
+		"v=%s" % ctx2.ball.velocity)
+	_free_setup(s2)
 
 
 ## Goalkeeper with the ball: hands in his area (safe, kept in the area, thrown or kicked long,

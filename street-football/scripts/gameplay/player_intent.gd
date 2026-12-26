@@ -57,6 +57,9 @@ var through_to: Player = null
 var face: Vector3 = Vector3.ZERO
 ## Direction of a skill move (joystick flick with the ball), or ZERO.
 var skill: Vector3 = Vector3.ZERO
+## A skill move asked by name with the SPRINT button (press, then slide the finger on it):
+## "dodge_left", "dodge_right" (SideDodge) or "roulette". "" when none.
+var skill_move: String = ""
 ## True only on the frame the human double-taps the joystick on defense: shoulder charge.
 var shoulder_pressed: bool = false
 ## Set by DribbleAssist: the dribbler goes to stop the ball (no touch forward).

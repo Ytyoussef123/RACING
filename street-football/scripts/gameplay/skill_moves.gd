@@ -40,6 +40,40 @@ static func perform(player: Player, ctx: MatchContext, flick: Vector3, roll: flo
 	return move
 
 
+## A move asked by name with the SPRINT button: "dodge_left", "dodge_right" (SideDodge, anyone) or
+## "roulette" (only a player with the roulette special skill). Returns the move done, "failed", or
+## "" when this player cannot do it (nothing happens, he goes on sprinting).
+static func perform_named(player: Player, ctx: MatchContext, move: String, roll: float = -1.0) -> String:
+	var dodge := move.begins_with("dodge")
+	var kind := "dodge" if dodge else move
+	if kind != "dodge" and kind != "roulette":
+		return ""
+	if not _can(player, kind):
+		return ""
+	if ctx.possession.holder == null:
+		# Asked between two touches of his run: the ball is at his foot now (BallHandling).
+		ctx.possession.take(player, ctx.ball)
+	var chance := success_chance(player) + (_num("dodge_success_bonus", 0.25) if dodge else 0.0)
+	var success_roll := roll if roll >= 0.0 else ctx.rng.randf()
+	if success_roll >= minf(chance, _num("max_success", 0.97)):
+		_bad_touch(player, ctx)
+		ctx.emit_event("skill", player.position, 0.0, "SKILL_FAILED")
+		return "failed"
+	var side := 1.0
+	if dodge:
+		side = 1.0 if move == "dodge_right" else -1.0
+		SideDodge.play(player, ctx, side)
+		fool_defenders(player, ctx)
+		player.animate("feint", side)
+	else:
+		# Straight back: no lean, so he comes out on the side with room.
+		side = RouletteMove.exit_side(player, ctx, -player.motion.facing)
+		player.roulette.start(player, ctx, side)
+		player.animate("roulette", side, 0.0, RouletteMove.windup())
+	ctx.emit_event("skill", player.position, 1.0, "SKILL_" + kind.to_upper())
+	return kind
+
+
 ## Stars and dribbling decide how often a move works.
 static func success_chance(player: Player) -> float:
 	var stars := player.profile.skill_moves if player.profile != null else 3
@@ -78,6 +112,8 @@ static func _can(player: Player, move: String) -> bool:
 		return false
 	var special := {"elastico": "flip_flap", "roulette": "roulette", "rainbow": "rainbow", "nutmeg": "nutmeg",
 		"heel_flick": "heel_flick"}
+	if move == "dodge":
+		return stars >= int(_num("dodge_min_stars", 1.0))
 	if special.has(move):
 		return player.profile != null and player.profile.special_skills.has(str(special[move]))
 	return true
