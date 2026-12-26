@@ -3,6 +3,7 @@
 Last change: 2026-12-24, created (branch `claude/project-thread-uxabsz`).
 
 ## What it does now
+- Crosses have the arms, swing and lean of `KickShape` since 2026-12-26 (`shooting.md`).
 - A lofted pass from the wing toward the middle, near the opponents' goal, plays a cross instead of the long pass: `cross_stand` under `cross_stand_speed` 2 m/s, else `cross_run`.
 - Look only: where the ball goes, its speed and the 0.3 s of swing are those of the lofted pass (`passing-and-receiving.md`), and the action stays "pass_long" (standing foot, hips, foot on the ball).
 - On the run his legs run again after the kick (`kick_run_through`, `kick_run_out`), as for a pass.

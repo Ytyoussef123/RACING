@@ -19,6 +19,12 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
+### 2026-12-26: natural running and kicking, step 1 of the plan for the complete game (no APK)
+- User: 5v5 first, continue this game; from the plan he chose "Natural running and kicking" first.
+- Run: the ball stays about 0.5 m ahead (0.4 to 0.62 by the dribbling stat) instead of up to 1 m. Kicks: the leg swings back and goes up after the ball, the arms open, the chest leans back on a lofted pass (`KickShape`). The buttons answer as fast as before.
+- Found on the way: on some strides the ball left while the foot was still up to 0.7 m away. Fixed: at most 0.04 m on the 6 strides measured for 8 kinds of kick.
+- New tool `tests/kick_film.tscn`. All 20 suites 0 failures; match balance 2.50 goals, 9.8 shots, 4.7 saves per 150 s. Not tested on a phone. Branch `claude/project-thread-fm1zba`, from `claude/project-thread-wwzhm6` (9cc76dd).
+
 ### 2026-12-26: our method written down (documents only, no APK)
 - User request: a written method of everything learned, so the next player, movement or celebration is right much sooner and nothing is forgotten.
 - New folder `docs/method/`: an index and one page per subject (new player, movements, celebrations, duels, tactics and difficulty, goalkeeper, screens, commentary, replacements, APK), each with the steps in order, the problems we had and what fixed them, and what to check before showing the user. Sources: this journal, the feature files, the work threads; paths and names checked against the files.

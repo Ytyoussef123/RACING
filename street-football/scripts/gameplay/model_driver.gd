@@ -17,6 +17,7 @@ var _stance: KickStance = KickStance.new()
 var _cut: CutStance = CutStance.new()
 var _head: HeadLook = HeadLook.new()
 var _arms: CheerArms = CheerArms.new()
+var _shape: KickShape = KickShape.new()
 ## The way the body is shown (radians): see _steady.
 var _shown_way: float = 0.0
 var _steady_off: float = 0.0
@@ -91,6 +92,9 @@ func update(delta: float, speed: float, forward: float, sideways: float, facing:
 	var loose: Array = _cfg.get("plant_free_actions", [])
 	limbs.plant = move_toward(limbs.plant, 0.0 if loose.has(_a.action) else 1.0, delta * _n("plant_weight_rate", 8.0))
 	_reach_for_ball()
+	_shape.update(delta, _a, limbs)
+	_model.open = _shape.arms
+	_model.kicking = _a.side if _shape.swinging else 0.0
 	_arms.update(delta, _a, limbs, _model.place(), _model.way())
 	_head.update(delta, _a, _model.place(), _model.way(), loose.has(_a.action))
 	limbs.look_yaw = _head.yaw
@@ -103,7 +107,7 @@ func update(delta: float, speed: float, forward: float, sideways: float, facing:
 	_model.action_weight = 1.0 if not _a.action in ["receive", "receive_air"] else lerpf(1.0, _n("receive_run_weight", 0.3), smoothstep(1.2, 3.5, speed))
 	if _a.action in ["pass", "pass_long", "kick", "kick_power", "kick_placed", "kick_long", "chip"] or _a.clip == "receive_front":
 		# Standing, the leg goes on after the ball to the end; running, his legs run again sooner.
-		_model.action_weight = 1.0 - smoothstep(1.2, 3.5, speed) * smoothstep(_n("kick_run_through", 0.16), _n("kick_run_out", 0.4), _a.action_time - _a.lead)
+		_model.action_weight = 1.0 - smoothstep(1.2, 3.5, speed) * smoothstep(_run_again("kick_run_through", 0.16), _run_again("kick_run_out", 0.4), _a.action_time - _a.lead)
 	_model.apply(delta, _a.pose, "" if _a.action.is_empty() else _a.clip, _a.action_time, _a.action_duration, _a.side if not _a.action.is_empty() else _a.windup_side,
 		_a.keeper, _a.windup, _a.windup_amount, _a.lead)
 
@@ -201,6 +205,9 @@ func _reach_for_ball() -> void:
 		var w := smoothstep(0.0, 1.0, time / contact) if time < contact else 1.0 - smoothstep(0.0, out, time - contact - with_ball)
 		var ground := Vector3(_contact_at.x, 0.0, _contact_at.z).distance_to(Vector3(_model.place().x, 0.0, _model.place().z))
 		limbs.foot_goal = _contact_at
+		if not touch_again and time < contact and _a.action in ["kick", "kick_power", "kick_placed", "kick_long", "chip"]:
+			# The leg swings back first: the foot goes to the ball in the last part.
+			w = pow(clampf((time / contact - _n("reach_kick_from", 0.5)) / (1.0 - _n("reach_kick_from", 0.5)), 0.0, 1.0), 2.0)
 		if not touch_again and (_a.action == "pass" or _a.action == "pass_long"):
 			# The foot swings back first, comes faster and faster, and goes on a little after the ball.
 			var through := maxf(0.0, time - contact)
@@ -262,6 +269,12 @@ func _watch_for_stop(delta: float, speed: float) -> void:
 func _change_gait() -> void:
 	if _a.action.is_empty() and _a.touch_time < 0.0:
 		_a.joins(-_n("carry_gait_seconds", 0.22))
+
+
+## Seconds after the ball when his legs start to run again, and when they run: a full kick has its own.
+func _run_again(key: String, fallback: float) -> float:
+	var shape: Dictionary = (_cfg.get("kick_shapes", {}) as Dictionary).get(_a.clip, {})
+	return float(shape.get(key, _n(key, fallback)))
 
 
 func _n(key: String, fallback: float) -> float:

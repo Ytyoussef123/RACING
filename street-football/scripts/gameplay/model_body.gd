@@ -55,6 +55,10 @@ var guard_side: float = 1.0
 ## Body against body: how much of the coded arm (PlayerAnimator._brace) is shown, and which one (+1 right).
 var brace: float = 0.0
 var brace_side: float = 1.0
+## How much of the coded arms of a kick (KickShape) is shown.
+var open: float = 0.0
+## The foot that swings at the ball (+1 right, -1 left), 0: none.
+var kicking: float = 0.0
 ## How much of the coded arms after a goal (PlayerAnimator._open_arms) is shown.
 var cheer: float = 0.0
 var _guard_phase: float = 0.0
@@ -327,6 +331,9 @@ func apply(delta: float, p: RigPose, action: String, time: float, duration: floa
 	if cheer > 0.01:
 		for part: String in ["LeftArm", "LeftForeArm", "RightArm", "RightForeArm"]:
 			_locals[int(_bones[part])] = _locals[int(_bones[part])].slerp(coded[int(_bones[part])], cheer)
+	if open > 0.0:
+		for part: String in ["LeftArm", "LeftForeArm", "RightArm", "RightForeArm"]:
+			_locals[int(_bones[part])] = _locals[int(_bones[part])].slerp(coded[int(_bones[part])], open)
 	if limbs.posture != null:
 		_blender.slope_shoulders(_locals, deg_to_rad(float(_cfg("photo_shoulder_slope_degrees", 0.0))), deg_to_rad(float(_cfg("photo_shoulder_back_degrees", 0.0))))
 	else:
@@ -338,6 +345,7 @@ func apply(delta: float, p: RigPose, action: String, time: float, duration: floa
 
 func _place_limbs(delta: float) -> void:
 	limbs.place(delta, _locals, _hips_at)
+	_carry.kicking = -1 if kicking == 0.0 else 0 if kicking < 0.0 else 1
 	_carry.finish(delta, _skeleton, _blender.active, _bones["Hips"], started, started_lead, limbs.legs())
 
 

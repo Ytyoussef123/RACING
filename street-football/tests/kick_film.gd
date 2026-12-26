@@ -1,0 +1,201 @@
+extends Node
+## Films the run with the ball and the kicks of the person's player in the light of a real court, and
+## measures them (how far the arms open, how far the foot goes back, how high it goes after the ball):
+##   xvfb-run -a -s "-screen 0 960x540x24" godot --path . --rendering-driver opengl3 --resolution 960x540 \
+##     res://tests/kick_film.tscn -- out=/tmp/kicks only=shot,pass_run view=side every=2
+## Headless, without out=: the numbers only ("KICK FILM" lines). from, to: seconds around the contact.
+## view: "side" or "game" (the camera of a match). Pictures: <case>_<number>.jpg, the contact is number 500.
+
+const MATCH_SCENE := preload("res://scenes/match/match.tscn")
+const DT := 1.0 / 60.0
+## kind: "" (no kick) or the button; hold: frames; run: how much of the stick; way: where he aims.
+const CASES := {
+	"run": {"kind": "", "run": 1.0},
+	"sprint": {"kind": "", "run": 1.0, "sprint": true},
+	"shot": {"kind": "shot", "hold": 38, "run": 1.0},
+	"shot_soft": {"kind": "shot", "hold": 20, "run": 1.0},
+	"shot_tap": {"kind": "shot", "hold": 5, "run": 1.0},
+	"shot_stand": {"kind": "shot", "hold": 38, "run": 0.0},
+	"shot_sprint": {"kind": "shot", "hold": 38, "run": 1.0, "sprint": true},
+	"shot_low": {"kind": "shot", "hold": 30, "run": 1.0, "type": "low"},
+	"shot_curl": {"kind": "shot", "hold": 30, "run": 1.0, "type": "curl"},
+	"pass_run": {"kind": "pass", "hold": 6, "run": 1.0, "way": Vector3(1.0, 0.0, -0.35)},
+	"pass_sprint": {"kind": "pass", "hold": 6, "run": 1.0, "sprint": true, "way": Vector3(1.0, 0.0, -0.35)},
+	"pass_side": {"kind": "pass", "hold": 6, "run": 1.0, "way": Vector3(0.3, 0.0, -1.0)},
+	"pass_stand": {"kind": "pass", "hold": 6, "run": 0.0, "way": Vector3(1.0, 0.0, -0.2)},
+	"through_run": {"kind": "through", "hold": 6, "run": 1.0, "way": Vector3(1.0, 0.0, -0.35)},
+	"lofted": {"kind": "pass", "hold": 30, "run": 0.0, "lofted": true, "way": Vector3(1.0, 0.0, -0.2)},
+	"lofted_run": {"kind": "pass", "hold": 30, "run": 1.0, "lofted": true, "way": Vector3(1.0, 0.0, -0.35)},
+}
+
+var _out := ""
+var _view := "side"
+var _every := 2
+## The frame the button is pressed (press=): another one meets another stride.
+var _press := 70
+var _from := -0.4
+var _to := 0.7
+var _game: Node
+var _camera: Camera3D
+
+
+func _ready() -> void:
+	var only: PackedStringArray = []
+	for arg in OS.get_cmdline_user_args():
+		var parts := arg.split("=")
+		match parts[0]:
+			"out":
+				_out = parts[1]
+			"only":
+				only = parts[1].split(",")
+			"view":
+				_view = parts[1]
+			"every":
+				_every = int(parts[1])
+			"press":
+				_press = int(parts[1])
+			"from":
+				_from = float(parts[1])
+			"to":
+				_to = float(parts[1])
+	if not _out.is_empty():
+		DirAccess.make_dir_recursive_absolute(_out)
+	MatchSetup.test_mode = true
+	MatchSetup.test_seed = 3
+	_game = MATCH_SCENE.instantiate()
+	add_child(_game)
+	for i in range(4):
+		await get_tree().process_frame
+	_game.process_mode = Node.PROCESS_MODE_DISABLED
+	for child in _game.get_children():
+		if child is CanvasLayer:
+			child.visible = false
+	_camera = Camera3D.new()
+	add_child(_camera)
+	_camera.fov = 30.0
+	if _view == "game":
+		_game._camera.current = true
+	else:
+		_camera.current = true
+	for name: String in CASES:
+		if only.is_empty() or only.has(name):
+			# Played twice: the first time finds the moment the foot meets the ball.
+			var contact := await _play(name, -1)
+			await _play(name, contact)
+	print("KICK FILM DONE")
+	get_tree().quit()
+
+
+## Plays a case; returns the frame the ball left (the middle of the run when there is no kick).
+func _play(name: String, contact: int) -> int:
+	var setup: Dictionary = CASES[name]
+	var ctx: MatchContext = _game.ctx
+	ctx.rng.seed = 5
+	for p in ctx.all_players:
+		p.reset_to(Vector3(-18.0 + p.slot_index, 0.0, 11.0 if p.team.index == 0 else -11.0), Vector3.RIGHT)
+		p.set_selected(false)
+	var a: Player = ctx.teams[0].outfield()[0]
+	for p in ctx.teams[0].outfield():
+		if BodyDress.is_photo(p.model_scene().get_file().get_basename()):
+			a = p
+			break
+	var b: Player = ctx.teams[0].outfield()[3] if ctx.teams[0].outfield()[3] != a else ctx.teams[0].outfield()[2]
+	var way: Vector3 = (setup.get("way", Vector3.RIGHT) as Vector3).normalized()
+	var shot := str(setup["kind"]) == "shot"
+	a.reset_to(Vector3(4.0 if shot else -9.0, 0.0, 0.0), Vector3.RIGHT)
+	b.reset_to(a.position + Vector3(4.5, 0.0, 0.0) * float(setup["run"]) + way * (13.0 if setup.has("lofted") else 7.0), Vector3.LEFT)
+	a.set_selected(true)
+	# The same stride every time, so two versions can be compared.
+	a._animator.model._phase = 0.0
+	a._animator.model._clock = 1.0
+	a._animator._clock = 1.0
+	ctx.ball.place(a.position + Vector3(0.48, ctx.ball.radius, 0.0))
+	ctx.possession.take(a, ctx.ball)
+	var kicks := ctx.possession.kick_count
+	var kicked := -1
+	var ahead: Array[float] = []
+	var numbers := {"span": 0.0, "span_hit": 0.0, "back": 0.0, "high": 0.0, "high_at": 0.0, "lean": 0.0, "miss": 9.0}
+	var look := a.position
+	var last_ball := ctx.ball.position
+	for i in range(_press + 130):
+		a.intent = PlayerIntent.new()
+		a.intent.move = Vector3.RIGHT * float(setup["run"])
+		a.intent.sprint = bool(setup.get("sprint", false)) and i < _press
+		a.intent.aim = way
+		var held := i >= _press and i < _press + int(setup.get("hold", 0))
+		match str(setup["kind"]):
+			"shot":
+				a.intent.shoot_held = held
+				a.intent.shot_type = str(setup.get("type", ""))
+			"pass":
+				a.intent.pass_held = held
+				a.intent.pass_lofted = setup.has("lofted")
+			"through":
+				a.intent.through_held = held
+		b.intent = PlayerIntent.new()
+		b.intent.face = Steering.flat(ctx.ball.position - b.position)
+		last_ball = ctx.ball.position
+		for p: Player in [a, b]:
+			DribbleAssist.adjust(p, ctx)
+			p.move(DT, ctx.court, ctx.possession.holder == p)
+		for p: Player in [a, b]:
+			p.handling.update(DT, p, ctx)
+		_game._ball.simulate(DT, ctx.court)
+		_game._ball._show()
+		ctx.events.clear()
+		for p in ctx.all_players:
+			p.update_look(DT)
+		if kicked < 0 and ctx.possession.kick_count > kicks:
+			kicked = i
+		if kicked < 0 and i > 40:
+			ahead.append((ctx.ball.position - a.position).x)
+		look = look.lerp(a.position, 0.3)
+		if _view == "game":
+			_game._camera.follow(DT, ctx.ball.position, ctx.ball.velocity, ctx.court)
+		if contact >= 0:
+			_measure(a, (i - contact) * DT, numbers)
+			if i == contact - 1 or i == contact:
+				# How far the foot is from the ball it plays (ankle or toes to the skin of the ball).
+				numbers["miss"] = minf(numbers["miss"], _foot_to(a, last_ball))
+			var off := i - contact
+			if not _out.is_empty() and off * DT >= _from and off * DT <= _to and off % _every == 0:
+				_camera.look_at_from_position(look + Vector3(0.6, 1.5, 6.4), look + Vector3(0.3, 0.85, 0.0), Vector3.UP)
+				await RenderingServer.frame_post_draw
+				get_viewport().get_texture().get_image().save_jpg(_out.path_join("%s_%03d.jpg" % [name, 500 + off]), 0.9)
+	if contact >= 0:
+		print("KICK FILM %s: ball ahead %.2f to %.2f m (mean %.2f)%s" % [name, ahead.min(), ahead.max(), ahead.reduce(func(s: float, v: float) -> float: return s + v) / ahead.size(),
+			"" if str(setup["kind"]).is_empty() else ", leaves %d frames after the finger, arms open %.2f m (at the ball %.2f), foot %.2f m behind, %.2f m high %.2f s after, chest leans back %.0f degrees, foot %.2f m from the ball it plays" % [
+			contact - _press - int(setup["hold"]), numbers["span"], numbers["span_hit"], numbers["back"], numbers["high"], numbers["high_at"], numbers["lean"], numbers["miss"]]])
+	return kicked if kicked >= 0 else _press + 40
+
+
+## `at`: seconds since the contact.
+func _measure(p: Player, at: float, n: Dictionary) -> void:
+	if at < -0.3 or at > 0.6:
+		return
+	var s := ModelLibrary.find(p.get_node("Body"), "Skeleton3D") as Skeleton3D
+	var bones: Dictionary = p._animator.model._bones
+	var place := func(bone: String) -> Vector3: return s.global_transform * s.get_bone_global_pose(bones[bone]).origin
+	var hips: Vector3 = place.call("Hips")
+	var foot: Vector3 = place.call("RightFoot" if p._animator.side > 0.0 else "LeftFoot")
+	var span: float = (place.call("LeftHand") as Vector3).distance_to(place.call("RightHand"))
+	n["span"] = maxf(n["span"], span)
+	if absf(at) < 0.01:
+		n["span_hit"] = span
+	if at <= 0.0:
+		n["back"] = maxf(n["back"], hips.x - foot.x)
+	elif foot.y > float(n["high"]) and foot.x > hips.x:
+		n["high"] = foot.y
+		n["high_at"] = at
+	var trunk: Vector3 = (place.call("Neck") as Vector3) - hips
+	n["lean"] = maxf(n["lean"], rad_to_deg(atan2(-trunk.dot(p.motion.facing), trunk.y)))
+
+
+func _foot_to(p: Player, ball: Vector3) -> float:
+	var s := ModelLibrary.find(p.get_node("Body"), "Skeleton3D") as Skeleton3D
+	var name := "Right" if p._animator.side > 0.0 else "Left"
+	var near := 9.0
+	for bone: String in ["Foot", "ToeBase"]:
+		var at := s.global_transform * s.get_bone_global_pose(p._animator.model._bones[name + bone]).origin
+		near = minf(near, at.distance_to(ball) - 0.11)
+	return near

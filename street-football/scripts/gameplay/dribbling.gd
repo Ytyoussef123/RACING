@@ -199,7 +199,7 @@ static func _reach_for(mode: Mode) -> float:
 			return _cfg("dribble_sprint_reach", 0.5)
 		Mode.KNOCK_ON:
 			return _cfg("knock_on_reach", 0.6)
-	return _cfg("dribble_touch_reach", 0.75)
+	return _cfg("dribble_run_reach", 0.55)
 
 
 ## True when `player` (an opponent of the dribbler) is closer to a ball knocked ahead of him, once
@@ -219,10 +219,10 @@ static func can_steal(player: Player, ctx: MatchContext) -> bool:
 	return holder_dist > exposed and player.flat_distance_to(ctx.ball.position) < holder_dist
 
 
-## A touch ahead: the ball gets the player's speed plus an extra. Walking, sprinting and the
-## knock-on aim the ball at a gap ahead of him (its farthest point): dribble_walk_gap and
+## A touch ahead: the ball gets the player's speed plus what takes it a gap ahead of him (its
+## farthest point): dribble_walk_gap, dribble_run_gap and
 ## _sprint_gap (good dribblers a little closer, never beyond a knock-on), knock_on_distance (always exact).
-## Running keeps its extra speed (dribble_touch_extra_*).
+## The computer's player who prepares a shot keeps a small extra speed (dribble_touch_extra_min).
 func _touch(player: Player, ctx: MatchContext, to_ball: Vector3, dir: Vector3, player_along: float,
 		mode: Mode, charging: bool) -> void:
 	var ball := ctx.ball
@@ -248,9 +248,7 @@ func _touch(player: Player, ctx: MatchContext, to_ball: Vector3, dir: Vector3, p
 		# Just out of a sprint, still faster than a run: a short touch, he is slowing down.
 		extra = _push_for_gap(_cfg("dribble_sprint_gap_short", 0.55) * closer, ahead, player_along)
 	else:
-		var run_speed := _cfg("run_speed", 4.5) * player.motion.speed_factor
-		extra = lerpf(_cfg("dribble_touch_extra_min", 1.2), _cfg("dribble_touch_extra_run", 1.7),
-			clampf(player_along / maxf(0.1, run_speed), 0.0, 1.0)) * closer
+		extra = _push_for_gap(_cfg("dribble_run_gap", 0.5) * closer, ahead, player_along)
 	# Push along the wanted direction, steering the ball back onto the line in front of him.
 	var lateral := to_ball - dir * to_ball.dot(dir)
 	var v := dir * (player_along + extra) - lateral * _cfg("dribble_touch_centering", 2.5)

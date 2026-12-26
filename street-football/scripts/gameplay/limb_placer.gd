@@ -22,6 +22,10 @@ var plant: float = 1.0
 var foot_side: float = 1.0
 var foot_goal: Vector3 = Vector3.ZERO
 var foot_weight: float = 0.0
+## A kick (KickShape), radians: the thigh of that leg swings back (+) or up (-), its knee folds, the chest leans back.
+var swing_thigh: float = 0.0
+var swing_knee: float = 0.0
+var lean_back: float = 0.0
 ## The way the ball is sent when the inside of the foot plays it (flat), or zero: the toe or the top plays it.
 var foot_inside: Vector3 = Vector3.ZERO
 ## The sole is on top of the ball.
@@ -112,7 +116,7 @@ func place(delta: float, locals: Array[Quaternion], hips_at: Vector3) -> void:
 	var warp := Basis(Vector3.UP, -travel)
 	var hips_bone := _trunk[0]
 	var hips_turn := Basis(locals[hips_bone])
-	var lean := Basis.from_euler(Vector3(lean_forward, 0.0, -lean_side))
+	var lean := Basis.from_euler(Vector3(lean_forward - lean_back, 0.0, -lean_side))
 	var hips_basis := lean * Basis(Vector3.UP, -travel * _n("travel_hips_share", 0.6)) * hips_turn
 	var hips_pos := hips_at + lean * Vector3(0.0, hips_at.y, 0.0) - Vector3(0.0, hips_at.y, 0.0)
 	hips_pos.y -= (_hips_drop + crouch) / unit
@@ -127,6 +131,9 @@ func place(delta: float, locals: Array[Quaternion], hips_at: Vector3) -> void:
 		# The recorded leg, turned the way he goes: hip, knee, ankle, ball of the foot.
 		var thigh := warp * hips_turn * Basis(locals[leg[0]])
 		var shin := thigh * Basis(locals[leg[1]])
+		if (swing_thigh != 0.0 or swing_knee != 0.0) and (foot_side < 0.0) == (i == 0):
+			shin = Basis(Vector3.RIGHT, swing_thigh + swing_knee) * shin
+			thigh = Basis(Vector3.RIGHT, swing_thigh) * thigh
 		var foot := shin * Basis(locals[leg[2]])
 		var hip := hips_at + warp * (hips_turn * _origin[leg[0]])
 		var knee := hip + thigh * _origin[leg[1]]

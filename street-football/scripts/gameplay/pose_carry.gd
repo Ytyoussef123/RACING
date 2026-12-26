@@ -17,6 +17,8 @@ var _feet_gaps: Array = []
 ## A foot that would jump inside a movement (its goal changed) goes there in carry_jump_seconds: gap, seconds left.
 var _jump: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
 var _jump_left: Array[float] = [0.0, 0.0]
+## The leg that swings at the ball (0 left, 1 right, -1 none): it may go faster (carry_kick_speed).
+var kicking: int = -1
 var _hips_world: Vector3 = Vector3.ZERO
 var _left: float = 0.0
 var _seconds: float = 0.1
@@ -77,15 +79,18 @@ func _catch_jumps(delta: float, skeleton: Skeleton3D, hips: int, legs: Array) ->
 	if _feet.size() < legs.size() or moved.length() > 1.0:
 		_jump_left = [0.0, 0.0]
 		return
-	var seconds := _n("carry_jump_seconds", 0.12)
 	for i in range(legs.size()):
+		var seconds := _n("carry_kick_seconds", 0.05) if i == kicking else _n("carry_jump_seconds", 0.12)
 		var foot := to_world * skeleton.get_bone_global_pose(legs[i][2])
 		_jump_left[i] = maxf(0.0, _jump_left[i] - delta)
-		var part := smoothstep(0.0, 1.0, _jump_left[i] / seconds)
+		var part := smoothstep(0.0, 1.0, minf(1.0, _jump_left[i] / seconds))
 		var at := foot.origin + _jump[i] * part
 		# A foot on the ground stays while the body goes on: it is not a jump.
 		var step := at - _feet[i].origin
-		if minf(step.length(), (step - moved).length()) > _n("carry_jump_speed", 16.0) * delta:
+		var most := _n("carry_kick_speed", 30.0) if i == kicking else _n("carry_jump_speed", 16.0)
+		# A kick has no time to begin its jump again.
+		var on_way := i == kicking and _jump_left[i] > 0.0
+		if not on_way and minf(step.length(), (step - moved).length()) > most * delta:
 			_jump[i] = _feet[i].origin + moved * 0.5 - foot.origin
 			_jump_left[i] = seconds
 			at = foot.origin + _jump[i]
