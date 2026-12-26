@@ -40,6 +40,10 @@ var energy: float = 1.0
 ## Keeper only: the ball is in his hands (KeeperHands), and for how long (seconds).
 var ball_in_hands: bool = false
 var hands_time: float = 0.0
+## Keeper only: seconds since he began to put the ball down (below 0: he is not putting it down).
+var place_time: float = -1.0
+## Keeper only: seconds left during which the other side still leaves him the ball he has just put down.
+var placed_left: float = 0.0
 ## Where he caught it, from his feet (KeeperHands brings it to his chest).
 var caught_at: Vector3 = Vector3.ZERO
 ## The match ball, for the look only (head, feet and hands follow it); set by BallHandling.
@@ -265,6 +269,8 @@ func reset_to(ground_position: Vector3, facing: Vector3) -> void:
 	ghost_timer = 0.0
 	ball_in_hands = false
 	hands_time = 0.0
+	place_time = -1.0
+	placed_left = 0.0
 	handling.reset()
 	roulette.cancel()
 	ai.reset()

@@ -1,7 +1,7 @@
 class_name KeeperOutlet
 extends RefCounted
 ## Where the keeper plays the ball: a teammate nobody can beat to it. For a throw (or a pass with the
-## feet) every opponent is timed to each point of the ball's way; a long kick goes over them, but
+## feet) every opponent is timed to each point of the ball's way; a long ball goes over them, but
 ## nobody may stand close in front of him. When nobody is free he waits and steps aside from the
 ## opponent in his way (step_aside); at the end he clears it where there is most room (clear_way).
 ## Used by KeeperAI, and for the human's keeper when his time is up (BallHandling).
@@ -22,7 +22,7 @@ static func best(keeper: Player, ctx: MatchContext) -> Dictionary:
 		var score: float
 		var long := d > throw_max
 		if long:
-			if not keeper.ball_in_hands or room(keeper, mate.position, ctx) < _n("keeper_outlet_front_room", 1.2):
+			if room(keeper, mate.position, ctx) < _n("keeper_outlet_front_room", 1.2):
 				continue
 			score = minf(keeper.team.opponent.nearest_distance_to(mate.position), 4.0) * 0.1 - _n("keeper_outlet_long_cost", 0.3)
 		else:

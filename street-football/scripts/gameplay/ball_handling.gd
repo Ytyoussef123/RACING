@@ -189,8 +189,10 @@ func update(delta: float, player: Player, ctx: MatchContext) -> void:
 ## Keeper with the ball in his hands: hold it, put it down on a double tap, play it when the
 ## time in his hands is up (keeper_hands_seconds).
 func _in_hands(player: Player, ctx: MatchContext, delta: float) -> void:
-	if player.intent.drop_ball:
-		KeeperHands.drop(player, ctx)
+	if player.intent.drop_ball and not KeeperHands.placing(player):
+		KeeperHands.drop(player)
+	if KeeperHands.placing(player):
+		KeeperHands.put_down(player, ctx, delta)
 		return
 	KeeperHands.hold(player, ctx)
 	player.hands_time += delta
@@ -209,6 +211,7 @@ func _tick_timers(delta: float, player: Player, ctx: MatchContext) -> void:
 	_tackle_cooldown = maxf(0.0, _tackle_cooldown - delta)
 	_shoulder_cooldown = maxf(0.0, _shoulder_cooldown - delta)
 	_skill_cooldown = maxf(0.0, _skill_cooldown - delta)
+	player.placed_left = maxf(0.0, player.placed_left - delta)
 	# A button pressed while the pass is still coming to him is not forgotten on the way.
 	var early := player.selected and _queue_timer > 0.0 and ctx.possession.holder == null and ctx.possession.pass_target == player
 	if not early:

@@ -19,6 +19,11 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
+### 2026-12-26: the keeper restarts calmly (no APK)
+- User: "3 4 5" on the list drawn from his eFootball video; this is point 5. The computer's keeper holds the ball 2 s, puts it down with his hands, stands over it, then passes: about 4 to 5 s instead of 1 to 2 s. The other side's computer players walk back meanwhile. With an opponent close he throws it from his hands.
+- Found on the way and fixed: a ball caught in a dive could be stolen while the keeper was still on the ground.
+- New checks in `keeper_test`. Balance about the same (3.67 -> 3.33 goals a match, 6 matches). Details: `docs/features/ai.md`.
+
 ### 2026-12-25: 0.9.16 (code 25): new bodies, kicks while running, celebrations, three DeepMotion movements
 - User: "Genere le. Apk". It holds everything since 0.9.15: rebuilt bodies and straight posture, pass and cross while running with the power bar, goal celebrations, long pass at real speed, control in front and cross on the run from his DeepMotion files.
 - Menu pictures kept: his three men already come from his own models. The other 44 were rendered again (`tests/menu_pictures.gd`) and compared: no better, so not replaced.

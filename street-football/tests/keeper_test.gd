@@ -1,7 +1,8 @@
 extends "res://tests/team_ai_test.gd"
 ## Headless checks of the goalkeeper with the ball, run by CI:
 ##   godot --headless --path street-football res://tests/keeper_test.tscn
-## Nobody can push him or the ball into his goal, and he does not give the ball to an opponent.
+## Nobody can push him or the ball into his goal, he does not give the ball to an opponent, and he
+## restarts calmly: he holds the ball, puts it down and passes it.
 ## Prints "TEST PASS" / "TEST FAIL" lines, then "KEEPER TESTS DONE: N failure(s)".
 
 
@@ -11,6 +12,8 @@ func _ready() -> void:
 		team.keeper.is_keeper = true
 	_test_charged()
 	_test_opponent_in_front()
+	_test_calm_restart()
+	_test_caught_in_a_dive()
 	print("KEEPER TESTS DONE: %d failure(s)" % _failures)
 	get_tree().quit(1 if _failures > 0 else 0)
 
@@ -98,3 +101,54 @@ func _test_opponent_in_front() -> void:
 			stuck += 0 if kicked else 1
 		_check("keeper: an opponent %.1f m in front of him does not get the ball" % near, given <= 1, "given=%d of 12" % given)
 		_check("keeper: he plays it all the same (%.1f m)" % near, stuck == 0, "stuck=%d" % stuck)
+
+
+## The keeper catches the ball with a computer opponent near him: the opponent leaves him room, he
+## puts the ball down, looks up and passes it to a teammate.
+func _test_calm_restart() -> void:
+	var line := _ctx.court.half_length
+	var runs := 8
+	var placed := 0
+	var kept := 0
+	var soonest := INF
+	var latest := 0.0
+	for run in range(runs):
+		var z := -2.0 + 4.0 * run / (runs - 1.0)
+		_place([[-17, 0], [4, 3], [2, -5], [8, 5.0 - run], [line - 4.0, z]],
+			[[line - 1.5, z], [12, 7], [10, -7], [4, 2], [-2, -3]], null, Vector3(line - 1.8, 0.0, z))
+		_ctx.possession.take(_away.keeper, _ctx.ball)
+		KeeperHands.take(_away.keeper, _ctx)
+		var put_down := false
+		var kicked := -1.0
+		for i in range(720):
+			for team in _ctx.teams:
+				team.brain.update(DT, _ctx, null)
+			_step_match()
+			if kicked < 0.0 and _ctx.possession.holder == _away.keeper and not _away.keeper.ball_in_hands:
+				put_down = true
+			if kicked < 0.0 and _ctx.possession.holder != _away.keeper:
+				kicked = i * DT
+			if kicked >= 0.0 and _ctx.possession.holder != null:
+				break
+		placed += 1 if put_down else 0
+		kept += 1 if _ctx.possession.holder != null and _ctx.possession.holder.team == _away else 0
+		soonest = minf(soonest, kicked)
+		latest = maxf(latest, kicked)
+	_check("keeper: left alone, he puts the ball down", placed == runs, "placed=%d of %d" % [placed, runs])
+	_check("keeper: he takes his time, but not too long", soonest > 3.0 and latest < 7.0, "from %.1f to %.1f s" % [soonest, latest])
+	_check("keeper: his restart goes to a teammate", kept >= runs - 1, "kept=%d of %d" % [kept, runs])
+
+
+## Caught in a dive, the ball is far from his feet: an opponent beside it does not take it.
+func _test_caught_in_a_dive() -> void:
+	var line := _ctx.court.half_length
+	_place([[-17, 0], [-10, 0], [-8, 4], [-6, -4], [0, 0]],
+		[[line - 1.0, 0], [-3, 9], [-3, -9], [-5, 7], [-5, -7]], null, Vector3(line - 1.3, 0.0, 1.6))
+	var keeper := _away.keeper
+	_ctx.ball.place(keeper.position + Vector3(-0.3, 0.4, 1.6))
+	_ctx.possession.take(keeper, _ctx.ball)
+	KeeperHands.take(keeper, _ctx)
+	keeper.handling.time_on_ball = 5.0
+	var attacker := _home.players[4]
+	attacker.reset_to(_ctx.ball.position + Vector3(-0.4, 0.0, 0.0), Vector3.RIGHT)
+	_check("keeper: a ball caught in a dive cannot be stolen", not Dribbling.can_steal(attacker, _ctx))

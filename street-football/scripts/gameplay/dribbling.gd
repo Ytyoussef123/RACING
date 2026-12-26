@@ -195,7 +195,8 @@ static func _reach_for(mode: Mode) -> float:
 ## the dribbler has had it for steal_wait seconds (AiTuning of the player's side).
 static func can_steal(player: Player, ctx: MatchContext) -> bool:
 	var holder := ctx.possession.holder
-	if holder == null or holder.team == player.team:
+	# Caught in a dive, the ball is far from his feet: it is his all the same.
+	if holder == null or holder.team == player.team or holder.ball_in_hands:
 		return false
 	if player.team.tuning != null and holder.handling.time_on_ball < player.team.tuning.steal_wait:
 		return false

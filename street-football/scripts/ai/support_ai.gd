@@ -13,6 +13,10 @@ static func intent_for(player: Player, delta: float, ctx: MatchContext, brain: T
 		return ReceiveAssist.ai_intent(player, ctx)
 	if AttackRoles.in_possession(player.team, ctx):
 		return AttackShape.intent_for(player, delta, ctx, brain)
+	if KeeperRestart.other_keeper_restarts(player.team, ctx):
+		brain.plays.press_left = 0.0
+		if player == brain.chaser:
+			return KeeperRestart.give_way(player, delta, ctx)
 	if player == brain.chaser:
 		var chase := _chase(player, delta, ctx)
 		if brain.plays.press_left > 0.0 and player.flat_distance_to(ctx.ball.position) > Steering.num("press_back_sprint_distance", 1.5):
@@ -57,6 +61,8 @@ static func _apart(player: Player, target: Vector3, ctx: MatchContext) -> Vector
 static func _keep_room(player: Player, spot: Vector3, ctx: MatchContext) -> Vector3:
 	var ball := Steering.flat(ctx.ball.position)
 	var room := Steering.num("press_room", 4.5)
+	if KeeperRestart.other_keeper_restarts(player.team, ctx):
+		room = Steering.num("keeper_give_way_distance", 7.0)
 	var away := Steering.flat(spot) - ball
 	var d := away.length()
 	if d >= room or player.team.closest_outfield_to(ctx.ball.position) == player:

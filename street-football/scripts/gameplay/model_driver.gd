@@ -216,6 +216,9 @@ func _reach_for_ball() -> void:
 		var near := 1.0 - smoothstep(_n("reach_hands_near", 1.5), _n("reach_hands_far", 2.4), _a.ball_at.distance_to(_model.place() + Vector3.UP))
 		limbs.hands_goal = _a.ball_at
 		limbs.hands_weight = near * RigPose.envelope(clampf(t, 0.0, 1.0), 0.15, 0.8)
+		# Putting the ball down: his hands do not leave it before it is on the ground.
+		if _a.action == "place" and _a.holding:
+			limbs.hands_weight = 1.0
 	elif _a.holding:
 		limbs.hands_goal = _a.ball_at
 		limbs.hands_weight = 1.0

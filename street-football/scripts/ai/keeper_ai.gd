@@ -2,8 +2,8 @@ class_name KeeperAI
 extends RefCounted
 ## Goalkeeper AI: stays between the ball and the goal (further off his line as a carrier closes
 ## in: keeper_out_*), moves across to cover shots, rushes loose balls near goal, saves (KeeperSave:
-## the chance depends on the shot; catch in his goal area, else parry), then plays it out: a throw
-## to a close teammate, a long kick otherwise (KeeperHands). Numbers: data/config/ai.json.
+## the chance depends on the shot; catch in his goal area, else parry), then plays it out
+## calmly: the ball put down and passed (KeeperRestart), or a throw or long kick (KeeperHands). Numbers: data/config/ai.json.
 
 
 static func intent_for(keeper: Player, delta: float, ctx: MatchContext) -> PlayerIntent:
@@ -125,22 +125,30 @@ static func _dive_early(keeper: Player, ctx: MatchContext) -> void:
 	_dive(keeper, cross, ctx)
 
 
-## Holding the ball: wait a moment, then play it to a free teammate (KeeperOutlet): a throw when he is
-## close, a long kick from the hands otherwise (a pass with the feet after a back-pass). With nobody
-## free he steps aside and waits, keeper_patience_seconds at most, then clears it where there is room.
+## Holding the ball: wait a moment, put it down when nobody is near (KeeperRestart), then play it to a
+## free teammate (KeeperOutlet): with the feet, or from the hands when an opponent stayed near (a throw
+## when the teammate is close, a long kick otherwise). With nobody free he waits (and steps aside from
+## an opponent in his way), keeper_patience_* at most, then clears it where there is room.
 static func _distribute(keeper: Player, delta: float, ctx: MatchContext) -> PlayerIntent:
 	var state := keeper.ai
 	var intent := PlayerIntent.new()
+	if keeper.is_diving():
+		return intent
+	intent.face = Vector3(keeper.team.attack_sign, 0.0, 0.0)
+	if KeeperHands.placing(keeper):
+		state.hold_timer = 0.0
+		return intent
 	state.hold_timer += delta
-	if state.hold_timer < Steering.num("keeper_hold_seconds", 1.0) or keeper.is_diving():
+	if not KeeperRestart.has_waited(keeper):
+		return intent
+	if keeper.ball_in_hands and KeeperRestart.may_place(keeper):
+		intent.drop_ball = true
 		return intent
 	var outlet := KeeperOutlet.best(keeper, ctx)
 	if outlet.is_empty():
-		var patience := Steering.num("keeper_patience_seconds", 4.0) if keeper.ball_in_hands else Steering.num("keeper_patience_feet_seconds", 1.3)
-		if state.hold_timer < patience:
+		if KeeperRestart.may_wait(keeper):
 			if keeper.ball_in_hands:
 				intent.move = KeeperOutlet.step_aside(keeper, ctx) * 0.6
-				intent.face = Vector3(keeper.team.attack_sign, 0.0, 0.0)
 			return intent
 		intent.aim = KeeperOutlet.clear_way(keeper, ctx)
 		intent.clear_pressed = true
@@ -148,9 +156,10 @@ static func _distribute(keeper: Player, delta: float, ctx: MatchContext) -> Play
 		var mate: Player = outlet["mate"]
 		intent.aim = Steering.flat(mate.position - keeper.position).normalized()
 		intent.through_to = mate
-		if bool(outlet["long"]):
+		if bool(outlet["long"]) and keeper.ball_in_hands:
 			intent.through_pressed = true
 		else:
 			intent.pass_pressed = true
+			intent.pass_lofted = bool(outlet["long"])
 	state.hold_timer = 0.0
 	return intent
