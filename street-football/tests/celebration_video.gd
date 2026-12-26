@@ -30,6 +30,7 @@ func _ready() -> void:
 	process_priority = 100
 	DirAccess.make_dir_recursive_absolute(_out)
 	if DisplayServer.get_name() != "headless":
+		# Only the pictures that are kept are drawn (_save).
 		RenderingServer.render_loop_enabled = false
 	super()
 
@@ -62,12 +63,11 @@ func _process(_delta: float) -> void:
 		print("CELEBRATION VIDEO DONE: %d pictures" % _shot)
 		get_tree().quit()
 	elif _goal > 0 and _frame > _goal - BEFORE and _frame % 2 == 0:
-		RenderingServer.render_loop_enabled = true
 		_save.call_deferred()
 
 
 func _save() -> void:
-	await RenderingServer.frame_post_draw
+	RenderingServer.force_draw(false)
 	get_viewport().get_texture().get_image().save_jpg("%s/%04d.jpg" % [_out, _shot], 0.92)
 	_shot += 1
 

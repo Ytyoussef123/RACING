@@ -19,6 +19,13 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
+### 2026-12-26: a celebration ends before the kick-off, calm heads (no APK)
+- User, with two screenshots from his phone: at the end of the celebration the heads swing, not realistic; and after the kick-off the players keep the pose of the celebration. He wants before/after videos.
+- Stuck pose: nothing ended the movement at the kick-off, and the longest lasts 5 s. `Player.reset_to` now clears the pose, for every restart.
+- Heads: after the leap the head was 121 degrees from the chest; teammates' heads went from side to side while they gathered. Now calm and limited (see `player-body-and-animation.md`).
+- Realism: one teammate puts a hand on the scorer's shoulder, one raises his arms then claps, one claps; the scorer gets up from his knees; then they run back together for 1.5 s. Goal to kick-off: 6.4 to 6.8 s (was 6.0 to 6.2).
+- Based on the combined 0.9.17 (`claude/project-thread-wwzhm6`, 18d5630). Not tested on a phone.
+
 ### 2026-12-26: sprint ball at about 1 m, shot line, green sprint circle (no APK)
 - User sent a second eFootball video (training, goalkeeper only) and said yes to three changes: sprint with the ball at about 1 m, a shot line, a green circle when sprinting.
 - Sprint with the ball (branch `claude/project-thread-gq4bd3`, PR 1) is now merged. `dribble_sprint_gap` 1.1 -> 0.95 (farthest ball measured 1.20 -> 1.06 m; in the video about 1.05 m). Just out of a sprint and still faster than a run, the touch now aims at `dribble_sprint_gap_short` (without it the ball ran 1.46 m away when he slowed down). `dribble_test`: sprint farthest between run + 0.02 and 1.15 m.
