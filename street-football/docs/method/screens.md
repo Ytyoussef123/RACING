@@ -16,6 +16,7 @@ Feature files: `../features/menus-and-settings.md`, `touch-controls-and-hud.md`,
 
 ## Choices already made by the user
 
+- App icon: real-looking player, ball and graffiti 5, seen close (2026-12-26). Show an icon at phone size too, not only large.
 - No orange. "Blue night court". Only SHOOT / TACKLE / CLEAR is filled, in blue.
 - Dark capsule scoreboard, top left, like TV.
 - Camera: the same side view in every setting, only the size changes. Never from above.

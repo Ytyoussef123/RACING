@@ -19,6 +19,12 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
+### 2026-12-26: new app icon and loading picture (no APK)
+- User request: a great logo for the app. Three drawn icons were shown; the user preferred his own Nano Banana picture (real player, graffiti "STREETS 5") and chose version B, closer: player, ball and the 5.
+- `tools/app_icon/make_icon.py` cuts and arranges the picture and writes every Android size, `icon.png` and the loading picture. The loading screen showed Godot's own logo because no picture was set.
+- Checked: the real game started, loading picture then opening screen; `ui_flow_test` 0 failure; the icon files stay out of the game data. Not checked: the icon on a phone, it needs the next APK.
+- Branch `claude/project-thread-80ye0n`, made from `claude/project-thread-wwzhm6`.
+
 ### 2026-12-26: our method written down (documents only, no APK)
 - User request: a written method of everything learned, so the next player, movement or celebration is right much sooner and nothing is forgotten.
 - New folder `docs/method/`: an index and one page per subject (new player, movements, celebrations, duels, tactics and difficulty, goalkeeper, screens, commentary, replacements, APK), each with the steps in order, the problems we had and what fixed them, and what to check before showing the user. Sources: this journal, the feature files, the work threads; paths and names checked against the files.
