@@ -9,6 +9,8 @@ extends RefCounted
 var _left: float = -1.0
 ## Seconds he has run on to get the ball at his foot before the swing (RunOn).
 var _waited: float = 0.0
+## The swing in progress is the cross from the wing (WingCross).
+var _wing: bool = false
 
 
 func cancel() -> void:
@@ -25,11 +27,21 @@ func ready(player: Player, ctx: MatchContext, action: String, way: Vector3, delt
 	if active():
 		_left -= delta
 		if _left > 0.0:
+			if _wing and RunOn.running(player) and ctx.possession.holder == player:
+				var rolls := WingCross.ball_speed(Steering.flat(ctx.ball.position - player.position), Steering.flat(ctx.ball.velocity),
+					Steering.flat(player.motion.velocity), _left, delta)
+				ctx.ball.velocity.x = rolls.x
+				ctx.ball.velocity.z = rolls.z
 			return false
 		cancel()
 		return true
 	var seconds := seconds_for(action)
-	if player.selected:
+	_wing = WingCross.plays(player, action, way)
+	if _wing:
+		# The end of his stride first, then the strike.
+		action = WingCross.ACTION
+		seconds = player.last_step(action, way, seconds)
+	elif player.selected:
 		# The person has already waited for his finger to lift: his kick leaves sooner.
 		seconds = minf(seconds, _n("kick_swing_button_max", 0.12))
 	var closing := Steering.flat(ctx.ball.velocity - player.motion.velocity).length()
@@ -41,6 +53,9 @@ func ready(player: Player, ctx: MatchContext, action: String, way: Vector3, delt
 		_waited += delta
 		return false
 	_left = seconds
+	if _wing:
+		# The ball leaves on a whole step of the game, and his look is one step ahead: the foot is there at that very picture.
+		seconds = (ceilf(seconds / delta) + 1.0) * delta
 	player.animate_kick(action, player.flat_distance_to(ctx.ball.position), seconds, way)
 	return false
 

@@ -9,6 +9,7 @@ var _a: PlayerAnimator
 var _cfg: Dictionary
 ## Where the ball was at the contact of the touch or kick in progress.
 var _contact_at: Vector3 = Vector3.ZERO
+var _ball_rolls: Vector3 = Vector3.ZERO
 ## Highest recent speed, to see when he brakes.
 var _peak_speed: float = 0.0
 ## Where the ball he controls comes from (flat).
@@ -58,7 +59,7 @@ func update(delta: float, speed: float, forward: float, sideways: float, facing:
 	limbs.lean_forward = deg_to_rad(clampf(_a.accel * _n("accel_lean_per_ms2", 0.8), -_n("brake_lean_max_degrees", 9.0),
 		_n("accel_lean_max_degrees", 12.0)))
 	limbs.lean_side = deg_to_rad(_a.turn_lean) - deg_to_rad(_duel_lean()) * _a.side
-	if _a.action in ["pass", "pass_long", "roulette", "tackle_stand", "tackled", "receive_air"] or _a.action.begins_with("celebrate"):
+	if _a.action in ["pass", "pass_long", "cross_wing", "roulette", "tackle_stand", "tackled", "receive_air"] or _a.action.begins_with("celebrate"):
 		# These movements hold the body as they should.
 		var own := RigPose.envelope(clampf(_a.action_time / _a.action_duration, 0.0, 1.0), 0.12, 0.6)
 		limbs.lean_forward *= 1.0 - own
@@ -85,6 +86,9 @@ func update(delta: float, speed: float, forward: float, sideways: float, facing:
 	if absf(sideways) > 0.3 and _model.guard < 0.05:
 		_model.guard_side = signf(sideways)
 	limbs.travel = move_toward(limbs.travel, 0.0 if side_steps != 0.0 or TurnBack.playing(_a) else (_a.travel + _stance.turn) * _a.move, delta * _n("travel_turn_rate", 9.0))
+	if _a.action == WingCross.ACTION:
+		# His hips and chest are where the movement puts them.
+		limbs.travel *= 1.0 - _model.action_weight * smoothstep(0.0, 0.08, _a.action_time)
 	limbs.standing = 1.0 - _a.move
 	if limbs.posture != null:
 		var still := _a.action.is_empty() and _a.move < 0.2 and not _a.keeper and _model.guard < 0.05
@@ -105,7 +109,9 @@ func update(delta: float, speed: float, forward: float, sideways: float, facing:
 	_model.started_lead = _a.started_lead
 	# Controlling the ball on the run, his legs keep running and only the foot goes to it.
 	_model.action_weight = 1.0 if not _a.action in ["receive", "receive_air"] else lerpf(1.0, _n("receive_run_weight", 0.3), smoothstep(1.2, 3.5, speed))
-	if _a.action in ["pass", "pass_long", "kick", "kick_power", "kick_placed", "kick_long", "chip"] or _a.clip == "receive_front":
+	if _a.action == WingCross.ACTION:
+		_model.action_weight = WingCross.weight(_a.action_time - _a.lead, speed)
+	elif _a.action in ["pass", "pass_long", "kick", "kick_power", "kick_placed", "kick_long", "chip"] or _a.clip == "receive_front":
 		# Standing, the leg goes on after the ball to the end; running, his legs run again sooner.
 		_model.action_weight = 1.0 - smoothstep(1.2, 3.5, speed) * smoothstep(_run_again("kick_run_through", 0.16), _run_again("kick_run_out", 0.4), _a.action_time - _a.lead)
 		if _a.clip == "receive_front":
@@ -171,7 +177,9 @@ func _reach_for_ball() -> void:
 	limbs.hands_weight = 0.0
 	limbs.foot_on_top = false
 	limbs.foot_under = _a.action == "receive_air"
-	limbs.foot_inside = _a.kick_way if _a.action in ["pass", "pass_long", "tackle_stand"] else Vector3.ZERO
+	limbs.foot_follows = false
+	limbs.knee_ahead = 0.0
+	limbs.foot_inside = _a.kick_way if _a.action in ["pass", "pass_long", "cross_wing", "tackle_stand"] else Vector3.ZERO
 	if _a.action == "receive":
 		# The inside of the foot faces the ball that comes; it keeps that when the ball is dead.
 		if _a.action_time <= _a.lead and _a.ball_speed.length() > 1.0:
@@ -197,8 +205,13 @@ func _reach_for_ball() -> void:
 	if contact >= 0.0:
 		# Controlling it, the foot stays on the ball while it dies.
 		var with_ball := 0.0 if touch_again else _n("receive_hold_seconds", 0.18) if _a.action == "receive" else _n("receive_air_hold_seconds", 0.3) if _a.action == "receive_air" else 0.0
-		if time <= contact + with_ball:
+		if _a.action == WingCross.ACTION and not touch_again and time > contact - 0.008:
+			# The ball has just left: his foot goes through the place where it was.
+			if time <= contact + 0.008:
+				_contact_at += Vector3(_ball_rolls.x, 0.0, _ball_rolls.z) / 60.0
+		elif time <= contact + with_ball:
 			_contact_at = _a.ball_at
+			_ball_rolls = _a.ball_speed
 			if not touch_again and _a.action in ["receive", "receive_air"] and time < contact:
 				# It waits where the ball comes, not running after it.
 				_contact_at += _a.ball_speed * (contact - time)
@@ -221,6 +234,10 @@ func _reach_for_ball() -> void:
 			limbs.foot_goal += _a.kick_way * minf(through * _n("reach_inside_speed", 3.0), _n("reach_long_through", 0.42) if long else _n("reach_inside_through", 0.25))
 			if long:
 				limbs.foot_goal.y += _n("reach_long_lift", 0.14) * smoothstep(0.0, 0.1, through)
+		if not touch_again and _a.action == WingCross.ACTION:
+			# The movement brings the foot to the ball by itself: only what is missing is added at the end, and it goes on through it.
+			limbs.foot_follows = time > contact
+			w = pow(clampf(1.0 - (contact - time) / _n("wing_reach_seconds", 0.1), 0.0, 1.0), 2.0) if time < contact else 1.0 - smoothstep(0.0, _n("wing_reach_out", 0.2), time - contact)
 		limbs.foot_weight = w * (1.0 - smoothstep(_n("reach_foot_near", 0.8), _n("reach_foot_far", 1.15), ground))
 	if _a.action == "roulette":
 		_soles_on_ball(limbs)

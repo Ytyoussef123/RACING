@@ -22,6 +22,10 @@ var plant: float = 1.0
 var foot_side: float = 1.0
 var foot_goal: Vector3 = Vector3.ZERO
 var foot_weight: float = 0.0
+## The ball has left: the foot goes on with its movement, and what it was away from it to meet the ball fades with foot_weight.
+var foot_follows: bool = false
+## How much the knee of that leg is kept in front (0: as recorded).
+var knee_ahead: float = 0.0
 ## A kick (KickShape), radians: the thigh of that leg swings back (+) or up (-), its knee folds, the chest leans back.
 var swing_thigh: float = 0.0
 var swing_knee: float = 0.0
@@ -35,6 +39,10 @@ var foot_under: bool = false
 ## The other foot, standing beside the ball (world, on the ground), how much (0..1).
 var stand_goal: Vector3 = Vector3.ZERO
 var stand_weight: float = 0.0
+## That foot is in the air on its way there.
+var stand_comes: bool = false
+## The foot that meets the ball swings low over the ground: it does not stand there.
+var kick_swings: bool = false
 ## Hips lowered by this much (m).
 var crouch: float = 0.0
 ## Hips carried this far over the standing foot (world, flat); a foot in the air goes with them.
@@ -72,6 +80,7 @@ var _trunk: Array[int] = []
 var _toe_rest: float = 0.0
 var _ankle_rest: float = 0.0
 var _hips_drop: float = 0.0
+var _foot_away: Vector3 = Vector3.ZERO
 var _face_rest: Vector3 = Vector3.BACK
 var _chest_rest: Vector3 = Vector3.BACK
 
@@ -142,7 +151,11 @@ func place(delta: float, locals: Array[Quaternion], hips_at: Vector3) -> void:
 		var sole := minf(toe.y - _toe_rest, ankle.y - _ankle_rest) * unit
 		var planter := _feet[i]
 		if plant > 0.01:
-			planter.update(delta, to_world * toe + shift, sole, yaw, standing, _feet[1 - i].step_left > 0.0)
+			# The other foot is on its way beside the ball: it passes low over the ground, it does not stand there yet.
+			var over := 0.2 if stand_comes and (foot_side < 0.0) != (i == 0) else 0.0
+			if kick_swings and (foot_side < 0.0) == (i == 0):
+				over = 0.2
+			planter.update(delta, to_world * toe + shift, sole + over, yaw, standing, _feet[1 - i].step_left > 0.0)
 		else:
 			planter.reset()
 		var twist := Basis(Vector3.UP, planter.twist * plant)
@@ -164,7 +177,9 @@ func place(delta: float, locals: Array[Quaternion], hips_at: Vector3) -> void:
 			elif stand_weight > 0.5:
 				planter.reset()
 		if foot_weight > 0.001 and (foot_side < 0.0) == (i == 0):
-			goal = goal.lerp(_ankle_at_ball(to_world, foot * _origin[leg[3]], unit), foot_weight)
+			if not foot_follows:
+				_foot_away = _ankle_at_ball(to_world, foot * _origin[leg[3]], unit) - goal
+			goal += _foot_away * foot_weight
 		# The leg hangs from the hips where they really are.
 		var new_hip := hips_pos + hips_basis * _origin[leg[0]]
 		var goal_here := to_skeleton * goal
@@ -176,7 +191,10 @@ func place(delta: float, locals: Array[Quaternion], hips_at: Vector3) -> void:
 		foot_at[i] = goal + to_world.basis * (foot * _origin[leg[3]]) * 0.5
 		foot_down[i] = planter.planted
 		var moved := new_hip - hip
-		var turns := LimbSolver.solve(new_hip, knee + moved, ankle + moved, goal_here, _n("plant_leg_stretch", 0.995))
+		var bend := Vector3.ZERO
+		if knee_ahead > 0.0 and foot_weight > 0.001 and (foot_side < 0.0) == (i == 0):
+			bend = warp * Vector3.BACK * hip.distance_to(knee) * knee_ahead * foot_weight
+		var turns := LimbSolver.solve(new_hip, knee + moved, ankle + moved, goal_here, _n("plant_leg_stretch", 0.995), bend)
 		thigh = (turns[0] as Basis) * thigh
 		shin = (turns[1] as Basis) * shin
 		_pose(leg[0], hips_basis, thigh)

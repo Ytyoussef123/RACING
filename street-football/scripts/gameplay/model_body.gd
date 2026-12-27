@@ -29,6 +29,7 @@ var limbs: LimbPlacer = LimbPlacer.new()
 var started: int = 0
 var started_lead: float = 0.0
 var _carry: PoseCarry = PoseCarry.new()
+var _wing: WingCross = WingCross.new()
 ## The pose of the movements (bones' local turns, place of the hips), before `limbs`.
 var _locals: Array[Quaternion] = []
 var _hips_at: Vector3 = Vector3.ZERO
@@ -206,6 +207,11 @@ func swinging_foot(seconds: float) -> float:
 	return -1.0 if ahead < 0.5 else 1.0
 
 
+## Seconds before the ball that a cross from the wing needs from the stride he is in (WingCross).
+func last_step(foot: float) -> float:
+	return WingCross.lead_for(_phase, foot, _run)
+
+
 ## Where the stride is: 1 when his weight is on the right leg, -1 on the left one.
 func over_right_leg() -> float:
 	return cos((_phase - float(_cfg("model_left_front_phase", 0.22)) + 0.25) * TAU) * -1.0
@@ -298,6 +304,8 @@ func apply(delta: float, p: RigPose, action: String, time: float, duration: floa
 		var wind_at := maxf(0.0, float(wind_setup.get("start", 0.0)) - float(wind_setup.get("wind", 0.15)))
 		_mix(wind_key, wind_at, smoothstep(0.0, float(_cfg("model_windup_full", 0.35)), windup_amount) \
 			* float(_cfg("model_windup_weight", 0.85)), side < 0.0)
+	limbs.stand_comes = false
+	limbs.kick_swings = false
 	# The action's recorded movement.
 	var key := action + "_keeper" if keeper and _clips.has(action + "_keeper") else action
 	if _clips.has(key):
@@ -316,6 +324,14 @@ func apply(delta: float, p: RigPose, action: String, time: float, duration: floa
 		var at := float(setup.get("start", 0.0)) + from_key
 		if setup.has("clock"):
 			at = _clock_at(setup["clock"], time)
+		if action == WingCross.ACTION:
+			var from_ball := _wing.at(started, time, lead, _phase, side, _run)
+			at = maxf(0.0, float(setup.get("start", 0.0)) + from_ball)
+			limbs.stand_comes = WingCross.stepping(from_ball)
+			limbs.kick_swings = WingCross.swings(from_ball)
+			var step := _wing.landing(time, lead, side, _phase_rate)
+			if step >= 0.0:
+				_phase = step
 		if clip_at >= 0.0:
 			at = clip_at
 		_mix(key, at, w, side < 0.0)

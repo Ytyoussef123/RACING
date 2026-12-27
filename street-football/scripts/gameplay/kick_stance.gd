@@ -16,6 +16,8 @@ var _set: bool = false
 ## only do it with the outside of the foot.
 static func foot(player: Player, action: String, way: Vector3) -> float:
 	var good := -1.0 if player.preferred_foot == "left" else 1.0
+	if action == WingCross.ACTION:
+		return WingCross.foot(player.motion.facing, way)
 	if action != "pass" or way == Vector3.ZERO:
 		return good
 	var facing := player.motion.facing
@@ -35,21 +37,23 @@ func update(delta: float, a: PlayerAnimator, limbs: LimbPlacer, place: Vector3, 
 		# Running across the way of the ball he does not turn all the way: his leg comes round.
 		var run := smoothstep(1.5, 3.5, Vector2(velocity.x, velocity.z).length())
 		goal = _goal(a.kick_way, facing) * lerpf(_n("stance_turn_share", 0.85), _n("stance_turn_share_run", 0.65), run)
+		if a.action == WingCross.ACTION:
+			goal = WingCross.turn(facing, a.kick_way, a.side)
 	var left := maxf(0.03, a.lead - a.action_time) if goal != 0.0 and a.action_time < a.lead else 1.0 / _n("stance_turn_back", 7.0)
 	var rate := _n("stance_open_rate", 6.0) if opening else 1.0 / left if goal == 0.0 else 2.0 / left
 	_speed = move_toward(_speed, (goal - turn) * rate, _n("stance_turn_push", 40.0) * delta)
 	turn += _speed * delta
 	limbs.stand_weight = 0.0
-	_carry_hips(delta, a, limbs, place)
+	_carry_hips(delta, a, limbs, place, facing)
 	if not kicking or not a.ball_known or _list("stance_free_foot").has(a.action):
 		_set = false
 		return
 	var hold := _n("stance_hold", 0.1)
 	var after := a.action_time - a.lead
-	if after > hold + _n("stance_out", 0.12):
+	if after > (hold + _n("stance_out", 0.12) if a.action != WingCross.ACTION else 0.6):
 		_set = false
 		return
-	if after < 0.0 or not _set:
+	if after < (-0.008 if a.action == WingCross.ACTION else 0.0) or not _set:
 		# Beside the ball where it will be at the contact, as far as his leg reaches from there.
 		var way := a.kick_way if a.kick_way != Vector3.ZERO else facing
 		var wait := maxf(0.0, -after)
@@ -57,6 +61,8 @@ func update(delta: float, a: PlayerAnimator, limbs: LimbPlacer, place: Vector3, 
 		var ball := a.ball_at + a.ball_speed * wait
 		var beside := Vector3(way.z, 0.0, -way.x) * a.side
 		var spot := Vector3(ball.x, 0.0, ball.z) - way * _n("stance_behind", 0.12) + beside * _n("stance_beside", 0.26)
+		if a.action == WingCross.ACTION:
+			spot = Vector3(ball.x, 0.0, ball.z) + WingCross.beside(facing, a.side)
 		var from := Vector3(spot.x - body.x, 0.0, spot.z - body.z)
 		_spot = Vector3(body.x, 0.0, body.z) + from.limit_length(_n("stance_reach", 0.42))
 		_set = true
@@ -64,6 +70,8 @@ func update(delta: float, a: PlayerAnimator, limbs: LimbPlacer, place: Vector3, 
 	var w := smoothstep(0.0, a.lead * _n("stance_down_share", 0.55), a.action_time) if after < 0.0 else 1.0 - smoothstep(hold, hold + _n("stance_out", 0.12), after)
 	# He has run past it: the foot lifts.
 	var far := Vector2(_spot.x - place.x, _spot.z - place.z).length()
+	if a.action == WingCross.ACTION:
+		w = WingCross.stand(after, Vector2(velocity.x, velocity.z).length())
 	limbs.stand_weight = w * (1.0 - smoothstep(0.5, 0.7, far))
 
 
@@ -73,7 +81,7 @@ static func _goal(way: Vector3, facing: Vector3) -> float:
 
 
 ## A ground pass: his weight goes over the standing foot, then back over both feet.
-func _carry_hips(delta: float, a: PlayerAnimator, limbs: LimbPlacer, place: Vector3) -> void:
+func _carry_hips(delta: float, a: PlayerAnimator, limbs: LimbPlacer, place: Vector3, facing: Vector3) -> void:
 	if (a.action == "pass" or a.action == "pass_long") and _set and a.action_time < a.lead + _n("stance_carry_seconds", 0.2):
 		# The hips stay a little behind the standing foot, as a real player's do.
 		var to := (Vector3(_spot.x - place.x, 0.0, _spot.z - place.z) - a.kick_way * _n("stance_pass_back", 0.15)) * _n("stance_carry_share", 0.85)
@@ -85,6 +93,8 @@ func _carry_hips(delta: float, a: PlayerAnimator, limbs: LimbPlacer, place: Vect
 			most = _n("stance_long_carry_max", 0.46)
 		var there := to.limit_length(most) * smoothstep(0.0, a.lead * _n("stance_carry_until", 0.7), a.action_time)
 		limbs.shift = limbs.shift.lerp(there, 1.0 - exp(-_n("stance_carry_rate", 30.0) * delta))
+	elif a.action == WingCross.ACTION:
+		limbs.shift = Vector3(facing.z, 0.0, -facing.x) * a.side * WingCross.aside(a.action_time, a.lead)
 	else:
 		limbs.shift = limbs.shift.lerp(Vector3.ZERO, 1.0 - exp(-_n("stance_carry_back", 3.5) * delta))
 

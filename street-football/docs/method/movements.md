@@ -7,7 +7,7 @@ Feature files: `../features/player-body-and-animation.md`, `motion-lab.md`, `mot
 
 We tried five ways. From the best to the worst:
 
-1. **A video made with Google Flow, then DeepMotion** (file BVH). The way we use now: long pass, cross on the run, control.
+1. **A video made with Google Flow, then DeepMotion** (file BVH). The way we use now: long pass, cross on the run, control, cross from the wing.
 2. **A recorded player** from a free collection (the football pack given by the user, CMU). Very good
    when the movement exists there: pass, shots, tackle, celebrations. Look there first: it is ready and free to sell.
 3. **MotionForge** (the user's app), one GLB with all the movements: some turns.
@@ -88,10 +88,14 @@ We tried five ways. From the best to the worst:
 | Kicks look small (2026-12-26) | A button kick enters the recording 0.12 s before the ball, after the backswing | `KickShape` adds it without making the button slower |
 | Two different kicks look the same | One gesture for both | One clip per situation; compare them side by side |
 | The kicker in the video is left-footed | | Mirror it, our clips kick with the right foot |
+| DeepMotion files of the same movement from several sides (2026-12-27): each one has other wrong hands, arms and head | One camera guesses the depth | Do not pick one: read the joints in every video (MediaPipe), line them up on the ball, solve one body seen by all the cameras, start from the front file. Tools: project folder `football/wing-cross/tools/` |
+| Three videos of "the same" movement do not fit | They are three takes | Line them up at the strike and at the steps (a small stretch of time); where they differ, let one of them decide |
+| A leg flies back for two pictures when a movement starts | A jump that was still fading was counted twice | Fixed in `PoseCarry`; look for it with `smooth.py` on 8 strides, one film does not show it |
+| Good from the side of the video, bad in the game | Checked from one side | Film from the four sides and the match camera (`tests/cross_film.tscn`), at a run, a sprint and standing, before showing it |
 | Movements vanish from `motions.glb` | `build_motions.py` without `--add` writes the file again **without the DeepMotion clips** | Use `--add <name>`; after a full build, run `captured_moves.py` again for the three of them |
 | "... is already in motions.glb" | The tools never replace a clip | Take the `motions.glb` that does not have it |
 
-**Before the game is sold:** the DeepMotion clips (`pass_long`, `cross_run`, `receive_front`) come
+**Before the game is sold:** the DeepMotion clips (`pass_long`, `cross_run`, `cross_wing`, `receive_front`) come
 from the free plan, not for commercial use. Make them again with a paid plan, or go back to the older clips.
 
 ## Check before showing

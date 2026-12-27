@@ -19,6 +19,13 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
+### 2026-12-27: a second cross, from the left wing, made from the user's three videos (no APK: the user said to wait)
+- User: three videos of one cross (from behind, the side, the front) with their DeepMotion files. "We will keep the previous cross, and this one is the centre from the left side to right side ... it should be humanized. Make it, audit yourself."
+- The DeepMotion hands, arms and head are wrong in each file. The body was solved again from the three videos together (joints read in each picture, one body, feet planted): it lies within a few centimeters of the man in every view, hands straight, head on the ball, then up with it.
+- In the game: `WingCross`, only from his own left wing toward the right (`cross_wing_sides`); everywhere else the usual cross. The movement starts in the stride he is in, the ball rolls to where his foot will be, the standing foot lands beside it, he goes through the ball, lands on the kicking foot and runs on. Same flight of the ball. It leaves 0.17 to 0.42 s after the button (usual cross 0.13 s), 0.33 s standing.
+- Found on the way: a foot still joining a jump when a new movement started was counted twice (`PoseCarry`), the leg flew back for two pictures at a sprint. Fixed for every movement.
+- Checked from the right, the left, the front, the back and the match camera, running, sprinting and standing, 16 strides: the foot is within 2 cm of the ball, no foot slides. All CI suites pass. Not tested on a phone. Branch `claude/wing-cross` (from `claude/thigh-volume`; `limb_solver.gd`, `foot_follows`, `knee_ahead` and `video_film` come from `claude/hard-shot`).
+
 ### 2026-12-27: the photographed men's thighs keep their volume in kicks and passes (no APK: the user said to wait)
 - User: when a player shoots or passes, the thigh and the upper leg lose their volume, like a balloon going down, in every video, not only the volley.
 - Cause: the skin weights of the three photographed men (`man_N.glb`). `photo_player.py` held the crotch with the hips and smoothed the weights, so the hips kept 20 to 48 % of each thigh down to the knee; a thigh swung high was pulled back toward the hips and went flat. Our own bodies (`body_N`) fade the hips out by 30 % of the thigh and were not changed.
