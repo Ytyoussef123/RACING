@@ -156,6 +156,7 @@
 	"_guard": "MATCH-UP: low stance facing the carrier (clip guard), meters per loop.",
 	"model_guard_stride": 0.95,
 	"model_side_rate": 7.0,
+	"model_side_change_rate": 6.0,
 	"model_left_front_phase": 0.22,
 	"model_touch_before_front": 0.03,
 	"model_touch_shift_most": 0.36,

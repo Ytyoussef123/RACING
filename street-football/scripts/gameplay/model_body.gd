@@ -67,7 +67,10 @@ var _stop_clip: String = "stop"
 var _stop_mirror: bool = false
 ## 1 when he moves sideways without turning (side steps), and to which side (+1 right).
 var _side_steps: float = 0.0
+## 1: to one side, -1: to the other, between the two while he changes.
 var _side_way: float = 1.0
+## How much he was moving in his side steps: it stays while he changes sides.
+var _side_run: float = 0.0
 var _tick: int = 0
 ## Defending in front of the carrier: how much of the low guard stance, and its own cycle.
 var guard: float = 0.0
@@ -215,6 +218,17 @@ func hand(side: float) -> Vector3:
 ## Where the body stands (world).
 func place() -> Vector3:
 	return _model.global_position
+
+
+## How deep a ball there would be in his chest or belly (world, the way out of the ball), as he was at the last picture.
+func ball_inside(ball: Vector3) -> Vector3:
+	var to_world := _skeleton.global_transform
+	var low := to_world * _skeleton.get_bone_global_pose(_bones["Hips"]).origin
+	var high := to_world * _skeleton.get_bone_global_pose(_bones["Neck"]).origin
+	var away := Geometry3D.get_closest_point_to_segment(ball, low, high) - ball
+	var deep := float(_cfg("model_ball_room", 0.27)) - away.length()
+	away.y = 0.0
+	return away.normalized() * maxf(0.0, deep) if away.length() > 0.02 else Vector3.ZERO
 
 
 ## How the body is turned in the world.
@@ -371,10 +385,11 @@ func advance(delta: float, speed: float, backward: bool, moving: float, side_ste
 	_backward = move_toward(_backward, 1.0 if backward else 0.0, delta / maxf(0.01, float(_cfg("model_backward_seconds", 0.25))))
 	_run = moving
 	_clock += delta
-	# Changing sides, he first comes out of the steps to the other side.
-	if side_steps != 0.0 and _side_steps < 0.05:
-		_side_way = side_steps
-	_side_steps = move_toward(_side_steps, 1.0 if side_steps == _side_way else 0.0, delta * float(_cfg("model_side_rate", 7.0)))
+	# Changing sides, he stays low on his legs: the steps to one side become the steps to the other.
+	if side_steps != 0.0:
+		_side_way = side_steps if _side_steps < 0.05 else move_toward(_side_way, side_steps, delta * float(_cfg("model_side_change_rate", 6.0)))
+	_side_steps = move_toward(_side_steps, 1.0 if side_steps != 0.0 else 0.0, delta * float(_cfg("model_side_rate", 7.0)))
+	_side_run = moving if side_steps == 0.0 else maxf(_side_run, moving)
 	if _stop_time >= 0.0:
 		_stop_time += delta
 		if _stop_time > float((_setups[_stop_clip] as Dictionary).get("seconds", 1.0)):
@@ -633,8 +648,13 @@ func _moving_pose(keeper: bool) -> void:
 				# The same foot is in front in both.
 				var at := fposmod(_phase + float(_cfg("model_backward_phase", 0.55)), 1.0)
 				_mix("jog_backward", at * (_clips["jog_backward"] as Animation).length, _run * back_part, false)
-		if _side_steps > 0.01 and _clips.has("side_step"):
-			_mix("side_step", _phase * (_clips["side_step"] as Animation).length, _run * _side_steps, _side_way < 0.0)
+	if _side_steps > 0.01 and _clips.has("side_step"):
+		var at := _phase * (_clips["side_step"] as Animation).length
+		var other := 0.5 - 0.5 * _side_way
+		if other < 0.99:
+			_mix("side_step", at, _side_run * _side_steps, false)
+		if other > 0.01:
+			_mix("side_step", at, _side_run * _side_steps * smoothstep(0.0, 1.0, other), true)
 	if guard > 0.01 and _clips.has("guard"):
 		_mix("guard", _guard_phase * (_clips["guard"] as Animation).length, guard, guard_side > 0.0)
 	if _stop_time >= 0.0:

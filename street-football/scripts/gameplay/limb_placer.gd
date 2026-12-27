@@ -77,6 +77,8 @@ var crouch: float = 0.0
 var rise: float = 0.0
 ## Hips carried this far over the standing foot (world, flat); a foot in the air goes with them.
 var shift: Vector3 = Vector3.ZERO
+## The hips alone go there (world): back, to leave room for the ball he holds against him.
+var make_room: Vector3 = Vector3.ZERO
 ## Hands on the ball (world), how much (0..1).
 var hands_goal: Vector3 = Vector3.ZERO
 var hands_weight: float = 0.0
@@ -184,7 +186,7 @@ func place(delta: float, locals: Array[Quaternion], hips_at: Vector3) -> void:
 	var hips_basis := lean * Basis(Vector3.UP, -travel * _n("travel_hips_share", 0.6)) * hips_turn
 	var hips_pos := hips_at + lean * Vector3(0.0, hips_at.y, 0.0) - Vector3(0.0, hips_at.y, 0.0)
 	hips_pos.y += rise - (_hips_drop + crouch * support.grounded) / unit
-	hips_pos += to_skeleton.basis * shift
+	hips_pos += to_skeleton.basis * (shift + make_room)
 	if posture != null:
 		posture.begin(hips_basis)
 		hips_pos += _stand_tall(locals, hips_turn, hips_at.y)
@@ -289,7 +291,9 @@ func place(delta: float, locals: Array[Quaternion], hips_at: Vector3) -> void:
 			goal.y += pow(sin(foot_weight * room * PI), 2.0) * minf(_n("reach_step_lift", 0.06), step * 0.3)
 		# Neither its toes nor its ankle go into the ground on the way.
 		var toe_at := goal.y + (to_world.basis * (foot * _origin[leg[3]])).y
-		goal.y += maxf(0.0, maxf(floor_height() - toe_at, (to_world * Vector3(0.0, _ankle_rest * 0.7, 0.0)).y - goal.y)) * plant
+		# The foot that plays the ball passes over the ground, it does not sweep it.
+		var skims := _n("reach_over_ground", 0.035) * foot_weight if (foot_side < 0.0) == (i == 0) and not planter.planted else 0.0
+		goal.y += maxf(0.0, maxf(floor_height() + skims - toe_at, (to_world * Vector3(0.0, _ankle_rest * 0.7, 0.0)).y - goal.y)) * plant
 		var goal_here := to_skeleton * goal
 		var length := hip.distance_to(knee) + knee.distance_to(ankle)
 		if not (foot_rises and (foot_side < 0.0) == (i == 0)):

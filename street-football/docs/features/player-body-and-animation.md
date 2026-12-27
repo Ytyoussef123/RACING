@@ -198,6 +198,10 @@ Last change: 2026-12-27, walk, jog, run and sprint rebuilt, a foot carries him w
 - After `clean_weights.py`, `underarm.py`: sleeve and shirt touched in the model files, the cloth there was crumpled and a torn patch showed in every run.
 - The back is shared twice (`ClipBlender.share_spine`): on the recorded movement (`spine_most_degrees`: what is more than a person's back does goes to the pelvis) and at the end (`ModelBody._share_back`), because posture, look and joins bend one level again.
 - `GroundKeeper` before and after `JointLimits`: nothing of him goes into the court. A knee that passes under him in the last step before a slide holds his hips up (turning the leg aside instead threw it half around in one picture: tried, 2026-12-27).
+- Changing sides in side steps he stays low (`side_step_hold_seconds`, `_keep_low` in `ModelDriver`; `ModelBody` turns the steps to one side into the steps to the other): going through the standing pose he popped up 20 cm.
+- `PoseCarry`: a foot that joins never goes far above both its ways (`carry_over_free`, `carry_over_most`): two joins in a row added their speeds and the foot flew up 50 cm in a turn.
+- The keeper's hands stay on the ball from the catch to the throw, and his hips make room for it (`_make_room`, `model_ball_room`): it floated in front of him, or went into his chest.
+- Standing, his weight goes from leg to leg (`rest_*`). `rest_lean_degrees` alone moves the hips the other way: change it together with `rest_hips`.
 - A touch he cannot reach in time (`model_touch_far_*`, times what a foot can do): the leg goes on with its stride. Reaching anyway threw the leg 1 m there and back after every turn.
 
 - `footballer_photo.gdshader` reads the pictures without `source_color`: the Compatibility renderer returned them not linear, and the colors are tuned for that.

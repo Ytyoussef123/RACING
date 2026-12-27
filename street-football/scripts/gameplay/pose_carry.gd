@@ -39,6 +39,10 @@ var _foot_turn_gaps: Array[Quaternion] = [Quaternion.IDENTITY, Quaternion.IDENTI
 var _foot_turns: Array[Quaternion] = [Quaternion.IDENTITY, Quaternion.IDENTITY]
 ## How much each foot joins along its own way in the world (1) or with its leg (0).
 var _low: Array[float] = [1.0, 1.0]
+## How high each ankle was when its join began (world).
+var _from_high: Array[float] = [0.0, 0.0]
+var _asked_high: Array[float] = [0.0, 0.0]
+var _joined: Array[bool] = [false, false]
 var _ready: int = 0
 var _last_delta: float = 1.0 / 60.0
 var _serial: int = 0
@@ -104,6 +108,8 @@ func finish(delta: float, skeleton: Skeleton3D, bones: Array[int], hips: int, se
 			moved = true
 			foot = _foot_between(to_world * skeleton.get_bone_global_pose(legs[i][2]), foot, gap, i, delta)
 			_stand(skeleton, legs[i], to_world.affine_inverse() * foot, hinges[i], knees_ahead)
+		_joined[i] = place.playing()
+		_asked_high[i] = feet[i].origin.y
 		_foot_turns[i] = foot.basis.get_rotation_quaternion()
 	var was := _shown_before
 	_shown_before = _shown
@@ -142,6 +148,15 @@ func _foot_between(swung: Transform3D, asked: Transform3D, gap: Vector3, i: int,
 	# Whatever its way, not lower than both feet it goes between.
 	var under := minf(asked.origin.y + (asked.basis.orthonormalized() * toes[i]).y, floors) - (foot.origin.y + (foot.basis * toes[i]).y)
 	foot.origin.y += maxf(0.0, under)
+	if i != kicking:
+		# Nor far above both: the speed it had does not throw it up in the air.
+		# Joined again before the first join is over, it counts from where it should have been.
+		if _places[i + 1].just_started or not _joined[i]:
+			_from_high[i] = maxf(_from_high[i], _asked_high[i]) if _joined[i] else _asked_high[i]
+		var over := foot.origin.y - maxf(_from_high[i], asked.origin.y) - _n("carry_over_free", 0.04)
+		if over > 0.0:
+			var most := _n("carry_over_most", 0.06)
+			foot.origin.y += most * (1.0 - exp(-over / most)) - over
 	return foot
 
 

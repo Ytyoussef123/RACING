@@ -41,15 +41,25 @@ var _behind: float = 0.0
 var _turns: PoseCarryPlace = PoseCarryPlace.new()
 ## How much he limps (0..1).
 var _limp: float = 0.0
+## Seconds left low on his legs after his last side step, and to which side.
+var _low: float = 0.0
+var _low_side: float = 1.0
 ## The movement shown at the last picture (its clip).
 var _was: String = ""
 ## How far his body is turned from the ball he goes to (_chase_turn).
 var _chase: float = 0.0
+## Room his hips make for the ball he holds (_make_room), and the clock of his weight on one leg then the other.
+var _room: Vector3 = Vector3.ZERO
+var _rests: float = 0.0
+static var _men: int = 0
 
 
 func _init(model: ModelBody, animator: PlayerAnimator) -> void:
 	_model = model
 	_a = animator
+	# Two men who stand side by side do not move together.
+	_men += 1
+	_rests = fposmod(_men * 0.37, 1.0)
 	_cfg = Config.get_section("animation")
 	_turns.slow = _n("way_slow", 60.0)
 	_turns.reach = _n("way_far", 0.35)
@@ -75,6 +85,7 @@ func update(delta: float, speed: float, forward: float, sideways: float, facing:
 	if _a.strafing and speed > least and speed < _n("side_step_max_speed", 3.6) \
 			and absf(sideways) > absf(forward) * _n("side_step_ratio", 1.3):
 		side_steps = signf(sideways)
+	side_steps = _keep_low(delta, side_steps, speed, sideways)
 	var backward := forward < _n("backpedal_threshold", -0.4) * speed
 	_model.steer = _steer(delta, speed)
 	if limbs.support.air > 0.0 and speed > _n("meet_stride_speed", 1.2):
@@ -125,13 +136,14 @@ func update(delta: float, speed: float, forward: float, sideways: float, facing:
 	limbs.supports = (_a.has_ball or not _a.action.is_empty()) and not (_cfg.get("support_free_actions", []) as Array).has(_a.action)
 	limbs.air_most = _n("support_air_cut", 0.07) if _a.action == "cut" and _a.has_ball else _n("support_air_seconds", 0.16)
 	if limbs.posture != null:
-		var still := _a.action.is_empty() and _a.move < 0.2 and not _a.keeper and _model.guard < 0.05 and _ready.amount <= 0.0
+		var still := _a.action.is_empty() and _a.move < 0.2 and not _a.keeper and _model.guard < 0.05 and _ready.amount <= 0.0 and _low <= 0.0
 		# Getting ready for a pass, his knees bend at once.
 		var rate := _n("posture_down_rate", 9.0) if _ready.amount > 0.0 or _a.action in ["pass", "pass_long"] else _n("posture_tall_rate", 3.0)
 		limbs.posture.tall = move_toward(limbs.posture.tall, 1.0 if still else 0.0, delta * rate)
 	var loose: Array = _cfg.get("plant_free_actions", [])
 	limbs.plant = move_toward(limbs.plant, 0.0 if loose.has(_a.action) else 1.0, delta * _n("plant_weight_rate", 8.0))
 	_reach_for_ball()
+	_make_room(delta)
 	_shape.update(delta, _a, limbs)
 	_model.open = _shape.arms
 	_model.kicking = _a.side if _shape.swinging or _a.striking() else 0.0
@@ -164,6 +176,21 @@ func update(delta: float, speed: float, forward: float, sideways: float, facing:
 	_model.ready_at = _ready.clock(_model.length_of(PassReady.CLIP))
 	_model.apply(delta, _a.pose, "" if _a.action.is_empty() else _a.clip, _a.action_time, _a.action_duration, _a.side if not _a.action.is_empty() else _a.windup_side,
 		_a.keeper, _a.windup, _a.windup_amount, _a.lead)
+
+
+## Changing sides, a man stays low on his legs: the side steps go on through the moment when he stands still
+## (side_step_hold_seconds), he does not stand up between the two.
+func _keep_low(delta: float, side_steps: float, speed: float, sideways: float) -> float:
+	if side_steps != 0.0:
+		_low = _n("side_step_hold_seconds", 0.4)
+		_low_side = side_steps
+		return side_steps
+	_low = maxf(0.0, _low - delta) if _a.strafing and _a.action.is_empty() and speed < _n("side_step_free_speed", 2.0) else 0.0
+	if _low <= 0.0:
+		return 0.0
+	if absf(sideways) > 0.3:
+		_low_side = signf(sideways)
+	return _low_side
 
 
 ## How much his legs keep going the way he runs while his body turns to the ball's way: less in a curled shot, whose
@@ -388,10 +415,37 @@ func _reach_for_ball() -> void:
 		# Putting the ball down: his hands do not leave it before it is on the ground.
 		if _a.action == "place" and _a.holding:
 			limbs.hands_weight = 1.0
+		elif _a.holding:
+			# Once he has it, his hands stay on it until he throws it: it does not float in front of him.
+			limbs.hands_weight = maxf(limbs.hands_weight, near * smoothstep(0.0, 0.15, t))
 	elif _a.holding:
 		limbs.hands_goal = _a.ball_at
 		# He lets the ball fall in front of his foot.
 		limbs.hands_weight = 1.0 if _a.action != KeeperHands.DROP_KICK else 1.0 - smoothstep(0.02, 0.14, _a.action_time)
+
+
+## Bent over the ball in his hands, his hips go back so that it stays in front of his chest.
+func _make_room(delta: float) -> void:
+	var limbs := _model.limbs
+	var wanted := Vector3.ZERO
+	if _a.holding and not _a.throwing():
+		wanted = (_room + _model.ball_inside(_a.ball_at)).limit_length(_n("ball_room_most", 0.2))
+		if _model.ball_inside(_a.ball_at) == Vector3.ZERO:
+			wanted *= 0.9
+	_room = _room.lerp(wanted, 1.0 - exp(-_n("ball_room_rate", 20.0) * delta))
+	limbs.make_room = _room + _rest_on_a_leg(delta, limbs)
+
+
+## Standing and waiting, his weight goes from one leg to the other, slowly, and stays there a while: the hips go over
+## that foot and his shoulders come back over the middle. Nobody stands like a post.
+func _rest_on_a_leg(delta: float, limbs: LimbPlacer) -> Vector3:
+	var amount := smoothstep(0.0, 1.0, limbs.posture.tall) if limbs.posture != null else 0.0
+	if amount <= 0.0:
+		return Vector3.ZERO
+	_rests = fposmod(_rests + delta / _n("rest_seconds", 6.5), 1.0)
+	var over := tanh(_n("rest_stays", 1.8) * sin(_rests * TAU)) * amount
+	limbs.lean_side -= deg_to_rad(_n("rest_lean_degrees", 1.6)) * over
+	return _model.way().x.normalized() * over * _n("rest_hips", 0.04) + Vector3.DOWN * absf(over) * _n("rest_down", 0.007)
 
 
 ## How fast the foot goes through the ball in this kick (m/s).
