@@ -47,6 +47,7 @@
 	"_keeper_scoop": "A ball lower than keeper_scoop_height (m) is scooped up from the ground, a higher one is caught.",
 	"keeper_scoop_height": 0.5,
 	"keeper_hands_height": 1.0,
+	"keeper_ball_under_neck": 0.3,
 	"keeper_hands_forward": 0.3,
 	"keeper_hands_line_margin": 0.3,
 	"keeper_throw_lift": 1.5,

@@ -3,7 +3,8 @@ extends RefCounted
 ## His hands do not go into his body (look only). The recordings come from other bodies and the joins cross them: after a
 ## cross his hand went 12 cm into his belly on its way forward. A hand that comes near his trunk or a thigh goes round it
 ## on its own side: the whole arm turns at the shoulder.
-## Numbers: data/config/animation.json (apart_*).
+## In his guard and after a curled shot they also stay under his chin (`under`): there an arm hid his face.
+## Numbers: data/config/animation.json (apart_*, under_*).
 
 ## Capsules a hand stays out of: from, to, radius.
 const TRUNK := [["Hips", "Spine1", "apart_belly"], ["Spine1", "Neck", "apart_chest"],
@@ -12,6 +13,9 @@ const TRUNK := [["Hips", "Spine1", "apart_belly"], ["Spine1", "Neck", "apart_che
 var _s: Skeleton3D
 var _b: Dictionary = {}
 var _hand_off: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
+## The height asked for, and how much his hands are free of it (0..1).
+var _under: float = -1.0
+var _free: float = 1.0
 
 
 func setup(clips: ClipBlender) -> bool:
@@ -27,10 +31,13 @@ func reset() -> void:
 	_hand_off = [Vector3.ZERO, Vector3.ZERO]
 
 
-func finish(delta: float, holds: float) -> void:
+## `under`: how far under his shoulders his hands stay while they are in front of him (m; < 0: free).
+func finish(delta: float, holds: float, under: float = -1.0) -> void:
 	if delta <= 0.0:
 		return
 	var low := _at(_b["Hips"]).y - _s.global_position.y < _n("ground_from", 0.45)
+	_under = under if _under < 0.0 or under < 0.0 and _free >= 1.0 else _under
+	_free = clampf(_free + delta / _n("under_seconds", 0.25) * (1.0 if under < 0.0 else -1.0), 0.0, 1.0)
 	var across := (_at(_b["LeftArm"]) - _at(_b["RightArm"])).slide(Vector3.UP).normalized()
 	for i in range(2):
 		var side := "Left" if i == 0 else "Right"
@@ -51,6 +58,12 @@ func finish(delta: float, holds: float) -> void:
 				if deepest.length() < 0.003:
 					break
 				wanted += deepest
+		if _under >= 0.0 and _free < 1.0 and holds < 0.5:
+			# In front of him, not out to the side: there it hides his face.
+			var shoulder := _at(_b[side + "Arm"])
+			var ahead := (hand - shoulder).dot(across.cross(Vector3.UP))
+			var high := _soft(maxf(hand.y, tip.y) + wanted.y - shoulder.y + _under)
+			wanted += Vector3.DOWN * high * _n("under_share", 0.8) * smoothstep(0.05, 0.25, ahead) * (1.0 - smoothstep(0.0, 1.0, _free))
 		_hand_off[i] = _hand_off[i].lerp(wanted, 1.0 - exp(-_n("apart_rate", 30.0) * delta))
 		if _hand_off[i].length() < 0.002:
 			continue

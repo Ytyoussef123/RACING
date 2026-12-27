@@ -53,6 +53,9 @@ var _chase: float = 0.0
 var _held_at: Vector3 = Vector3.UP
 ## How low he is on his legs in his guard, going back (0..1).
 var _guard_low: float = 0.0
+## How much the foot of a slide goes to the ball.
+var _slide_weight: float = 0.0
+var _last_step: float = 0.0
 var _room: Vector3 = Vector3.ZERO
 var _rests: float = 0.0
 static var _men: int = 0
@@ -129,6 +132,11 @@ func update(delta: float, speed: float, forward: float, sideways: float, facing:
 	_model.brace_side = _a.brace_side
 	_model.cheer = smoothstep(0.0, 1.0, _a.cheer) * _n("cheer_arm_weight", 0.9)
 	_model.guard = move_toward(_model.guard, 1.0 if _a.guarding and _a.action.is_empty() else 0.0, delta * _n("guard_rate", 5.0))
+	_model.sliding = _a.action.begins_with("tackle") and _a.action != "tackle_stand"
+	_last_step = delta
+	_model.hands_under = _n("under_guard", 0.18) if _model.guard > 0.3 or side_steps != 0.0 and not _a.keeper and _a.action.is_empty() else -1.0
+	if HardShot.is_one(_a.action) and _a.action_time > _a.lead:
+		_model.hands_under = _n("under_shot", 0.1)
 	if absf(sideways) > 0.3 and _model.guard < 0.05:
 		_model.guard_side = signf(sideways)
 	limbs.travel = move_toward(limbs.travel, 0.0 if side_steps != 0.0 or TurnBack.playing(_a) else (_a.travel + _stance.turn * _legs_run() + _behind) * _a.move, delta * _n("travel_turn_rate", 9.0))
@@ -307,14 +315,15 @@ func _duel_lean() -> float:
 ## The leading foot of a slide goes to the ball when it is near, and on through the place where it took it.
 func _slide_to_ball(limbs: LimbPlacer) -> void:
 	limbs.foot_side = _a.side
+	var wanted := 0.0
 	if _a.slide_took < 0.0:
 		var away := Vector3(_a.ball_at.x - _model.place().x, 0.0, _a.ball_at.z - _model.place().z)
-		var ahead := away.normalized().dot(_a.kick_way) if _a.kick_way != Vector3.ZERO else 1.0
 		_contact_at = _a.ball_at
-		limbs.foot_weight = (1.0 - smoothstep(_n("slide_foot_near", 0.95), _n("slide_foot_far", 1.7), away.length())) * smoothstep(0.0, 0.5, ahead)
-	else:
-		limbs.foot_follows = true
-		limbs.foot_weight = 1.0 - smoothstep(0.0, _n("slide_foot_out", 0.25), _a.slide_took)
+		wanted = (1.0 - smoothstep(_n("slide_foot_near", 0.95), _n("slide_foot_far", 1.7), away.length())) * smoothstep(0.0, 0.18, _a.action_time)
+	limbs.foot_follows = _a.slide_took >= 0.0
+	# It goes there and comes back as a leg does, not at once.
+	_slide_weight = move_toward(_slide_weight, wanted, _last_step * (_n("slide_foot_rate", 7.0) if wanted > _slide_weight else _n("slide_foot_out_rate", 3.5)))
+	limbs.foot_weight = smoothstep(0.0, 1.0, _slide_weight)
 	limbs.foot_goal = _contact_at
 
 
@@ -428,8 +437,10 @@ func _reach_for_ball() -> void:
 		if _a.action.is_empty() or touch_again:
 			w *= _model.touch_share
 		limbs.foot_weight = w * (1.0 - smoothstep(_n("reach_foot_near", 0.8), _n("reach_foot_far", 1.15), ground))
-	if _a.sliding and (_a.action == "tackle_run" or _a.action == "tackle"):
+	if (_a.sliding or _slide_weight > 0.0) and (_a.action == "tackle_run" or _a.action == "tackle"):
 		_slide_to_ball(limbs)
+	else:
+		_slide_weight = 0.0
 	if _a.action == "roulette":
 		_soles_on_ball(limbs)
 	if _a.keeper and (_cfg.get("reach_hands_actions", []) as Array).has(_a.action):

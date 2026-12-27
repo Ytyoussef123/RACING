@@ -64,6 +64,7 @@ var slide_wins: Player = null
 var slide_wins_left: float = 0.0
 ## Seconds since this slide took the ball away (< 0: it has not).
 var slide_took: float = -1.0
+var _held_ball: bool = false
 ## The slide has already taken a man, or won the ball: it is not judged again (Fouls).
 var slide_judged: bool = false
 ## On the ground after a foul: seconds until he can move again. Then the time he still limps.
@@ -154,6 +155,8 @@ func update_look(delta: float, part: float = 1.0) -> void:
 	_animator.hurt = injury_left > 0.0 and down_time <= 0.0
 	_animator.beat = float(number + (team.index * 7 if team != null else 0))
 	if ball != null:
+		if ball_in_hands and _animator.model != null and not _animator.throwing():
+			_hold_under_chin(part)
 		_animator.ball_at = ball.shown(part)
 		_animator.ball_speed = Vector3(ball.velocity.x, 0.0, ball.velocity.z)
 		_animator.ball_rise = ball.velocity.y
@@ -184,6 +187,18 @@ func update_look(delta: float, part: float = 1.0) -> void:
 		_in_hand.forget()
 		if ball != null:
 			ball.in_hand = Vector3.INF
+	elif ball != null and ball_in_hands == false and _held_ball:
+		ball.in_hand = Vector3.INF
+	_held_ball = ball_in_hands
+
+
+## The keeper gathers the ball: it comes up to his chest as his back does, not in front of his face (look only).
+func _hold_under_chin(part: float) -> void:
+	ball.in_hand = Vector3.INF
+	var at := ball.shown(part)
+	var over := at.y - (_animator.model.neck_height() - float(Config.get_value("player", "keeper_ball_under_neck", 0.3)))
+	if over > 0.0 and not _animator.playing("dive"):
+		ball.in_hand = at + Vector3.DOWN * minf(over, 0.35)
 
 
 ## Plays a short animation: "kick", "tackle", "shoulder", "dive", "skill", "celebrate".

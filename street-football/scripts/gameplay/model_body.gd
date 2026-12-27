@@ -42,6 +42,7 @@ var _limits: JointLimits = null
 var _around: HandsApart = null
 var _ground: GroundKeeper = GroundKeeper.new()
 var _hold: FootHold = FootHold.new()
+var _legs_apart: LegsApart = LegsApart.new()
 var _spine_most: Vector4 = Vector4.ONE
 var _back: Array[Quaternion] = []
 ## How much the foot goes to the ball for this touch (0: it could not be there in time).
@@ -78,6 +79,10 @@ var _falls: bool = false
 var _tick: int = 0
 ## Defending in front of the carrier: how much of the low guard stance, and its own cycle.
 var guard: float = 0.0
+## Hands no higher than so far under his shoulders (m; -1: free), when they would come up before his face (HandsApart).
+var hands_under: float = -1.0
+## He slides on the ground.
+var sliding: bool = false
 var guard_side: float = 1.0
 ## Body against body: how much of the coded arm (PlayerAnimator._brace) is shown, and which one (+1 right).
 var brace: float = 0.0
@@ -143,6 +148,7 @@ func build(parent: Node3D, height: float, human: String = "") -> bool:
 	_spine_most = Vector4(deg_to_rad(most[0]), deg_to_rad(most[1]), deg_to_rad(most[2]), deg_to_rad(most[3]))
 	_ground.setup(_blender)
 	_hold.setup(_blender)
+	_legs_apart.setup(_blender)
 	_around = HandsApart.new()
 	if not _around.setup(_blender):
 		_around = null
@@ -206,6 +212,7 @@ func reset() -> void:
 	if _limits != null:
 		_limits.reset()
 	_hold.reset()
+	_legs_apart.reset()
 	if _around != null:
 		_around.reset()
 	if _hands != null:
@@ -224,6 +231,11 @@ func shoulder_toward(from: Vector3) -> Vector3:
 func hand(side: float) -> Vector3:
 	var pose := _skeleton.global_transform * _skeleton.get_bone_global_pose(_bones["RightHand" if side > 0.0 else "LeftHand"])
 	return pose.origin + pose.basis.orthonormalized().y * float(_cfg("model_hand_ball", 0.14))
+
+
+## How high the bottom of his neck is (world), as he was last drawn.
+func neck_height() -> float:
+	return (_skeleton.global_transform * _skeleton.get_bone_global_pose(_bones["Neck"])).origin.y
 
 
 ## Where the body stands (world).
@@ -457,6 +469,7 @@ func apply(delta: float, p: RigPose, action: String, time: float, duration: floa
 	else:
 		_coded_pose(p)
 	var coded := _locals.duplicate()
+	limbs.rise = 0.0
 	_moving_pose(keeper)
 	# Wind-up while a kick is being charged: the clip's backswing, before its contact.
 	var wind_key := windup + "_keeper" if keeper and _clips.has(windup + "_keeper") else windup
@@ -482,7 +495,6 @@ func apply(delta: float, p: RigPose, action: String, time: float, duration: floa
 		_hips_at.y = lerpf(before_y, _hips_at.y, ready)
 		own_lean = maxf(own_lean, ready)
 	limbs.kick_swings = false
-	limbs.rise = 0.0
 	_falls = action.begins_with("fall")
 	# The action's recorded movement.
 	var key := action + "_keeper" if keeper and _clips.has(action + "_keeper") else action
@@ -606,13 +618,15 @@ func _place_limbs(delta: float) -> void:
 		var side := -1.0 if i == 0 else 1.0
 		free[i] = loose or kicking == side or kicking != 0.0 and not limbs.foot_down[i] or on_ball and limbs.foot_side == side
 	_hold.finish(delta, limbs.floor_height(), limbs.legs(), limbs.hinges(), free)
+	if not loose and not sliding:
+		_legs_apart.finish(delta, limbs.legs(), [free[0] and on_ball or limbs.foot_down[0], free[1] and on_ball or limbs.foot_down[1]])
 	_ground.stand(delta, limbs.floor_height() - toe, limbs.legs(), limbs.hinges(), toe)
 	if _limits != null:
 		_limits.finish(delta, limbs.foot_down)
 	_ground.fallen = _falls
 	_ground.lie(delta, limbs.legs(), limbs.hinges(), toe)
 	if _around != null:
-		_around.finish(delta, limbs.hands_weight)
+		_around.finish(delta, limbs.hands_weight, hands_under)
 	if _hands != null:
 		_hands.finish(delta, limbs.hands_weight)
 	if _joints != null:
@@ -685,10 +699,14 @@ func _moving_pose(keeper: bool) -> void:
 	if _stop_time >= 0.0:
 		var setup: Dictionary = _setups[_stop_clip]
 		var t := _stop_time / maxf(0.01, float(setup.get("seconds", 1.0)))
+		var before := _hips_at.y
 		_mix(_stop_clip, float(setup.get("start", 0.0)) + _stop_time * float(setup.get("rate", 1.0)),
 			RigPose.envelope(t, float(setup.get("in", 0.12)), float(setup.get("out", 0.55)))
 				# Off backward again before he has stopped: else both feet stayed in front of him.
 				* (1.0 - smoothstep(0.05, 0.6, _backward) * smoothstep(0.0, 0.6, _run)), _stop_mirror)
+		if setup.has("low"):
+			# Recorded sitting back on his legs: he brakes a little taller.
+			limbs.rise = maxf(limbs.rise, maxf(0.0, before - _hips_at.y) * (1.0 - float(setup["low"])))
 
 
 ## Where the recording is, `time` seconds after the action began: "clock" gives [seconds, moment of the recording].
