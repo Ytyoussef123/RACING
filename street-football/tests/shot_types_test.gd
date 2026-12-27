@@ -25,6 +25,7 @@ func _ready() -> void:
 	_test_hard_shots_vary()
 	_test_either_leg()
 	_test_volley()
+	_test_volley_beside_the_others()
 	print("SHOT TYPES TESTS DONE: %d failure(s)" % _failures)
 	get_tree().quit(1 if _failures > 0 else 0)
 
@@ -58,6 +59,69 @@ func _test_volley() -> void:
 	ctx.ball.place(shooter.position + Vector3(-1.0, 2.5, 3.0))
 	ctx.ball.velocity = Vector3(2.0, 0.5, -8.0)
 	_check("volley: a ball high over him is not volleyed", Volley.meeting(shooter, ctx, way).is_empty())
+
+
+## The volley beside the other shots: it takes the ball it suits at any power, the other balls keep their usual shot, and
+## what is pressed while his leg swings never loses the ball.
+func _test_volley_beside_the_others() -> void:
+	for power: float in [0.2, 0.8]:
+		var hit := _shot_at_a_cross(power, "", true, "")
+		_check("volley: a cross at his foot is volleyed (power %.1f)" % power, hit["volley"] and hit["kind"] == "shot", str(hit))
+	for shot: Array in [[0.8, "", "kick_hard"], [0.4, "", "kick_power"], [0.6, "low", "kick_placed"], [0.6, "curl", "kick_placed"]]:
+		var hit := _shot_at_a_cross(shot[0], shot[1], false, "")
+		_check("volley: a ball that rolls keeps its shot (%s, power %.1f)" % [shot[2], shot[0]],
+			not hit["volley"] and hit["kind"] == "shot" and hit["action"] == shot[2], str(hit))
+	var chip := _shot_at_a_cross(0.6, "chip", true, "")
+	_check("volley: a chip stays a chip", not chip["volley"] and chip["kind"] == "shot" and chip["action"] == "chip", str(chip))
+	var passes := _shot_at_a_cross(0.6, "", true, "pass")
+	_check("volley: PASS during the swing plays the pass", passes["volley"] and passes["kind"] == "pass", str(passes))
+	var slides := _shot_at_a_cross(0.6, "", true, "slide")
+	_check("volley: a SPRINT slide during the swing does not take it away", slides["volley"] and slides["kind"] == "shot", str(slides))
+	var lost := _shot_at_a_cross(0.6, "", true, "lost")
+	_check("volley: given up when an opponent takes the ball", lost["volley"] and lost["kind"].is_empty() and not lost["waits"], str(lost))
+
+
+## A shot waits while a teammate's ball comes from the right: in the air down to the volley's foot, or rolling to his feet.
+## `then`: what happens 10 frames after the volley starts ("pass", "slide", "lost": an opponent has the ball).
+func _shot_at_a_cross(power: float, type: String, in_the_air: bool, then: String) -> Dictionary:
+	var setup := _setup(Vector3(10.0, 0.0, 0.0))
+	var ctx: MatchContext = setup[0]
+	var shooter: Player = setup[1]
+	var mate := _spawn(setup[2], Vector3(8.0, 0.0, 7.0))
+	var thief := _spawn(setup[3], Vector3(10.0, 0.0, -8.0))
+	shooter.selected = true
+	ctx.possession.release(ctx.ball)
+	ctx.possession.kicked(mate, shooter, ctx.ball, "pass")
+	var spot := Volley.contact_point(shooter.position, Vector3.RIGHT, 1.0) if in_the_air else Vector3(10.4, 0.0, 0.1)
+	var flat := Vector3(1.0, 0.0, -8.0)
+	var seconds := 0.45
+	ctx.ball.place(spot - flat * seconds + Vector3.UP * (0.35 + 0.5 * 9.81 * seconds * seconds if in_the_air else _radius()))
+	ctx.ball.velocity = flat
+	shooter.handling._queue("shot", power, Vector3.RIGHT, false)
+	shooter.handling._queued_point = Vector3(ctx.court.half_length, 0.0, 0.0)
+	shooter.handling._queued_shot_type = type
+	var kicks := ctx.possession.kick_count
+	var hit := {"volley": false, "kind": "", "action": "", "waits": false}
+	var since := 0
+	for i in range(70):
+		shooter.intent = PlayerIntent.new()
+		since += 1 if hit["volley"] else 0
+		if since == 10:
+			shooter.intent.pass_pressed = then == "pass"
+			shooter.intent.skill_move = "dodge_left" if then == "slide" else ""
+			if then == "lost":
+				ctx.possession.take(thief, ctx.ball)
+		shooter.handling.update(DT, shooter, ctx)
+		hit["volley"] = hit["volley"] or shooter._animator.action == Volley.ACTION
+		if ctx.possession.kick_count > kicks:
+			hit["kind"] = ctx.possession.last_kick_kind
+			hit["action"] = shooter._animator.action
+			break
+		if ctx.possession.holder == null:
+			ctx.ball.step(DT)
+		shooter.update_look(DT)
+	hit["waits"] = shooter.handling.has_queued_kick()
+	return hit
 
 
 func _setup(at: Vector3, keeper_out: float = 1.0) -> Array:

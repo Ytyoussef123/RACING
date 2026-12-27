@@ -138,6 +138,7 @@ func update(delta: float, player: Player, ctx: MatchContext) -> void:
 	player.ball = ctx.ball
 	time_on_ball = time_on_ball + delta if ctx.possession.holder == player else 0.0
 	if player.is_down():
+		_volley.reset()
 		return
 	TackleRules.stab_update(player, ctx, delta)
 	TackleRules.slide_update(player, ctx)
@@ -150,12 +151,15 @@ func update(delta: float, player: Player, ctx: MatchContext) -> void:
 		kick_foot = intent.kick_foot
 	elif _queued.is_empty() and not bar_shown():
 		kick_foot = 0.0
+	if _queued != "shot" or _queued_shot_type == "chip" or _cooldown > 0.0:
+		# Another kick asked while the volley is on its way: he gives the volley up.
+		_volley.reset()
+	elif _volley.active(ctx) or not (_swing.active() or _first_touch.kicking(ctx)):
+		_volley.watch(player, ctx, _kick_way(player, ctx), delta)
 	if _cooldown <= 0.0:
 		var movement := _movement()
 		if movement.is_empty():
 			_air_touch.watch(player, ctx)
-		if _queued == "shot" and _queued_shot_type != "chip":
-			_volley.watch(player, ctx, _kick_way(player, ctx), delta)
 		if (not movement.is_empty() or not _air_touch.ready(ctx)) and not _volley.active(ctx):
 			_first_touch.watch(player, ctx, movement, _kick_way(player, ctx))
 	_try_take(player, ctx)
@@ -169,11 +173,11 @@ func update(delta: float, player: Player, ctx: MatchContext) -> void:
 		_queued_mate = intent.through_to
 	elif intent.clear_pressed:
 		_queue("clear", Kicks.AUTO, aim, has_ball)
-	# While his leg already swings at the ball (up to 0.4 s for a hard shot or a cross from the wing) a move does not take the kick away.
+	# While his leg already swings at the ball (up to 0.4 s for a hard shot, a cross from the wing or a volley) a move does not take the kick away.
 	elif intent.skill != Vector3.ZERO and has_ball and _skill_cooldown <= 0.0 and not _swing.active():
 		_skill_cooldown = float(Config.get_value("skills", "cooldown", 1.0))
 		_queue("skill", 0.0, intent.skill, true)
-	elif not intent.skill_move.is_empty() and _skill_cooldown <= 0.0 and not _swing.active() and _dribbling_it(player, ctx):
+	elif not intent.skill_move.is_empty() and _skill_cooldown <= 0.0 and not _swing.active() and not _volley.active(ctx) and _dribbling_it(player, ctx):
 		# Asked with SPRINT: also between two touches of his run (the ball rolls ahead, nobody holds
 		# it); it waits a moment (kick_buffer_seconds) and is played when the ball is at his foot.
 		_skill_cooldown = float(Config.get_value("skills", "cooldown", 1.0))

@@ -37,6 +37,8 @@ func watch(player: Player, ctx: MatchContext, way: Vector3, delta: float) -> voi
 	var possession := ctx.possession
 	if possession.holder != null or possession.last_kicker == player or player.stun_timer > 0.0 or way == Vector3.ZERO \
 			or KeeperHands.may_handle(player, ctx) or player.is_keeper:
+		# Somebody has the ball, or he was hit: the volley is over.
+		reset()
 		return
 	if _for == possession.kick_count:
 		if _left >= 0.0:
