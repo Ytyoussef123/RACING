@@ -25,7 +25,10 @@ FPS = 60
 TAKES = {"passe_longue_deepmotion": dict(kick="Right", after=.07, contact=.45, length=1.3, slowed=2.5),
          "centre_course_deepmotion": dict(kick="Right", after=.07, contact=.45, length=1.3, slowed=2.5),
          "controle_face_deepmotion": dict(touch=1.55, contact=.45, length=1.1, slowed=2.5),
-         "centre_aile_video": dict(kick="Right", hit=.6, way=True, hop=True, contact=.6, length=1.35, slowed=1.0)}
+         "centre_aile_video": dict(kick="Right", hit=.6, way=True, hop=True, contact=.6, length=1.35, slowed=1.0),
+         # The volley of the user's video (2026-12-27), re-timed to the video (football/volley/volley_retimed.bvh): the foot meets
+         # the ball 0.09 s of the video after it is fastest; the video is 2.5 times slower than life.
+         "volee_deepmotion": dict(kick="Right", after=.09, contact=.45, length=1.3, slowed=2.5)}
 
 
 def read_bvh(path):

@@ -94,6 +94,7 @@
 		"kick_long": {"scene": "res://assets/art/players/motions/motions.glb", "anim": "frappe_longue", "start": 0.45},
 		"pass_long": {"scene": "res://assets/art/players/motions/motions.glb", "anim": "passe_longue_deepmotion", "start": 0.45, "in": 0.12, "out": 0.68},
 		"cross_stand": {"scene": "res://assets/art/players/motions/motions.glb", "anim": "centre_arret", "start": 0.45, "in": 0.09, "out": 0.72},
+		"volley": {"scene": "res://assets/art/players/motions/motions.glb", "anim": "volee_deepmotion", "start": 0.45, "in": 0.1, "out": 0.72},
 		"cross_run": {"scene": "res://assets/art/players/motions/motions.glb", "anim": "centre_course_deepmotion", "start": 0.45, "in": 0.1, "out": 0.7},
 		"cross_wing": {"scene": "res://assets/art/players/motions/motions.glb", "anim": "centre_aile_video", "start": 0.6, "in": 0.02, "out": 0.92},
 		"kick_placed": {"scene": "res://assets/art/players/motions/motions.glb", "anim": "frappe_placee", "start": 0.45},

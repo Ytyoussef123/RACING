@@ -27,6 +27,7 @@ var stab_left: float = -1.0
 var _swing: KickSwing = KickSwing.new()
 var _first_touch: FirstTouch = FirstTouch.new()
 var _air_touch: AirTouch = AirTouch.new()
+var _volley: Volley = Volley.new()
 var _cooldown: float = 0.0
 var _tackle_cooldown: float = 0.0
 var _shoulder_cooldown: float = 0.0
@@ -63,6 +64,7 @@ func reset() -> void:
 	_swing.cancel()
 	_first_touch.reset()
 	_air_touch.reset()
+	_volley.reset()
 	stab_left = -1.0
 	time_on_ball = 0.0
 	dribbling.reset()
@@ -143,7 +145,9 @@ func update(delta: float, player: Player, ctx: MatchContext) -> void:
 		var movement := _movement()
 		if movement.is_empty():
 			_air_touch.watch(player, ctx)
-		if not movement.is_empty() or not _air_touch.ready(ctx):
+		if _queued == "shot" and _queued_shot_type != "chip":
+			_volley.watch(player, ctx, _kick_way(player, ctx), delta)
+		if (not movement.is_empty() or not _air_touch.ready(ctx)) and not _volley.active(ctx):
 			_first_touch.watch(player, ctx, movement, _kick_way(player, ctx))
 	_try_take(player, ctx)
 	var aim := aim_direction(player, intent)
@@ -235,11 +239,12 @@ func _tick_timers(delta: float, player: Player, ctx: MatchContext) -> void:
 	player.placed_left = maxf(0.0, player.placed_left - delta)
 	# A button pressed while the pass is still coming to him is not forgotten on the way.
 	var early := player.selected and _queue_timer > 0.0 and ctx.possession.holder == null and ctx.possession.pass_target == player
-	if not early:
+	if not early and not _volley.active(ctx):
 		_queue_timer = maxf(0.0, _queue_timer - delta)
 	if _queue_timer <= 0.0:
 		_queued = ""
 		_swing.cancel()
+		_volley.reset()
 
 
 ## Takes a loose ball in control range, or steals one an opponent knocked too far ahead.
@@ -249,7 +254,7 @@ func _try_take(player: Player, ctx: MatchContext) -> void:
 	if _cooldown > 0.0 or player.stun_timer > 0.0 or player.ghost_timer > 0.0:
 		return
 	# About to hit it first time: he does not control it before.
-	if not _queued.is_empty() and _queued != "skill" and FirstTouch.on_its_way(player, ctx):
+	if not _queued.is_empty() and _queued != "skill" and (FirstTouch.on_its_way(player, ctx) or _volley.active(ctx)):
 		return
 	if AirControl.reachable(player, ctx):
 		if _air_touch.waits(player, ctx):
@@ -296,6 +301,14 @@ func _queue(kind: String, charge: float, aim: Vector3, dribbling_now: bool, loft
 
 ## Swings the leg, then plays the waiting kick when the foot meets the ball (KickSwing).
 func _kick_when_ready(player: Player, ctx: MatchContext, delta: float) -> void:
+	if _volley.active(ctx):
+		# The volley's foot is on its way: the ball leaves when it meets it.
+		if not _volley.due(ctx):
+			_queue_timer = maxf(_queue_timer, delta * 2.0)
+			return
+		_volley.reset()
+		_play_queued(player, ctx)
+		return
 	if _queued != "skill":
 		if not _swing.ready(player, ctx, _movement(), _kick_way(player, ctx), delta):
 			_queue_timer = maxf(_queue_timer, delta * 2.0)

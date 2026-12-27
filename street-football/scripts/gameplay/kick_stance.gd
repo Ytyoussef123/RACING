@@ -18,6 +18,8 @@ static func foot(player: Player, action: String, way: Vector3) -> float:
 	var good := -1.0 if player.preferred_foot == "left" else 1.0
 	if action == WingCross.ACTION:
 		return WingCross.foot(player.motion.facing, way)
+	if action == Volley.ACTION:
+		return player.volley_side
 	if action != "pass" or way == Vector3.ZERO:
 		return good
 	var facing := player.motion.facing
@@ -39,6 +41,9 @@ func update(delta: float, a: PlayerAnimator, limbs: LimbPlacer, place: Vector3, 
 		goal = _goal(a.kick_way, facing) * lerpf(_n("stance_turn_share", 0.85), _n("stance_turn_share_run", 0.65), run)
 		if a.action == WingCross.ACTION:
 			goal = WingCross.turn(facing, a.kick_way, a.side)
+		elif a.action == Volley.ACTION:
+			# The recording turns his chest toward the ball that comes: the body itself faces the shot.
+			goal = _goal(a.kick_way, facing) * _n("volley_turn_share", 1.0)
 	var left := maxf(0.03, a.lead - a.action_time) if goal != 0.0 and a.action_time < a.lead else 1.0 / _n("stance_turn_back", 7.0)
 	var rate := _n("stance_open_rate", 6.0) if opening else 1.0 / left if goal == 0.0 else 2.0 / left
 	_speed = move_toward(_speed, (goal - turn) * rate, _n("stance_turn_push", 40.0) * delta)
@@ -63,6 +68,8 @@ func update(delta: float, a: PlayerAnimator, limbs: LimbPlacer, place: Vector3, 
 		var spot := Vector3(ball.x, 0.0, ball.z) - way * _n("stance_behind", 0.12) + beside * _n("stance_beside", 0.26)
 		if a.action == WingCross.ACTION:
 			spot = Vector3(ball.x, 0.0, ball.z) + WingCross.beside(facing, a.side)
+		elif a.action == Volley.ACTION:
+			spot = Vector3(ball.x, 0.0, ball.z) - way * _n("volley_stand_behind", 0.39) + beside * _n("volley_stand_beside", 0.32)
 		var from := Vector3(spot.x - body.x, 0.0, spot.z - body.z)
 		_spot = Vector3(body.x, 0.0, body.z) + from.limit_length(_n("stance_reach", 0.42))
 		_set = true
