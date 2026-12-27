@@ -291,8 +291,8 @@ func place(delta: float, locals: Array[Quaternion], hips_at: Vector3) -> void:
 			goal.y += pow(sin(foot_weight * room * PI), 2.0) * minf(_n("reach_step_lift", 0.06), step * 0.3)
 		# Neither its toes nor its ankle go into the ground on the way.
 		var toe_at := goal.y + (to_world.basis * (foot * _origin[leg[3]])).y
-		# The foot that plays the ball passes over the ground, it does not sweep it.
-		var skims := _n("reach_over_ground", 0.035) * foot_weight if (foot_side < 0.0) == (i == 0) and not planter.planted else 0.0
+		# The foot that plays the ball passes over the ground, it does not sweep it, as long as the other one carries him.
+		var skims := _n("reach_over_ground", 0.035) * foot_weight if (foot_side < 0.0) == (i == 0) and not planter.planted and foot_down[1 - i] else 0.0
 		goal.y += maxf(0.0, maxf(floor_height() + skims - toe_at, (to_world * Vector3(0.0, _ankle_rest * 0.7, 0.0)).y - goal.y)) * plant
 		var goal_here := to_skeleton * goal
 		var length := hip.distance_to(knee) + knee.distance_to(ankle)
