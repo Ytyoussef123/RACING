@@ -4,14 +4,20 @@ extends RefCounted
 ## A leg almost straight folds a lot for a few centimeters (12 cm are 50 degrees), so a foot that leaves the
 ## ground or changes its goal would snap it. The ankle stays on its line from the hip and comes a little later.
 ## A foot that carries him, and one that is on the ball, keep their place better; the leg that kicks is free. After PoseCarry.
-## Numbers: data/config/animation.json (knee_*).
+## The foot itself does not change its speed beside the hip faster than a leg can throw it either.
+## Numbers: data/config/animation.json (knee_*, foot_*).
 
 var _bend: Array[float] = [-1.0, -1.0]
 var _speed: Array[float] = [0.0, 0.0]
+## Each ankle from its hip in the world (m), and how fast it went (m/s).
+var _reach: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
+var _goes: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
+var _seen: int = 0
 
 
 func reset() -> void:
 	_bend.fill(-1.0)
+	_seen = 0
 
 
 ## `legs`: thigh, shin and foot bones of each leg. `keeps`: 0 the left foot, 1 the right one: its place matters now.
@@ -19,6 +25,7 @@ func reset() -> void:
 func finish(delta: float, skeleton: Skeleton3D, legs: Array, hinges: Array[Vector3], keeps: Array[bool], kicks: int) -> void:
 	if delta <= 0.0:
 		return
+	_throw(delta, skeleton, legs, hinges, keeps, kicks)
 	for i in range(legs.size()):
 		var leg: Array = legs[i]
 		var hip := skeleton.get_bone_global_pose(leg[0]).origin
@@ -38,6 +45,30 @@ func finish(delta: float, skeleton: Skeleton3D, legs: Array, hinges: Array[Vecto
 				bend = shown
 		_speed[i] = (bend - _bend[i]) / delta if _bend[i] >= 0.0 else 0.0
 		_bend[i] = bend
+
+
+## A foot in the air (`keeps` false) comes where it is asked a little later rather than being thrown there.
+func _throw(delta: float, skeleton: Skeleton3D, legs: Array, hinges: Array[Vector3], keeps: Array[bool], kicks: int) -> void:
+	var to_world := skeleton.global_basis
+	for i in range(legs.size()):
+		var leg: Array = legs[i]
+		var hip := skeleton.get_bone_global_pose(leg[0]).origin
+		var foot := skeleton.get_bone_global_pose(leg[2])
+		var reach := to_world * (foot.origin - hip)
+		var goes := (reach - _reach[i]) / delta if _seen > 0 else Vector3.ZERO
+		if _seen > 1 and i != kicks:
+			var most := _n("foot_change_kept", 13.0) if keeps[i] else _n("foot_change", 9.0)
+			var change := goes - _goes[i]
+			if change.length() > most:
+				goes = _goes[i] + change.limit_length(most)
+				reach = _reach[i] + goes * delta
+				foot.origin = hip + to_world.inverse() * reach
+				PoseCarry._stand(skeleton, leg, foot, hinges[i])
+				reach = to_world * (skeleton.get_bone_global_pose(leg[2]).origin - hip)
+				goes = (reach - _reach[i]) / delta
+		_goes[i] = goes
+		_reach[i] = reach
+	_seen = mini(_seen + 1, 2)
 
 
 static func _n(key: String, fallback: float) -> float:

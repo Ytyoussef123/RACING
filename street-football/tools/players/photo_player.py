@@ -37,7 +37,8 @@ import thigh_weights  # noqa: E402
 GAME = os.path.dirname(os.path.dirname(HERE))
 BODIES = os.path.join(GAME, "assets/art/players/bodies")
 PACK = os.path.join(GAME, "assets/art/players/motionforge/mouvements.glb")
-WEIGHTS_FROM = os.path.join(BODIES, "body_2.glb")
+# A body without helper bones (flesh.py adds them last): git show 2e33024^:street-football/assets/art/players/bodies/body_2.glb
+WEIGHTS_FROM = os.environ.get("WEIGHTS_FROM", os.path.join(BODIES, "body_2.glb"))
 TRIANGLES = 18000
 SIZE = 2048
 ARMPIT = (.275, .405)  # above his middle: the sleeves are cut free from the shirt up to here
@@ -86,7 +87,7 @@ MEN = [dict(
         "LeftToeBase": xyz(.205, .03, .10), "RightToeBase": xyz(-.225, .03, .075)},
     fingers={"Left": xyz(.238, .80, .055), "Right": xyz(-.248, .80, .065)},
     collar=1.59, sleeve=1.235, hem=.95, shorts=.63, socks=.235, shoe=.115, touch=.285, ease=dict(limbs=.75), slit=(.154, .166), seam=(.187, .206), head=1.652, face=(1.652, 1.814), head_detail=1.2), dict(
-    own=True, lift=.952, head_yaw=0, head_middle=0,
+    own=True, build=False, strip=.058, lift=.952, head_yaw=0, head_middle=0,
     joints=mirrored({
         "Hips": xyz(0, 1.02, -.01), "Neck": xyz(0, 1.572, -.04), "Head": xyz(0, 1.645, -.01),
         "HeadTop_End": xyz(0, 1.90, 0), "LeftShoulder": xyz(.055, 1.53, -.035), "LeftArm": xyz(.19, 1.495, -.035),
@@ -94,7 +95,7 @@ MEN = [dict(
         "LeftLeg": xyz(.135, .542, -.018), "LeftFoot": xyz(.178, .092, -.066), "LeftToeBase": xyz(.21, .03, .085)}),
     fingers={"Left": xyz(.245, .76, .12), "Right": xyz(-.245, .76, .12)},
     collar=1.57, sleeve=1.287, hem=.875, shorts=.582, socks=.512, shoe=.132, ease=dict(limbs=.75), slit=(.188, .197), seam=(.2, .215), head=1.63, face=(1.61, 1.84)), dict(
-    own=True, lift=.952, head_yaw=0, head_middle=0,
+    own=True, build=False, strip=.058, lift=.952, head_yaw=0, head_middle=0,
     joints=mirrored({
         "Hips": xyz(0, 1.02, -.01), "Neck": xyz(0, 1.572, -.045), "Head": xyz(0, 1.645, -.02),
         "HeadTop_End": xyz(0, 1.90, -.01), "LeftShoulder": xyz(.055, 1.53, -.04), "LeftArm": xyz(.185, 1.495, -.045),
@@ -695,6 +696,17 @@ class Light:
         near = full.nrm[tree.query(self.pos, 10)[1]]
         near = near * (np.einsum("ijk,ik->ij", near, own) > .2)[..., None]
         self.nrm = unit(near.sum(1) + own * .5)
+        if not full.man.get("build", True):
+            # A sock is a smooth tube, its folds are in the picture of the slopes: with the fold in both, the cuff had
+            # gray patches the size of the triangles.
+            i = np.r_[self.tri[:, 0], self.tri[:, 1], self.tri[:, 2]]
+            j = np.r_[self.tri[:, 1], self.tri[:, 2], self.tri[:, 0]]
+            low = ((self.pos[:, 1] < full.man["socks"] + .05) & (self.pos[:, 1] > full.man["shoe"] + .03))[:, None]
+            for _ in range(6):
+                around = self.nrm.copy()
+                np.add.at(around, i, self.nrm[j])
+                np.add.at(around, j, self.nrm[i])
+                self.nrm = np.where(low, unit(around), self.nrm)
         seam = np.interp(self.pos[:, 1] - self.lift, [.33, .56], full.man["seam"])
         self.arm = np.where(self.pos[:, 1] > self.lift + ARMPIT[1] - .004, abs(self.pos[:, 0]) > seam, self.loose(arm))
         self.part_arms()
@@ -908,9 +920,10 @@ class Light:
         middle = np.stack([np.bincount(island, uv[:, :, k].mean(1)) / np.bincount(island) for k in (0, 1)], 1)[island][:, None]
         uv = (uv - middle) * scale[island][:, None, None] + middle
         self.mesh.uv_layers[0].data.foreach_set("uv", uv.astype("f4").ravel())
-        edit(lambda: bpy.ops.uv.select_all(action="SELECT"), lambda: bpy.ops.uv.pack_islands(margin=.004, rotate=True, scale=True))
+        edit(lambda: bpy.ops.uv.select_all(action="SELECT"), lambda: bpy.ops.uv.pack_islands(margin=.007, rotate=True, scale=True))
         self.uv = read()
-        self.uv[..., 1] = 1 - self.uv[..., 1]
+        # The last rows of his pictures are left free for the edge of his shirt (shirt_hem.py paints it there).
+        self.uv[..., 1] = (1 - self.uv[..., 1]) * (1 - self.full.man.get("strip", 0))
         # One vertex per place and uv, with its tangent (the way u goes; v goes up in the picture).
         key = np.concatenate([tri.reshape(-1, 1), np.round(self.uv.reshape(-1, 2) * 4e4).astype(np.int64)], 1)
         rows, idx = np.unique(key, axis=0, return_inverse=True)
@@ -999,7 +1012,7 @@ def bake(full, light, out):
     t = unit(mix(light.tangent[light.idx]))
     side = unit(np.cross(facing, t) * light.hand[light.idx[f, 0]][:, None])
     real = unit(read(full.nrm))
-    slope = np.stack([(real * t).sum(1), (real * side).sum(1), np.maximum((real * way).sum(1), .15)], 1)
+    slope = np.stack([(real * t).sum(1), (real * side).sum(1), np.maximum((real * way).sum(1), np.where(at[:, 1] < full.man["shorts"], .5, .15))], 1)
     # The shader finds the third number of the slope again: its place holds the folds.
     pictures["relief"] = np.concatenate([unit(slope)[:, :2] * .5 + .5, fold], 1)
     nearest = ndimage.distance_transform_edt(owner < 0, return_distances=False, return_indices=True)
@@ -1069,6 +1082,16 @@ def dressed(full, light):
     class Solid:
         pos, faces = light.pos, light.tri.tolist()
     shade = outfit.Shade([Solid]).at(light.pos, light.nrm)[v]
+    # A dark place (under the edge of a sock) ends softly, not along the triangles.
+    if not man.get("rough_shade"):
+        size = len(light.pos)
+        links = np.concatenate([light.tri[:, [0, 1]], light.tri[:, [1, 2]], light.tri[:, [2, 0]]])
+        net = coo_matrix((np.ones(2 * len(links)), (np.r_[links[:, 0], links[:, 1]], np.r_[links[:, 1], links[:, 0]])), (size, size)).tocsr()
+        net = diags(1 / np.maximum(1, np.asarray(net.sum(1)).ravel())) @ net
+        smooth = outfit.Shade([Solid]).at(light.pos, light.nrm)
+        for _ in range(3):
+            smooth = .4 * smooth + .6 * (net @ smooth)
+        shade = np.where(light.pos[v][:, 1] < man["collar"] - .06, smooth[v], shade)
     shaped, joints = light.pos, man["joints"]
     if man.get("build", True):
         athlete = Athlete(man, light.pos, light.arm)

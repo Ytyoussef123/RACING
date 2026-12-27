@@ -19,6 +19,14 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
+### 2026-12-27: the defender and the winger have the bodies and the colors of the user's models (no APK: the user said to wait)
+- The user: "je dois avoir le même body des 3 joueurs, exactement le même, mais sans impacter les animations". Every part of both is within 1 cm of his files (head, neck, shoulders, chest, belly, back, buttocks, arms, thighs, knees, calves, feet), height 1.90 m. The step that widened their shoulders (his request of 2026-12-25) is off.
+- Found on the way and corrected: the game darkened their skin and clothes; the hands of man_0 and man_1 were held by the hips for up to 14 %, which flattened them in every lifted arm; the shirt edge had a line, holes and loose pieces; the collarbones stayed up while the arms hung.
+- `JointLimits`: no joint beyond what a person can do and none that flips in a picture (feature file `player-body-and-animation.md`).
+- `GroundKeeper`: in falls and slides his hands went up to 20 cm, his hips 13 and his folded leg 29 cm into the court (not seen by the first audit, which left the falls out). Now nothing does.
+- The bend and the twist of the back are shared by its three levels; he looks at the ball before he strikes or receives it; the cloth under the arms is no longer torn (`tools/players/underarm.py`); the first man has the same clean shirt edge as the two others.
+- Not tested on a phone.
+
 ### 2026-12-27: audit of the bodies and of every movement, tools kept (no APK: the user said to wait)
 - Asked by the user: a whole audit first, then the corrections. `tools/motion_lab/shape.py` (the skin: volume, stretch, folds), `tools/motion_lab/moves.py` (joints beyond a person's limits, a joint that flips in one picture, back, feet, balance, look), `tools/players/body_parts.py` (each man against his model file, part by part), `tests/skin_look.tscn` (close pictures of the skin at any moment, lit from the side).
 - Found: the foot flips over in one picture in 15 movements; man_1 and man_2 are 7 and 8 cm too wide at the shoulders and about 5 cm too thin at the belly (`Athlete` in `photo_player.py`), man_0 is as his model; knees keep down to 35 % of their thickness, one level of the back takes up to 86 degrees. The corrections follow.

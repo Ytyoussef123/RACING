@@ -96,6 +96,9 @@ var neck_most: float = 0.0
 ## Where the middle of each foot is (world; left, right), and whether it stands there.
 var foot_at: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
 var foot_down: Array[bool] = [false, false]
+## How fast each foot goes beside his hips (m/s, world).
+var foot_speed: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
+var _foot_beside: Array[Vector3] = [Vector3.INF, Vector3.INF]
 
 ## The user's own men stand and run with a straight back; null for the others.
 var posture: Posture = null
@@ -144,6 +147,7 @@ func setup(clips: ClipBlender, straight: bool = false) -> void:
 func reset() -> void:
 	for foot in _feet:
 		foot.reset()
+	_foot_beside.fill(Vector3.INF)
 	support.reset()
 
 
@@ -222,7 +226,7 @@ func place(delta: float, locals: Array[Quaternion], hips_at: Vector3) -> void:
 		if plant > 0.01:
 			# The other foot is on its way beside the ball: it passes low over the ground, it does not stand there yet.
 			var on_way := stand_comes and (foot_side < 0.0) != (i == 0) or kick_swings and (foot_side < 0.0) == (i == 0) \
-				or _to_ball and not foot_on_top and (foot_side < 0.0) == (i == 0)
+				or _to_ball and not foot_on_top and (foot_side < 0.0) == (i == 0) and support.weight[i] <= 0.0
 			if rejoins:
 				planter.rejoin(to_world * toe + shift, sole, standing)
 			# He needs this foot under him: not farther from his hips than he can stand on.
@@ -297,6 +301,10 @@ func place(delta: float, locals: Array[Quaternion], hips_at: Vector3) -> void:
 			planter.let_go()
 		foot_at[i] = goal + to_world.basis * (foot * _origin[leg[3]]) * 0.5
 		foot_down[i] = planter.planted
+		var beside := foot_at[i] - to_world * hips_pos
+		if delta > 0.0:
+			foot_speed[i] = Vector3.ZERO if _foot_beside[i] == Vector3.INF else ((beside - _foot_beside[i]) / delta).limit_length(12.0)
+			_foot_beside[i] = beside
 		var moved := new_hip - hip
 		var bend := Vector3.ZERO
 		if knee_ahead > 0.0 and foot_weight > 0.001 and (foot_side < 0.0) == (i == 0):
@@ -326,7 +334,9 @@ func place(delta: float, locals: Array[Quaternion], hips_at: Vector3) -> void:
 ## This foot has something else to do than to carry him: play the ball, stand where a kick or a cut wants it.
 func _has_to_go(i: int) -> bool:
 	var plays := (foot_side < 0.0) == (i == 0)
-	return plays and (_to_ball or kick_swings) or not plays and stand_weight > 0.001
+	# Low over the ground after a long time in the air, the foot that has played the ball may carry him.
+	var lands := _to_ball and not kick_swings and support.air > _n("support_ball_air", 0.13) and _soles[i] < _n("support_ball_height", 0.09)
+	return plays and (_to_ball and not lands or kick_swings) or not plays and stand_weight > 0.001
 
 
 ## `foot` with its sole flat, by `share`, pointing the same way.
@@ -405,8 +415,8 @@ func _place_trunk(locals: Array[Quaternion], hips_turn: Basis, hips_basis: Basis
 			wanted = Basis(parent.get_rotation_quaternion().slerp(wanted.get_rotation_quaternion(), 0.5)) \
 				if absf(travel) > 0.05 else wanted
 		if k == _trunk.size() - 3:
-			# The shoulders come along a little.
-			wanted = Basis(Vector3.UP, look_yaw * look_hold * _n("look_chest_share", 0.12)) * wanted
+			# The shoulders come along a little, more when he looks over one of them.
+			wanted = Basis(Vector3.UP, look_yaw * look_hold * lerpf(_n("look_chest_share", 0.12), _n("look_chest_share_far", 0.32), smoothstep(0.7, 1.4, absf(look_yaw)))) * wanted
 		if posture != null:
 			wanted = posture.straighten(k, wanted)
 		if fold != 0.0 and k <= _trunk.size() - 3:

@@ -52,6 +52,11 @@ jewels stay. Only the sign of a real brand and stains are removed.
    `assets/art/players/bodies/`.
    Then make his joints bend like flesh: the three steps in the header of `tools/players/flesh.py`
    (his poses with `tests/move_film.tscn`, then `settle` and `fit`; `measure` is not needed for a new man).
+   After `fit`, in this order: `clean_weights.py` (hands not held by his hips), `underarm.py` (the cloth
+   under his arms), `shirt_hem.py N` (the edge of his shirt over his shorts; a man in `STRIPS` has it
+   painted on free rows of his picture and must be built again to change it).
+   Compare him with his model file: `tools/players/body_parts.py` (each part within 1 cm) and
+   `tests/body_compare.tscn` (same light, front, back, side).
 8. Copy the `.png.import` files of another man for his pictures (compressed, mipmaps,
    `fix_alpha_border=false`), then import the project.
 

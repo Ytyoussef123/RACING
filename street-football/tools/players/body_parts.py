@@ -86,7 +86,8 @@ def cut(pos, tri, joints, part):
     best = None
     for k in np.unique(piece):
         mine = flat[piece == k]
-        size = np.prod(np.ptp(mine, axis=0))
+        # An arm is cut free from the shirt it touches: of the two, the one around the joint line, not the shirt.
+        size = -np.linalg.norm(mine.mean(0)) if a.endswith(("Arm", "ForeArm")) else np.prod(np.ptp(mine, axis=0))
         inside = (mine.min(0) < .035).all() and (mine.max(0) > -.035).all()
         if inside and np.linalg.norm(mine, axis=1).min() < far and (best is None or size > best[0]):
             best = size, mine

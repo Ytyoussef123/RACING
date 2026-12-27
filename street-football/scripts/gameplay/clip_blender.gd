@@ -83,6 +83,100 @@ func slope_shoulders(locals: Array[Quaternion], angle: float, back: float = 0.0)
 		locals[bones[side + "Arm"]] = down.inverse() * locals[bones[side + "Arm"]]
 
 
+## A back bends and turns along its whole length: what one level does more than its part goes to the two others, beyond
+## `free` (radians). The recordings folded the lowest joint alone, up to 86 degrees, and the belly was a corner.
+## The chest keeps its direction. What the whole back does beyond a person's (`most`: back, front, turn, side; radians)
+## the pelvis does with the chest: it tipped far forward under a chest that stayed up, and he had a hollow back. The
+## legs keep their direction.
+func share_spine(locals: Array[Quaternion], free: float, most: Vector4) -> void:
+	var levels: Array[int] = []
+	for key: String in ["Spine", "Spine1", "Spine2"]:
+		if not bones.has(key):
+			return
+		levels.append(bones[key])
+	# Each level's turn from the standing body, in its axes.
+	var turns: Array[Vector3] = []
+	var whole := Quaternion.IDENTITY
+	var mean := Vector3.ZERO
+	for bone in levels:
+		var above := rest_global[parents[bone]].get_rotation_quaternion()
+		var own := above * locals[bone] * rest_global[bone].get_rotation_quaternion().inverse()
+		whole = whole * own
+		var turn := PoseCarry._vector(own)
+		turns.append(turn)
+		mean += turn / 3.0
+	var uneven := 0.0
+	for turn in turns:
+		uneven = maxf(uneven, (turn - mean).length())
+	var asked := PoseCarry._vector(whole)
+	var held := Vector3(JointLimits._soft(asked.x, most.x if asked.x < 0.0 else most.y), JointLimits._soft(asked.y, most.z), JointLimits._soft(asked.z, most.w))
+	if uneven <= free * 0.7 and held.is_equal_approx(asked):
+		return
+	if not held.is_equal_approx(asked):
+		var hips_above := rest_global[_hips].get_rotation_quaternion()
+		var top := Quaternion.IDENTITY if parents[_hips] < 0 else rest_global[parents[_hips]].get_rotation_quaternion()
+		var pelvis := top * locals[_hips] * hips_above.inverse()
+		var now := PoseCarry._turn(held)
+		var moved := (pelvis * whole * now.inverse()).normalized()
+		var legs := moved.inverse() * pelvis
+		for key: String in ["LeftUpLeg", "RightUpLeg"]:
+			var thigh: int = bones[key]
+			locals[thigh] = (hips_above.inverse() * legs * hips_above * locals[thigh]).normalized()
+		locals[_hips] = (top.inverse() * moved * hips_above).normalized()
+		whole = now
+	var kept := JointLimits._soft(uneven, free) / maxf(uneven, 0.0001)
+	var shared: Array[Quaternion] = []
+	for turn in turns:
+		shared.append(PoseCarry._turn(mean + (turn - mean) * kept))
+	# What the sharing changed in the chest's direction, given back a third to each.
+	for step in range(4):
+		var now := shared[0] * shared[1] * shared[2]
+		var gap := PoseCarry._vector(whole * now.inverse())
+		if gap.length() < 0.001:
+			break
+		var above := Quaternion.IDENTITY
+		for k in range(3):
+			# The gap is seen from the hips: each level takes its third there.
+			shared[k] = above.inverse() * PoseCarry._turn(gap / 3.0) * above * shared[k]
+			above = above * shared[k]
+	for k in range(3):
+		var bone := levels[k]
+		locals[bone] = (rest_global[parents[bone]].get_rotation_quaternion().inverse() * shared[k] * rest_global[bone].get_rotation_quaternion()).normalized()
+
+
+## The collarbones go with the arms, as a person's do: down when the arm hangs, up when it is lifted. The recordings
+## kept them up (he stood with his shoulders 3 cm too high, as if in a jacket on its hanger) and left them there when
+## the arm went over the head (the shoulder folded). The arms keep their direction. `share`: how much of it (0..1),
+## `hang`: how far the collarbone points down with the arm down (degrees, as on their models), `free`: degrees an arm goes
+## out before its collarbone follows, `most`: degrees of the collarbone more with the arm straight up, `farthest`:
+## degrees from where it rests, any way.
+func carry_shoulders(locals: Array[Quaternion], share: float, hang: float, free: float, most: float, farthest: float) -> void:
+	for side: String in ["Left", "Right"]:
+		var shoulder := int(bones.get(side + "Shoulder", -1))
+		if shoulder < 0:
+			continue
+		var arm: int = bones[side + "Arm"]
+		var above := (rest_global[parents[shoulder]] as Basis).get_rotation_quaternion()
+		var old := above * locals[shoulder]
+		# In the axes of the standing chest.
+		var bone := old * skeleton.get_bone_rest(arm).origin.normalized()
+		var hand := old * locals[arm] * skeleton.get_bone_rest(int(bones[side + "ForeArm"])).origin.normalized()
+		var out := rad_to_deg(acos(clampf(-hand.y, -1.0, 1.0)))
+		var goal := deg_to_rad(most * smoothstep(free, 165.0, out) - hang)
+		var axis := bone.cross(Vector3.UP)
+		if axis.length() < 0.05:
+			continue
+		var by := (goal - asin(clampf(bone.y, -1.0, 1.0))) * share
+		var turned := Quaternion(axis.normalized(), by) * old
+		# Whatever the arm does, a collarbone goes no further than this from where it rests.
+		var rest := (rest_global[shoulder] as Basis).get_rotation_quaternion()
+		var away := PoseCarry._vector(turned * rest.inverse())
+		if away.length() > 0.001:
+			turned = PoseCarry._turn(away * JointLimits._soft(away.length(), deg_to_rad(farthest)) / away.length()) * rest
+		locals[shoulder] = above.inverse() * turned
+		locals[arm] = turned.inverse() * old * locals[arm]
+
+
 ## The same pose seen in a mirror: each bone takes the mirrored turn of its opposite bone.
 func _mirrored(sampled: Dictionary) -> Dictionary:
 	var flip := Basis.from_scale(Vector3(-1.0, 1.0, 1.0))

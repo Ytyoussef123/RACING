@@ -1,0 +1,125 @@
+class_name GroundKeeper
+extends RefCounted
+## The court is hard (look only): no part of him goes into it. The recordings were cleaned for the feet that stand; in a
+## fall his hands went 20 cm under the ground, his hips 13, and in a slide the leg folded under him went right through.
+##  - he is lifted by what his trunk or a knee lacks;
+##  - shins, feet and arms are laid on the ground: ankle, toes; elbow, hand;
+##  - on his legs, a foot that goes through the ground is put back on it and the leg bends.
+## Numbers: data/config/animation.json (ground_*): how high the middle of each joint
+## is when that part lies on the ground (m).
+
+const TRUNK := {"Hips": "ground_hips", "Spine1": "ground_chest", "Spine2": "ground_chest", "Neck": "ground_neck", "Head": "ground_neck"}
+
+var _s: Skeleton3D
+var _hips: int = -1
+var _trunk: Dictionary = {}
+var _arms: Array = []
+## His left, in the space of his hips.
+var _side: Vector3 = Vector3.RIGHT
+var _floor: float = 0.0
+## How much he is lifted now (m).
+var _rise: float = 0.0
+var _lift: Array[float] = [0.0, 0.0]
+
+
+func setup(clips: ClipBlender) -> void:
+	_s = clips.skeleton
+	var b := clips.bones
+	_hips = b["Hips"]
+	_side = clips.rest_global[_hips].orthonormalized().inverse() * Vector3.RIGHT
+	for key: String in TRUNK:
+		if b.has(key):
+			_trunk[b[key]] = TRUNK[key]
+	for side: String in ["Left", "Right"]:
+		_arms.append([b[side + "Arm"], b[side + "ForeArm"], b.get(side + "Hand", -1)])
+
+
+## On his legs, before JointLimits. `ground`: the height of the court (world); `legs`, `hinges`: of LimbPlacer; `toe`: how
+## high the ball of a foot is when it stands.
+func stand(ground: float, legs: Array, hinges: Array[Vector3], toe: float) -> void:
+	_floor = ground
+	if _height(_hips) > _n("ground_from", 0.45):
+		for i in range(2):
+			_stand_on(legs[i], hinges[i], toe, 1.0)
+
+
+## After JointLimits: what turning the foot has put back in the ground, not more than a little at a picture; low or lying,
+## everything.
+func lie(delta: float, legs: Array, hinges: Array[Vector3], toe: float) -> void:
+	if delta <= 0.0:
+		return
+	if _height(_hips) > _n("ground_from", 0.45):
+		_rise = 0.0
+		for i in range(2):
+			_lift[i] = _stand_on(legs[i], hinges[i], toe, _lift[i] + _n("ground_lift_speed", 1.2) * delta)
+		return
+	var rise := 0.0
+	for bone: int in _trunk:
+		rise = maxf(rise, _lacks(_height(bone), _n(_trunk[bone], 0.1)))
+	# A knee that comes under him on its way (the last step before a slide) holds him up as long as it is there.
+	for leg: Array in legs:
+		rise = maxf(rise, _lacks(_height(leg[1]), _n("ground_knee", 0.055)))
+	rise = maxf(rise, _rise - _n("ground_down_speed", 2.5) * delta)
+	_rise = rise
+	if rise > 0.0:
+		_s.set_bone_pose_position(_hips, _s.get_bone_pose_position(_hips) + _s.global_basis.inverse() * Vector3.UP * rise)
+	var left := (_s.global_basis * _s.get_bone_global_pose(_hips).basis * _side).slide(Vector3.UP)
+	for i in range(2):
+		var leg: Array = legs[i]
+		# The shin comes up until the toes are clear too, so that the ankle keeps its shape.
+		_lay(leg[1], leg[2], clampf(_height(leg[2]) - _height(leg[3]) + toe, _n("ground_ankle", 0.05), 0.22), Vector3.ZERO)
+		_lay(leg[2], leg[3], toe, Vector3.ZERO)
+		var arm: Array = _arms[i]
+		var out := left if i == 0 else -left
+		_lay(arm[0], arm[1], _n("ground_elbow", 0.045), out)
+		if int(arm[2]) >= 0:
+			_lay(arm[1], arm[2], _n("ground_hand", 0.03), out)
+
+
+## A foot he stands or lands on: put back on the ground, the leg bends.
+func _stand_on(leg: Array, hinge: Vector3, toe: float, most: float) -> float:
+	var foot := _s.get_bone_global_pose(leg[2])
+	var ball := _height(leg[3])
+	var lift := clampf(maxf(toe - ball, _n("ground_ankle", 0.05) - _height(leg[2])), 0.0, most)
+	if lift > 0.0005:
+		foot.origin += _s.global_basis.inverse() * Vector3.UP * lift
+		PoseCarry._stand(_s, leg, foot, hinge)
+	return lift
+
+
+## Turns `bone`, with all that hangs from it, until `end` is no longer in the ground.
+func _lay(bone: int, end: int, least: float, out: Vector3) -> void:
+	var lack := _lacks(_height(end), least)
+	if lack <= 0.0:
+		return
+	var a := _s.global_transform * _s.get_bone_global_pose(bone).origin
+	var way := _s.global_transform * _s.get_bone_global_pose(end).origin - a
+	var long := way.length()
+	var flat := way.slide(Vector3.UP)
+	# An arm under him or across him has no way: to its own side.
+	flat += out * long * maxf(0.0, _n("ground_out", 0.35) - flat.dot(out) / long) * minf(1.0, lack / 0.05)
+	if flat.length() < 0.001:
+		return
+	var up := clampf((way.y + lack) / long, -1.0, 1.0)
+	var goal := flat.normalized() * sqrt(1.0 - up * up) + Vector3.UP * up
+	var back := _s.global_basis.inverse()
+	var turn := LimbSolver.arc(back * way, back * goal).get_rotation_quaternion()
+	var above := _s.get_bone_global_pose(_s.get_bone_parent(bone)).basis.get_rotation_quaternion()
+	var own := _s.get_bone_global_pose(bone).basis.get_rotation_quaternion()
+	_s.set_bone_pose_rotation(bone, (above.inverse() * turn * own).normalized())
+
+
+## What is missing to `least`, coming in little by little over the last centimeter.
+static func _lacks(height: float, least: float) -> float:
+	var lack := least - height
+	if lack <= -0.01:
+		return 0.0
+	return lack if lack >= 0.01 else (lack + 0.01) * (lack + 0.01) / 0.04
+
+
+func _height(bone: int) -> float:
+	return (_s.global_transform * _s.get_bone_global_pose(bone).origin).y - _floor
+
+
+static func _n(key: String, fallback: float) -> float:
+	return float(Config.get_value("animation", key, fallback))

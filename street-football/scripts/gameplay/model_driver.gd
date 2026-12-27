@@ -375,6 +375,8 @@ func _reach_for_ball() -> void:
 		if not touch_again and time < contact and _a.kick_way != Vector3.ZERO:
 			# It meets the ball at full speed: just before, it is still behind it, it does not wait there.
 			limbs.foot_goal -= _a.kick_way * minf((contact - time) * _strike_speed(), _n("reach_strike_most", 0.6))
+		if _a.action.is_empty() or touch_again:
+			w *= _model.touch_share
 		limbs.foot_weight = w * (1.0 - smoothstep(_n("reach_foot_near", 0.8), _n("reach_foot_far", 1.15), ground))
 	if _a.action == "roulette":
 		_soles_on_ball(limbs)

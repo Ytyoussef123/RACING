@@ -38,6 +38,12 @@ var _wing: WingCross = WingCross.new()
 ## The helper bones that make the joints bend like flesh; null for a body without them.
 var _joints: JointHelpers = null
 var _hands: SoftHands = null
+var _limits: JointLimits = null
+var _ground: GroundKeeper = GroundKeeper.new()
+var _spine_most: Vector4 = Vector4.ONE
+var _back: Array[Quaternion] = []
+## How much the foot goes to the ball for this touch (0: it could not be there in time).
+var touch_share: float = 1.0
 var _knees: KneeEase = KneeEase.new()
 ## The pose of the movements (bones' local turns, place of the hips), before `limbs`.
 var _locals: Array[Quaternion] = []
@@ -126,6 +132,11 @@ func build(parent: Node3D, height: float, human: String = "") -> bool:
 	_joints = JointHelpers.new()
 	if not _joints.setup(_blender):
 		_joints = null
+	var most: Array = _cfg("spine_most_degrees", [26.0, 70.0, 45.0, 32.0])
+	_spine_most = Vector4(deg_to_rad(most[0]), deg_to_rad(most[1]), deg_to_rad(most[2]), deg_to_rad(most[3]))
+	_ground.setup(_blender)
+	_limits = JointLimits.new()
+	_limits.setup(_blender)
 	_hands = SoftHands.new()
 	if not _hands.setup(_blender):
 		_hands = null
@@ -181,6 +192,8 @@ func reset() -> void:
 	cheer = 0.0
 	_carry.reset()
 	_knees.reset()
+	if _limits != null:
+		_limits.reset()
 	if _hands != null:
 		_hands.reset()
 	limbs.reset()
@@ -270,10 +283,17 @@ func touch_foot(seconds: float, movement: bool) -> float:
 func nearer_foot(foot: float, at: Vector3, seconds: float) -> float:
 	var away: Array[float] = [0.0, 0.0]
 	for i in range(2):
-		away[i] = Vector2(limbs.foot_at[i].x - at.x, limbs.foot_at[i].z - at.z).length()
+		# Where it will be: the foot that swings forward, not the one that goes back under him and would be thrown there and back.
+		var there := limbs.foot_at[i] + limbs.foot_speed[i] * seconds * float(_cfg("model_touch_foresees", 0.6))
+		away[i] = Vector2(there.x - at.x, there.z - at.z).length()
 	var wanted := 1 if foot > 0.0 else 0
 	var most := maxf(0.1, seconds) * float(_cfg("model_touch_foot_speed", 8.0))
-	return -foot if away[wanted] > most and away[1 - wanted] < away[wanted] * float(_cfg("model_touch_other", 0.7)) else foot
+	if away[wanted] > most and away[1 - wanted] < away[wanted] * float(_cfg("model_touch_other", 0.85)):
+		foot = -foot
+	# Neither can be there in time (the ball is left behind a turn): the leg goes on with its stride, it is not thrown at it.
+	var short := away[1 if foot > 0.0 else 0] / most
+	touch_share = 1.0 - smoothstep(float(_cfg("model_touch_far_from", 0.8)), float(_cfg("model_touch_far_to", 1.05)), short)
+	return foot
 
 
 ## He is about to touch the ball: his stride goes to the moment when that foot (+1 right, -1 left) will be
@@ -510,14 +530,30 @@ func apply(delta: float, p: RigPose, action: String, time: float, duration: floa
 	if open > 0.0:
 		for part: String in ["LeftArm", "LeftForeArm", "RightArm", "RightForeArm"]:
 			_locals[int(_bones[part])] = _locals[int(_bones[part])].slerp(coded[int(_bones[part])], open)
+	_blender.share_spine(_locals, deg_to_rad(float(_cfg("spine_uneven_degrees", 9.0))), _spine_most)
 	if limbs.posture != null:
 		limbs.posture.own = own_lean
 		_blender.slope_shoulders(_locals, deg_to_rad(float(_cfg("photo_shoulder_slope_degrees", 0.0))), deg_to_rad(float(_cfg("photo_shoulder_back_degrees", 0.0))))
+		_blender.carry_shoulders(_locals, float(_cfg("shoulder_carry", 0.0)), float(_cfg("shoulder_hang_degrees", 15.0)), float(_cfg("shoulder_free_degrees", 35.0)), float(_cfg("shoulder_most_degrees", 38.0)), float(_cfg("shoulder_farthest_degrees", 45.0)))
 	else:
 		_blender.slope_shoulders(_locals, deg_to_rad(float(_cfg("model_shoulder_slope_degrees", 11.0))))
 	for i in _blender.active:
 		_skeleton.set_bone_pose_rotation(i, _locals[i])
 	_place_limbs(delta)
+
+
+## Holding himself straight, looking and joining movements bend one level of the back more than the others: shared again
+## at the end, the chest where it is.
+func _share_back() -> void:
+	var back: Array[int] = [_bones["Spine"], _bones.get("Spine1", -1), _bones.get("Spine2", -1)]
+	if back[1] < 0 or back[2] < 0:
+		return
+	_back.resize(_skeleton.get_bone_count())
+	for bone in back:
+		_back[bone] = _skeleton.get_bone_pose_rotation(bone)
+	_blender.share_spine(_back, deg_to_rad(float(_cfg("spine_uneven_degrees", 9.0))), Vector4.ONE * 9.0)
+	for bone in back:
+		_skeleton.set_bone_pose_rotation(bone, _back[bone])
 
 
 func _place_limbs(delta: float) -> void:
@@ -530,9 +566,15 @@ func _place_limbs(delta: float) -> void:
 	_carry.toes = limbs.toes()
 	_carry.floors = limbs.floor_height()
 	_carry.finish(delta, _skeleton, _blender.active, _bones["Hips"], started, started_lead, limbs.legs())
+	_share_back()
 	var on_ball := limbs.foot_weight > 0.4
 	_knees.finish(delta, _skeleton, limbs.legs(), limbs.hinges(), [limbs.foot_down[0] or on_ball and limbs.foot_side < 0.0,
 		limbs.foot_down[1] or on_ball and limbs.foot_side > 0.0], _carry.kicking)
+	var toe := float(_cfg("human_foot_height", 0.03))
+	_ground.stand(limbs.floor_height() - toe, limbs.legs(), limbs.hinges(), toe)
+	if _limits != null:
+		_limits.finish(delta, limbs.foot_down)
+	_ground.lie(delta, limbs.legs(), limbs.hinges(), toe)
 	if _hands != null:
 		_hands.finish(delta, limbs.hands_weight)
 	if _joints != null:

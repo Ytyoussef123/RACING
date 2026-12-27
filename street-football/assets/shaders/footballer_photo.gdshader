@@ -60,8 +60,12 @@ uniform float photo_gain = 1.75;
 uniform bool own_outfit = false;
 uniform float own_light = 0.75;
 uniform float own_contrast = 1.55;
+// His white clothes are not lighter than this: they keep their folds in the sun.
+uniform float own_white = 0.62;
 // Black cloth is never darker than this, or his body is a flat black shape.
 uniform float own_black = 0.045;
+// How much the picture of his black cloth is one even black (0..1): its grain, lifted by own_black, looked like moss.
+uniform float own_even = 0.0;
 // The light on his shaded side: without it dark clothes and skin are one black shape there.
 uniform float shade_fill = 0.0;
 // The same for black cloth (a brightness, not a share), which the film curve of the match would crush (court_light.gd).
@@ -220,10 +224,15 @@ void fragment() {
 		// His photograph; black cloth keeps a little light, or its folds are lost.
 		// Not by region: its edges are those of the triangles and would show at the collar and the cuffs.
 		color = pow(photo, vec3(own_contrast)) * own_light + 0.004;
+		float ink = own_even * (1.0 - smoothstep(0.11, 0.2, max(photo.r, max(photo.g, photo.b)))) * (region >= 3 && region <= 8 ? 1.0 : step(0.03, UV2.y));
+		color = mix(color, vec3(0.026, 0.026, 0.030), ink);
 		// Black hair keeps a little light too, or its curls are one flat shape.
 		color += (1.0 - smoothstep(0.08, 0.2, photo.r)) * (1.0 - smoothstep(-0.09, -0.05, UV2.y)) * 0.022 * vec3(1.0, 0.92, 0.88);
 		// White cloth and white shoes keep their folds in the sun.
-		color = min(color, vec3(region >= 3 && region <= 8 ? 0.62 : 1.0));
+		// (By its color, not only by region: at the top of a sock the triangles of the skin would stay white teeth.)
+		float plain = smoothstep(0.35, 0.2, (max(photo.r, max(photo.g, photo.b)) - min(photo.r, min(photo.g, photo.b))) / max(0.05, max(photo.r, max(photo.g, photo.b))));
+		float white = region >= 3 && region <= 8 ? own_white : mix(1.0, own_white, plain * step(0.02, UV2.y));
+		color *= min(1.0, white / max(0.001, max(color.r, max(color.g, color.b))));
 		rough = region == 0 || region == 1 ? 0.6 : region == 8 ? 0.5 : 0.85;
 		// Cloth has almost no shine: with the sun behind him black shoulders turned white.
 		float bare = smoothstep(0.03, 0.12, color.r - color.b) * (region == 0 || region == 1 ? 1.0 : 0.0);
@@ -237,7 +246,7 @@ void fragment() {
 	}
 	// Black cloth keeps a little light, more on the folds of the photograph than between them.
 	float dark = 1.0 - smoothstep(0.02, 0.14, max(color.r, max(color.g, color.b)));
-	dark *= smoothstep(-0.05, 0.03, UV2.y) * (own_outfit ? mix(0.8, 1.15, smoothstep(0.02, 0.2, max(photo.r, max(photo.g, photo.b)))) : worn * mix(0.5, 1.1, bumps.b));
+	dark *= smoothstep(-0.05, 0.03, UV2.y) * (own_outfit ? mix(0.8, 1.15, mix(smoothstep(0.02, 0.2, max(photo.r, max(photo.g, photo.b))), 0.4, own_even)) : worn * mix(0.5, 1.1, bumps.b));
 	color += own_black * dark;
 	if (region == 6) {
 		// In the shade of the shirt that hangs over them, more when the thigh comes up under it.

@@ -45,7 +45,7 @@ func update(delta: float, a: PlayerAnimator, place: Vector3, way: Basis, free_he
 		else 1.0 - smoothstep(_n("look_behind_from", 2.3), _n("look_behind_to", 2.9), absf(side))
 	var goal_yaw := clampf(side, -limit, limit) * seen
 	var share := lerpf(_n("look_pitch_share", 0.6), _n("look_pitch_share_down", 0.85), _down)
-	var goal_pitch := clampf(atan2(-to.y, Vector2(to.x, to.z).length()) * share, deg_to_rad(_n("look_pitch_min", -22.0)), deg_to_rad(_n("look_pitch_max", 32.0)))
+	var goal_pitch := clampf(atan2(-to.y, Vector2(to.x, to.z).length()) * share, deg_to_rad(_n("look_pitch_min", -22.0)), deg_to_rad(lerpf(_n("look_pitch_max", 32.0), _n("look_pitch_down_max", 44.0), _down)))
 	if free_head or not a.ball_known:
 		goal_yaw = 0.0
 		goal_pitch = 0.0
@@ -58,7 +58,8 @@ func update(delta: float, a: PlayerAnimator, place: Vector3, way: Basis, free_he
 		_facing = body + yaw
 	_body = body
 	# A spring without bounce, in small steps so that a slow picture does not shake it.
-	var rate := _n("look_calm_rate", 6.0) if a.calm else _n("look_rate", 11.0)
+	# The look at the ball before it is struck is quick: there is hardly a tenth of a second for it.
+	var rate := _n("look_calm_rate", 6.0) if a.calm else lerpf(_n("look_rate", 11.0), _n("look_strike_rate", 19.0), _down if a.striking() or a.action.begins_with("receive") else 0.0)
 	var fastest := deg_to_rad(_n("look_fastest_degrees", 420.0))
 	var steps := ceili(delta / 0.02)
 	yaw = wrapf(_facing - body, -PI, PI)
@@ -86,7 +87,7 @@ func _target(delta: float, a: PlayerAnimator, place: Vector3, way: Basis) -> Vec
 	if a.striking():
 		# Where it goes at the start of the swing, then the ball until the contact.
 		_stop_glance()
-		if a.kick_way != Vector3.ZERO and a.action_time < maxf(a.lead * _n("look_aim_until", 0.35), a.lead - _n("look_ball_seconds", 0.2)):
+		if a.kick_way != Vector3.ZERO and a.action_time < a.lead - _n("look_ball_seconds", 0.2):
 			target = place + a.kick_way * far + head
 		else:
 			down = 1.0
@@ -100,6 +101,9 @@ func _target(delta: float, a: PlayerAnimator, place: Vector3, way: Basis) -> Vec
 		target = (place + a.wanted.normalized() * far + head).lerp(a.ball_at, down)
 	elif not a.action.is_empty() or a.keeper or a.guarding or a.holding:
 		_stop_glance()
+		if a.action.begins_with("receive"):
+			# He watches the ball right onto his foot.
+			down = 1.0 - smoothstep(_n("look_receive_near", 1.0), _n("look_receive_far", 2.6), Vector2(a.ball_at.x - place.x, a.ball_at.z - place.z).length())
 	elif a.windup_amount > 0.0 and not (a.has_ball and a.move > 0.5):
 		_stop_glance()
 		if a.windup_amount < _n("look_windup_until", 0.55):
@@ -117,7 +121,7 @@ func _target(delta: float, a: PlayerAnimator, place: Vector3, way: Basis) -> Vec
 			# Eyes up, down for each touch.
 			down = _n("look_touch_down", 0.75) if _touching(a) else _n("look_carry_down", 0.3)
 			target = (place + ahead * far + head).lerp(a.ball_at, down)
-	_down = move_toward(_down, down, delta * _n("look_down_rate", 6.0))
+	_down = move_toward(_down, down, delta * (_n("look_strike_down_rate", 16.0) if a.striking() else _n("look_down_rate", 6.0)))
 	return target
 
 
