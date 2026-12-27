@@ -184,6 +184,15 @@ func _arm(i: int) -> void:
 		var side_way := Vector3(points.x, points.y, 0.0).normalized()
 		var to := trunk * (side_way * cos(may) + Vector3.FORWARD * sin(may))
 		_give(arm[0], Quaternion((chest * hangs).normalized(), to.normalized()) * _turn(arm[0]), _turn(_s.get_bone_parent(arm[0])))
+	# Nor across his chest: further, the shoulder of the shirt stands up in a corner.
+	var out := RIGHT if i == 0 else -RIGHT
+	points = trunk.inverse() * (_turn(arm[0]) * (_rest[arm[0]] as Quaternion).inverse() * out)
+	var across := asin(clampf(-points.dot(out), -1.0, 1.0))
+	may = _soft(across, _r("limit_arm_across", 27.0))
+	if across > 0.0 and absf(across - may) > 0.001:
+		var ahead_way := points.slide(RIGHT).normalized()
+		var to := trunk * (ahead_way * cos(may) - out * sin(may))
+		_give(arm[0], Quaternion((trunk * points).normalized(), to.normalized()) * _turn(arm[0]), _turn(_s.get_bone_parent(arm[0])))
 	var at := _s.get_bone_global_pose(arm[0]).origin
 	var elbow := _s.get_bone_global_pose(arm[1]).origin
 	var upper := _turn(arm[0]) * (_rest[arm[0]] as Quaternion).inverse()

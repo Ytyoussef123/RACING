@@ -203,7 +203,8 @@ Last change: 2026-12-27, walk, jog, run and sprint rebuilt, a foot carries him w
 - `carry_over_free` stays at 0.03: at 0.02 the free foot skims the court when he turns in a run (`feet_test`, run_turns).
 - In a touch of a turn he keeps only `reach_lean_share` of his leans while his foot is at the ball: with all of them he sat in the air behind it (seen in a film, 2026-12-27).
 - After a fall his legs come down on the court (`GroundKeeper._let_down`, `ground_rest_*`): the recorded falls hold them 10 to 25 cm up. Only while he is `fallen`, not in a slide.
-- `GroundKeeper._clear` (`ground_way_*`): a foot that travels stays 4 cm up, or its toes drag over the court for up to 1.4 m before it stands (18 to 20 movements a man, now 3). It comes down fast (`ground_way_falls`): slower, he stays in the air one step longer.
+- `GroundKeeper._clear` (`ground_way_*`): a foot that travels stays 3.5 cm up (at 4 the standing foot is not down before a long ball: `pass_form_test`), or its toes drag over the court for up to 1.4 m before it stands (18 to 20 movements a man, now 3). It comes down fast (`ground_way_falls`): slower, he stays in the air one step longer.
+- `limit_arm_across` (27 degrees past straight ahead): an arm further across the chest makes the shoulder of the shirt a corner (keeper's long kick, seen in the second audit).
 - `reach_over_ground` lifts the foot that plays the ball only while the other one carries him; for both, he flew in a slalom.
 - The keeper's hands stay on the ball from the catch to the throw, and his hips make room for it (`_make_room`, `model_ball_room`): it floated in front of him, or went into his chest.
 - Standing, his weight goes from leg to leg (`rest_*`). `rest_lean_degrees` alone moves the hips the other way: change it together with `rest_hips`.
