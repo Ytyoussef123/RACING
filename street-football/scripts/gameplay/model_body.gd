@@ -334,7 +334,7 @@ func apply(delta: float, p: RigPose, action: String, time: float, duration: floa
 		var at := float(setup.get("start", 0.0)) + from_key
 		if setup.has("clock"):
 			at = _clock_at(setup["clock"], time)
-		if action.begins_with(HardShot.ACTION):
+		if action.begins_with(HardShot.ACTION) or action == HardShot.CURL:
 			_hard.clip = action
 			at = maxf(0.0, float(setup.get("start", 0.0)) + _hard.at(started, time, lead, _phase, side, _run))
 			var step := _hard.landing(time, lead, side, _phase_rate)
@@ -352,7 +352,7 @@ func apply(delta: float, p: RigPose, action: String, time: float, duration: floa
 			at = clip_at
 		var hips_before := _hips_at.y
 		_mix(key, at, w, side < 0.0)
-		if action.begins_with(HardShot.ACTION):
+		if action.begins_with(HardShot.ACTION) or action == HardShot.CURL:
 			# His hips rise and fall less than in the recording: he goes on running.
 			_hips_at.y = lerpf(hips_before, _hips_at.y, float(HardShot.value(action, "hard_hips_share", 0.6)))
 		if bool(setup.get("coded_arm", false)):

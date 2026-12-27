@@ -6,7 +6,7 @@ extends Node
 ## Headless, without out=: the numbers only ("KICK FILM" lines). from, to: seconds around the contact.
 ## view: "side", "close" (his side, near), "back" (behind him) or "game" (the camera of a match). dump=<file>: where
 ## his joints are at every frame, for tools/motion_lab/smooth.py. Pictures: <case>_<number>.jpg, the contact is number 500.
-## style=a, b or c: only that hard shot. foot=left or right: the leg he kicks with; without it, his good one. series=shot:66,shot_sprint:74: cases in a row, each with its own press, as in one match
+## trail=1: the way of the ball drawn behind it. style=a, b or c: only that hard shot. foot=left or right: the leg he kicks with; without it, his good one. series=shot:66,shot_sprint:74: cases in a row, each with its own press, as in one match
 ## (the hard shots vary); pictures <place in the row>_<case>_<number>.jpg.
 
 const MATCH_SCENE := preload("res://scenes/match/match.tscn")
@@ -25,6 +25,11 @@ const CASES := {
 	"shot_sprint": {"kind": "shot", "hold": 38, "run": 1.0, "sprint": true},
 	"shot_first": {"kind": "shot", "hold": 38, "run": 0.0, "comes": 11.0},
 	"shot_first_run": {"kind": "shot", "hold": 38, "run": 1.0, "comes": 11.0},
+	"curl_left": {"kind": "shot", "hold": 31, "run": 1.0, "type": "curl", "move": Vector3(0.0, 0.0, 1.0), "at": Vector3(12.0, 0.0, -8.5)},
+	"curl_right": {"kind": "shot", "hold": 31, "run": 1.0, "type": "curl", "move": Vector3(0.0, 0.0, -1.0), "at": Vector3(12.0, 0.0, 8.5)},
+	"curl_out": {"kind": "shot", "hold": 31, "run": 1.0, "type": "curl", "move": Vector3(0.0, 0.0, 1.0), "at": Vector3(12.0, 0.0, -1.0)},
+	"curl_stand": {"kind": "shot", "hold": 31, "run": 0.0, "type": "curl", "at": Vector3(12.0, 0.0, -5.0)},
+	"curl_first": {"kind": "shot", "hold": 38, "run": 0.0, "type": "curl", "comes": 11.0},
 	"shot_low": {"kind": "shot", "hold": 30, "run": 1.0, "type": "low"},
 	"shot_curl": {"kind": "shot", "hold": 30, "run": 1.0, "type": "curl"},
 	"pass_run": {"kind": "pass", "hold": 6, "run": 1.0, "way": Vector3(1.0, 0.0, -0.35)},
@@ -42,6 +47,7 @@ var _dump := ""
 var _rows: Array = []
 var _every := 2
 var _foot := 0.0
+var _trail: MultiMeshInstance3D = null
 var _series: PackedStringArray = []
 var _prefix := ""
 ## The frame the button is pressed (press=): another one meets another stride.
@@ -69,6 +75,8 @@ func _ready() -> void:
 				_foot = -1.0 if parts[1] == "left" else 1.0
 			"series":
 				_series = parts[1].split(",")
+			"trail":
+				_trail = _make_trail()
 			"every":
 				_every = int(parts[1])
 			"style":
@@ -141,15 +149,18 @@ func _play(name: String, contact: int) -> int:
 	var b: Player = ctx.teams[0].outfield()[3] if ctx.teams[0].outfield()[3] != a else ctx.teams[0].outfield()[2]
 	var way: Vector3 = (setup.get("way", Vector3.RIGHT) as Vector3).normalized()
 	var shot := str(setup["kind"]) == "shot"
-	a.reset_to(Vector3(4.0 if shot else -9.0, 0.0, 0.0), Vector3.RIGHT)
+	a.reset_to(setup.get("at", Vector3(4.0 if shot else -9.0, 0.0, 0.0)), (setup.get("move", Vector3.RIGHT) as Vector3).normalized() if setup.has("at") else Vector3.RIGHT)
 	b.reset_to(a.position + Vector3(4.5, 0.0, 0.0) * float(setup["run"]) + way * (13.0 if setup.has("lofted") else 7.0)
 		+ (Vector3(0.0, 0.0, -7.0) if shot else Vector3.ZERO), Vector3.LEFT)
+	if setup.has("at"):
+		# Alone in the picture: the teammate waits in his own half.
+		b.reset_to(Vector3(-8.0, 0.0, 0.0), Vector3.RIGHT)
 	a.set_selected(true)
 	# The same stride every time, so two versions can be compared.
 	a._animator.model._phase = 0.0
 	a._animator.model._clock = 1.0
 	a._animator._clock = 1.0
-	ctx.ball.place(a.position + Vector3(0.48, ctx.ball.radius, 0.0))
+	ctx.ball.place(a.position + a.motion.facing * 0.48 + Vector3.UP * ctx.ball.radius)
 	ctx.possession.take(a, ctx.ball)
 	if setup.has("comes"):
 		ctx.ball.place(a.position + Vector3(4.0 + 6.0 * float(setup["run"]), ctx.ball.radius, -5.0))
@@ -160,6 +171,8 @@ func _play(name: String, contact: int) -> int:
 	var numbers := {"span": 0.0, "span_hit": 0.0, "back": 0.0, "high": 0.0, "high_at": 0.0, "lean": 0.0, "miss": 9.0}
 	var look := a.position
 	var last_ball := ctx.ball.position
+	if _trail != null:
+		_trail.multimesh.visible_instance_count = 0
 	for i in range(_press + 130):
 		a.intent = PlayerIntent.new()
 		a.intent.move = (setup.get("move", Vector3.RIGHT) as Vector3) * float(setup["run"])
@@ -191,6 +204,8 @@ func _play(name: String, contact: int) -> int:
 			p.handling.update(DT, p, ctx)
 		_game._ball.simulate(DT, ctx.court)
 		_game._ball._show()
+		if _trail != null and ctx.possession.kick_count > kicks:
+			_draw_trail(last_ball, ctx.ball.position)
 		ctx.events.clear()
 		for p in ctx.all_players:
 			p.update_look(DT)
@@ -210,7 +225,7 @@ func _play(name: String, contact: int) -> int:
 				numbers["miss"] = minf(numbers["miss"], _foot_to(a, last_ball))
 			var off := i - contact
 			if not _out.is_empty() and off * DT >= _from and off * DT <= _to and off % _every == 0:
-				var from := {"close": Vector3(0.3, 1.3, 4.3), "right": Vector3(0.3, 1.2, 4.6), "left": Vector3(0.3, 1.2, -4.6), "front": Vector3(4.6, 1.4, 0.9), "back": Vector3(-4.6, 1.7, 0.9)}.get(_view, Vector3(0.6, 1.5, 6.4)) as Vector3
+				var from := {"close": Vector3(0.3, 1.3, 4.3), "right": Vector3(0.3, 1.2, 4.6), "left": Vector3(0.3, 1.2, -4.6), "front": Vector3(4.6, 1.4, 0.9), "back": Vector3(-4.6, 1.7, 0.9), "path": Vector3(-6.5, 3.6, 0.0)}.get(_view, Vector3(0.6, 1.5, 6.4)) as Vector3
 				_camera.look_at_from_position(look + from, look + Vector3(0.3 if not _view in ["back", "front"] else 0.0, 0.85, 0.0), Vector3.UP)
 				await RenderingServer.frame_post_draw
 				get_viewport().get_texture().get_image().save_jpg(_out.path_join("%s%s_%03d.jpg" % [_prefix, name, 500 + off]), 0.9)
@@ -219,6 +234,38 @@ func _play(name: String, contact: int) -> int:
 			"" if str(setup["kind"]).is_empty() else ", leaves %d frames after the finger, arms open %.2f m (at the ball %.2f), foot %.2f m behind, %.2f m high %.2f s after, chest leans back %.0f degrees, foot %.2f m from the ball it plays" % [
 			contact - _press - int(setup["hold"]), numbers["span"], numbers["span_hit"], numbers["back"], numbers["high"], numbers["high_at"], numbers["lean"], numbers["miss"]]])
 	return kicked if kicked >= 0 else _press + 40
+
+
+## Small bright balls along the way of the ball, four to each frame.
+func _make_trail() -> MultiMeshInstance3D:
+	var mesh := SphereMesh.new()
+	mesh.radius = 0.045
+	mesh.height = 0.09
+	mesh.radial_segments = 8
+	mesh.rings = 4
+	var paint := StandardMaterial3D.new()
+	paint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	paint.albedo_color = Color(1.0, 0.85, 0.1)
+	mesh.material = paint
+	var many := MultiMesh.new()
+	many.transform_format = MultiMesh.TRANSFORM_3D
+	many.mesh = mesh
+	many.instance_count = 1000
+	many.visible_instance_count = 0
+	var node := MultiMeshInstance3D.new()
+	node.multimesh = many
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	node.custom_aabb = AABB(Vector3(-40.0, -1.0, -40.0), Vector3(80.0, 20.0, 80.0))
+	add_child(node)
+	return node
+
+
+func _draw_trail(from: Vector3, to: Vector3) -> void:
+	var many := _trail.multimesh
+	for k in range(4):
+		if many.visible_instance_count < many.instance_count:
+			many.set_instance_transform(many.visible_instance_count, Transform3D(Basis.IDENTITY, from.lerp(to, (k + 1) / 4.0)))
+			many.visible_instance_count += 1
 
 
 ## `at`: seconds since the contact.

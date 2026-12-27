@@ -75,9 +75,10 @@ static func meeting(player: Player, ctx: MatchContext, way: Vector3) -> Dictiona
 	# The ball comes from his right (seen along the shot): his right foot, as in the video.
 	var right := Vector3(-way.z, 0.0, way.x)
 	var foot_side := 1.0 if from.dot(right) >= 0.0 else -1.0
-	# A leg asked for the kick (PlayerIntent.kick_foot, branch claude/shots-both-legs): the volley only with that leg.
-	var asked: Variant = player.handling.get("kick_foot")
-	if asked != null and float(asked) != 0.0 and signf(float(asked)) != foot_side:
+	# A leg asked for the kick (PlayerIntent.kick_foot): the volley only with that leg. The leg of a curled shot
+	# (ShotTypes.curl_foot) is for a ball on the ground: in the air, the side the ball comes from decides.
+	var asked := player.handling.kick_foot if player.handling.curl_side == 0.0 else 0.0
+	if asked != 0.0 and signf(asked) != foot_side:
 		return {}
 	var best := {}
 	var t := 0.0

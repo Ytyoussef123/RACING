@@ -196,7 +196,7 @@ func last_step(action: String, way: Vector3, usual: float) -> float:
 	var foot := KickStance.foot(self, action, way)
 	if action == WingCross.ACTION:
 		return _animator.model.wing_step(foot)
-	return _animator.model.hard_step(_hard_shot(foot, usual), foot)
+	return _animator.model.hard_step(_hard_shot(foot, usual) if action == HardShot.ACTION else action, foot)
 
 
 ## The recorded movement he is playing (body.json model_clips).

@@ -49,6 +49,8 @@ var _shot_type: String = ""
 var _queue_timer: float = 0.0
 ## The leg asked for the kick that waits or is being charged (PlayerIntent.kick_foot); 0: his own choice.
 var kick_foot: float = 0.0
+## The post a curled shot goes to (+1 / -1 in z), kept from the moment it is asked; 0: none.
+var curl_side: float = 0.0
 ## Kick count of the last ball he tried to take from the air (one first touch per kick).
 var _air_kick: int = -1
 
@@ -147,10 +149,11 @@ func update(delta: float, player: Player, ctx: MatchContext) -> void:
 	var possession := ctx.possession
 	var intent := player.intent
 	# Kept from the frame it is asked: the leg does not change once the kick is on its way.
-	if not _swing.active() and intent.kick_foot != 0.0:
+	if not _swing.active() and curl_side == 0.0 and intent.kick_foot != 0.0:
 		kick_foot = intent.kick_foot
 	elif _queued.is_empty() and not bar_shown():
 		kick_foot = 0.0
+		curl_side = 0.0
 	if _queued != "shot" or _queued_shot_type == "chip" or _cooldown > 0.0:
 		# Another kick asked while the volley is on its way: he gives the volley up.
 		_volley.reset()
@@ -200,6 +203,8 @@ func update(delta: float, player: Player, ctx: MatchContext) -> void:
 		is_charging = true
 		shot_charge = minf(1.0, shot_charge + delta / maxf(0.01, _cfg("shot_charge_time", 0.9)))
 		_shot_type = intent.shot_type
+		if _shot_type == "curl":
+			kick_foot = ShotTypes.curl_foot(player, ctx)
 	elif is_charging:
 		var shot_point := ShotAim.target(player, ctx, _stick(intent))
 		var shot_type := intent.shot_type if not intent.shot_type.is_empty() else _shot_type
@@ -207,6 +212,10 @@ func update(delta: float, player: Player, ctx: MatchContext) -> void:
 			_queue("shot", shot_charge, aim, has_ball)
 			_queued_point = shot_point
 			_queued_shot_type = shot_type
+			if shot_type == "curl":
+				# The post and the leg do not change while he takes his last step.
+				kick_foot = ShotTypes.curl_foot(player, ctx)
+				curl_side = ShotTypes.far_side(player, ctx)
 		is_charging = false
 		shot_charge = 0.0
 		_shot_type = ""
@@ -310,6 +319,9 @@ func _try_take(player: Player, ctx: MatchContext) -> void:
 
 
 func _queue(kind: String, charge: float, aim: Vector3, dribbling_now: bool, lofted: bool = false) -> void:
+	if curl_side != 0.0:
+		curl_side = 0.0
+		kick_foot = 0.0
 	_queued = kind
 	_queued_charge = charge
 	_queued_lofted = lofted

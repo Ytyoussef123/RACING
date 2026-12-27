@@ -6,7 +6,7 @@ extends RefCounted
 ## The ball still leaves at the same moment. Numbers: data/config/animation.json -> kick_shapes, per movement:
 ## back, knee (degrees the thigh goes back and the knee folds before the ball), high (degrees the thigh goes
 ## further up after it, below 0: less than recorded), out, out_other (degrees that leg and the
-## other one stay out to their own side then, so that they do not cross), hold (seconds it stays up), arms (0..1), lean (degrees the chest goes back).
+## other one stay out to their own side then, so that they do not cross; out_stand: the same standing), hold (seconds it stays up), arms (0..1), lean (degrees the chest goes back).
 
 ## What is shown now: how open the arms are (0..1).
 var arms: float = 0.0
@@ -38,7 +38,8 @@ func update(delta: float, a: PlayerAnimator, limbs: LimbPlacer) -> void:
 		limbs.swing_knee = deg_to_rad(float(shape.get("knee", 0.0)) * back)
 		if shape.has("out"):
 			var kicks := 0 if a.side < 0.0 else 1
-			limbs.swing_out[kicks] = deg_to_rad(float(shape["out"])) * up
+			var out := float(shape["out"])
+			limbs.swing_out[kicks] = deg_to_rad(lerpf(float(shape.get("out_stand", out)), out, a.move)) * up
 			limbs.swing_out[1 - kicks] = deg_to_rad(float(shape.get("out_other", 0.0))) * up
 		var lean := smoothstep(0.0, 1.0, share) * (1.0 - smoothstep(hold, hold + _n("kick_shape_fall", 0.2), after))
 		limbs.lean_back = deg_to_rad(float(shape.get("lean", 0.0))) * lean
