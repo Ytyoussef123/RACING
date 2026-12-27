@@ -17,6 +17,9 @@ var _from: float = 0.0
 var _total: float = PI
 var _speed: float = 1.0
 var _at: float = 0.0
+var _clip: String = ""
+## Where the recording begins this time (seconds).
+var _begin: float = 0.0
 ## Seconds of the action when he stopped going the old way (< 0: not yet).
 var _turned_at: float = -1.0
 
@@ -35,15 +38,40 @@ func start(a: PlayerAnimator, model: ModelBody, facing: Vector3, velocity: Vecto
 	if not model.has_clip(clip):
 		return
 	a.use_clip(clip)
+	_clip = clip
 	a.joins(-_n("turn_join_seconds", 0.16))
 	_way = velocity.normalized()
 	_speed = velocity.length()
 	_from = atan2(facing.x, facing.z) + turn
 	_total = wrapf(atan2(a.wanted.x, a.wanted.z) - _from, -PI, PI)
+	_begin = float(model.setup_of(clip).get("start", 0.0))
+	_from_his_stride(model)
 	# The recordings turn to the left.
 	a.side = 1.0 if _total >= 0.0 else -1.0
-	_at = float(model.setup_of(clip).get("start", 0.0))
+	_at = _begin
 	_turned_at = -1.0
+
+
+## The step he is in goes on into the turn: the recording begins at the moment where the feet are the most like his
+## ("feet" of its clip: seconds, how far in front of the hips the foot that brakes is, and the other one). Right
+## round, he turns to the side of the foot that comes forward.
+func _from_his_stride(model: ModelBody) -> void:
+	var place := model.place()
+	var ahead: Array[float] = [(model.limbs.foot_at[0] - place).dot(_way), (model.limbs.foot_at[1] - place).dot(_way)]
+	var sides: Array[float] = [1.0 if _total >= 0.0 else -1.0]
+	if absf(_total) > deg_to_rad(_n("turn_either_side_degrees", 155.0)):
+		sides.append(-sides[0])
+	var start := _begin
+	var best := INF
+	for side: float in sides:
+		var brakes := 1 if side > 0.0 else 0
+		for row: Array in model.setup_of(_clip).get("feet", []):
+			var away := absf(ahead[brakes] - float(row[1])) + absf(ahead[1 - brakes] - float(row[2])) + (start - float(row[0])) * _n("turn_early_cost", 0.8)
+			if away < best:
+				best = away
+				_begin = float(row[0])
+				if signf(_total) * side < 0.0:
+					_total += TAU * side
 
 
 func update(delta: float, a: PlayerAnimator, model: ModelBody, facing: Vector3, velocity: Vector3) -> void:
@@ -64,11 +92,10 @@ func update(delta: float, a: PlayerAnimator, model: ModelBody, facing: Vector3, 
 		a.joins(-_n("turn_give_up_seconds", 0.22))
 		return
 	var setup := model.setup_of(a.clip)
-	var begin := float(setup.get("start", 0.0))
 	var pivot := float(setup.get("pivot", 1.0))
 	if _turned_at < 0.0:
 		var left := velocity.dot(_way) / _speed
-		_at = maxf(_at, lerpf(begin, pivot, clampf(1.0 - left, 0.0, 1.0)))
+		_at = maxf(_at, lerpf(_begin, pivot, clampf(1.0 - left, 0.0, 1.0)))
 		if left <= 0.02 or a.action_time > _n("turn_most_seconds", 0.9):
 			_turned_at = a.action_time
 	else:

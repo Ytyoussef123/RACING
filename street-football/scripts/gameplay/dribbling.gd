@@ -37,6 +37,11 @@ var _release: float = 0.0
 var active: bool = false
 ## The touch on its way turns the ball instead of pushing it ahead.
 var _turning: bool = false
+## Bending his run: how fast the way he wants turns (radians per second), and that way at the last picture.
+var _curve: float = 0.0
+var _dir_was: Vector3 = Vector3.ZERO
+## Seconds since the last flick of the stick.
+var _steady: float = 0.0
 
 
 func reset() -> void:
@@ -49,6 +54,9 @@ func reset() -> void:
 	_dying = 0.0
 	_cushion = 0.0
 	_turning = false
+	_curve = 0.0
+	_dir_was = Vector3.ZERO
+	_steady = 0.0
 	active = false
 
 
@@ -110,6 +118,7 @@ func update(player: Player, ctx: MatchContext, delta: float, kick_waiting: bool,
 	_dying = 0.0
 	ball.controlled = false
 	var dir := move.normalized()
+	_follow_curve(dir, delta)
 	_slow_ball(ball, delta, _cfg("dribble_ball_friction", 3.0) + _check_friction(player, ball, to_ball, dir, mode, kick_waiting or charging))
 	_touch_timer = maxf(0.0, _touch_timer - delta)
 	var ball_vel := Steering.flat(ball.velocity)
@@ -142,14 +151,16 @@ func update(player: Player, ctx: MatchContext, delta: float, kick_waiting: bool,
 	var redirect := cos(deg_to_rad(_cfg("dribble_touch_redirect_degrees", 35.0)))
 	var off_course := ball_vel.length() > 0.5 and ball_vel.normalized().dot(dir) < redirect
 	var behind := to_ball.dot(dir) < 0.15
+	# Bending his run, the ball slips out to one side: the foot of that side takes it back while it is still near.
+	var beside := mode == Mode.RUN and absf(_curve) > deg_to_rad(_cfg("dribble_curve_from_degrees", 40.0)) and (to_ball - dir * to_ball.dot(dir)).length() > _cfg("dribble_curve_beside", 0.3)
 	# A change of direction does not wait as long as the next push.
-	if kick_waiting or _touch_timer > (_cfg("dribble_touch_interval", 0.2) * 0.5 if off_course else 0.0):
+	if kick_waiting or _touch_timer > (_cfg("dribble_touch_interval", 0.2) * 0.5 if off_course or beside else 0.0):
 		return true
-	if off_course or behind:
+	if off_course or behind or beside:
 		# Turning with the ball: touched at once, with the foot on its side, toward where he goes.
 		if dist <= _cfg("dribble_turn_reach", 1.0):
 			# At speed the foot needs a moment to get to the ball: it turns when the foot is there.
-			var fast_turn := off_course and Steering.flat(player.motion.velocity).length() > _cfg("dribble_turn_windup_speed", 2.5)
+			var fast_turn := (off_course or beside) and Steering.flat(player.motion.velocity).length() > _cfg("dribble_turn_windup_speed", 2.5)
 			var wait := _cfg("dribble_turn_windup", 0.1) if fast_turn else 0.0
 			player.animate_touch(_foot(player, to_ball), wait, true)
 			if wait > 0.0:
@@ -176,6 +187,24 @@ func update(player: Player, ctx: MatchContext, delta: float, kick_waiting: bool,
 	else:
 		_windup = lead
 	return true
+
+
+## How fast he bends his run. A flick of the stick is a new way, not a bend: he has to bend for a moment before it counts.
+func _follow_curve(dir: Vector3, delta: float) -> void:
+	var turned := _dir_was.signed_angle_to(dir, Vector3.UP) if _dir_was != Vector3.ZERO else 0.0
+	_dir_was = dir
+	_steady = _steady + delta if absf(turned) < deg_to_rad(_cfg("dribble_curve_flick_speed", 260.0)) * delta else 0.0
+	var share := smoothstep(0.1, _cfg("dribble_curve_steady", 0.3), _steady)
+	_curve = lerpf(_curve, turned / maxf(delta, 0.001) * share, 1.0 - exp(-_cfg("dribble_curve_rate", 12.0) * delta)) if _steady > 0.0 else 0.0
+
+
+## `dir` as it will be a moment later when he bends his run: the ball is pushed into the bend, not straight out of it.
+## Sprinting he plays it far ahead and runs onto it.
+func _into_curve(dir: Vector3, mode: Mode) -> Vector3:
+	if mode != Mode.RUN and mode != Mode.WALK:
+		return dir
+	var most := deg_to_rad(_cfg("dribble_curve_most_degrees", 25.0))
+	return dir.rotated(Vector3.UP, clampf(_curve * _cfg("dribble_curve_seconds", 0.18), -most, most))
 
 
 ## The dribbling mode from the dribbler's intent. Charging a shot never knocks the ball far.
@@ -226,6 +255,10 @@ static func can_steal(player: Player, ctx: MatchContext) -> bool:
 func _touch(player: Player, ctx: MatchContext, to_ball: Vector3, dir: Vector3, player_along: float,
 		mode: Mode, charging: bool) -> void:
 	var ball := ctx.ball
+	dir = _into_curve(dir, mode)
+	if mode == Mode.RUN and not charging:
+		# Starting off he gathers speed at once: pushed at the speed he has now, the ball would be under his feet.
+		player_along += _cfg("dribble_start_push", 2.2) * (1.0 - smoothstep(0.5, 2.5, Steering.flat(player.motion.velocity).length()))
 	var ahead := to_ball.dot(dir)
 	var closer := player.stat("dribble_touch_extra_mult", 1.0)
 	var extra: float
@@ -308,7 +341,7 @@ static func _push_for_gap(gap: float, ahead: float, player_speed: float, easing:
 func _turn_touch(player: Player, ctx: MatchContext, to_ball: Vector3, move: Vector3, mode: Mode) -> void:
 	var ball := ctx.ball
 	var time := _cfg("dribble_turn_touch_time", 0.3)
-	var dir := move.normalized()
+	var dir := _into_curve(move.normalized(), mode)
 	var player_vel := Steering.flat(player.motion.velocity)
 	var target_speed: float
 	var lead: float

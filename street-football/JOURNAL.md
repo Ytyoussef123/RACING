@@ -19,6 +19,12 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
+### 2026-12-27: bending his run, he takes the ball with him (no APK: the user said to wait)
+- Running left and right, each touch sent the ball straight on while he turned: it slipped up to 0.85 m to his side, he threw a leg after it and his whole body whipped round (up to 1066 degrees/s). Now the touch goes into the bend, and the foot takes the ball back while it is still near. Measured in the same run: at most 0.43 m to his side, body at most 138 degrees/s; in a full circle 0.92 -> 0.33 m.
+- **This changes the game, not only the look: the ball stays closer when he bends his run, walking or running.** Not in a sprint, nor after a flick of the stick. `dribble_stress` (900 runs): not lost more, nor left behind more.
+- Turning back, he turns to the side of the foot that comes forward (a foot jumped 0.9 m in one picture). `KneeEase`: no knee changes its speed faster than a person's; `smooth_test` now checks the turns at other moments of the stride too.
+- Teammates who cheer shake their arms and bounce a little more. Not tested on a phone.
+
 ### 2026-12-27: his hands hang from the wrists (no APK: the user said to wait)
 - Hand and forearm turned in one block, in the recordings too. `SoftHands`: the hand comes a little after the forearm and goes on a little when it stops (up to 18 degrees), not while it holds the ball. Look only. Not tested on a phone.
 

@@ -16,7 +16,7 @@ const VIEWS := {"right": Vector3(0.0, 0.0, 1.0), "left": Vector3(0.0, 0.0, -1.0)
 var _game: Node
 var _camera: Camera3D
 var _opt := {"set": "", "foot": "", "out": "", "case": "dribble", "who": "", "body": "", "views": "right", "from": "0", "to": "100000", "every": "2",
-	"near": "1", "aim": "0.95", "phase": "0", "dump": "", "seed": "0", "turn": "1"}
+	"near": "1", "aim": "0.95", "phase": "0", "dump": "", "seed": "0", "turn": "1", "wait": "0"}
 var _look := Vector3.ZERO
 var _way := Vector3.RIGHT
 
@@ -129,7 +129,8 @@ func _film(name: String) -> Dictionary:
 		record["bones"].append(ModelLibrary.short(skeleton.get_bone_name(i)))
 	var skip := int(setup.get("skip", 0))
 	for i in range(skip + int(setup["frames"])):
-		_step(setup["play"], i)
+		# wait=N: he does the same a little later, in another moment of his stride.
+		_step(setup["play"], maxi(0, i - int(_opt["wait"])))
 		if star.motion.velocity.length() > 1.0 and str(_opt["turn"]) == "1":
 			_way = _way.slerp(star.motion.velocity.normalized(), 0.04) if _way.dot(star.motion.velocity.normalized()) > -0.95 else _way
 		_look = _look.lerp(star.position, 0.35)

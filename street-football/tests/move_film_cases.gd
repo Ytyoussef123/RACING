@@ -18,6 +18,10 @@ static var MORE: Dictionary = {
 	"dribble_walk": {"play": "_dribble_walk", "frames": 200, "skip": 20, "cast": {"A": _at(TEO, -6.0, 0.0)}},
 	"dribble_sprint": {"play": "_dribble_sprint", "frames": 170, "skip": 60, "cast": {"A": _at(TEO, -14.0, 0.0)}},
 	"dribble_weave": {"play": "_weave", "frames": 260, "skip": 20, "cast": {"A": _at(TEO, -12.0, 0.0)}},
+	"dribble_weave_walk": {"play": "_weave_walk", "frames": 260, "skip": 20, "cast": {"A": _at(TEO, -6.0, 0.0)}},
+	"dribble_weave_sprint": {"play": "_weave_sprint", "frames": 230, "skip": 20, "cast": {"A": _at(TEO, -16.0, 0.0)}},
+	"dribble_weave_tight": {"play": "_weave_tight", "frames": 260, "skip": 20, "cast": {"A": _at(TEO, -12.0, 0.0)}},
+	"dribble_circle": {"play": "_circle", "frames": 260, "skip": 20, "cast": {"A": _at(TEO, 0.0, 0.0)}},
 }
 
 
@@ -93,6 +97,24 @@ func _run_turns(cast: Dictionary, _ctx: MatchContext, i: int) -> void:
 ## A long run that bends left and right without a stop.
 func _weave(cast: Dictionary, _ctx: MatchContext, i: int) -> void:
 	cast["A"].intent.move = Vector3(1.0, 0.0, 0.9 * sin(i / 60.0 * 2.6)).normalized()
+
+
+func _weave_walk(cast: Dictionary, ctx: MatchContext, i: int) -> void:
+	_weave(cast, ctx, i)
+	cast["A"].intent.walk = true
+
+
+func _weave_sprint(cast: Dictionary, ctx: MatchContext, i: int) -> void:
+	_weave(cast, ctx, i)
+	cast["A"].intent.sprint = true
+
+
+func _weave_tight(cast: Dictionary, _ctx: MatchContext, i: int) -> void:
+	cast["A"].intent.move = Vector3(1.0, 0.0, 1.5 * sin(i / 60.0 * 3.6)).normalized()
+
+
+func _circle(cast: Dictionary, _ctx: MatchContext, i: int) -> void:
+	cast["A"].intent.move = Vector3.RIGHT.rotated(Vector3.UP, i / 60.0 * 2.2)
 
 
 func _side_steps(cast: Dictionary, _ctx: MatchContext, i: int) -> void:

@@ -28,8 +28,28 @@ func _ready() -> void:
 	_opt["body"] = "man_2"
 	for name: String in LIMITS:
 		_check(name, await _film(name))
+	# The same turns begun at other moments of his stride: the knees never snap.
+	for name: String in ["cut_defender", "turn_back_run", "turn"]:
+		for wait in [6, 15, 21]:
+			_opt["wait"] = str(wait)
+			_check_knees("%s_later_%d" % [name, wait], await _film(name))
+	_opt["wait"] = "0"
 	print("SMOOTH TESTS DONE: %d failure(s)" % _failures)
 	get_tree().quit(1 if _failures > 0 else 0)
+
+
+func _check_knees(name: String, record: Dictionary) -> void:
+	var bones: Array = record["bones"]
+	var most := 0.0
+	for side: String in ["Left", "Right"]:
+		var bends: Array[float] = []
+		for frame: Array in record["frames"]:
+			var knee := _at_bone(frame, bones.find(side + "Leg"))
+			bends.append(rad_to_deg((knee - _at_bone(frame, bones.find(side + "UpLeg"))).angle_to(_at_bone(frame, bones.find(side + "Foot")) - knee)))
+		for i in range(2, bends.size()):
+			most = maxf(most, absf(bends[i] - 2.0 * bends[i - 1] + bends[i - 2]) * 60.0)
+	print("SMOOTH %s: knee %.0f degrees/s" % [name, most])
+	_test(name + "_knees_flow", most < 3000.0)
 
 
 func _check(name: String, record: Dictionary) -> void:
