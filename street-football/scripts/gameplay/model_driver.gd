@@ -51,6 +51,8 @@ var _chase: float = 0.0
 ## Room his hips make for the ball he holds (_make_room), and the clock of his weight on one leg then the other.
 ## Where he holds the ball in his hands.
 var _held_at: Vector3 = Vector3.UP
+## How low he is on his legs in his guard, going back (0..1).
+var _guard_low: float = 0.0
 var _room: Vector3 = Vector3.ZERO
 var _rests: float = 0.0
 static var _men: int = 0
@@ -445,7 +447,9 @@ func _make_room(delta: float) -> void:
 		if _model.ball_inside(_a.ball_at) == Vector3.ZERO:
 			wanted *= 0.9
 	_room = _room.lerp(wanted, 1.0 - exp(-_n("ball_room_rate", 20.0) * delta))
-	limbs.make_room = _room + _rest_on_a_leg(delta, limbs)
+	# In his guard he goes back on bent legs (his side steps are low by themselves).
+	_guard_low = move_toward(_guard_low, _model.guard * _a.move if _low <= 0.0 else 0.0, delta * _n("guard_rate", 5.0))
+	limbs.make_room = _room + _rest_on_a_leg(delta, limbs) + Vector3.DOWN * _guard_low * _n("guard_low", 0.1)
 
 
 ## Standing and waiting, his weight goes from one leg to the other, slowly, and stays there a while: the hips go over

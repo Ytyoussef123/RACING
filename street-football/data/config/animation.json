@@ -1,6 +1,8 @@
 {
 	"_note": "Procedural animation of the jointed body and visual effects (look only, no gameplay effect). Angles in degrees, times in seconds, lengths in meters, speeds in m/s. Swing amplitudes go from the jog value to the sprint value with the speed.",
 	"_ground": "Nothing of him goes into the court (GroundKeeper): how high the middle of each joint is when that part lies on it (m). ground_from: hands, knees and trunk are looked at when his hips are lower than this. ground_out: an arm under him goes at least this much to its own side (share of its length). ground_down_speed: how fast he comes down again (m/s).",
+	"_apart": "HandsApart: how close (m) the bone of a hand comes to the middle of his belly, chest and thigh; it begins apart_early before (m), follows at apart_rate (a second) and goes round on its own side (apart_side).",
+	"apart_belly": 0.16, "apart_chest": 0.165, "apart_thigh": 0.105, "apart_side": 1.2, "apart_early": 0.05, "apart_rate": 100.0,
 	"_ground_way": "A foot that travels over the court stays this high (m) at ground_way_full (m/s) and faster, nothing under ground_way_from; it rises at ground_way_rate and comes down at ground_way_falls (m/s).",
 	"ground_way": 0.035,
 	"ground_way_from": 2.0,
@@ -626,6 +628,8 @@
 	"roulette_seconds": 1.34,
 	"drag_back_seconds": 0.6,
 	"guard_rate": 5.0,
+	"_guard_low": "MATCH-UP, going back or forward: how much lower his hips are than in a plain walk (m).",
+	"guard_low": 0.13,
 	"chip_seconds": 0.6,
 	"receive_seconds": 0.6,
 	"receive_front_seconds": 0.7,

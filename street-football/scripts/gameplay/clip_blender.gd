@@ -14,6 +14,8 @@ var parents: Array[int] = []
 
 var _opposite: Array[int] = []
 var _hips: int = -1
+## The hips and the bones of the legs.
+var _below: Dictionary = {}
 
 ## Animation -> its tracks for the posed bones: [[track, bone, is_position]...], found once.
 static var _tracks: Dictionary = {}
@@ -41,12 +43,16 @@ func setup(new_skeleton: Skeleton3D) -> bool:
 		_opposite.append(int(bones.get(other, i)))
 		if not _is_detail(bone_name) and not _is_alias(i):
 			active.append(i)
+	for key: String in ["Hips", "LeftUpLeg", "LeftLeg", "LeftFoot", "LeftToeBase", "RightUpLeg", "RightLeg", "RightFoot", "RightToeBase"]:
+		if bones.has(key):
+			_below[bones[key]] = true
 	return true
 
 
 ## Blends the clip's bone turns at `at` seconds into `locals` with weight w (mirrored left to
 ## right if asked). Returns the clip's hips height, times `ratio` (or `hips_y` when it has none).
-func blend(locals: Array[Quaternion], anim: Animation, at: float, w: float, mirror: bool, hips_y: float, ratio: float) -> float:
+## `below`: how much of that the hips and the legs take (0: they keep the steps they have).
+func blend(locals: Array[Quaternion], anim: Animation, at: float, w: float, mirror: bool, hips_y: float, ratio: float, below: float = 1.0) -> float:
 	var height := hips_y
 	var sampled := {}
 	for entry in _tracks_of(anim):
@@ -58,13 +64,13 @@ func blend(locals: Array[Quaternion], anim: Animation, at: float, w: float, mirr
 			sampled[entry[1]] = anim.rotation_track_interpolate(entry[0], at)
 	if mirror:
 		sampled = _mirrored(sampled)
-	if w >= 1.0:
+	if w >= 1.0 and below >= 1.0:
 		for bone: int in sampled:
 			locals[bone] = sampled[bone]
 		return height
 	for bone: int in sampled:
-		locals[bone] = locals[bone].slerp(sampled[bone], w)
-	return lerpf(hips_y, height, w)
+		locals[bone] = locals[bone].slerp(sampled[bone], w * below if _below.has(bone) else w)
+	return lerpf(hips_y, height, w * below)
 
 
 ## Brings the collarbones down by `angle` (radians), the arms keeping their direction: the bodies are

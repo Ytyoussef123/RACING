@@ -39,6 +39,7 @@ var _wing: WingCross = WingCross.new()
 var _joints: JointHelpers = null
 var _hands: SoftHands = null
 var _limits: JointLimits = null
+var _around: HandsApart = null
 var _ground: GroundKeeper = GroundKeeper.new()
 var _spine_most: Vector4 = Vector4.ONE
 var _back: Array[Quaternion] = []
@@ -140,6 +141,9 @@ func build(parent: Node3D, height: float, human: String = "") -> bool:
 	var most: Array = _cfg("spine_most_degrees", [26.0, 70.0, 45.0, 32.0])
 	_spine_most = Vector4(deg_to_rad(most[0]), deg_to_rad(most[1]), deg_to_rad(most[2]), deg_to_rad(most[3]))
 	_ground.setup(_blender)
+	_around = HandsApart.new()
+	if not _around.setup(_blender):
+		_around = null
 	_limits = JointLimits.new()
 	_limits.setup(_blender)
 	_hands = SoftHands.new()
@@ -199,6 +203,8 @@ func reset() -> void:
 	_knees.reset()
 	if _limits != null:
 		_limits.reset()
+	if _around != null:
+		_around.reset()
 	if _hands != null:
 		_hands.reset()
 	limbs.reset()
@@ -594,6 +600,8 @@ func _place_limbs(delta: float) -> void:
 		_limits.finish(delta, limbs.foot_down)
 	_ground.fallen = _falls
 	_ground.lie(delta, limbs.legs(), limbs.hinges(), toe)
+	if _around != null:
+		_around.finish(delta, limbs.hands_weight)
 	if _hands != null:
 		_hands.finish(delta, limbs.hands_weight)
 	if _joints != null:
@@ -660,7 +668,9 @@ func _moving_pose(keeper: bool) -> void:
 		if other > 0.01:
 			_mix("side_step", at, _side_run * _side_steps * smoothstep(0.0, 1.0, other), true)
 	if guard > 0.01 and _clips.has("guard"):
-		_mix("guard", _guard_phase * (_clips["guard"] as Animation).length, guard, guard_side > 0.0)
+		# The recording steps one way only: his arms and chest are the guard's, his legs go where he goes. Else, going back,
+		# he left both feet in front of him and sat behind them.
+		_mix("guard", _guard_phase * (_clips["guard"] as Animation).length, guard, guard_side > 0.0, 1.0 - _run)
 	if _stop_time >= 0.0:
 		var setup: Dictionary = _setups[_stop_clip]
 		var t := _stop_time / maxf(0.01, float(setup.get("seconds", 1.0)))
@@ -677,10 +687,10 @@ static func _clock_at(clock: Array, time: float) -> float:
 
 
 ## Mixes the clip `key` at `at` seconds into the pose, with weight w.
-func _mix(key: String, at: float, w: float, mirror: bool) -> void:
+func _mix(key: String, at: float, w: float, mirror: bool, below: float = 1.0) -> void:
 	var anim: Animation = _clips[key]
 	_hips_at.y = _blender.blend(_locals, anim, clampf(at, 0.0, anim.length), w, mirror, _hips_at.y,
-		float((_setups[key] as Dictionary)["hips_ratio"]))
+		float((_setups[key] as Dictionary)["hips_ratio"]), below)
 
 
 func _collect_meshes(node: Node) -> void:
