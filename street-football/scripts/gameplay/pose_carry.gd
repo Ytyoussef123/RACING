@@ -43,6 +43,11 @@ var _low: Array[float] = [1.0, 1.0]
 var _from_high: Array[float] = [0.0, 0.0]
 var _asked_high: Array[float] = [0.0, 0.0]
 var _joined: Array[bool] = [false, false]
+## He is on his feet and stays there (not a dive or a tackle): both feet may go one after the other.
+var steps: bool = true
+## The foot that waits for the other one to have made its step (-1: none), where it stands meanwhile (world).
+var _waits: int = -1
+var _wait_at: Transform3D = Transform3D.IDENTITY
 var _ready: int = 0
 var _last_delta: float = 1.0 / 60.0
 var _serial: int = 0
@@ -54,6 +59,7 @@ var _body: Vector3 = Vector3.ZERO
 
 func reset() -> void:
 	_ready = 0
+	_waits = -1
 	_new.clear()
 	_leaves.clear()
 	for glide in _glides:
@@ -88,6 +94,7 @@ func finish(delta: float, skeleton: Skeleton3D, bones: Array[int], hips: int, se
 	for leg: Array in legs:
 		feet.append(to_world * skeleton.get_bone_global_pose(leg[2]))
 	starts = starts and _ready > 0
+	var goes := _one_by_one(starts and steps and (lead <= 0.0 or lead > _n("carry_wait_lead", 0.25)), starts, feet)
 	_read(skeleton, bones)
 	var jumps := _find_jumps(delta, bones, legs, feet) if watch and not starts else {}
 	var moved := _join_bones(delta, skeleton, bones, starts, jumps, seconds, legs[kicking] if kicking >= 0 else [])
@@ -99,12 +106,12 @@ func finish(delta: float, skeleton: Skeleton3D, bones: Array[int], hips: int, se
 	for i in range(legs.size()):
 		var place := _places[i + 1]
 		var quick := _n("carry_kick_seconds", 0.05) if i == kicking and not starts else seconds
-		var gap := place.follow(delta, feet[i].origin, starts or jumps.has(legs[i][2]), quick, 1.6)
+		var gap := place.follow(delta, feet[i].origin, starts or goes == i or jumps.has(legs[i][2]), quick, 1.6)
 		if place.just_started:
 			var turn := _foot_turns[i] * feet[i].basis.get_rotation_quaternion().inverse()
 			_foot_turn_gaps[i] = turn if turn.w >= 0.0 else -turn
 		var foot := feet[i]
-		if moved or place.playing():
+		if moved or place.playing() or _waits == i:
 			moved = true
 			foot = _foot_between(to_world * skeleton.get_bone_global_pose(legs[i][2]), foot, gap, i, delta)
 			_stand(skeleton, legs[i], to_world.affine_inverse() * foot, hinges[i], knees_ahead)
@@ -124,6 +131,31 @@ func finish(delta: float, skeleton: Skeleton3D, bones: Array[int], hips: int, se
 	_asked = was
 	_ready = mini(_ready + 1, 3)
 	_last_delta = delta
+
+
+## He stands on both feet and the new movement wants both elsewhere: one steps, then the other. Both at once would slide.
+## `feet` as asked: the one that waits is asked to stay. Returns the foot that goes now after its wait (-1: none).
+func _one_by_one(may: bool, starts: bool, feet: Array[Transform3D]) -> int:
+	if starts:
+		_waits = -1
+		if may and kicking < 0 and _ready > 2:
+			var far: Array[float] = [0.0, 0.0]
+			for i in range(2):
+				var place := _places[i + 1]
+				var stands := place.shown().y + (Basis(_foot_turns[i]) * toes[i]).y - floors < 0.03 and place.speed().length() < _n("carry_wait_speed", 0.4)
+				far[i] = (place.shown() - feet[i].origin).slide(Vector3.UP).length() if stands else 0.0
+			if minf(far[0], far[1]) > _n("carry_wait_from", 0.06):
+				_waits = 0 if far[0] < far[1] else 1
+				_wait_at = Transform3D(Basis(_foot_turns[_waits]), _places[_waits + 1].shown())
+	elif _waits >= 0:
+		var first := _places[2 - _waits].glide
+		if not first.playing() or first.left() < _n("carry_wait_until", 0.1):
+			var goes := _waits
+			_waits = -1
+			return goes
+	if _waits >= 0:
+		feet[_waits] = _wait_at
+	return -1
 
 
 ## Where a foot goes while its leg is joined: high in the air as the leg swings, near the ground along

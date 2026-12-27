@@ -1,0 +1,103 @@
+class_name FootHold
+extends RefCounted
+## A foot that carries him stays where it is (look only), at the end of the look: joining two movements, or a recording where
+## both feet go at once, slid it over the court by up to 22 cm under his weight.
+##  - a foot flat on the ground while the other is in the air is held where it stands, its leg follows;
+##  - let go, it comes back to its own way: in the air as it leaves, or with a small step once the other foot carries him.
+## Never the foot that kicks. Numbers: data/config/animation.json (hold_*).
+
+var _s: Skeleton3D
+var _held: Array[bool] = [false, false]
+var _spot: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
+## What is added to each foot (world, flat), and what was left to take back when it was let go, for how long (0..1).
+var _off: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
+var _from: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
+var _back: Array[float] = [1.0, 1.0]
+var _steps: Array[bool] = [false, false]
+var _was: Array[Vector3] = [Vector3.INF, Vector3.INF]
+var _down: Array[float] = [0.0, 0.0]
+
+
+func setup(clips: ClipBlender) -> void:
+	_s = clips.skeleton
+
+
+func reset() -> void:
+	for i in range(2):
+		_held[i] = false
+		_off[i] = Vector3.ZERO
+		_back[i] = 1.0
+		_was[i] = Vector3.INF
+		_down[i] = 0.0
+
+
+## `ground`: the height of the balls of his feet when he stands (world). `free`: a foot this must leave alone.
+func finish(delta: float, ground: float, legs: Array, hinges: Array[Vector3], free: Array[bool]) -> void:
+	if delta <= 0.0:
+		return
+	var high: Array[float] = [0.0, 0.0]
+	for i in range(2):
+		high[i] = _at(legs[i][3]).y - ground
+	for i in range(2):
+		var at := _at(legs[i][3])
+		var flat := at.slide(Vector3.UP)
+		var speed := 99.0 if _was[i] == Vector3.INF else _was[i].distance_to(flat) / delta
+		_was[i] = flat
+		var alone := high[1 - i] > _n("hold_other", 0.03)
+		if free[i] or speed > _n("hold_lost", 12.0):
+			_let(i, false)
+		elif _held[i]:
+			var gone := _spot[i] - flat
+			# How far the leg can still reach.
+			var hip := _at(legs[i][0])
+			var reach := (_at(legs[i][2]) + gone - hip).length() / maxf(0.01, _long(legs[i]))
+			if high[i] > _n("hold_leaves", 0.03) or gone.length() > _n("hold_far", 0.24) or reach > _n("hold_reach", 0.985):
+				_let(i, false)
+			elif not alone:
+				_down[i] += delta
+				if _down[i] > _n("hold_after", 0.03):
+					_let(i, gone.length() > _n("hold_steps", 0.04))
+			else:
+				_down[i] = 0.0
+			if _held[i]:
+				_off[i] = gone
+		elif high[i] < _n("hold_height", 0.012) and alone and speed < _n("hold_speed", 5.0):
+			_held[i] = true
+			_down[i] = 0.0
+			_spot[i] = flat + _off[i]
+		if not _held[i]:
+			_back[i] = minf(1.0, _back[i] + delta / _n("hold_back", 0.16))
+			_off[i] = _from[i] * (1.0 - smoothstep(0.0, 1.0, _back[i]))
+		var lift := 0.0
+		if _steps[i] and _back[i] < 1.0:
+			lift = pow(sin(_back[i] * PI), 1.5) * minf(_n("hold_lift", 0.06), _from[i].length() * 0.5)
+		if _off[i].length() > 0.0005 or lift > 0.0005:
+			var foot := _s.get_bone_global_pose(legs[i][2])
+			foot.origin += _s.global_basis.inverse() * (_off[i] + Vector3.UP * lift)
+			PoseCarry._stand(_s, legs[i], foot, hinges[i])
+
+
+func _let(i: int, steps: bool) -> void:
+	if not _held[i]:
+		return
+	_held[i] = false
+	_from[i] = _off[i]
+	_back[i] = 0.0
+	_steps[i] = steps
+
+
+func _long(leg: Array) -> float:
+	return _at(leg[0]).distance_to(_at(leg[1])) + _at(leg[1]).distance_to(_at(leg[2]))
+
+
+func _at(bone: int) -> Vector3:
+	return _s.global_transform * _s.get_bone_global_pose(bone).origin
+
+
+static var _numbers: Dictionary = {}
+
+
+static func _n(key: String, fallback: float) -> float:
+	if _numbers.is_empty():
+		_numbers = Config.get_section("animation")
+	return float(_numbers.get(key, fallback))

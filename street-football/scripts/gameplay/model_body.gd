@@ -41,6 +41,7 @@ var _hands: SoftHands = null
 var _limits: JointLimits = null
 var _around: HandsApart = null
 var _ground: GroundKeeper = GroundKeeper.new()
+var _hold: FootHold = FootHold.new()
 var _spine_most: Vector4 = Vector4.ONE
 var _back: Array[Quaternion] = []
 ## How much the foot goes to the ball for this touch (0: it could not be there in time).
@@ -141,6 +142,7 @@ func build(parent: Node3D, height: float, human: String = "") -> bool:
 	var most: Array = _cfg("spine_most_degrees", [26.0, 70.0, 45.0, 32.0])
 	_spine_most = Vector4(deg_to_rad(most[0]), deg_to_rad(most[1]), deg_to_rad(most[2]), deg_to_rad(most[3]))
 	_ground.setup(_blender)
+	_hold.setup(_blender)
 	_around = HandsApart.new()
 	if not _around.setup(_blender):
 		_around = null
@@ -203,6 +205,7 @@ func reset() -> void:
 	_knees.reset()
 	if _limits != null:
 		_limits.reset()
+	_hold.reset()
 	if _around != null:
 		_around.reset()
 	if _hands != null:
@@ -584,6 +587,8 @@ func _place_limbs(delta: float) -> void:
 	limbs.rejoins = started != _placed
 	_placed = started
 	limbs.place(delta, _locals, _hips_at)
+	var loose := _falls or limbs.plant < 0.98
+	_carry.steps = not loose
 	_carry.kicking = -1 if kicking == 0.0 else 0 if kicking < 0.0 else 1
 	_carry.knees_ahead = limbs.knee_ahead
 	_carry.hinges = limbs.hinges()
@@ -595,6 +600,12 @@ func _place_limbs(delta: float) -> void:
 	_knees.finish(delta, _skeleton, limbs.legs(), limbs.hinges(), [limbs.foot_down[0] or on_ball and limbs.foot_side < 0.0,
 		limbs.foot_down[1] or on_ball and limbs.foot_side > 0.0], _carry.kicking)
 	var toe := float(_cfg("human_foot_height", 0.03))
+	var free: Array[bool] = [false, false]
+	for i in range(2):
+		# While he kicks, the standing foot has its own place beside the ball (KickStance): held once it is there.
+		var side := -1.0 if i == 0 else 1.0
+		free[i] = loose or kicking == side or kicking != 0.0 and not limbs.foot_down[i] or on_ball and limbs.foot_side == side
+	_hold.finish(delta, limbs.floor_height(), limbs.legs(), limbs.hinges(), free)
 	_ground.stand(delta, limbs.floor_height() - toe, limbs.legs(), limbs.hinges(), toe)
 	if _limits != null:
 		_limits.finish(delta, limbs.foot_down)

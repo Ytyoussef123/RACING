@@ -30,14 +30,23 @@ func playing() -> bool:
 	return glide.playing()
 
 
+## Where it was shown at the last picture, and how fast it went.
+func shown() -> Vector3:
+	return _shown
+
+
+func speed() -> Vector3:
+	return _shown_speed
+
+
 ## `asked`: where the movement puts it now. What to add to it, so that it leaves its way softly when a
 ## movement `starts` or it jumps. A gap longer than `far` is not joined.
 func follow(delta: float, asked: Vector3, starts: bool, seconds: float, far: float) -> Vector3:
 	just_started = false
-	var speed := (asked - _asked) / delta if _known > 0 else Vector3.ZERO
+	var goes := (asked - _asked) / delta if _known > 0 else Vector3.ZERO
 	var out := Vector3.ZERO
 	if _seconds > 0.0:
-		glide.start(glide.gap, _from_speed - speed, _seconds, _slow(), reach if reach > 0.0 else _n("carry_far_foot", 0.1))
+		glide.start(glide.gap, _from_speed - goes, _seconds, _slow(), reach if reach > 0.0 else _n("carry_far_foot", 0.1))
 		_seconds = 0.0
 	if _known > 1 and starts:
 		_from_speed = _shown_speed.limit_length(fastest if fastest > 0.0 else _n("carry_fastest_foot", 24.0))
@@ -52,7 +61,7 @@ func follow(delta: float, asked: Vector3, starts: bool, seconds: float, far: flo
 			_seconds = 0.0
 	elif glide.playing():
 		out = glide.step(delta)
-	_asked_speed = speed
+	_asked_speed = goes
 	_asked = asked
 	var now := asked + out
 	_shown_speed = (now - _shown) / delta if _known > 0 else Vector3.ZERO
