@@ -15,6 +15,11 @@ func reset() -> void:
 	_ready_for = -1
 
 
+## He has already started the kick for the ball that comes.
+func kicking(ctx: MatchContext) -> bool:
+	return _kicking and _ready_for == ctx.possession.kick_count
+
+
 ## Every frame, before he takes the ball. `kick`: the movement of the kick that waits for the ball,
 ## "" when none (he controls it); `way`: where that kick goes.
 func watch(player: Player, ctx: MatchContext, kick: String, way: Vector3) -> void:

@@ -8,6 +8,9 @@ extends RefCounted
 ## 0..1: how much he stands tall now (still, no movement being played).
 var tall: float = 0.0
 
+## 0..1: the movement played leans as a person does, it is left as it is ("own_lean" of body.json).
+var own: float = 0.0
+
 var _upright: Array[Basis] = []
 var _forward: Vector3 = Vector3.BACK
 var _weight: float = 1.0
@@ -37,7 +40,7 @@ func straighten(k: int, turned: Basis) -> Basis:
 	if k == _upright.size() - 1:
 		wanted = maxf(lean, -_n("posture_head_back_max", 20.0))
 	elif lean > 0.0:
-		wanted = lean * _n("posture_lean_share", 0.5)
+		wanted = lean * lerpf(_n("posture_lean_share", 0.5), 1.0, own)
 	elif k == _upright.size() - 2:
 		wanted = maxf(lean, -_n("posture_neck_back_max", 10.0))
 	var weight := _weight * (1.0 - smoothstep(60.0, 90.0, absf(lean)))

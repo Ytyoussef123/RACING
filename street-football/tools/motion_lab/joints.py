@@ -5,7 +5,7 @@ The dump comes from tests/move_film.tscn -- dump=... (every bone, 60 times a sec
   range  joints outside what a person can do (degrees beyond, how many pictures);
   slide  how fast a foot on the ground slides (m/s, mean of the pictures on the ground, worst);
   head   how fast the head turns in the world (degrees/s, worst).
-With two files: before -> after."""
+With two files: before -> after. The dumps of kick_film, cross_film and volley_film are read too (picture 80: the contact)."""
 import json
 import sys
 
@@ -52,6 +52,21 @@ class Take:
         return self.q[:, self.b[bone]]
 
 
+def records(data):
+    """tests/kick_film, cross_film and volley_film write rows (a case, a frame, his joints): the same as move_film from them."""
+    if isinstance(data, dict):
+        return data
+    out = {}
+    for r in data:
+        bones = [k for k in r if isinstance(r[k], list) and len(r[k]) == 7]
+        rec = out.setdefault(r["case"], {"bones": bones, "frames": [], "action": [], "events": [], "ball": [], "speed": []})
+        rec["frames"].append([v for b in bones for v in r[b]])
+        rec["ball"].append(r["ball"])
+        rec["speed"].append(0)
+        rec["action"].append("")
+    return out
+
+
 def bend(t, a, b, c):
     """Angle at b between a and c (180: straight)."""
     u, v = t.at(a) - t.at(b), t.at(c) - t.at(b)
@@ -92,7 +107,7 @@ def measure(t):
         foot = bend(t, side + "Leg", side + "Foot", side + "ToeBase")          # about 115 at rest
         elbow = 180 - bend(t, side + "Arm", side + "ForeArm", side + "Hand")
         thigh = t.at(side + "Leg") - t.at(side + "UpLeg")
-        trunk = t.at("Spine1") - t.at("Hips")
+        trunk = t.at("Spine1" if "Spine1" in t.b else "Spine2") - t.at("Hips")
         fold = np.degrees(np.arccos(np.clip(-(thigh * trunk).sum(1) / np.linalg.norm(thigh, axis=1) / np.linalg.norm(trunk, axis=1), -1, 1)))
         for name, over in (("knee", knee - 145), ("ankle bent up", 72 - foot), ("ankle stretched", foot - 172), ("elbow", elbow - 145), ("hip", fold - 125)):
             if (over > 0).any():
@@ -132,7 +147,7 @@ def total(m):
 def main():
     files = [a for a in sys.argv[1:] if a.endswith(".json")]
     wanted = [a for a in sys.argv[1:] if not a.endswith(".json")]
-    takes = [json.load(open(f)) for f in files]
+    takes = [records(json.load(open(f))) for f in files]
     sums = [[] for _ in files]
     for case in takes[0]:
         if wanted and case not in wanted[0].split(","):

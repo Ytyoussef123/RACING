@@ -60,6 +60,14 @@ uniform float skin_glow = 0.35;
 uniform float skin_light = 0.6;
 // The clothes are darkened by this much, for the same reason.
 uniform float cloth_light = 0.85;
+// Where the shirt ends over the shorts (UV: meters below the neck), how dark the shorts are under its edge when he
+// stands and when he lifts his thigh into it, and how long that shade is (meters).
+uniform float hem = 0.622;
+uniform float hem_shade = 0.2;
+uniform float hem_shade_lifted = 0.5;
+uniform float hem_length = 0.09;
+// Black cloth keeps this much light, or his shorts are a flat black shape.
+uniform float cloth_black = 0.05;
 // How strong he is: the clothes stand this far out (meters). Gloves are this thick.
 uniform float build = 0.0;
 uniform float glove_thick = 0.005;
@@ -67,6 +75,8 @@ uniform float glove_thick = 0.005;
 uniform vec4 face_shape = vec4(0.0);
 
 varying flat int region;
+// The cloth on a thigh that is lifted looks up.
+varying float lifted;
 
 // 1 in the middle of a spot, 0 far from it.
 float spot(vec2 at, vec2 middle, vec2 size) {
@@ -78,6 +88,7 @@ float spot(vec2 at, vec2 middle, vec2 size) {
 // from the middle and below the neck).
 void vertex() {
 	region = int(COLOR.r * 15.0 + 0.5);
+	lifted = smoothstep(0.1, 0.8, NORMAL.y);
 	float loose = 0.0;
 	if (region == 3 || region == 4) {
 		loose = smoothstep(0.22, 0.62, UV.y);
@@ -256,7 +267,9 @@ void fragment() {
 		color *= region == 5 ? 1.0 : 1.0 - 0.25 * cut(0.0015 - abs(seam)) * (1.0 - smoothstep(0.001, 0.003, fwidth(UV.x)));
 		fold = texture(cloth_map, flat_at * 1.7 + vec2(float(number) * 0.37 + (region == 4 && seam < 0.0 ? 0.5 : 0.0), 0.0) + sway.xz).rgb;
 	} else if (region == 6) {
-		color = min(mix(shorts_color, shorts_color * 0.8, edge), vec3(cloth_white));
+		color = clamp(mix(shorts_color, shorts_color * 0.8, edge), vec3(cloth_black), vec3(cloth_white));
+		// In the shade of the shirt that hangs over them, more when the thigh comes up under it.
+		color *= 1.0 - mix(hem_shade, hem_shade_lifted, lifted) * (1.0 - smoothstep(0.0, hem_length * (1.0 + lifted), UV.y - hem));
 		fold = texture(cloth_map, flat_at * 2.1 + vec2(float(number) * 0.61, 0.3) + sway.xz).rgb;
 	} else if (region == 7) {
 		color = min(mix(socks_color, trim_color, edge), vec3(cloth_white));

@@ -43,6 +43,18 @@ func step(delta: float) -> Vector3:
 	return value()
 
 
+## Time goes on by `delta`: what is left of the join (1 to 0).
+func pass_time(delta: float) -> float:
+	_time += delta
+	return left()
+
+
+## Seconds of its first speed that count until now: it slows down and stands still at the end.
+func drift() -> float:
+	var s := minf(1.0, _time / seconds)
+	return seconds * (s - s * s + s * s * s / 3.0)
+
+
 func value() -> Vector3:
 	if _time >= seconds:
 		return Vector3.ZERO

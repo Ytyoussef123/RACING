@@ -259,6 +259,16 @@ jobs:
             exit 1
           fi
 
+      - name: Pass form tests (headless)
+        run: |
+          godot --headless --path "$PROJECT_DIR" res://tests/pass_form_test.tscn --quit-after 3000 2>&1 | tee pass_form.log
+          grep -E "PASS FORM |TEST (PASS|FAIL)" pass_form.log || true
+          if ! grep -q "PASS FORM TESTS DONE: 0 failure" pass_form.log; then
+            echo "::error::Pass form tests failed or did not finish (see above)."
+            awk '/SCRIPT ERROR|ERROR:/ && !seen[$0]++' pass_form.log | head -30
+            exit 1
+          fi
+
       - name: Progression tests (headless)
         run: |
           godot --headless --path "$PROJECT_DIR" res://tests/progression_test.tscn --quit-after 3000 2>&1 | tee progression.log

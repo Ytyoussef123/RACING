@@ -36,6 +36,12 @@ uniform float skin_glow = 0.35;
 uniform float skin_light = 0.6;
 // The clothes are darkened by this much, for the same reason.
 uniform float cloth_light = 0.85;
+// Where the shirt ends over the shorts (UV2: meters below the neck), how dark the shorts are under its edge when he
+// stands and when he lifts his thigh into it, and how long that shade is (meters).
+uniform float hem = 0.70;
+uniform float hem_shade = 0.2;
+uniform float hem_shade_lifted = 0.5;
+uniform float hem_length = 0.09;
 // How strong he is: the clothes stand this far out (meters). Gloves are this thick.
 uniform float build = 0.0;
 uniform float glove_thick = 0.005;
@@ -65,11 +71,14 @@ uniform float relief_depth = 1.1;
 uniform float stripes_half = 0.128;
 
 varying flat int region;
+// The cloth on a thigh that is lifted looks up.
+varying float lifted;
 
 // The clothes are loose at the bottom of the shirt, of the shorts and of the sleeves (UV: meters
 // from the middle and below the neck).
 void vertex() {
 	region = int(COLOR.r * 15.0 + 0.5);
+	lifted = smoothstep(0.1, 0.8, NORMAL.y);
 	float loose = 0.0;
 	if (region == 3 || region == 4) {
 		loose = 0.8 * smoothstep(0.22, 0.62, UV2.y);
@@ -230,6 +239,10 @@ void fragment() {
 	float dark = 1.0 - smoothstep(0.02, 0.14, max(color.r, max(color.g, color.b)));
 	dark *= smoothstep(-0.05, 0.03, UV2.y) * (own_outfit ? mix(0.8, 1.15, smoothstep(0.02, 0.2, max(photo.r, max(photo.g, photo.b)))) : worn * mix(0.5, 1.1, bumps.b));
 	color += own_black * dark;
+	if (region == 6) {
+		// In the shade of the shirt that hangs over them, more when the thigh comes up under it.
+		color *= 1.0 - mix(hem_shade, hem_shade_lifted, lifted) * (1.0 - smoothstep(0.0, hem_length * (1.0 + lifted), UV2.y - hem));
+	}
 	// The third number of the slope is found again from the two others.
 	NORMAL_MAP = vec3(bumps.rg, 1.0);
 	NORMAL_MAP_DEPTH = relief_depth;

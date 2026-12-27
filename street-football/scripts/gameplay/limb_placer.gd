@@ -36,6 +36,8 @@ var swing_out: Array[float] = [0.0, 0.0]
 var lean_back: float = 0.0
 ## The way the ball is sent when the inside of the foot plays it (flat), or zero: the toe or the top plays it.
 var foot_inside: Vector3 = Vector3.ZERO
+## Radians the kicking leg is turned out from the hip, so that the inside of the foot meets the ball.
+var foot_open: float = 0.0
 ## The sole is on top of the ball.
 var foot_on_top: bool = false
 ## The top of the foot is under the ball.
@@ -45,8 +47,16 @@ var stand_goal: Vector3 = Vector3.ZERO
 var stand_weight: float = 0.0
 var _stand_was: float = 0.0
 var _stand_comes: bool = false
+## The foot that plays the ball is on its way there; how much it was at the last picture.
+var _to_ball: bool = false
+var _ball_was: float = 0.0
 ## That foot is in the air on its way there.
 var stand_comes: bool = false
+var _side_rest: Vector3 = Vector3.RIGHT
+## How high the standing foot steps on its way (1: as after a run, less from standing).
+var stand_lift: float = 1.0
+## The chest folds over the hips by this much (radians, below 0: opens), little by little along the spine.
+var fold: float = 0.0
 ## The foot that meets the ball swings low over the ground: it does not stand there.
 var kick_swings: bool = false
 ## Another movement started at this picture (ModelBody).
@@ -115,6 +125,7 @@ func setup(clips: ClipBlender, straight: bool = false) -> void:
 		posture = Posture.new()
 		posture.setup(_s, _trunk)
 	_toe_rest = _s.get_bone_global_rest(_legs[0][3]).origin.y
+	_side_rest = _s.get_bone_global_rest(_trunk[0]).basis.orthonormalized().inverse() * Vector3.RIGHT
 	_face_rest = _s.get_bone_global_rest(_trunk[_trunk.size() - 1]).basis.orthonormalized().inverse() * Vector3.BACK
 	_chest_rest = _s.get_bone_global_rest(_trunk[_trunk.size() - 3]).basis.orthonormalized().inverse() * Vector3.BACK
 	_ankle_rest = _s.get_bone_global_rest(_legs[0][2]).origin.y
@@ -166,6 +177,9 @@ func place(delta: float, locals: Array[Quaternion], hips_at: Vector3) -> void:
 	var wanted_drop := 0.0
 	if stand_weight <= 0.001:
 		_stand_was = 0.0
+	# Once it has played the ball that foot comes down under him and carries him.
+	_to_ball = foot_weight > 0.02 and (foot_weight >= _ball_was or foot_weight > _n("plant_ball_share", 0.85))
+	_ball_was = foot_weight
 	for i in range(2):
 		var leg: Array = _legs[i]
 		# The recorded leg, turned the way he goes: hip, knee, ankle, ball of the foot.
@@ -174,6 +188,12 @@ func place(delta: float, locals: Array[Quaternion], hips_at: Vector3) -> void:
 		if (swing_thigh != 0.0 or swing_knee != 0.0) and (foot_side < 0.0) == (i == 0):
 			shin = Basis(Vector3.RIGHT, swing_thigh + swing_knee) * shin
 			thigh = Basis(Vector3.RIGHT, swing_thigh) * thigh
+		if foot_open != 0.0 and (foot_side < 0.0) == (i == 0):
+			# Around the leg itself: the knee and the foot turn out, the foot stays where it is.
+			var shaft := (thigh * _origin[leg[1]] + shin * _origin[leg[2]]).normalized()
+			var out := Basis(shaft, foot_open * (-1.0 if i == 0 else 1.0))
+			thigh = out * thigh
+			shin = out * shin
 		if swing_out[i] != 0.0:
 			var open := Basis(Vector3.BACK, swing_out[i] * (1.0 if i == 0 else -1.0))
 			thigh = open * thigh
@@ -188,7 +208,7 @@ func place(delta: float, locals: Array[Quaternion], hips_at: Vector3) -> void:
 		if plant > 0.01:
 			# The other foot is on its way beside the ball: it passes low over the ground, it does not stand there yet.
 			var on_way := stand_comes and (foot_side < 0.0) != (i == 0) or kick_swings and (foot_side < 0.0) == (i == 0) \
-				or foot_weight > 0.02 and not foot_on_top and (foot_side < 0.0) == (i == 0)
+				or _to_ball and not foot_on_top and (foot_side < 0.0) == (i == 0)
 			if rejoins:
 				planter.rejoin(to_world * toe + shift, sole, standing)
 			planter.update(delta, to_world * toe + shift, sole, yaw, standing, _feet[1 - i].step_left > 0.0, on_way)
@@ -217,9 +237,9 @@ func place(delta: float, locals: Array[Quaternion], hips_at: Vector3) -> void:
 			var too_far := maxf(0.0, ahead.length() - most_far) if _stand_comes else 0.0
 			if too_far > 0.0:
 				spot -= ahead.normalized() * too_far
-				spot.y += _n("stance_wait_height", 0.1) * smoothstep(0.0, 0.08, too_far)
+				spot.y += _n("stance_wait_height", 0.1) * stand_lift * smoothstep(0.0, 0.08, too_far)
 			goal = LimbSolver.swing(hip_there, goal, spot, stand_weight)
-			goal.y += sqrt(maxf(0.0, sin(stand_weight * PI))) * minf(_n("stance_step_lift", 0.09), far * 0.5)
+			goal.y += stand_lift * sqrt(maxf(0.0, sin(stand_weight * PI))) * minf(_n("stance_step_lift", 0.09), far * 0.5)
 			if stand_weight > 0.95 and too_far < 0.02:
 				_stand_comes = false
 				planter.hold(to_world * toe + shift, spot - to_world * ankle - shift, yaw)
@@ -346,6 +366,9 @@ func _place_trunk(locals: Array[Quaternion], hips_turn: Basis, hips_basis: Basis
 			wanted = Basis(Vector3.UP, look_yaw * look_hold * _n("look_chest_share", 0.12)) * wanted
 		if posture != null:
 			wanted = posture.straighten(k, wanted)
+		if fold != 0.0 and k <= _trunk.size() - 3:
+			# Around the hips' own left to right.
+			wanted = Basis((hips_basis * _side_rest).normalized(), fold * float(k) / float(_trunk.size() - 3)) * wanted
 		at += parent * origin
 		_pose(bone, parent, wanted)
 		parent = wanted

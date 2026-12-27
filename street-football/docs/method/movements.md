@@ -72,11 +72,15 @@ We tried five ways. From the best to the worst:
 |---|---|---|
 | A skill move asked in a sprint did nothing (2026-12-26, side dodge on SPRINT) | Between two sprint touches the ball rolls ahead and nobody holds it (`possession.holder` null about half the time) | A move asked by a button waits (`kick_buffer_seconds`) and plays when the ball is at his foot. Film a move in a sprint, not only from a standstill: `tests/skill_film.tscn` |
 | "Only the big defender has the new reception" (2026-12-26) | `receive_front` played only below 2.5 m/s and within 50 degrees | Every speed, 80 degrees, `receive_front_run_weight` on the run. Check which clip each receiver plays: `tests/fix_film.tscn -- case=receive` prints them |
+| "It should be exactly the same" as his video (2026-12-27, volley) | DeepMotion's leg swing lagged the video by about 0.08 s around the kick | Compare stills of the video and `tests/clip_film.tscn` frame by frame (foot height, contact, follow-through); re-time the BVH (football/volley/tools/retime.py) before `captured_moves.py` |
 | "Why you have kept the movement of DeepMotion as a slow motion?" | The video is about 2.5 times slower than life | `slowed` in `TAKES`; check the speed of the foot |
 | All movements look slow on the page | The page opened at half speed | It opens at normal speed |
 | Useless gestures before and after the kick | The video began standing and ended with a stop | Already running, keeps running, 5 s |
 | Flow refuses: celebrity | "Football player", "athletic" | "Anonymous amateur who does not resemble any real person" |
 | Feet slide | The body moves faster than the steps | `FootPlanter`; the clip stays on the spot, the game moves the body. `feet_test`: average 0.3 m/s at most |
+| A pass or kick is smooth and still does not look human (2026-12-27, the pass) | The recording is another movement: a hard kick at a dead ball, chest thrown back | Do not smooth over it. Print the angles at the contact (chest, pelvis, both knees, arms) beside what a person does, and rebuild those moments in `tools/players/human_moves.py` |
+| No time to swing the leg: the ball leaves 0.12 s after the finger | The movement starts when the finger lifts | Use the time the button is held: `PassReady` (standing only) |
+| He hops to put his standing foot beside the ball | The stride is at the wrong moment | Let him play it in his stride (`KickStance.in_stride`) |
 | The leg stops at the ball, the pass looks weak | The foot was held at the ball | The foot lets go at once and finishes its swing |
 | Stiff legs, he brakes when PASS is held on the run | The body waited in the wind-up pose | A held button never brakes or freezes him: `run_on.gd`, `model_windup_weight` 0 |
 | A captured kick has no link with the run | The clip starts at a fixed moment, whatever the stride | Let the stride choose the moment and how long the swing lasts, land into the running cycle (`HardShot`, `hard_enter`); measure with `tools/motion_lab/smooth.py` on several strides (`press=`) |
@@ -89,6 +93,8 @@ We tried five ways. From the best to the worst:
 | The pass leaves late after the button | A long swing before the contact | At most 0.12 s for a person's kick (`kick_swing_button_max`); an early tap waits for the ball. Measure with `tests/button_delay_lab.tscn` |
 | Short, broken strides, the knee snaps straight (2026-12-27) | The foot was planted in the middle of its swing, when it passes low | It lands only once it goes slowly over the ground (`plant_land_speed`). Look at the foot's speed in the world, not only its height |
 | A jolt at each join although the pose is joined (2026-12-27) | The join began from a stop: a leg at 12 m/s was halted in one picture | Keep the speed (`Glide`). Measure with `tools/motion_lab/joints.py` |
+| The kicking leg flies over the head, or swings far beyond (2026-12-27) | The gap to the old pose was added to a swing that goes back and forward again before the join is over | Go between the two poses (`PoseCarry._leaves`), do not add the gap |
+| The foot stops at the ball, then goes on (2026-12-27) | The foot was held at the place of the ball after the contact | `foot_follows`: it keeps only what was missing at the contact |
 | The foot goes through the hip on its way to the ball (2026-12-27) | A straight line from behind him to the ball | `LimbSolver.swing` |
 | The limbs jump between two movements | Each clip began from its own pose | `PoseCarry` starts each one from the pose he is in |
 | He turns twice when he receives | He faced the ball, then his way | One turn, toward the meeting point (`reception.gd`) |

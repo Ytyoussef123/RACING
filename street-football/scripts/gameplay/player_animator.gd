@@ -37,6 +37,8 @@ var action: String = ""
 var windup: String = ""
 var windup_amount: float = 0.0
 var windup_side: float = 1.0
+## PASS is held for a ground pass (PassReady).
+var pass_held: bool = false
 ## A skinned 3D body worn instead of the coded one (ModelBody), or null.
 var model: ModelBody = null
 var _driver: ModelDriver = null

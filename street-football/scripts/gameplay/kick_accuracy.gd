@@ -42,8 +42,9 @@ static func pace_mult(player: Player) -> float:
 	return 1.0
 
 
-## Shots stray more from a tight angle (the goal looks narrow) and with the back to the goal.
-static func shot_angle_mult(player: Player, ctx: MatchContext, aim: Vector3) -> float:
+## Shots stray more from a tight angle (the goal looks narrow) and with the back to the goal
+## (not when he `opens` his body toward it, a curled shot).
+static func shot_angle_mult(player: Player, ctx: MatchContext, aim: Vector3, opens: bool = false) -> float:
 	var goal_x := player.team.target_goal_x(ctx.court)
 	var half := ctx.court.half_goal_width
 	var at := Vector2(player.position.x, player.position.z)
@@ -53,7 +54,7 @@ static func shot_angle_mult(player: Player, ctx: MatchContext, aim: Vector3) -> 
 	if goal_angle < tight:
 		mult *= lerpf(_num("shot_tight_error_mult", 1.6), 1.0, goal_angle / tight)
 	var turn := rad_to_deg(player.motion.facing.angle_to(aim))
-	if turn > 90.0:
+	if turn > 90.0 and not opens:
 		mult *= lerpf(1.0, _num("shot_turn_error_mult", 1.5), clampf((turn - 90.0) / 90.0, 0.0, 1.0))
 	return mult
 

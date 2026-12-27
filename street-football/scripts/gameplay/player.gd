@@ -43,6 +43,8 @@ var energy: float = 1.0
 var sprinting: bool = false
 ## Keeper only: the ball is in his hands (KeeperHands), and for how long (seconds).
 var ball_in_hands: bool = false
+## The foot of the volley in progress (+1 right, -1 left), set by Volley (look: KickStance.foot).
+var volley_side: float = 1.0
 var hands_time: float = 0.0
 ## Keeper only: seconds since he began to put the ball down (below 0: he is not putting it down).
 var place_time: float = -1.0
@@ -154,6 +156,9 @@ func update_look(delta: float, part: float = 1.0) -> void:
 	# A held kick winds the body up: the shot or clearance, or the pass.
 	_animator.windup = ""
 	_animator.windup_amount = 0.0
+	_animator.pass_held = handling.held_kick.kind in ["pass", "through"] and not handling.held_kick.lofted
+	if _animator.pass_held:
+		_animator.windup_side = KickStance.foot(self, "pass", handling.next_way)
 	if handling.bar_shown():
 		_animator.windup = "kick" if handling.is_charging or handling.held_kick.kind == "clear" else "pass"
 		_animator.windup_amount = handling.bar_value()
@@ -195,7 +200,7 @@ func last_step(action: String, way: Vector3, usual: float) -> float:
 	var foot := KickStance.foot(self, action, way)
 	if action == WingCross.ACTION:
 		return _animator.model.wing_step(foot)
-	return _animator.model.hard_step(_hard_shot(foot, usual), foot)
+	return _animator.model.hard_step(_hard_shot(foot, usual) if action == HardShot.ACTION else action, foot)
 
 
 ## The recorded movement he is playing (body.json model_clips).

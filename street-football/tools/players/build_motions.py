@@ -24,6 +24,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.dont_write_bytecode = True
 import glb_io  # noqa: E402
+import human_moves  # noqa: E402
 import keyed_moves  # noqa: E402
 import mocap  # noqa: E402
 import video_moves  # noqa: E402
@@ -192,7 +193,7 @@ def main(folder, only=""):
         world[:3, :3], world[:3, 3] = skeleton[b][2], joint[b]
         bones.append((b, index[p] if p else -1, glb_io.matrix_quat((up.T @ skeleton[b][2])[None])[0], shift, world))
     out = {}
-    for name, setup in {**MOVEMENTS, **keyed_moves.MOVEMENTS, **video_moves.MOVEMENTS}.items():
+    for name, setup in {**MOVEMENTS, **keyed_moves.MOVEMENTS, **human_moves.MOVEMENTS, **video_moves.MOVEMENTS}.items():
         if only and name != only:
             continue
         print(name)

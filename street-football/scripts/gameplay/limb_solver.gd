@@ -70,4 +70,12 @@ static func swing(hip: Vector3, from: Vector3, to: Vector3, part: float) -> Vect
 		return from.lerp(to, clampf(part, 0.0, 1.0))
 	if part >= 1.0:
 		return to
-	return hip + (Basis(Quaternion.IDENTITY.slerp(arc(a, b).get_rotation_quaternion(), part)) * (a / far)) * lerpf(far, end, part)
+	var axis := a.cross(b)
+	if axis.length() < 0.0001:
+		return from.lerp(to, part)
+	axis = axis.normalized()
+	var angle := a.angle_to(b)
+	# A leg swings under the hip: folded high behind him before a shot, the shortest way to the ball would go over it.
+	if angle > 1.6 and (Basis(axis, angle * 0.5) * a).y > 0.0:
+		angle -= TAU
+	return hip + (Basis(axis, angle * part) * (a / far)) * lerpf(far, end, part)

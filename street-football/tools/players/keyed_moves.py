@@ -116,7 +116,7 @@ def _leg(hip, ankle, knee_way, upper, lower):
     return turns
 
 
-def _played(keys):
+def played(keys):
     def movement(skeleton, joint):
         at = np.arange(keys["time"][0], keys["time"][-1], 1 / FPS)
         return _posed({k: _smooth(keys["time"], v, at) for k, v in keys.items() if k != "time"}, skeleton, joint)
@@ -168,4 +168,4 @@ def _posed(key, skeleton, joint):
 
 
 MOVEMENTS = {"roulette_complete": roulette,
-             "ballon_perdu": _played(ROBBED)}
+             "ballon_perdu": played(ROBBED)}

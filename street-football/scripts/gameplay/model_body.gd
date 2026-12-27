@@ -28,6 +28,9 @@ var limbs: LimbPlacer = LimbPlacer.new()
 ## Each new movement starts from the pose he is in; `started` changes when one starts (ModelDriver).
 var started: int = 0
 var started_lead: float = 0.0
+## The kicks after which the stride is set to the foot that stood (the hard shots and the wing cross do it themselves).
+const KICKS_ON: Array[String] = ["kick", "kick_power", "kick_placed", "kick_long", "chip", "volley", "pass", "pass_long"]
+var _landed_for: int = -1
 var _placed: int = 0
 var _carry: PoseCarry = PoseCarry.new()
 var _hard: HardShot = HardShot.new()
@@ -80,6 +83,11 @@ var steer: float = 0.0
 
 ## The human body's clothes and look, or null for the plain character.
 var dress: BodyDress = null
+## Standing with the ball, ready to pass (PassReady): how much, and where in that movement (s).
+var ready: float = 0.0
+var ready_at: float = 0.0
+## How much the leg he does not kick with goes on running (KickStance.in_stride).
+var stride_leg: float = 0.0
 
 
 ## Loads the model under `parent`, sized to `height` meters. `human`: the path of a human body
@@ -182,6 +190,10 @@ func way() -> Basis:
 ## Turns the body by `yaw` from where the player faces (a kick to the side).
 func turn(yaw: float) -> void:
 	_model.rotation.y = yaw
+
+
+func length_of(action: String) -> float:
+	return (_clips[action] as Animation).length if _clips.has(action) else 0.0
 
 
 func has_clip(action: String) -> bool:
@@ -339,7 +351,7 @@ func apply(delta: float, p: RigPose, action: String, time: float, duration: floa
 		_place_limbs(delta)
 		return
 	# Running with nothing else going on, the recorded cycle covers the coded pose: it is not worked out.
-	var covered := action.is_empty() and windup_amount <= 0.01 and _run >= 1.0 and _side_steps < 0.99 and not keeper \
+	var covered := action.is_empty() and ready <= 0.0 and windup_amount <= 0.01 and _run >= 1.0 and _side_steps < 0.99 and not keeper \
 		and brace <= 0.01 and cheer <= 0.01 and open <= 0.0 and _tick > 1
 	if covered:
 		_hips_at = _coded_hips(p)
@@ -354,6 +366,10 @@ func apply(delta: float, p: RigPose, action: String, time: float, duration: floa
 		var wind_at := maxf(0.0, float(wind_setup.get("start", 0.0)) - float(wind_setup.get("wind", 0.15)))
 		_mix(wind_key, wind_at, smoothstep(0.0, float(_cfg("model_windup_full", 0.35)), windup_amount) \
 			* float(_cfg("model_windup_weight", 0.85)), side < 0.0)
+	var own_lean := 0.0
+	if ready > 0.0 and _clips.has(PassReady.CLIP):
+		_mix(PassReady.CLIP, ready_at, ready, side < 0.0)
+		own_lean = ready
 	limbs.kick_swings = false
 	limbs.rise = 0.0
 	# The action's recorded movement.
@@ -374,7 +390,7 @@ func apply(delta: float, p: RigPose, action: String, time: float, duration: floa
 		var at := float(setup.get("start", 0.0)) + from_key
 		if setup.has("clock"):
 			at = _clock_at(setup["clock"], time)
-		if action.begins_with(HardShot.ACTION):
+		if action.begins_with(HardShot.ACTION) or action == HardShot.CURL:
 			_hard.clip = action
 			at = maxf(0.0, float(setup.get("start", 0.0)) + _hard.at(started, time, lead, _phase, side, _run))
 			var step := _hard.landing(time, lead, side, _phase_rate)
@@ -388,11 +404,25 @@ func apply(delta: float, p: RigPose, action: String, time: float, duration: floa
 			var step := _wing.landing(time, lead, side, _phase_rate)
 			if step >= 0.0:
 				_phase = step
+		if lead > 0.0 and _run > 0.5 and stride_leg <= 0.0 and _landed_for != started and time - lead >= 0.0 and key in KICKS_ON:
+			# The foot that stood is the one that leaves the ground when his legs run again: his stride, still hidden by
+			# the kick, goes there now.
+			_landed_for = started
+			_phase = fposmod(float(_anim_cfg("kick_stride_phase", 0.5)) + (0.0 if side >= 0.0 else 0.5) \
+				- _phase_rate * (float(_anim_cfg("kick_stride_at", 0.16)) - time + lead), 1.0)
 		if clip_at >= 0.0:
 			at = clip_at
+		if bool(setup.get("own_lean", false)):
+			own_lean = w
 		var hips_before := _hips_at.y
+		var runs := _locals.duplicate() if stride_leg > 0.0 else []
 		_mix(key, at, w, side < 0.0)
-		if action.begins_with(HardShot.ACTION):
+		if stride_leg > 0.0:
+			for part: String in ["UpLeg", "Leg", "Foot", "ToeBase"]:
+				var bone := int(_bones[("Left" if side > 0.0 else "Right") + part])
+				_locals[bone] = _locals[bone].slerp(runs[bone], stride_leg)
+			_hips_at.y = lerpf(_hips_at.y, hips_before, stride_leg * 0.5)
+		if action.begins_with(HardShot.ACTION) or action == HardShot.CURL:
 			# His hips rise and fall less than in the recording: he goes on running.
 			_hips_at.y = lerpf(hips_before, _hips_at.y, float(HardShot.value(action, "hard_hips_share", 0.6)))
 		if setup.has("low"):
@@ -414,6 +444,7 @@ func apply(delta: float, p: RigPose, action: String, time: float, duration: floa
 		for part: String in ["LeftArm", "LeftForeArm", "RightArm", "RightForeArm"]:
 			_locals[int(_bones[part])] = _locals[int(_bones[part])].slerp(coded[int(_bones[part])], open)
 	if limbs.posture != null:
+		limbs.posture.own = own_lean
 		_blender.slope_shoulders(_locals, deg_to_rad(float(_cfg("photo_shoulder_slope_degrees", 0.0))), deg_to_rad(float(_cfg("photo_shoulder_back_degrees", 0.0))))
 	else:
 		_blender.slope_shoulders(_locals, deg_to_rad(float(_cfg("model_shoulder_slope_degrees", 11.0))))

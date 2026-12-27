@@ -27,6 +27,7 @@ var stab_left: float = -1.0
 var _swing: KickSwing = KickSwing.new()
 var _first_touch: FirstTouch = FirstTouch.new()
 var _air_touch: AirTouch = AirTouch.new()
+var _volley: Volley = Volley.new()
 var _cooldown: float = 0.0
 var _tackle_cooldown: float = 0.0
 var _shoulder_cooldown: float = 0.0
@@ -48,6 +49,8 @@ var _shot_type: String = ""
 var _queue_timer: float = 0.0
 ## The leg asked for the kick that waits or is being charged (PlayerIntent.kick_foot); 0: his own choice.
 var kick_foot: float = 0.0
+## The post a curled shot goes to (+1 / -1 in z), kept from the moment it is asked; 0: none.
+var curl_side: float = 0.0
 ## Kick count of the last ball he tried to take from the air (one first touch per kick).
 var _air_kick: int = -1
 
@@ -67,6 +70,7 @@ func reset() -> void:
 	_swing.cancel()
 	_first_touch.reset()
 	_air_touch.reset()
+	_volley.reset()
 	stab_left = -1.0
 	time_on_ball = 0.0
 	dribbling.reset()
@@ -136,6 +140,7 @@ func update(delta: float, player: Player, ctx: MatchContext) -> void:
 	player.ball = ctx.ball
 	time_on_ball = time_on_ball + delta if ctx.possession.holder == player else 0.0
 	if player.is_down():
+		_volley.reset()
 		return
 	TackleRules.stab_update(player, ctx, delta)
 	TackleRules.slide_update(player, ctx)
@@ -144,15 +149,21 @@ func update(delta: float, player: Player, ctx: MatchContext) -> void:
 	var possession := ctx.possession
 	var intent := player.intent
 	# Kept from the frame it is asked: the leg does not change once the kick is on its way.
-	if not _swing.active() and intent.kick_foot != 0.0:
+	if not _swing.active() and curl_side == 0.0 and intent.kick_foot != 0.0:
 		kick_foot = intent.kick_foot
 	elif _queued.is_empty() and not bar_shown():
 		kick_foot = 0.0
+		curl_side = 0.0
+	if _queued != "shot" or _queued_shot_type == "chip" or _cooldown > 0.0:
+		# Another kick asked while the volley is on its way: he gives the volley up.
+		_volley.reset()
+	elif _volley.active(ctx) or not (_swing.active() or _first_touch.kicking(ctx)):
+		_volley.watch(player, ctx, _kick_way(player, ctx), delta)
 	if _cooldown <= 0.0:
 		var movement := _movement()
 		if movement.is_empty():
 			_air_touch.watch(player, ctx)
-		if not movement.is_empty() or not _air_touch.ready(ctx):
+		if (not movement.is_empty() or not _air_touch.ready(ctx)) and not _volley.active(ctx):
 			_first_touch.watch(player, ctx, movement, _kick_way(player, ctx))
 	_try_take(player, ctx)
 	var aim := aim_direction(player, intent)
@@ -165,11 +176,11 @@ func update(delta: float, player: Player, ctx: MatchContext) -> void:
 		_queued_mate = intent.through_to
 	elif intent.clear_pressed:
 		_queue("clear", Kicks.AUTO, aim, has_ball)
-	# While his leg already swings at the ball (up to 0.4 s for a hard shot or a cross from the wing) a move does not take the kick away.
+	# While his leg already swings at the ball (up to 0.4 s for a hard shot, a cross from the wing or a volley) a move does not take the kick away.
 	elif intent.skill != Vector3.ZERO and has_ball and _skill_cooldown <= 0.0 and not _swing.active():
 		_skill_cooldown = float(Config.get_value("skills", "cooldown", 1.0))
 		_queue("skill", 0.0, intent.skill, true)
-	elif not intent.skill_move.is_empty() and _skill_cooldown <= 0.0 and not _swing.active() and _dribbling_it(player, ctx):
+	elif not intent.skill_move.is_empty() and _skill_cooldown <= 0.0 and not _swing.active() and not _volley.active(ctx) and _dribbling_it(player, ctx):
 		# Asked with SPRINT: also between two touches of his run (the ball rolls ahead, nobody holds
 		# it); it waits a moment (kick_buffer_seconds) and is played when the ball is at his foot.
 		_skill_cooldown = float(Config.get_value("skills", "cooldown", 1.0))
@@ -191,6 +202,7 @@ func update(delta: float, player: Player, ctx: MatchContext) -> void:
 	elif intent.shoot_held:
 		is_charging = true
 		shot_charge = minf(1.0, shot_charge + delta / maxf(0.01, _cfg("shot_charge_time", 0.9)))
+		_curl_leg(player, ctx, intent.shot_type)
 		_shot_type = intent.shot_type
 	elif is_charging:
 		var shot_point := ShotAim.target(player, ctx, _stick(intent))
@@ -199,6 +211,10 @@ func update(delta: float, player: Player, ctx: MatchContext) -> void:
 			_queue("shot", shot_charge, aim, has_ball)
 			_queued_point = shot_point
 			_queued_shot_type = shot_type
+			_curl_leg(player, ctx, shot_type)
+			if shot_type == "curl":
+				# The post and the leg do not change while he takes his last step.
+				curl_side = ShotTypes.far_side(player, ctx)
 		is_charging = false
 		shot_charge = 0.0
 		_shot_type = ""
@@ -251,11 +267,12 @@ func _tick_timers(delta: float, player: Player, ctx: MatchContext) -> void:
 	player.placed_left = maxf(0.0, player.placed_left - delta)
 	# A button pressed while the pass is still coming to him is not forgotten on the way.
 	var early := player.selected and _queue_timer > 0.0 and ctx.possession.holder == null and ctx.possession.pass_target == player
-	if not early:
+	if not early and not _volley.active(ctx):
 		_queue_timer = maxf(0.0, _queue_timer - delta)
 	if _queue_timer <= 0.0:
 		_queued = ""
 		_swing.cancel()
+		_volley.reset()
 
 
 ## Takes a loose ball in control range, or steals one an opponent knocked too far ahead.
@@ -265,7 +282,7 @@ func _try_take(player: Player, ctx: MatchContext) -> void:
 	if _cooldown > 0.0 or player.stun_timer > 0.0 or player.ghost_timer > 0.0:
 		return
 	# About to hit it first time: he does not control it before.
-	if not _queued.is_empty() and _queued != "skill" and FirstTouch.on_its_way(player, ctx):
+	if not _queued.is_empty() and _queued != "skill" and (FirstTouch.on_its_way(player, ctx) or _volley.active(ctx)):
 		return
 	if AirControl.reachable(player, ctx):
 		if _air_touch.waits(player, ctx):
@@ -300,7 +317,18 @@ func _try_take(player: Player, ctx: MatchContext) -> void:
 		_first_touch.surprised(player, ctx)
 
 
+## The leg of a curled shot (ShotTypes.curl_foot); given back when the finger slides on to another shot.
+func _curl_leg(player: Player, ctx: MatchContext, shot_type: String) -> void:
+	if shot_type == "curl":
+		kick_foot = ShotTypes.curl_foot(player, ctx)
+	elif _shot_type == "curl":
+		kick_foot = player.intent.kick_foot
+
+
 func _queue(kind: String, charge: float, aim: Vector3, dribbling_now: bool, lofted: bool = false) -> void:
+	if curl_side != 0.0:
+		curl_side = 0.0
+		kick_foot = 0.0
 	_queued = kind
 	_queued_charge = charge
 	_queued_lofted = lofted
@@ -313,6 +341,14 @@ func _queue(kind: String, charge: float, aim: Vector3, dribbling_now: bool, loft
 
 ## Swings the leg, then plays the waiting kick when the foot meets the ball (KickSwing).
 func _kick_when_ready(player: Player, ctx: MatchContext, delta: float) -> void:
+	if _volley.active(ctx):
+		# The volley's foot is on its way: the ball leaves when it meets it.
+		if not _volley.due(ctx):
+			_queue_timer = maxf(_queue_timer, delta * 2.0)
+			return
+		_volley.reset()
+		_play_queued(player, ctx)
+		return
 	if _queued != "skill":
 		if not _swing.ready(player, ctx, _movement(), _kick_way(player, ctx), delta):
 			_queue_timer = maxf(_queue_timer, delta * 2.0)

@@ -123,6 +123,8 @@ func wear(meshes: Array[MeshInstance3D], body: String) -> void:
 		_material.set_shader_parameter(key, float(_cfg(CLOTH[key][0], CLOTH[key][1])))
 	for key: String in TEXTURES:
 		_material.set_shader_parameter(key, TEXTURES[key])
+	var hems: Dictionary = _cfg("cloth_hem", {})
+	_material.set_shader_parameter("hem", float(hems.get(body.get_file().get_basename(), hems.get("", 0.622))))
 	if _photo:
 		var own := (_cfg("photo_own", []) as Array).has(body.get_file().get_basename())
 		_material.set_shader_parameter("own_outfit", own)

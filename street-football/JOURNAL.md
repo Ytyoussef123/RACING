@@ -19,6 +19,17 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
+### 2026-12-27: a ground pass played as a person does (no APK: the user said to wait)
+- User, after the films: the joints are better, but the movements themselves must be more human; check and improve each movement on its own, with a before and after for each. So: one movement at a time, in depth, the pass first.
+- The recorded pass was a hard kick at a dead ball (chest thrown back, leg up to the hip): smoothing it could not help. New movements `passe_humaine` and `passe_prete` (`tools/players/human_moves.py`), `PassReady` (ready while PASS is held, standing only), `KickStance.in_stride` (on the run he passes in his stride instead of hopping). The old recording stays in the file.
+- The ball leaves as fast as before: 8 pictures after the finger. New test `pass_form_test`, also in the build. Details: `docs/features/player-body-and-animation.md`. Not tested on a phone.
+
+### 2026-12-27: every shot and the volley flow, a real shirt edge over the shorts (no APK: the user said to wait)
+- Joined `claude/joined-0919` 9d197a6 (volley, curled shot) into `claude/smooth-movements`. One conflict, in `ModelDriver.update` (`limbs.travel`): both changes kept.
+- Old, light, low, chip, A, B, C, curled shots and the volley with both legs: the leg swings back and through the ball in one go. No movement was removed.
+- User, about the hip: "deux parties physiques qui sont collées par des vis". On his three men the shirt and the shorts were one painted skin. The shirt now hangs over the shorts.
+- Details: `docs/features/player-body-and-animation.md`. Not tested on a phone.
+
 ### 2026-12-27: dribbles, cuts, turns and the step-over flow (no APK: the user said to wait)
 - Same task as below, next group. The body no longer snaps round when the game turns a player at once; the nearer foot plays the ball; the standing foot of a cut is no longer thrown up; the step-over is not so deep a crouch; in a cut his eyes go first where he wants to go. Details: `docs/features/player-body-and-animation.md`.
 - 4 situations more in `smooth_test`. Controls: nothing changed in what the ball does or when.
@@ -45,7 +56,21 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 - New film `tests/moves_film.tscn` (not in CI): dodge or roulette then a hard shot or a cross, on both wings, and a hard shot from the wide lane of the 1-2-1 sheet.
 - Balance, `balance_lab` 24 matches of 2 min, normal, 1-2-1 with the sheet: goals per match person 1.79, computer 0.62 (tactics branch alone 1.46 / 0.58); shots 3.71 / 2.83; wins 79 %; far side guarded 41 % (48 %), nobody behind their most advanced player 13 % (14.5 %), far wall held 18.5 % (18.3 %).
 - Left-leg shots: a cross from the wing asked with the inside leg (`kick_foot`) plays the usual cross with that leg (`WingCross.plays`); this one can only be curled with the outside foot. Nothing in a match asks for a leg yet.
-- Not in: the volley (its own branch, to come). The team sheet plays only with 1-2-1; the game starts with 2-1-1. Not tested on a phone.
+- The volley came in later the same day (`claude/volley`, f105204). Kept beside the rest: `KickStance.foot` asks the volley's side before the leg asked for; `motions.glb` is now the volley branch's file (the wing cross's file plus one clip). 900 random crosses, any shot, power, leg and moment: where no volley plays (603), ball and player do exactly what they did before; where one plays, exactly what they do on its own branch.
+- Found by the join: once a volley had started, PASS or a slide on SPRINT made it wait for ever, so nothing was played and the ball ran past him; the same when an opponent took the ball. Now PASS plays the pass, the slide is ignored until the ball has left, and an opponent's ball ends the volley (`BallHandling.update`, `Volley.watch`). It also no longer takes over from a shot whose leg already swings (`FirstTouch.kicking`). 10 checks in `shot_types_test`, 3 of them fail without this.
+- The curled shot came in last (`claude/curled-shot`, 43cedff). Every other shot, pass and cross: every joint the same as before it came, and the same ball in 756 random crosses. The curled shot itself: every joint the same as on its own branch (6 cases, 3 strides).
+- Found by the join: the curled shot asks for the leg of its wing, and `Volley` took that for a leg asked by the player, so a slide on a ball in the air from the other side was no longer volleyed; now the side the ball comes from decides, as before. And a finger that passes by left or right on its way down (low shot), or comes back, kept the curl's leg: he now gets his own leg back (`BallHandling._curl_leg`). 4 checks in `shot_types_test`, they fail without this.
+- Everything the user asked for tonight is in. The team sheet plays only with 1-2-1; the game starts with 2-1-1. Not tested on a phone.
+
+### 2026-12-27 (6): the curled shot plays version c opened to the goal, and a well timed one is on target (branch `claude/curled-shot`, no APK)
+- User: use shot number 3 (c) for the curled shot: SHOOT and slide left or right, he comes in from the wing parallel to the goal line and curls it into the goal, "il doit cadrer la balle". c also stays among the hard shots.
+- Movement `kick_curl` (`HardShot`, `hard_others.kick_curl`): c joined to the run, the body opens to the goal, the inside of the foot goes round the ball, the leg follows through across him. Also for the computer's players, standing and first time. The low shot keeps `kick_placed`.
+- The leg follows the bend (`ShotTypes.curl_foot`): right leg from the left wing, left leg from the right wing, whatever his good leg; the inside of that foot bends the ball back inside the far post. No loss for the weaker leg yet (user's plan for later). The side is kept from the release (`BallHandling.curl_side`), so the leg and the ball agree.
+- Why it missed: the old search for the direction moved the aim on the goal line and gave up at tight angles (67 % in even without any aim error). `CurlAim` turns the kick by the angle it missed by, and lifts it by the height it lacked: 100 %. A curl no longer counts as a kick to the weaker side or across the body; `shot_curl_error_mult` 0.7 to 0.5.
+- Measured (`tests/curl_lab`, 12 players, both wings, 5 to 14 m from the line, 3 to 9 m wide, played with the button on the run), before and after: ideal power 75 and 92 % on target; bar 0.15 over 45 and 45 %; 0.30 over 20 and 22 %. With a normal keeper in the goal: 37 and 48 % goals at the ideal power.
+- The ball leaves 13 to 22 frames after the finger (17 standing), it was 8. The bend of the ball is not changed (0.2 to 0.3 m off the straight line over 10 m).
+- Asked: should the slide away from the far post do something else? Today left and right both go to the far post.
+- 21 CI suites 0 failures, new checks in `shot_types_test`. Films from four sides and the match camera. Not tested on a phone.
 
 ### 2026-12-27 (5): every shot with either leg (branch `claude/shots-both-legs`, no APK)
 - User: each shot must exist with the left leg and the right one, because later there will be left-footed and right-footed players, and the weaker leg will be less precise and less powerful ("my plan in the future"; now only the view).
@@ -85,6 +110,12 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 - Side by side through the video's own camera (`tests/video_film.tscn`): during the kick, knees and feet within about 10 cm of the video in the picture, part of it because our men have longer legs.
 - Game: `kick_power` plays the new clip `frappe_lourde_video` (contact 0.45 s) when the bar is above `kick_swing_power_shot` 0.5 (was 0.6 and more), also for a first-time shot. It holds its own swing, arms and lean, so its `kick_shapes` are 0; the legs run again at 0.36 / 0.6 s after the ball, because he leaps and lands on the kicking foot. Low, curl and chip slides keep their movement; at 50 % or less the shot is as before. Only the last 0.12 s of the run-up play, so the button is as fast as before: 8 frames in all 14 films (7 strides, run and sprint), foot 0 to 2 cm from the ball.
 - All CI test suites pass. New checks in `shot_types_test`. Not tested on a phone. Branch `claude/hard-shot` (from `claude/thigh-volume`).
+
+### 2026-12-27: the volley, both feet, after a cross (no APK: the user said to wait)
+- User: an AI video of a first-time volley and its DeepMotion file; after the side-by-side ("That's good"): put it in the game, right and left leg, seen from the back and the side, and in a match after a cross from a teammate out wide and a little behind the striker.
+- The DeepMotion file lagged his video by about 0.08 s during the swing; it was re-timed to the video (key moments within a frame), then made into `volee_deepmotion` (2.5 times faster: the video is in slow motion).
+- `Volley` (new): a shot asked while the ball is in the air coming to him is volleyed first time with the foot on the ball's side; the movement starts 0.3 s before; his last steps and, in the last 0.25 s, the ball's flight are corrected a little so that the foot meets it (6 to 14 cm in the films). Standing foot as in the video. The computer's players do not volley.
+- `tests/volley_film.tscn` (new): a teammate crosses (the game's own cross, a tap) from the right or left wing, 3.5 m behind the striker; films from four sides and the match camera. `tests/clip_film.tscn` (new): a recorded movement on one of our men beside its video. All CI suites: see the summary. Not tested on a phone. Branch `claude/volley`, from `claude/wing-cross`.
 
 ### 2026-12-27: the new cross plays from both wings (no APK: the user said to wait)
 - User, after the videos of the left wing: "Good I like it", in answer to playing it from the right wing too.
