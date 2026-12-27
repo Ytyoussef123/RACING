@@ -19,5 +19,17 @@ static func is_cross(from: Vector3, attack_sign: float, way: Vector3) -> bool:
 		and -way.z * signf(from.z) >= _n("cross_min_inward", 0.4)
 
 
+## The leg of a ball crossed in the air from a wing: the outside one, whoever he is and whichever way he faces (+1 right on
+## his right wing, -1 left on his left wing); 0 when it is not one. From farther back and closer in than is_cross.
+static func wing_foot(player: Player, way: Vector3) -> float:
+	if player.team == null or player.is_keeper:
+		return 0.0
+	var from := player.position
+	var sign := player.team.attack_sign
+	if from.x * sign < _n("cross_foot_min_x", 0.0) or absf(from.z) < _n("cross_foot_min_z", 3.0) or -way.z * signf(from.z) < _n("cross_foot_min_inward", 0.25):
+		return 0.0
+	return signf(from.z * sign)
+
+
 static func _n(key: String, fallback: float) -> float:
 	return float(Config.get_value("animation", key, fallback))

@@ -24,7 +24,7 @@ var _feet: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
 var _feet_speed: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
 
 
-## Which foot kicks: the leg asked for (PlayerIntent.kick_foot), or his good one. For a ground pass along `way`,
+## Which foot kicks: the leg asked for (PlayerIntent.kick_foot), the outside one for a cross from a wing, or his good one. For a ground pass along `way`,
 ## the other one when the good one could only do it with the outside of the foot.
 static func foot(player: Player, action: String, way: Vector3) -> float:
 	var good := -1.0 if player.preferred_foot == "left" else 1.0
@@ -35,6 +35,8 @@ static func foot(player: Player, action: String, way: Vector3) -> float:
 		return player.volley_side
 	if player.handling.kick_foot != 0.0 and action != "tackle_stand":
 		return signf(player.handling.kick_foot)
+	if action == "pass_long" and CrossKick.wing_foot(player, way) != 0.0:
+		return CrossKick.wing_foot(player, way)
 	if action != "pass" or way == Vector3.ZERO:
 		return good
 	var facing := player.motion.facing

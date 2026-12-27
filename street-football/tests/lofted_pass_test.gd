@@ -258,6 +258,30 @@ func _radius() -> float:
 	return float(Config.get_value("ball", "radius", 0.11))
 
 
+## Left wing, left leg; right wing, right leg: whichever way he faces, whatever his good foot, the user's players and the
+## computer's (they kick through the same Player.animate_kick), whichever movement plays.
+func _crosses_with_the_outside_leg(p: Player) -> void:
+	var wrong := ""
+	var good := p.preferred_foot
+	for sign: float in [1.0, -1.0]:
+		p.team.attack_sign = sign
+		for foot: String in ["left", "right"]:
+			p.preferred_foot = foot
+			for wing: float in [-1.0, 1.0]:
+				for x: float in [1.0, 5.0, 8.0, 14.0, 18.0]:
+					for wide: float in [3.5, 6.0, 8.5]:
+						for facing in range(12):
+							p.reset_to(Vector3(x * sign, 0.0, wide * wing * sign), Vector3.RIGHT.rotated(Vector3.UP, facing * TAU / 12.0))
+							for forward: float in [-0.8, 0.0, 0.9]:
+								var way := Vector3(forward * sign, 0.0, -wing * sign).normalized()
+								var action := WingCross.ACTION if WingCross.plays(p, "pass_long", way) else "pass_long"
+								if KickStance.foot(p, action, way) != wing:
+									wrong = "%s foot, wing %d at %s facing %d, %s" % [foot, wing, p.position, facing * 30, action]
+	p.preferred_foot = good
+	p.team.attack_sign = 1.0
+	_check("cross: from the left wing with the left leg, from the right wing with the right leg", wrong.is_empty(), wrong)
+
+
 ## The user's cross from the wing is an extra movement: it plays from both wings, the cross the game had stays elsewhere.
 func _test_wing_cross() -> void:
 	var setup := _setup()
@@ -281,6 +305,7 @@ func _test_wing_cross() -> void:
 	p.team.attack_sign = 1.0
 	_check("wing cross: with the foot on the outside", WingCross.foot(Vector3.RIGHT, Vector3(0.35, 0.0, 0.94)) < 0.0 \
 		and WingCross.foot(Vector3.RIGHT, Vector3(0.35, 0.0, -0.94)) > 0.0)
+	_crosses_with_the_outside_leg(p)
 	p.handling.kick_foot = 1.0
 	var inside := plays.call(Vector3(8.0, 0.0, -7.5), Vector3(0.35, 0.0, 0.94)) as bool
 	p.handling.kick_foot = -1.0
