@@ -34,6 +34,8 @@ var swing_out: Array[float] = [0.0, 0.0]
 var lean_back: float = 0.0
 ## The way the ball is sent when the inside of the foot plays it (flat), or zero: the toe or the top plays it.
 var foot_inside: Vector3 = Vector3.ZERO
+## Radians the kicking leg is turned out from the hip, so that the inside of the foot meets the ball.
+var foot_open: float = 0.0
 ## The sole is on top of the ball.
 var foot_on_top: bool = false
 ## The top of the foot is under the ball.
@@ -143,6 +145,12 @@ func place(delta: float, locals: Array[Quaternion], hips_at: Vector3) -> void:
 		if (swing_thigh != 0.0 or swing_knee != 0.0) and (foot_side < 0.0) == (i == 0):
 			shin = Basis(Vector3.RIGHT, swing_thigh + swing_knee) * shin
 			thigh = Basis(Vector3.RIGHT, swing_thigh) * thigh
+		if foot_open != 0.0 and (foot_side < 0.0) == (i == 0):
+			# Around the leg itself: the knee and the foot turn out, the foot stays where it is.
+			var shaft := (thigh * _origin[leg[1]] + shin * _origin[leg[2]]).normalized()
+			var out := Basis(shaft, foot_open * (-1.0 if i == 0 else 1.0))
+			thigh = out * thigh
+			shin = out * shin
 		if swing_out[i] != 0.0:
 			var open := Basis(Vector3.BACK, swing_out[i] * (1.0 if i == 0 else -1.0))
 			thigh = open * thigh

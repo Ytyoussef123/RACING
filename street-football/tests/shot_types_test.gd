@@ -24,6 +24,7 @@ func _ready() -> void:
 	_test_hard_shot()
 	_test_hard_shots_vary()
 	_test_either_leg()
+	_test_curl_from_the_wings()
 	print("SHOT TYPES TESTS DONE: %d failure(s)" % _failures)
 	get_tree().quit(1 if _failures > 0 else 0)
 
@@ -344,3 +345,41 @@ func _shot_side(ctx: MatchContext, shooter: Player, asked: float) -> float:
 		if shooter._animator.playing("kick_hard"):
 			side = shooter._animator.side
 	return side
+
+
+## A curled shot on the run across the goal, from both wings and for both good legs: the leg whose inside bends the ball
+## that way, C's movement, and at the ideal power it goes in from anywhere (no aim error here).
+func _test_curl_from_the_wings() -> void:
+	for wing: float in [-1.0, 1.0]:
+		for good: String in ["right", "left"]:
+			var out := 0
+			var side := 0.0
+			for at: Vector3 in [Vector3(16.0, 0.0, 9.0), Vector3(13.0, 0.0, 6.0), Vector3(7.0, 0.0, 9.0), Vector3(10.0, 0.0, 3.0)]:
+				var setup := _setup(Vector3(at.x, 0.0, at.z * wing))
+				var ctx: MatchContext = setup[0]
+				var shooter: Player = setup[1]
+				shooter.preferred_foot = good
+				var way := Vector3(0.0, 0.0, -wing)
+				shooter.reset_to(shooter.position, way)
+				ctx.ball.place(shooter.position + way * 0.45 + Vector3.UP * _radius())
+				ctx.possession.take(shooter, ctx.ball)
+				var held := roundi(ShotTypes.curl_ideal_power(shooter, ctx) * 0.9 / DT)
+				for i in range(held + 60):
+					shooter.intent = PlayerIntent.new()
+					shooter.intent.move = way
+					shooter.intent.shoot_held = i < held
+					shooter.intent.shot_type = "curl"
+					shooter.intent.kick_foot = -1.0
+					shooter.move(DT, ctx.court, ctx.possession.holder == shooter)
+					shooter.handling.update(DT, shooter, ctx)
+					if ctx.possession.holder == null:
+						break
+					ctx.ball.step(DT)
+				if shooter._animator.clip == "kick_curl":
+					side = shooter._animator.side
+				var cross: Vector3 = _flight(ctx)["cross"]
+				# The ball bends to the side of the other leg: toward the middle, back from wide of the far post.
+				if cross == Vector3.INF or absf(cross.z) > ctx.court.half_goal_width - _radius() or cross.y > ctx.court.goal_height - _radius():
+					out += 1
+			_check("curl from the %s wing, a %s-footed player: %s leg" % ["left" if wing < 0.0 else "right", good, "right" if wing < 0.0 else "left"], side == -wing, "side %s" % side)
+			_check("curl from the %s wing: in the goal at the ideal power" % ("left" if wing < 0.0 else "right"), out == 0, "%d of 4 out" % out)

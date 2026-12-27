@@ -19,6 +19,16 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
+### 2026-12-27 (6): the curled shot plays version c opened to the goal, and a well timed one is on target (branch `claude/curled-shot`, no APK)
+- User: use shot number 3 (c) for the curled shot: SHOOT and slide left or right, he comes in from the wing parallel to the goal line and curls it into the goal, "il doit cadrer la balle". c also stays among the hard shots.
+- Movement `kick_curl` (`HardShot`, `hard_others.kick_curl`): c joined to the run, the body opens to the goal, the inside of the foot goes round the ball, the leg follows through across him. Also for the computer's players, standing and first time. The low shot keeps `kick_placed`.
+- The leg follows the bend (`ShotTypes.curl_foot`): right leg from the left wing, left leg from the right wing, whatever his good leg; the inside of that foot bends the ball back inside the far post. No loss for the weaker leg yet (user's plan for later). The side is kept from the release (`BallHandling.curl_side`), so the leg and the ball agree.
+- Why it missed: the old search for the direction moved the aim on the goal line and gave up at tight angles (67 % in even without any aim error). `CurlAim` turns the kick by the angle it missed by, and lifts it by the height it lacked: 100 %. A curl no longer counts as a kick to the weaker side or across the body; `shot_curl_error_mult` 0.7 to 0.5.
+- Measured (`tests/curl_lab`, 12 players, both wings, 5 to 14 m from the line, 3 to 9 m wide, played with the button on the run), before and after: ideal power 75 and 92 % on target; bar 0.15 over 45 and 45 %; 0.30 over 20 and 22 %. With a normal keeper in the goal: 37 and 48 % goals at the ideal power.
+- The ball leaves 13 to 22 frames after the finger (17 standing), it was 8. The bend of the ball is not changed (0.2 to 0.3 m off the straight line over 10 m).
+- Asked: should the slide away from the far post do something else? Today left and right both go to the far post.
+- 21 CI suites 0 failures, new checks in `shot_types_test`. Films from four sides and the match camera. Not tested on a phone.
+
 ### 2026-12-27 (5): every shot with either leg (branch `claude/shots-both-legs`, no APK)
 - User: each shot must exist with the left leg and the right one, because later there will be left-footed and right-footed players, and the weaker leg will be less precise and less powerful ("my plan in the future"; now only the view).
 - `PlayerIntent.kick_foot` (+1 right, -1 left, 0 his own choice) asks for a leg, for any player and any kick; `BallHandling.kick_foot` keeps it until the ball leaves, `KickStance.foot` uses it. Nothing in a match sets it yet: the 11 left-footed players of 47 already shoot with the left, the others with the right.

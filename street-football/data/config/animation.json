@@ -155,7 +155,10 @@
 		"kick_hard_b": {"hard_run_phase": 0.79, "hard_enter": [[0.0, 0.45], [0.05, 0.4], [0.1, 0.35], [0.15, 0.3], [0.2, 0.25], [0.25, 0.2], [0.3, 0.16], [0.35, 0.15], [0.4, 0.13], [0.45, 0.11], [0.5, 0.45], [1.0, 0.45]], "hard_aside": 0.12, "hard_hips_share": 0.6, "hard_fit": [[0.0, 0.34], [0.1, 0.3], [0.2, 0.3], [0.3, 0.32], [0.4, 0.35], [0.5, 0.44], [0.6, 0.44], [0.7, 0.53], [0.8, 0.53], [0.9, 0.46], [1.0, 0.34]], "hard_fit_stand": 0.3, "hard_fit_first": 0.59},
 		"kick_hard_c": {"hard_run_phase": 0.93, "hard_enter": [[0.0, 0.45], [0.05, 0.43], [0.1, 0.38], [0.15, 0.33], [0.2, 0.3], [0.25, 0.28], [0.3, 0.28], [0.35, 0.11], [0.4, 0.08], [0.45, 0.08], [0.5, 0.45], [1.0, 0.45]], "hard_aside": 0.2, "hard_hips_share": 0.35, "hard_fit": [[0.0, 0.39], [0.1, 0.3], [0.2, 0.3], [0.3, 0.32], [0.4, 0.37], [0.5, 0.47], [0.6, 0.52], [0.7, 0.61], [0.8, 0.6], [0.9, 0.51], [1.0, 0.39]], "hard_fit_stand": 0.6, "hard_fit_first": 0.7}
 	},
-	"_hard": "The hard shots (HardShot). hard_shots: the movements the game varies (clips of body.json), each with its own numbers, which replace the ones below; take one out of the list and it is not played any more. hard_fit: [phase of the stride, how far the movement is from the pose he is in there], hard_fit_stand, hard_fit_first: the same standing and first time; those within hard_fit_margin of the best are played in turn (HardShot.choose). hard_fastest: a first-time shot plays the time before the ball at most this much faster. hard_hips_share: how much of the recorded rise and fall of the hips is kept. hard_enter: [phase of the stride, how long before the ball its movement starts there] for the right foot; hard_stand: the same from standing; hard_whip: the last part before the ball plays at its own speed (s); hard_run_phase: where in his stride he is hard_run_at seconds after the ball, so that he lands into his run. hard_catch_up, hard_lead_min / max / stand: how long his last step lasts before the ball (s) and how much faster a long one plays. hard_ball_ahead: where the ball is at the strike (m from him), hard_ball_brake / keep: how much its rolling may change for it (m/s2). hard_stand_behind / beside: the standing foot from the ball (m), landing between hard_stand_from and hard_stand_down seconds before it. hard_aside: how far the hips lean over that foot (m). hard_reach_from / hard_reach_seconds: from which share of the swing the foot goes to the ball, and the least time it takes. hard_knee_ahead: keeps the kicking knee in front. hard_through / hard_out: seconds after the ball when his legs start to run again and when they do (standing: he comes back on his feet without the leap).",
+	"hard_others": {
+		"kick_curl": {"hard_run_phase": 0.93, "hard_enter": [[0.0, 0.45], [0.05, 0.43], [0.1, 0.38], [0.15, 0.33], [0.2, 0.3], [0.25, 0.28], [0.3, 0.28], [0.35, 0.11], [0.4, 0.08], [0.45, 0.08], [0.5, 0.45], [1.0, 0.45]], "hard_aside": 0.2, "hard_hips_share": 0.35, "hard_ball_side": 0.25, "hard_turn_share": 1.25, "hard_turn_max": 95, "hard_turn_hold": 0.26, "hard_travel_share": 0.25, "hard_foot_open": 35}
+	},
+	"_hard": "The hard shots (HardShot). hard_shots: the movements the game varies (clips of body.json), each with its own numbers, which replace the ones below; take one out of the list and it is not played any more. hard_fit: [phase of the stride, how far the movement is from the pose he is in there], hard_fit_stand, hard_fit_first: the same standing and first time; those within hard_fit_margin of the best are played in turn (HardShot.choose). hard_fastest: a first-time shot plays the time before the ball at most this much faster. hard_hips_share: how much of the recorded rise and fall of the hips is kept. hard_enter: [phase of the stride, how long before the ball its movement starts there] for the right foot; hard_stand: the same from standing; hard_whip: the last part before the ball plays at its own speed (s); hard_run_phase: where in his stride he is hard_run_at seconds after the ball, so that he lands into his run. hard_catch_up, hard_lead_min / max / stand: how long his last step lasts before the ball (s) and how much faster a long one plays. hard_ball_ahead: where the ball is at the strike (m from him), hard_ball_brake / keep: how much its rolling may change for it (m/s2). hard_stand_behind / beside: the standing foot from the ball (m), landing between hard_stand_from and hard_stand_down seconds before it. hard_aside: how far the hips lean over that foot (m). hard_reach_from / hard_reach_seconds: from which share of the swing the foot goes to the ball, and the least time it takes. hard_knee_ahead: keeps the kicking knee in front. hard_through / hard_out: seconds after the ball when his legs start to run again and when they do (standing: he comes back on his feet without the leap). hard_others.kick_curl: the curled shot, the movement of kick_hard_c opened to the goal: hard_turn_share / hard_turn_max / hard_turn_hold: how much of the angle to the goal the body turns, at most (degrees), and how long it stays there after the ball (s); hard_travel_share: how much the legs keep the direction of the run; hard_ball_side: how far the ball comes to the side of the goal for the strike; hard_foot_open: the foot turned out so its inside meets the ball (degrees).",
 	"hard_fastest": 1.6,
 	"hard_catch_up": 1.15,
 	"hard_lead_min": 0.2,
@@ -196,6 +199,7 @@
 		"kick_hard_a": {"back": 0, "knee": 0, "high": -14, "hold": 0.24, "arms": 0, "lean": 0},
 		"kick_hard_b": {"back": 22, "knee": 25, "high": 12, "hold": 0.16, "arms": 0.6, "lean": 6},
 		"kick_hard_c": {"back": 0, "knee": 0, "high": 0, "out": 24, "out_other": 16, "hold": 0.3, "arms": 0, "lean": 0},
+		"kick_curl": {"back": 0, "knee": 0, "high": 8, "out": 8, "out_stand": 26, "out_other": 14, "hold": 0.3, "arms": 0.55, "lean": 3},
 		"kick_placed": {"back": 35, "knee": 50, "high": 20, "hold": 0.16, "arms": 0.85, "lean": 5, "kick_run_through": 0.12, "kick_run_out": 0.38},
 		"kick_long": {"back": 45, "knee": 65, "high": 18, "hold": 0.18, "arms": 0.9, "lean": 6, "kick_run_through": 0.14, "kick_run_out": 0.42},
 		"pass": {"back": 22, "knee": 30, "high": 14, "hold": 0.1, "arms": 0.6, "lean": 0, "kick_run_through": 0.1, "kick_run_out": 0.32},
@@ -219,7 +223,7 @@
 	"kick_arm_elbow": 22.0,
 	"_reach_kick": "A shot: share of the swing after which the foot goes to the ball (before it, the leg swings back).",
 	"reach_kick_from": 0.35,
-	"stance_actions": ["pass", "pass_long", "kick_hard", "receive", "receive_air"],
+	"stance_actions": ["pass", "pass_long", "kick_hard", "kick_curl", "receive", "receive_air"],
 	"stance_free_foot": ["receive", "receive_air"],
 	"stance_turn_max": 70.0,
 	"stance_turn_share": 0.85,
@@ -338,6 +342,7 @@
 	"kick_hard_a_seconds": 1.1,
 	"kick_hard_b_seconds": 1.1,
 	"kick_hard_c_seconds": 1.0,
+	"kick_curl_seconds": 1.0,
 	"kick_long_seconds": 0.8,
 	"kick_placed_seconds": 0.75,
 	"throw_seconds": 0.7,

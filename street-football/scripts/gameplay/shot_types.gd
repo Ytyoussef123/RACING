@@ -12,9 +12,6 @@ extends RefCounted
 ## (shot_skill_damp_*). Each returns {"velocity": Vector3, "spin": float}.
 ## Numbers: data/config/player.json (shot_low_*, shot_chip_*, shot_curl_*, shot_skill_damp_*).
 
-const SIM_STEP := 1.0 / 60.0
-const SIM_FRAMES := 180
-
 
 static func low(player: Player, aim: Vector3, charge: float) -> Dictionary:
 	var speed := lerpf(_cfg("shot_low_speed_min", 11.0), _cfg("shot_low_speed_max", 24.0), charge) \
@@ -61,14 +58,13 @@ static func curl(player: Player, ctx: MatchContext, charge: float) -> Dictionary
 	var power := skilled(player, ideal, charge)
 	var mult := player.stat("shot_speed_mult", 1.0)
 	var ideal_speed := _curl_speed(ideal) * mult
-	var ideal_lift := _lift_to(from, target, d, ideal_speed)
-	var lift := ideal_lift + (power - ideal) * _cfg("shot_curl_lift_per_power", 6.0)
 	# The spin bends it toward the middle of the goal, back from the far side.
 	var dir := to / d
 	var bend := Vector3(0.0, 0.0, -signf(target.z))
 	var spin := _cfg("shot_curl_spin", 0.8) * signf(Vector3(dir.z, 0.0, -dir.x).dot(bend))
-	var launch := _aim_for_curl(from, dir, target, ideal_speed, ideal_lift, spin)
-	return {"velocity": launch * _curl_speed(power) * mult + Vector3.UP * lift, "spin": spin}
+	var best := CurlAim.solve(from, target, ideal_speed, _lift_to(from, target, d, ideal_speed), spin)
+	var lift := float(best["lift"]) + (power - ideal) * _cfg("shot_curl_lift_per_power", 6.0)
+	return {"velocity": (best["way"] as Vector3) * _curl_speed(power) * mult + Vector3.UP * lift, "spin": spin}
 
 
 static func curl_target(player: Player, ctx: MatchContext) -> Vector3:
@@ -86,6 +82,8 @@ static func curl_ideal_power(player: Player, ctx: MatchContext) -> float:
 
 ## The far post's side (+1 / -1 in z): opposite the shooter; from the middle, away from the keeper.
 static func far_side(player: Player, ctx: MatchContext) -> float:
+	if player.handling.curl_side != 0.0:
+		return player.handling.curl_side
 	var z := ctx.ball.position.z
 	if absf(z) >= _cfg("shot_curl_center_band", 1.0):
 		return -signf(z)
@@ -93,6 +91,11 @@ static func far_side(player: Player, ctx: MatchContext) -> float:
 	if keeper != null and absf(keeper.position.z) > 0.05:
 		return -signf(keeper.position.z)
 	return 1.0
+
+
+## The leg whose inside bends the ball the way a curled shot goes: the right one bends it to his left.
+static func curl_foot(player: Player, ctx: MatchContext) -> float:
+	return signf(player.team.target_goal_x(ctx.court)) * far_side(player, ctx)
 
 
 ## The power the shot really gets: a better finisher stays closer to the ideal one (his finishing
@@ -113,36 +116,6 @@ static func _lift_to(from: Vector3, target: Vector3, distance: float, speed: flo
 	var t := distance / maxf(1.0, speed)
 	var g := float(Config.get_value("ball", "gravity", 9.81))
 	return (target.y - from.y + 0.5 * g * t * t) / t
-
-
-## Launch direction that curls into `target` at the goal line: corrected twice on simulated flights.
-static func _aim_for_curl(from: Vector3, dir: Vector3, target: Vector3, speed: float, lift: float,
-		spin: float) -> Vector3:
-	var launch := dir
-	for i in range(3):
-		var cross := _goal_line_crossing(from, launch * speed + Vector3.UP * lift, spin, target.x)
-		if cross == Vector3.INF:
-			break
-		var miss := cross.z - target.z
-		var angle := atan2(miss, maxf(1.0, absf(target.x - from.x))) * signf(launch.x)
-		launch = launch.rotated(Vector3.UP, angle)
-	return launch
-
-
-## Where a ball kicked from `from` crosses x = goal_x (simulated, no walls), or Vector3.INF.
-static func _goal_line_crossing(from: Vector3, kick_velocity: Vector3, spin: float, goal_x: float) -> Vector3:
-	var sim := BallPhysics.new()
-	sim.place(from)
-	sim.kick(kick_velocity, spin)
-	var side := signf(goal_x - from.x)
-	var previous := sim.position
-	for i in range(SIM_FRAMES):
-		sim.step(SIM_STEP)
-		if (sim.position.x - goal_x) * side >= 0.0:
-			var t := (goal_x - previous.x) / maxf(0.0001, absf(sim.position.x - previous.x)) * side
-			return previous.lerp(sim.position, clampf(t, 0.0, 1.0))
-		previous = sim.position
-	return Vector3.INF
 
 
 static func _cfg(key: String, fallback: float) -> float:

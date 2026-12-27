@@ -25,16 +25,16 @@ func ready(player: Player, ctx: MatchContext, action: String, way: Vector3, delt
 	if active():
 		_left -= delta
 		if _left > 0.0:
-			if action == HardShot.ACTION and RunOn.running(player) and ctx.possession.holder == player:
+			if HardShot.is_one(action) and RunOn.running(player) and ctx.possession.holder == player:
 				var rolls := HardShot.ball_speed(player.movement_shown(), Steering.flat(ctx.ball.position - player.position), Steering.flat(ctx.ball.velocity),
-					Steering.flat(player.motion.velocity), _left, delta)
+					Steering.flat(player.motion.velocity), _left, delta, way)
 				ctx.ball.velocity.x = rolls.x
 				ctx.ball.velocity.z = rolls.z
 			return false
 		cancel()
 		return true
 	var seconds := seconds_for(action)
-	if action == HardShot.ACTION:
+	if HardShot.is_one(action):
 		# One last step first: without it his leg would jump from his stride to behind him.
 		seconds = player.last_step(action, way, seconds)
 	elif player.selected:
@@ -68,7 +68,9 @@ static func action_for(kind: String, lofted: bool, power: float, shot_type: Stri
 			return "kick_long"
 	if shot_type == "chip":
 		return "chip"
-	if shot_type == "low" or shot_type == "curl":
+	if shot_type == "curl":
+		return HardShot.CURL
+	if shot_type == "low":
 		return "kick_placed"
 	return shot_for(power)
 

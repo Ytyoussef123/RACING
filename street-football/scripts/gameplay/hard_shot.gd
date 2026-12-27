@@ -8,6 +8,8 @@ extends RefCounted
 
 ## The action in the game; the movement it plays is one of hard_shots (body.json model_clips).
 const ACTION := "kick_hard"
+## The curled shot: made from kick_hard_c, joined to the run in the same way (hard_others).
+const CURL := "kick_curl"
 
 ## The movement in progress.
 var clip: String = ACTION
@@ -15,6 +17,11 @@ var clip: String = ACTION
 var _from: float = 0.0
 var _serial: int = -1
 var _landed: bool = false
+
+
+## A shot joined to the run by this class.
+static func is_one(action: String) -> bool:
+	return action == ACTION or action == CURL
 
 
 ## Which hard shot plays. The ones that suit him now (hard_fit: how far each is from the pose he is in, by stride,
@@ -74,14 +81,22 @@ static func lead_for(which: String, phase: float, side: float, run: float) -> fl
 
 
 ## While he takes his last step the ball rolls as far ahead of him as his foot will hit it: less or more slowed by the
-## ground than usual, never pushed forward. Returns its new speed (flat). `gap`: from him to the ball, flat.
-static func ball_speed(which: String, gap: Vector3, ball: Vector3, him: Vector3, left: float, delta: float) -> Vector3:
+## ground than usual, never pushed forward. Returns its new speed (flat). `gap`: from him to the ball, flat. `kick`:
+## where it will go; running across it, he brings the ball a little to that side (hard_ball_side).
+static func ball_speed(which: String, gap: Vector3, ball: Vector3, him: Vector3, left: float, delta: float, kick: Vector3) -> Vector3:
 	var way := him.normalized()
 	if way == Vector3.ZERO or left < delta or gap.dot(way) < 0.0:
 		return ball
 	var ahead := him.length() + (float(value(which, "hard_ball_ahead", 0.42)) - gap.dot(way)) / left
 	var now := ball.dot(way)
-	return ball + way * clampf(ahead - now, -_n("hard_ball_brake", 14.0) * delta, _n("hard_ball_keep", 9.0) * delta)
+	ball += way * clampf(ahead - now, -_n("hard_ball_brake", 14.0) * delta, _n("hard_ball_keep", 9.0) * delta)
+	var side := float(value(which, "hard_ball_side", 0.0))
+	if side > 0.0:
+		var out := kick - way * kick.dot(way)
+		var beside := out.normalized()
+		var wanted := (side * out.length() - gap.dot(beside)) / left
+		ball += beside * clampf(wanted - ball.dot(beside), -_n("hard_ball_brake", 14.0) * delta, _n("hard_ball_brake", 14.0) * delta)
+	return ball
 
 
 ## His hips lean away over the standing foot while the leg swings wide, as in the video: how far (m) to that side now.
@@ -128,6 +143,8 @@ static func _at(list: Array, phase: float) -> float:
 ## A number of that movement, or the common one.
 static func value(which: String, key: String, fallback: Variant) -> Variant:
 	var own: Dictionary = (Config.get_value("animation", "hard_shots", {}) as Dictionary).get(which, {})
+	if own.is_empty():
+		own = (Config.get_value("animation", "hard_others", {}) as Dictionary).get(which, {})
 	return own[key] if own.has(key) else Config.get_value("animation", key, fallback)
 
 

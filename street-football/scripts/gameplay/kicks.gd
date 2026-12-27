@@ -123,14 +123,16 @@ static func shoot(handling: BallHandling, player: Player, ctx: MatchContext, tar
 	var goal := Vector3(player.team.target_goal_x(ctx.court), 0.0, 0.0)
 	var beyond := maxf(0.0, player.flat_distance_to(goal) - StatEffects.num("long_shot_distance", 12.0))
 	var error := player.stat("shot_error_degrees", 0.0) + beyond * player.stat("long_shot_error_per_meter", 0.0)
-	error *= KickAccuracy.weak_foot_mult(player, aim) * KickAccuracy.pace_mult(player) \
-		* KickAccuracy.shot_angle_mult(player, ctx, aim)
+	error *= KickAccuracy.pace_mult(player) * KickAccuracy.shot_angle_mult(player, ctx, aim, type == "curl")
+	if type != "curl":
+		# A curled shot opens the body: it is kicked with the leg that bends the ball that way, never across it.
+		error *= KickAccuracy.weak_foot_mult(player, aim)
 	if first_time and player.profile != null and player.profile.special_skills.has("first_time_shot"):
 		error *= float(Config.get_value("skills", "first_time_shot_error_mult", 0.6))
 	ctx.stats.shots[player.team.index] += 1
 	ctx.possession.last_shot_type = type
 	kick(handling, player, ctx, KickAccuracy.with_error(kick_velocity, error * type_error, ctx), spin, null, "shot",
-		KickSwing.action_for("shot", false, charge, type) == "kick_hard")
+		KickSwing.action_for("shot", false, charge, type))
 
 
 ## SHOOT in our own half: a long, high kick away from our goal, where the stick points; held, the
@@ -181,8 +183,8 @@ static func lofted_plan(player: Player, ctx: MatchContext, aim: Vector3, power: 
 
 
 static func kick(handling: BallHandling, player: Player, ctx: MatchContext, kick_velocity: Vector3, spin: float,
-		target: Player, kind: String, hard: bool = false) -> void:
-	var movement := "kick_hard" if hard else _movement(player, kick_velocity, kind, ctx.possession.last_shot_type)
+		target: Player, kind: String, asked: String = "") -> void:
+	var movement := asked if HardShot.is_one(asked) else _movement(player, kick_velocity, kind, ctx.possession.last_shot_type)
 	player.ball_in_hands = false
 	ctx.possession.kicked(player, target, ctx.ball, kind)
 	player.animate_kick(movement, player.flat_distance_to(ctx.ball.position))
