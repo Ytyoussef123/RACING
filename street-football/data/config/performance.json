@@ -5,5 +5,8 @@
 	"_full_motion": "In a match the bodies move on every picture; under full_motion_min_fps for full_motion_slow_seconds (not counting the first full_motion_wait_seconds) they go back to every model_pose_every pictures (body.json).",
 	"full_motion_min_fps": 54,
 	"full_motion_slow_seconds": 3.0,
-	"full_motion_wait_seconds": 5.0
+	"full_motion_wait_seconds": 5.0,
+	"_out_of_sight": "A player further than out_of_sight_margin (m) outside the picture, with no ball and no movement going on, has his body worked out every out_of_sight_every pictures.",
+	"out_of_sight_margin": 1.5,
+	"out_of_sight_every": 3
 }

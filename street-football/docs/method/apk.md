@@ -27,7 +27,7 @@ every pushed commit has `[skip ci]` in its message (the last commit of the push 
 ### 3. Build, after the user's yes
 
 7. The number: `export_presets.cfg` (`version/code` + 1, `version/name`), `project.godot`
-   (`config/version`), `README.md` (Status), `JOURNAL.md`. After 0.9.18 (code 27) comes 0.9.19 (code 28).
+   (`config/version`), `README.md` (Status), `JOURNAL.md`. After 0.9.19 (code 28) comes 0.9.20 (code 29).
 8. Commit **without** `[skip ci]` and push. It takes about 11 to 15 minutes.
 9. Read the run: every suite "0 failure", no script error. Look at the screenshots:
    `python3 ../.github/scripts/decode_screenshots.py <log> <folder>`.

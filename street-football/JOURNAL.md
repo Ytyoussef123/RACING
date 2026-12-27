@@ -19,6 +19,13 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
+### 2026-12-27: 0.9.19 (code 28), APK built
+- User: "You can generate the APK now." `claude/joined-0919` moved forward to `claude/smooth-movements` (5aaf84b), which already held everything joined. All branches listed first: no finished work of the game is missing. Left out, not approved yet: the new team screen, the snow pitch.
+- In it since 0.9.18: the 4 problems of the 0.9.18 phone test, dodge and roulette on SPRINT, hard shots a, b, c, curled shot, either leg, volley, cross from both wings, 1-2-1 team sheet, every movement made smoother, the bodies of the defender and the winger as in the user's models.
+- All 26 suites and the two scene runs 0 failures on 5aaf84b, in a fresh copy. The first import of a fresh copy crashed here twice (signal 6 and 11), the second one was fine.
+- **Cost:** the movements of the bodies take about twice the work of 0.9.18 (a whole match, no drawing, on the PC: 4.3 -> 8.5 ms a picture; the look of one player 0.74 ms). New: a player more than 1.5 m outside the picture, with no ball and no movement, has his body worked out every third picture (`out_of_sight_*` in `performance.json`, `Player._out_of_sight`; 30 % of the players on average): about 1 ms less. FPS on the phone is the first thing to look at.
+- Not tested on a phone.
+
 ### 2026-12-27: the defender and the winger have the bodies and the colors of the user's models (no APK: the user said to wait)
 - The user: "je dois avoir le même body des 3 joueurs, exactement le même, mais sans impacter les animations". Every part of both is within 1 cm of his files (head, neck, shoulders, chest, belly, back, buttocks, arms, thighs, knees, calves, feet), height 1.90 m. The step that widened their shoulders (his request of 2026-12-25) is off.
 - Found on the way and corrected: the game darkened their skin and clothes; the hands of man_0 and man_1 were held by the hips for up to 14 %, which flattened them in every lifted arm; the shirt edge had a line, holes and loose pieces; the collarbones stayed up while the arms hung.

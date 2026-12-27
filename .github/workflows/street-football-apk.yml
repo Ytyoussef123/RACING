@@ -59,7 +59,13 @@ jobs:
           godot --version
 
       - name: Import project
-        run: godot --headless --path "$PROJECT_DIR" --import 2>&1 | tee import.log
+        # The first import of a fresh copy crashes now and then: the next one goes on from there.
+        run: |
+          for try in 1 2 3; do
+            godot --headless --path "$PROJECT_DIR" --import 2>&1 | tee import.log
+            if [ "${PIPESTATUS[0]}" -eq 0 ]; then break; fi
+            echo "Import stopped, try $try"
+          done
 
       - name: Physics tests (headless)
         run: |

@@ -93,6 +93,9 @@ var _stun_move_factor: float
 var _rig: PlayerRig
 var _animator: PlayerAnimator
 var _glide: StepGlide = StepGlide.new()
+## Seconds his look has to catch up, and the pictures it let pass (_out_of_sight).
+var _look_due: float = 0.0
+var _looks_skipped: int = 0
 
 @onready var _body: Node3D = $Body
 @onready var _ring: SelectionRing = $SelectionRing
@@ -123,7 +126,29 @@ func _process(delta: float) -> void:
 	if selected:
 		_ring.point(handling.aim_direction(self, intent), delta)
 		_ring.show_sprint(sprinting)
-	update_look(delta, part)
+	_look_due += delta
+	if _out_of_sight() and _looks_skipped + 1 < int(Config.get_value("performance", "out_of_sight_every", 3)):
+		_looks_skipped += 1
+		return
+	update_look(_look_due, part)
+	_look_due = 0.0
+	_looks_skipped = 0
+
+
+## Nobody sees him now, nor will at the next pictures, and he does nothing special: his body is worked out less often
+## (it is most of the phone's work). The game itself does not change.
+func _out_of_sight() -> bool:
+	if selected or ball_in_hands or handling.dribbling.active or not _animator.action.is_empty():
+		return false
+	var camera := get_viewport().get_camera_3d()
+	if camera == null:
+		return false
+	var margin := float(Config.get_value("performance", "out_of_sight_margin", 1.5))
+	for off: Vector3 in [Vector3.ZERO, Vector3(margin, 0.0, 0.0), Vector3(-margin, 0.0, 0.0), Vector3(0.0, 0.0, margin),
+			Vector3(0.0, 0.0, -margin), Vector3(0.0, height + 0.5, 0.0)]:
+		if camera.is_position_in_frustum(position + off):
+			return false
+	return true
 
 
 ## Where he is drawn, `part` (0..1) of the way through the game's last step.
