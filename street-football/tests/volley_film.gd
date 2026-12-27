@@ -37,6 +37,14 @@ func _ready() -> void:
 		var parts := arg.split("=")
 		if _args.has(parts[0]) and parts.size() == 2:
 			_args[parts[0]] = parts[1]
+		if parts[0] == "set":
+			# set=animation.volley_turn_push:20,animation.kick_shapes.volley.kick_run_out:0.6 : other numbers to try.
+			for change in parts[1].split(",", false):
+				var way := change.get_slice(":", 0).split(".")
+				var at: Variant = Config.get_section(way[0])
+				for k in range(1, way.size() - 1):
+					at = at[way[k]]
+				at[way[-1]] = float(change.get_slice(":", 1))
 	await _open()
 	for name: String in CASES:
 		if _args["only"].is_empty() or _args["only"].split(",").has(name):
@@ -132,6 +140,8 @@ func _play(name: String, contact: int) -> int:
 		var last_ball := ctx.ball.position
 		for p: Player in [a, b]:
 			DribbleAssist.adjust(p, ctx)
+			# As in a match: he turns to the ball that comes to him.
+			p.reception.guide(p, ctx, DT)
 			p.move(DT, ctx.court, ctx.possession.holder == p)
 		for p: Player in [a, b]:
 			p.handling.update(DT, p, ctx)
@@ -168,6 +178,8 @@ func _play(name: String, contact: int) -> int:
 			_last_toe = toe if toe.y < 0.07 else Vector3.INF
 		if OS.get_cmdline_user_args().has("debug=1") and crossed >= 0 and volleyed < 0 and i > 100:
 			print("  %d ball %s v %s striker %s action %s left %.3f kicks %d" % [i, ctx.ball.position.snappedf(0.01), ctx.ball.velocity.snappedf(0.1), a.position.snappedf(0.01), a._animator.action, a.handling._volley._left, ctx.possession.kick_count])
+		if contact >= 0 and OS.get_cmdline_user_args().has("debug=3") and i % 2 == 0 and i > contact - 64 and i < contact + 12:
+			print("  yaw %d facing %.0f face %s turn %.0f travel %.0f w %.2f speed %s ball %s way %s action %s" % [i - contact, rad_to_deg(atan2(a.motion.facing.x, a.motion.facing.z)), a.intent.face.snappedf(0.1), rad_to_deg(a._animator._driver._stance.turn), rad_to_deg(a._animator.model.limbs.travel), a._animator.model.action_weight, a.motion.velocity.snappedf(0.1), (ctx.ball.position - a.position).snappedf(0.1), a._animator.next_way.snappedf(0.1), a._animator.action])
 		if contact < 0:
 			if false:
 				print("  %d ball %s v %s striker %s action %s queued %s holder %s" % [i, ctx.ball.position.snappedf(0.01), ctx.ball.velocity.snappedf(0.1), a.position.snappedf(0.01), a._animator.action, a.handling.has_queued_kick(), ctx.possession.holder.name if ctx.possession.holder else "-"])

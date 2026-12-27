@@ -66,7 +66,9 @@ func update(delta: float, speed: float, forward: float, sideways: float, facing:
 	if _model.dress != null:
 		_model.dress.blow(delta, velocity, _model.way())
 	var side_steps := 0.0
-	if _a.strafing and speed > _n("side_step_min_speed", 0.4) and speed < _n("side_step_max_speed", 3.6) \
+	# Low side steps are for a defender or a keeper; somebody who places himself for a ball walks there, looking at it.
+	var least := _n("side_step_min_speed", 0.4) if _a.guarding or _a.keeper else _n("side_step_free_speed", 2.0)
+	if _a.strafing and speed > least and speed < _n("side_step_max_speed", 3.6) \
 			and absf(sideways) > absf(forward) * _n("side_step_ratio", 1.3):
 		side_steps = signf(sideways)
 	var backward := forward < _n("backpedal_threshold", -0.4) * speed
@@ -103,9 +105,9 @@ func update(delta: float, speed: float, forward: float, sideways: float, facing:
 	if absf(sideways) > 0.3 and _model.guard < 0.05:
 		_model.guard_side = signf(sideways)
 	limbs.travel = move_toward(limbs.travel, 0.0 if side_steps != 0.0 or TurnBack.playing(_a) else (_a.travel + _stance.turn * _legs_run() + _behind) * _a.move, delta * _n("travel_turn_rate", 9.0))
-	if _a.action == WingCross.ACTION:
+	if _a.action == WingCross.ACTION or _a.action == Volley.ACTION:
 		# His hips and chest are where the movement puts them.
-		limbs.travel *= 1.0 - _model.action_weight * smoothstep(0.0, 0.08, _a.action_time)
+		limbs.travel *= 1.0 - _model.action_weight * smoothstep(0.0, 0.08 if _a.action == WingCross.ACTION else maxf(0.08, _a.lead), _a.action_time)
 	limbs.standing = 1.0 - _a.move
 	if limbs.posture != null:
 		var still := _a.action.is_empty() and _a.move < 0.2 and not _a.keeper and _model.guard < 0.05 and _ready.amount <= 0.0

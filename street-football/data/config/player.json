@@ -422,6 +422,8 @@
 	"reception_open_share": 0.4,
 	"reception_open_degrees": 50.0,
 	"reception_turn_seconds": 0.7,
+	"reception_air_height": 0.5,
+	"reception_air_distance": 8.0,
 	"reception_look_rate": 9.0,
 	"reception_turn_factor": 0.85,
 	"reception_run_turn": 0.6,

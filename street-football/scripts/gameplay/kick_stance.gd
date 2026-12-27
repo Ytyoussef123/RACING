@@ -78,7 +78,7 @@ func update(delta: float, a: PlayerAnimator, limbs: LimbPlacer, place: Vector3, 
 	var left := maxf(0.03, a.lead - a.action_time) if goal != 0.0 and a.action_time < a.lead else 1.0 / _n("stance_turn_back", 7.0)
 	var rate := _n("stance_open_rate", 6.0) if opening else 1.0 / left if goal == 0.0 else 2.0 / left
 	# He brakes his turn before he gets there: he does not swing past it and back.
-	var push := _n("stance_turn_push", 40.0)
+	var push := _n("volley_turn_push", 26.0) if a.action == Volley.ACTION and after_ball(a) else _n("stance_turn_push", 40.0)
 	var wanted := (goal - turn) * rate
 	if after_ball(a):
 		wanted = clampf(wanted, -sqrt(2.0 * push * absf(goal - turn)), sqrt(2.0 * push * absf(goal - turn)))

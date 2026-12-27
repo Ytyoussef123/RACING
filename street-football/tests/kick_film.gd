@@ -90,7 +90,7 @@ func _ready() -> void:
 			"dump":
 				_dump = parts[1]
 			"foot":
-				_foot = -1.0 if parts[1] == "left" else 1.0
+				_foot = -1.0 if parts[1] == "left" else 1.0 if parts[1] == "right" else 0.0
 			"series":
 				_series = parts[1].split(",")
 			"trail":

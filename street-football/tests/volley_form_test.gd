@@ -8,9 +8,14 @@ extends "res://tests/volley_film.gd"
 const FOLD_LEAST := 10.0
 const JOLT_MOST := 19.0
 const TURN_BACK_MOST := 60.0
+## Standing, he opens his hips while the ball comes: how fast they turn at most (degrees/s), and how much of the turn is
+## left for the last 8 pictures before the ball has gone.
+const TURN_FASTEST := 900.0
+const TURN_LATE := 70.0
 const PARTS: Array[String] = ["Hips", "LeftHand", "RightHand", "LeftLeg", "RightLeg", "LeftFoot", "RightFoot"]
 
 var _failures := 0
+var _before := INF
 
 
 func _ready() -> void:
@@ -37,16 +42,23 @@ func _check(name: String) -> void:
 	var most := 0.0
 	var back := 0.0
 	var facing := INF
+	var fastest := 0.0
+	var late := 0.0
 	var speeds := {}
 	for i in range(1, _rows.size()):
 		var row: Dictionary = _rows[i]
 		var at := int(row["frame"])
+		var across := _place(row, "LeftUpLeg") - _place(row, "RightUpLeg")
+		var way := atan2(-across.z, across.x)
+		if at > -46 and at <= 20 and _before != INF:
+			var turn := wrapf(way - _before, -PI, PI)
+			fastest = maxf(fastest, absf(turn) * 60.0)
+			late += turn if at > -8 and at <= 0 else 0.0
+		_before = way
 		if at < -20 or at > 36:
 			continue
 		if at >= -1 and at <= 3 and _place(row, stands + "Foot").y > 0.12 and _place(row, stands + "ToeBase").y > 0.065:
 			planted = false
-		var across := _place(row, "LeftUpLeg") - _place(row, "RightUpLeg")
-		var way := atan2(-across.z, across.x)
 		if at >= 2 and at <= 16:
 			var chest := (_place(row, "LeftArm") + _place(row, "RightArm")) * 0.5 - _place(row, "Hips")
 			fold = maxf(fold, rad_to_deg(atan2(chest.dot(Vector3(sin(way), 0.0, cos(way))), chest.y)))
@@ -60,13 +72,15 @@ func _check(name: String) -> void:
 			if speeds.has(part) and at > -12:
 				jolt = maxf(jolt, speed.distance_to(speeds[part]))
 			speeds[part] = speed
-	print("VOLLEY FORM %s: standing foot down %s, chest over the hips %.0f degrees, turns back %.0f, jolt %.1f m/s" \
-		% [name, planted, fold, rad_to_deg(back), jolt])
+	_before = INF
+	print("VOLLEY FORM %s: standing foot down %s, chest over the hips %.0f degrees, turns back %.0f, jolt %.1f m/s, hips turn %.0f degrees/s at most, %.0f in the last 8 pictures" \
+		% [name, planted, fold, rad_to_deg(back), jolt, rad_to_deg(fastest), rad_to_deg(late)])
 	_test(name + "_stands_before_the_strike", planted)
 	_test(name + "_chest_folds", fold > FOLD_LEAST)
 	if name.ends_with("stand"):
 		# Running, he turns back to where he runs.
 		_test(name + "_no_swing_back", rad_to_deg(back) < TURN_BACK_MOST)
+		_test(name + "_opens_early", rad_to_deg(fastest) < TURN_FASTEST and absf(rad_to_deg(late)) < TURN_LATE)
 	_test(name + "_no_jolt", jolt < JOLT_MOST)
 
 

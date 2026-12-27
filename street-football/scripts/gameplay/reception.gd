@@ -41,12 +41,21 @@ func guide(player: Player, ctx: MatchContext, delta: float) -> void:
 		_with_ball(player, ctx, delta)
 		return
 	_since = 99.0
-	_expecting = possession.holder == null and possession.pass_target == player and possession.last_kick_kind == "pass"
+	_expecting = possession.holder == null and (possession.pass_target == player and possession.last_kick_kind == "pass" or _shoots_it(player, ctx))
 	if _expecting:
 		_before(player, ctx, delta)
 	else:
 		_facing_ball = false
 		_look = Vector3.ZERO
+
+
+## A shot waits for a ball in the air that comes to him, whoever it was for (Volley): he does not show it his back.
+func _shoots_it(player: Player, ctx: MatchContext) -> bool:
+	if ctx.possession.last_kicker == player or not Volley.plays(ctx.possession.last_kick_kind) or player.handling.waiting_kick_way(player, ctx) == Vector3.ZERO:
+		return false
+	var to_him := Steering.flat(player.position - ctx.ball.position)
+	return ctx.ball.position.y > _n("reception_air_height", 0.5) and Steering.flat(ctx.ball.velocity).dot(to_him) > 0.0 \
+		and to_him.length() < _n("reception_air_distance", 8.0)
 
 
 ## The ball is on its way: near the place where he takes it, he shows it his open side.
