@@ -7,6 +7,8 @@ extends RefCounted
 
 var team: Team
 var controlled: Player = null
+## What his stick means just after a pass back to our keeper.
+var back_pass: BackPass = BackPass.new()
 
 var _switch_timer: float = 0.0
 

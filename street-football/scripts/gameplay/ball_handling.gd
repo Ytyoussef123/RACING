@@ -359,6 +359,8 @@ func _can_take(player: Player, ctx: MatchContext) -> bool:
 			radius *= player.team.tuning.intercept_reach
 	if player.flat_distance_to(ball.position) > radius:
 		return false
+	if BackPass.stops_it(player, ctx):
+		return true
 	var rel := Vector2(ball.velocity.x - player.motion.velocity.x, ball.velocity.z - player.motion.velocity.z)
 	return rel.length() <= player.stat("control_max_relative_speed", _cfg("control_max_relative_speed", 17.0))
 

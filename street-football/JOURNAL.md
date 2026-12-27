@@ -19,6 +19,12 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
+### 2026-12-27: passing back to our keeper no longer makes own goals (no APK)
+- User, on the phone with 0.9.18: a normal pass to his keeper sometimes slips past his feet into the net, with no pressure.
+- Cause: the pass gives the person the keeper, with the stick still held toward him, so toward the goal: he carried the ball into his own net. New `BackPass`; the keeper also stops a teammate's pass however hard.
+- Measured on ground passes from everywhere in our half: 343 own goals of 834 before, 0 after. All 22 suites 0 failures, match balance unchanged (2.50 goals, 9.8 shots, 4.7 saves). Not tested on a phone.
+- Known limit: a ball in the air hit too long toward our goal can still go in. Branch `claude/project-thread-61h5kw`, from `claude/project-thread-wwzhm6` (0.9.18).
+
 ### 2026-12-26: 0.9.18 (code 27), APK built
 - User: "Generate the apk". Joined into `claude/project-thread-wwzhm6`: `claude/project-thread-fm1zba` (natural running and kicking), `claude/project-thread-htee3s` (City Night), `claude/project-thread-80ye0n` (new app icon and loading picture). Only `JOURNAL.md` and `testing-and-ci.md` conflicted.
 - All 21 suites 0 failures from a fresh copy.

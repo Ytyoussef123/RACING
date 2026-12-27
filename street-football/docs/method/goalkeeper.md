@@ -21,10 +21,12 @@ own test, played many times.
 | Plays too fast after a save | 1 to 2 s, never put the ball down | Holds 2 s, puts it down when nobody is near, passes: 4 to 5 s |
 | Clears a pass although nobody is near | He lost patience too soon | `keeper_patience_feet_seconds` 3.0 |
 | The ball is stolen while he is on the ground | A caught ball could be stolen | `Dribbling.can_steal` refuses it |
+| A normal pass to him goes past his feet into the net, no pressure (2026-12-27) | The person takes him over with the stick still held toward the goal: he ran in with the ball. Tests with the stick let go never showed it | `BackPass`: the old direction is ignored; 343 of 834 to 0 (`tests/back_pass_lab.tscn`) |
 
 ## Check before showing
 
 - [ ] Alone, pressed from the front, pressed from the side, after a dive: all four.
+- [ ] A pass back to him with the stick let go, held 0.4 s, and never let go (`back_pass_test`).
 - [ ] His pass goes to a teammate; the restart takes 4 to 5 s.
 - [ ] Saves and goals per match close to before.
 - [ ] `keeper_test`, `match_sim_test`: 0 failure.

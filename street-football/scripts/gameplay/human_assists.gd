@@ -7,6 +7,7 @@ extends RefCounted
 
 static func apply(player: Player, intent: PlayerIntent, attacking: bool, delta: float,
 		ctx: MatchContext, human: HumanControl) -> PlayerIntent:
+	human.back_pass.guide(player, intent, ctx)
 	if attacking:
 		if human.is_receiving(ctx):
 			return ReceiveAssist.apply(player, intent, ctx)
