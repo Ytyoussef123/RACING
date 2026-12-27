@@ -79,6 +79,13 @@ We tried five ways. From the best to the worst:
 | Feet slide | The body moves faster than the steps | `FootPlanter`; the clip stays on the spot, the game moves the body. `feet_test`: average 0.3 m/s at most |
 | The leg stops at the ball, the pass looks weak | The foot was held at the ball | The foot lets go at once and finishes its swing |
 | Stiff legs, he brakes when PASS is held on the run | The body waited in the wind-up pose | A held button never brakes or freezes him: `run_on.gd`, `model_windup_weight` 0 |
+| A captured kick has no link with the run | The clip starts at a fixed moment, whatever the stride | Let the stride choose the moment and how long the swing lasts, land into the running cycle (`HardShot`, `hard_enter`); measure with `tools/motion_lab/smooth.py` on several strides (`press=`) |
+| Good from the camera of the video, wrong from the other sides | One view says nothing about depth | Look from the right, left, front and back before showing it (`kick_film -- view=right/left/front/back/game`); prefer a movement recorded from every side and take the idea from the video |
+| The leg freezes, then jumps at the ball | PoseCarry takes a fast leg for a jump | The movement needs an entry in `kick_shapes`, even with zeros |
+| The foot stops at the ball | It is held where the ball was | `foot_follows`: what the foot was away from its movement fades, the movement goes on |
+| The legs cross after the ball | The recorded man swings across his body | `out` and `out_other` in `kick_shapes` (degrees each leg stays on its own side); measure the ankles from the front |
+| The foot has already passed the ball at the contact | The clip's contact is a few hundredths late | Print toe and ball one frame before the contact; move `start` earlier, and `hard_enter` by the same |
+| The legs cross at the ball | The man of the video leans to one side, the ball of the game is in front | Less side lean (`soft` in `captured_moves.py`), hips over the standing foot (`hard_aside`), standing foot set beside the ball |
 | The pass leaves late after the button | A long swing before the contact | At most 0.12 s for a person's kick (`kick_swing_button_max`); an early tap waits for the ball. Measure with `tests/button_delay_lab.tscn` |
 | The limbs jump between two movements | Each clip began from its own pose | `PoseCarry` starts each one from the pose he is in |
 | He turns twice when he receives | He faced the ball, then his way | One turn, toward the meeting point (`reception.gd`) |
@@ -88,7 +95,9 @@ We tried five ways. From the best to the worst:
 | The ball leaves before the foot is there (2026-12-26) | It depends on the stride: one film looks right, the next one misses by 0.7 m. The foot's speed limit held it back | `carry_kick_speed`; check 6 strides with `tests/kick_film.tscn -- press=62` to `86` |
 | Kicks look small (2026-12-26) | A button kick enters the recording 0.12 s before the ball, after the backswing | `KickShape` adds it without making the button slower |
 | Two different kicks look the same | One gesture for both | One clip per situation; compare them side by side |
-| The kicker in the video is left-footed | | Mirror it, our clips kick with the right foot |
+| The kicker in the video is left-footed | | Mirror it, our clips kick with the right foot (`mirror` in `TAKES`) |
+| DeepMotion file from a video whose camera follows him: he floats, slides, the leg never goes through the ball (2026-12-27) | It takes the camera as still and guesses the depth | Look at the BVH **from the side**, not only from the camera. Then solve it again: tools and steps in the project folder `football/hard-shot/tools/` (camera from the background, joints from `track_video.py`'s model, feet planted), film with `tests/video_film.tscn` |
+| A real video is not slowed down | Only the Flow videos are | Measure the foot first (12 to 17 m/s in a hard kick = real speed, `slowed` 1) |
 | Movements vanish from `motions.glb` | `build_motions.py` without `--add` writes the file again **without the DeepMotion clips** | Use `--add <name>`; after a full build, run `captured_moves.py` again for the three of them |
 | "... is already in motions.glb" | The tools never replace a clip | Take the `motions.glb` that does not have it |
 

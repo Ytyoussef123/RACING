@@ -29,6 +29,7 @@ var limbs: LimbPlacer = LimbPlacer.new()
 var started: int = 0
 var started_lead: float = 0.0
 var _carry: PoseCarry = PoseCarry.new()
+var _hard: HardShot = HardShot.new()
 ## The pose of the movements (bones' local turns, place of the hips), before `limbs`.
 var _locals: Array[Quaternion] = []
 var _hips_at: Vector3 = Vector3.ZERO
@@ -206,6 +207,15 @@ func swinging_foot(seconds: float) -> float:
 	return -1.0 if ahead < 0.5 else 1.0
 
 
+## The hard shot that suits the stride he is in, and the seconds it needs before the ball (HardShot).
+func hard_shot(foot: float, first_time: bool, recent: Array[String]) -> String:
+	return HardShot.choose(_phase, foot, _run, first_time, recent)
+
+
+func last_step(which: String, foot: float) -> float:
+	return HardShot.lead_for(which, _phase, foot, _run)
+
+
 ## Where the stride is: 1 when his weight is on the right leg, -1 on the left one.
 func over_right_leg() -> float:
 	return cos((_phase - float(_cfg("model_left_front_phase", 0.22)) + 0.25) * TAU) * -1.0
@@ -316,9 +326,19 @@ func apply(delta: float, p: RigPose, action: String, time: float, duration: floa
 		var at := float(setup.get("start", 0.0)) + from_key
 		if setup.has("clock"):
 			at = _clock_at(setup["clock"], time)
+		if action.begins_with(HardShot.ACTION):
+			_hard.clip = action
+			at = maxf(0.0, float(setup.get("start", 0.0)) + _hard.at(started, time, lead, _phase, side, _run))
+			var step := _hard.landing(time, lead, side, _phase_rate)
+			if step >= 0.0:
+				_phase = step
 		if clip_at >= 0.0:
 			at = clip_at
+		var hips_before := _hips_at.y
 		_mix(key, at, w, side < 0.0)
+		if action.begins_with(HardShot.ACTION):
+			# His hips rise and fall less than in the recording: he goes on running.
+			_hips_at.y = lerpf(hips_before, _hips_at.y, float(HardShot.value(action, "hard_hips_share", 0.6)))
 		if bool(setup.get("coded_arm", false)):
 			# The arm on the side of the opponent stays tucked, as PlayerActions poses it.
 			for part: String in ["Arm", "ForeArm"]:
@@ -346,6 +366,7 @@ func apply(delta: float, p: RigPose, action: String, time: float, duration: floa
 func _place_limbs(delta: float) -> void:
 	limbs.place(delta, _locals, _hips_at)
 	_carry.kicking = -1 if kicking == 0.0 else 0 if kicking < 0.0 else 1
+	_carry.knees_ahead = limbs.knee_ahead
 	_carry.finish(delta, _skeleton, _blender.active, _bones["Hips"], started, started_lead, limbs.legs())
 
 

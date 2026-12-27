@@ -105,9 +105,11 @@ func update(delta: float, speed: float, forward: float, sideways: float, facing:
 	_model.started_lead = _a.started_lead
 	# Controlling the ball on the run, his legs keep running and only the foot goes to it.
 	_model.action_weight = 1.0 if not _a.action in ["receive", "receive_air"] else lerpf(1.0, _n("receive_run_weight", 0.3), smoothstep(1.2, 3.5, speed))
-	if _a.action in ["pass", "pass_long", "kick", "kick_power", "kick_placed", "kick_long", "chip"] or _a.clip == "receive_front":
+	if _a.action in ["pass", "pass_long", "kick", "kick_power", "kick_hard", "kick_placed", "kick_long", "chip"] or _a.clip == "receive_front":
 		# Standing, the leg goes on after the ball to the end; running, his legs run again sooner.
 		_model.action_weight = 1.0 - smoothstep(1.2, 3.5, speed) * smoothstep(_run_again("kick_run_through", 0.16), _run_again("kick_run_out", 0.4), _a.action_time - _a.lead)
+		if _a.action == HardShot.ACTION:
+			_model.action_weight = HardShot.weight(_a.action_time - _a.lead, speed)
 		if _a.clip == "receive_front":
 			# Taken on the run (every player now, 0.9.19): his legs keep part of their stride until the ball.
 			_model.action_weight = minf(_model.action_weight, lerpf(1.0, _n("receive_front_run_weight", 0.6), smoothstep(1.2, 3.5, speed)))
@@ -170,6 +172,8 @@ func _reach_for_ball() -> void:
 	limbs.foot_weight = 0.0
 	limbs.hands_weight = 0.0
 	limbs.foot_on_top = false
+	limbs.foot_follows = false
+	limbs.knee_ahead = float(HardShot.value(_a.clip, "hard_knee_ahead", 0.6)) if _a.action == HardShot.ACTION else 0.0
 	limbs.foot_under = _a.action == "receive_air"
 	limbs.foot_inside = _a.kick_way if _a.action in ["pass", "pass_long", "tackle_stand"] else Vector3.ZERO
 	if _a.action == "receive":
@@ -208,9 +212,10 @@ func _reach_for_ball() -> void:
 		var w := smoothstep(0.0, 1.0, time / contact) if time < contact else 1.0 - smoothstep(0.0, out, time - contact - with_ball)
 		var ground := Vector3(_contact_at.x, 0.0, _contact_at.z).distance_to(Vector3(_model.place().x, 0.0, _model.place().z))
 		limbs.foot_goal = _contact_at
-		if not touch_again and time < contact and _a.action in ["kick", "kick_power", "kick_placed", "kick_long", "chip"]:
+		if not touch_again and time < contact and _a.action in ["kick", "kick_power", "kick_hard", "kick_placed", "kick_long", "chip"]:
 			# The leg swings back first: the foot goes to the ball in the last part.
-			w = pow(clampf((time / contact - _n("reach_kick_from", 0.5)) / (1.0 - _n("reach_kick_from", 0.5)), 0.0, 1.0), 2.0)
+			var late := float(HardShot.value(_a.clip, "hard_reach_from", 0.65)) if _a.action == HardShot.ACTION else _n("reach_kick_from", 0.5)
+			w = pow(clampf((time / contact - late) / (1.0 - late), 0.0, 1.0), 2.0)
 		if not touch_again and (_a.action == "pass" or _a.action == "pass_long"):
 			# The foot swings back first, comes faster and faster, and goes on a little after the ball.
 			var through := maxf(0.0, time - contact)
@@ -221,6 +226,10 @@ func _reach_for_ball() -> void:
 			limbs.foot_goal += _a.kick_way * minf(through * _n("reach_inside_speed", 3.0), _n("reach_long_through", 0.42) if long else _n("reach_inside_through", 0.25))
 			if long:
 				limbs.foot_goal.y += _n("reach_long_lift", 0.14) * smoothstep(0.0, 0.1, through)
+		if not touch_again and _a.action == HardShot.ACTION and time > contact:
+			# The leg goes on through the ball, it does not stop where the ball was.
+			limbs.foot_follows = true
+			w = 1.0 - smoothstep(0.0, float(HardShot.value(_a.clip, "hard_reach_out", 0.2)), time - contact)
 		limbs.foot_weight = w * (1.0 - smoothstep(_n("reach_foot_near", 0.8), _n("reach_foot_far", 1.15), ground))
 	if _a.action == "roulette":
 		_soles_on_ball(limbs)

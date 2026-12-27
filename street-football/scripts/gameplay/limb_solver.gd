@@ -6,8 +6,9 @@ extends RefCounted
 
 ## a, b, c: hip, knee, ankle (or shoulder, elbow, wrist). Returns [turn of the upper bone, turn of
 ## the lower bone, where the end really is]: turns to put in front of the bones' global bases.
-## `stretch`: share of the full length the limb may reach.
-static func solve(a: Vector3, b: Vector3, c: Vector3, target: Vector3, stretch: float) -> Array:
+## `stretch`: share of the full length the limb may reach. `bend`: pulls the knee that way (a leg recorded almost
+## straight does not say which way it folds).
+static func solve(a: Vector3, b: Vector3, c: Vector3, target: Vector3, stretch: float, bend: Vector3 = Vector3.ZERO) -> Array:
 	var upper := a.distance_to(b)
 	var lower := b.distance_to(c)
 	var way := target - a
@@ -17,6 +18,7 @@ static func solve(a: Vector3, b: Vector3, c: Vector3, target: Vector3, stretch: 
 	var dir := way / length
 	length = clampf(length, absf(upper - lower) * 1.05, (upper + lower) * stretch)
 	var knee := arc(c - a, dir) * (b - a)
+	knee += bend
 	var side := knee - dir * knee.dot(dir)
 	if side.length() < upper * 0.001:
 		side = dir.cross(Vector3.RIGHT).cross(dir)

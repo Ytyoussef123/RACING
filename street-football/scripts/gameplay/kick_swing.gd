@@ -25,11 +25,19 @@ func ready(player: Player, ctx: MatchContext, action: String, way: Vector3, delt
 	if active():
 		_left -= delta
 		if _left > 0.0:
+			if action == HardShot.ACTION and RunOn.running(player) and ctx.possession.holder == player:
+				var rolls := HardShot.ball_speed(player.movement_shown(), Steering.flat(ctx.ball.position - player.position), Steering.flat(ctx.ball.velocity),
+					Steering.flat(player.motion.velocity), _left, delta)
+				ctx.ball.velocity.x = rolls.x
+				ctx.ball.velocity.z = rolls.z
 			return false
 		cancel()
 		return true
 	var seconds := seconds_for(action)
-	if player.selected:
+	if action == HardShot.ACTION:
+		# One last step first: without it his leg would jump from his stride to behind him.
+		seconds = player.last_step(action, way, seconds)
+	elif player.selected:
 		# The person has already waited for his finger to lift: his kick leaves sooner.
 		seconds = minf(seconds, _n("kick_swing_button_max", 0.12))
 	var closing := Steering.flat(ctx.ball.velocity - player.motion.velocity).length()
@@ -62,7 +70,15 @@ static func action_for(kind: String, lofted: bool, power: float, shot_type: Stri
 		return "chip"
 	if shot_type == "low" or shot_type == "curl":
 		return "kick_placed"
-	return "kick_power" if power >= _n("kick_swing_power_shot", 0.6) else "kick"
+	return shot_for(power)
+
+
+## Which shot plays at which power (the user's choice): a hard shot (HardShot varies them) above kick_swing_hard_shot of
+## the bar, below it the strong shot from kick_swing_power_shot, and under that the light one.
+static func shot_for(power: float) -> String:
+	if power > _n("kick_swing_hard_shot", 0.5):
+		return "kick_hard"
+	return "kick_power" if power >= _n("kick_swing_power_shot", 0.25) else "kick"
 
 
 ## Where a waiting kick will go (flat): a pass goes to a teammate near its aim, a shot to its point.

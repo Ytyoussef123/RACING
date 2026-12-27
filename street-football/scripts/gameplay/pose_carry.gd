@@ -19,6 +19,8 @@ var _jump: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
 var _jump_left: Array[float] = [0.0, 0.0]
 ## The leg that swings at the ball (0 left, 1 right, -1 none): it may go faster (carry_kick_speed).
 var kicking: int = -1
+## How much the knees are kept in front while the legs join a hard shot (0: as they are).
+var knees_ahead: float = 0.0
 var _hips_world: Vector3 = Vector3.ZERO
 var _left: float = 0.0
 var _seconds: float = 0.1
@@ -61,7 +63,7 @@ func finish(delta: float, skeleton: Skeleton3D, bones: Array[int], hips: int, se
 			# It steps over the ground, it does not slide on it.
 			foot.origin.y += sqrt(maxf(0.0, sin(part * PI))) * minf(_n("carry_step_lift", 0.07), Vector2(gap.x, gap.z).length() * 0.7)
 			foot.basis = Basis(Quaternion.IDENTITY.slerp(_feet_gaps[i][1], part)) * foot.basis
-			_stand(skeleton, legs[i], to_world.affine_inverse() * foot)
+			_stand(skeleton, legs[i], to_world.affine_inverse() * foot, knees_ahead)
 	_catch_jumps(delta, skeleton, hips, legs)
 	for bone in bones:
 		_shown[bone] = skeleton.get_bone_pose_rotation(bone)
@@ -98,15 +100,16 @@ func _catch_jumps(delta: float, skeleton: Skeleton3D, hips: int, legs: Array) ->
 		if _jump_left[i] <= 0.0:
 			continue
 		at.y += sqrt(maxf(0.0, sin(part * PI))) * minf(_n("carry_step_lift", 0.07), Vector2(_jump[i].x, _jump[i].z).length() * 0.7)
-		_stand(skeleton, legs[i], to_world.affine_inverse() * Transform3D(foot.basis, at))
+		_stand(skeleton, legs[i], to_world.affine_inverse() * Transform3D(foot.basis, at), knees_ahead)
 
 
 ## Bends the leg so that its foot is where it stood.
-static func _stand(skeleton: Skeleton3D, leg: Array, foot: Transform3D) -> void:
+static func _stand(skeleton: Skeleton3D, leg: Array, foot: Transform3D, ahead: float = 0.0) -> void:
 	var thigh := skeleton.get_bone_global_pose(leg[0])
 	var shin := skeleton.get_bone_global_pose(leg[1])
 	var ankle := skeleton.get_bone_global_pose(leg[2]).origin
-	var turns := LimbSolver.solve(thigh.origin, shin.origin, ankle, foot.origin, 0.999)
+	var turns := LimbSolver.solve(thigh.origin, shin.origin, ankle, foot.origin, 0.999,
+		Vector3.BACK * thigh.origin.distance_to(shin.origin) * ahead)
 	var above := skeleton.get_bone_global_pose(skeleton.get_bone_parent(leg[0])).basis
 	var new_thigh := (turns[0] as Basis) * thigh.basis
 	var new_shin := (turns[1] as Basis) * shin.basis

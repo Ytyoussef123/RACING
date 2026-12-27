@@ -129,7 +129,8 @@ static func shoot(handling: BallHandling, player: Player, ctx: MatchContext, tar
 		error *= float(Config.get_value("skills", "first_time_shot_error_mult", 0.6))
 	ctx.stats.shots[player.team.index] += 1
 	ctx.possession.last_shot_type = type
-	kick(handling, player, ctx, KickAccuracy.with_error(kick_velocity, error * type_error, ctx), spin, null, "shot")
+	kick(handling, player, ctx, KickAccuracy.with_error(kick_velocity, error * type_error, ctx), spin, null, "shot",
+		KickSwing.action_for("shot", false, charge, type) == "kick_hard")
 
 
 ## SHOOT in our own half: a long, high kick away from our goal, where the stick points; held, the
@@ -180,8 +181,8 @@ static func lofted_plan(player: Player, ctx: MatchContext, aim: Vector3, power: 
 
 
 static func kick(handling: BallHandling, player: Player, ctx: MatchContext, kick_velocity: Vector3, spin: float,
-		target: Player, kind: String) -> void:
-	var movement := _movement(player, kick_velocity, kind, ctx.possession.last_shot_type)
+		target: Player, kind: String, hard: bool = false) -> void:
+	var movement := "kick_hard" if hard else _movement(player, kick_velocity, kind, ctx.possession.last_shot_type)
 	player.ball_in_hands = false
 	ctx.possession.kicked(player, target, ctx.ball, kind)
 	player.animate_kick(movement, player.flat_distance_to(ctx.ball.position))

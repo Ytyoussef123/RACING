@@ -16,6 +16,8 @@ var keeper: Player
 var opponent: Team
 var brain: TeamBrain
 var tuning: AiTuning
+## The last hard shots its players showed, newest at the end (look only: HardShot.choose varies them).
+var hard_shots: Array[String] = []
 
 
 func own_goal_x(court: CourtData) -> float:

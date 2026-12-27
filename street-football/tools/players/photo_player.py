@@ -32,6 +32,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import glb_io  # noqa: E402
 import outfit  # noqa: E402
+import thigh_weights  # noqa: E402
 
 GAME = os.path.dirname(os.path.dirname(HERE))
 BODIES = os.path.join(GAME, "assets/art/players/bodies")
@@ -556,7 +557,9 @@ class Rig:
         head = stood[:, 1] > self.head
         w[head] = 0
         w[head, self.names.index("Head")] = 1
-        return w
+        # The crotch hold and the smoothing above leave the hips on the whole thigh, which then goes flat when
+        # the leg swings high (2026-12-27): below the hip the trunk lets go of it (thigh_weights.py).
+        return thigh_weights.release(pos, w, self.names, self.fit)
 
     def bend(self, w, pos):
         """The tidying above spreads a joint over the whole limb, which then bends like rubber: here an elbow, a
