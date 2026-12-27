@@ -1,7 +1,9 @@
 extends "res://tests/move_film.gd"
 ## Pictures of a model file (file=<path>) or of a man as the game shows him (man=man_1), standing, from the front, the back
-## and the right, all at the same size: out= name=. light=match: in the light of the match; paint=model: with
+## and the right (views=all: every 45 degrees), all at the same size: out= name=. light=match: in the light of the match; paint=model: with
 ## the plain colors of his model. (Audit of 2026-12-27.)
+
+const TURNS := {"front": 0.0, "back": 180.0, "right": -90.0, "left": 90.0, "front_left": 45.0, "front_right": -45.0, "back_left": 135.0, "back_right": -135.0}
 
 func _ready() -> void:
 	for arg in OS.get_cmdline_user_args():
@@ -38,6 +40,17 @@ func _ready() -> void:
 		doc.append_from_file(str(_opt["file"]), state)
 		subject = doc.generate_scene(state)
 		add_child(subject)
+		if str(_opt.get("photo", "")) != "":
+			# A body of the game in the pose of its file, with the colors of his model file.
+			for part: MeshInstance3D in subject.find_children("*", "MeshInstance3D", true, false):
+				var skin := StandardMaterial3D.new()
+				skin.albedo_texture = load(str(_opt["photo"]))
+				skin.roughness = 0.65
+				part.material_override = skin
+				if str(_opt.get("pose", "")) != "rest":
+					# As its skin was made on it: the pose of the model file.
+					part.skin = null
+					part.skeleton = NodePath("")
 		var box := AABB()
 		for m: Node in subject.find_children("*", "MeshInstance3D", true, false):
 			var b: AABB = (m as MeshInstance3D).global_transform * (m as MeshInstance3D).get_aabb()
@@ -61,11 +74,14 @@ func _ready() -> void:
 				plain.roughness = 0.65
 				plain.metallic_specular = 0.2
 				part.material_override = plain
-	for view: String in ["front", "back", "right"]:
-		var from: Vector3 = {"front": Vector3(0, 0, 4), "back": Vector3(0, 0, -4), "right": Vector3(-4, 0, 0)}[view]
+	var views: Array = ["front", "back", "right"]
+	if str(_opt.get("views", "")) == "all":
+		views += ["left", "front_left", "front_right", "back_left", "back_right"]
+	for view: String in views:
+		var from: Vector3 = Vector3.BACK.rotated(Vector3.UP, deg_to_rad(float(TURNS[view]))) * 4.0
 		cam.look_at_from_position(from + Vector3.UP * 0.92, Vector3.UP * 0.92, Vector3.UP)
 		cam.current = true
-		sun.rotation_degrees = Vector3(-40.0 if str(_opt.get("light", "")) == "match" else -35.0, {"front": 25.0, "back": 205.0, "right": -65.0}[view], 0.0)
+		sun.rotation_degrees = Vector3(-40.0 if str(_opt.get("light", "")) == "match" else -35.0, 25.0 + float(TURNS[view]), 0.0)
 		for i in range(3):
 			await get_tree().process_frame
 		await RenderingServer.frame_post_draw

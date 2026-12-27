@@ -6,7 +6,7 @@ extends Node
 ## Headless, without out=: the numbers only ("KICK FILM" lines). from, to: seconds around the contact.
 ## view: "side", "close" (his side, near), "back" (behind him) or "game" (the camera of a match). dump=<file>: where
 ## his joints are at every frame, for tools/motion_lab/smooth.py. Pictures: <case>_<number>.jpg, the contact is number 500.
-## trail=1: the way of the ball drawn behind it. style=a, b or c: only that hard shot. foot=left or right: the leg he kicks with; without it, his good one. series=shot:66,shot_sprint:74: cases in a row, each with its own press, as in one match
+## trail=1: the way of the ball drawn behind it. style=a, b or c: only that hard shot. foot=left or right: the leg he kicks with; without it, his choice (good=left or right: his good foot). series=shot:66,shot_sprint:74: cases in a row, each with its own press, as in one match
 ## (the hard shots vary); pictures <place in the row>_<case>_<number>.jpg.
 
 const MATCH_SCENE := preload("res://scenes/match/match.tscn")
@@ -56,6 +56,8 @@ var _dump := ""
 var _rows: Array = []
 var _every := 2
 var _foot := 0.0
+## His good foot (empty: his own); he chooses the leg himself, as in a match.
+var _good := ""
 var _trail: MultiMeshInstance3D = null
 var _series: PackedStringArray = []
 var _prefix := ""
@@ -93,6 +95,8 @@ func _ready() -> void:
 				_dump = parts[1]
 			"foot":
 				_foot = -1.0 if parts[1] == "left" else 1.0 if parts[1] == "right" else 0.0
+			"good":
+				_good = parts[1]
 			"series":
 				_series = parts[1].split(",")
 			"trail":
@@ -175,6 +179,8 @@ func _play(name: String, contact: int) -> int:
 			a = p
 			break
 	DumpBones.dress(a)
+	if not _good.is_empty():
+		a.preferred_foot = _good
 	var b: Player = ctx.teams[0].outfield()[3] if ctx.teams[0].outfield()[3] != a else ctx.teams[0].outfield()[2]
 	var way: Vector3 = (setup.get("way", Vector3.RIGHT) as Vector3).normalized()
 	var shot := str(setup["kind"]) == "shot"
