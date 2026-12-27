@@ -274,12 +274,16 @@ func _radius() -> float:
 	return float(Config.get_value("ball", "radius", 0.11))
 
 
-## The user's hard shot (kick_power) plays above half of the bar, and only for a shot with no slide.
+## Which shot plays at which power (the user's choice): his hard shot above half of the bar, the strong one at half and
+## below, the light one for a short press; and only for a shot with no slide.
 func _test_hard_shot() -> void:
-	_check("half of the bar keeps the usual shot", KickSwing.action_for("shot", false, 0.5, "") == "kick")
-	_check("above half of the bar, the hard shot", KickSwing.action_for("shot", false, 0.51, "") == "kick_power")
+	_check("a short press keeps the light shot", KickSwing.action_for("shot", false, 0.1, "") == "kick")
+	_check("half of the bar plays the strong shot", KickSwing.action_for("shot", false, 0.5, "") == "kick_power"
+		and KickSwing.action_for("shot", false, 0.3, "") == "kick_power")
+	_check("above half of the bar, the hard shot", KickSwing.action_for("shot", false, 0.51, "") == "kick_hard")
 	_check("a slide on SHOOT keeps its own movement", KickSwing.action_for("shot", false, 0.9, "low") == "kick_placed"
 		and KickSwing.action_for("shot", false, 0.9, "chip") == "chip")
-	var setup: Dictionary = (Config.get_value("body", "model_clips", {}) as Dictionary)["kick_power"]
-	var clip := ModelLibrary.animation_named(str(setup["scene"]), str(setup["anim"]))
-	_check("the hard shot's movement is in motions.glb", clip != null and clip.length > 1.2)
+	for action: String in ["kick_power", "kick_hard"]:
+		var setup: Dictionary = (Config.get_value("body", "model_clips", {}) as Dictionary)[action]
+		var clip := ModelLibrary.animation_named(str(setup["scene"]), str(setup["anim"]))
+		_check("%s has its own movement" % action, clip != null and clip.length > float(setup["start"]))

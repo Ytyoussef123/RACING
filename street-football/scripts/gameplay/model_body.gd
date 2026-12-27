@@ -29,6 +29,7 @@ var limbs: LimbPlacer = LimbPlacer.new()
 var started: int = 0
 var started_lead: float = 0.0
 var _carry: PoseCarry = PoseCarry.new()
+var _hard: HardShot = HardShot.new()
 ## The pose of the movements (bones' local turns, place of the hips), before `limbs`.
 var _locals: Array[Quaternion] = []
 var _hips_at: Vector3 = Vector3.ZERO
@@ -206,6 +207,11 @@ func swinging_foot(seconds: float) -> float:
 	return -1.0 if ahead < 0.5 else 1.0
 
 
+## Seconds before the ball that a hard shot needs from the stride he is in (HardShot).
+func last_step(foot: float) -> float:
+	return HardShot.lead_for(_phase, foot, _run)
+
+
 ## Where the stride is: 1 when his weight is on the right leg, -1 on the left one.
 func over_right_leg() -> float:
 	return cos((_phase - float(_cfg("model_left_front_phase", 0.22)) + 0.25) * TAU) * -1.0
@@ -316,6 +322,11 @@ func apply(delta: float, p: RigPose, action: String, time: float, duration: floa
 		var at := float(setup.get("start", 0.0)) + from_key
 		if setup.has("clock"):
 			at = _clock_at(setup["clock"], time)
+		if action == HardShot.ACTION:
+			at = maxf(0.0, float(setup.get("start", 0.0)) + _hard.at(started, time, lead, _phase, side, _run))
+			var step := _hard.landing(time, lead, side, _phase_rate)
+			if step >= 0.0:
+				_phase = step
 		if clip_at >= 0.0:
 			at = clip_at
 		_mix(key, at, w, side < 0.0)

@@ -19,6 +19,14 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
+### 2026-12-27 (2): the old shot is back, the hard shot is an extra one and joins the run (no APK)
+- User, on the first version: the old shot must stay, the hard one is another type of shot (his choice: "Hard above 50%"); side by side good from the back, but the head turned left at the end and the left hand was squeezed; in the game there was no link with a normal human movement: "the same logic of hard, but humanize it".
+- Three shots by the bar (`KickSwing.shot_for`): light `kick` under 0.25 (as before the hard shot), the old strong shot `kick_power` (`frappe_puissante`) from 0.25 to 0.5, the hard shot `kick_hard` (`frappe_lourde_video`) above 0.5. Two numbers: `kick_swing_power_shot`, `kick_swing_hard_shot`.
+- Capture: solved again with the hands straight, the left arm at its real depth, the head on the ball then on the goal.
+- What was wrong in the game, measured frame by frame: his leg was held back as a "jump" for 5 frames then let go (no `kick_shapes` entry, so PoseCarry did not know it was a kick); the clip started 0.12 s before the ball whatever the stride; the foot stopped where the ball had been; the ball was 0.3 to 0.76 m ahead instead of about 0.45; both feet landed on the wrong side of the ball because the man of the video leans 30 degrees to one side; the knee could fold backward.
+- Now (`HardShot`): he takes the end of his stride first (0.2 to 0.38 s, 0.28 standing), the ball rolls to where the foot hits it, the other foot lands beside it, the leg goes on through the ball, and his running cycle is set so that he lands into his run. The ball leaves 13 to 23 frames after the finger (17 standing), the old shots still 8.
+- Measured with the new `tools/motion_lab/smooth.py` on 14 runs (7 strides, run and sprint) and standing: foot 0 to 3 cm from the ball; hips pushed up or down 24 to 48 m/s2 (first version 80, old shot 39). Films from the side and behind, and a crossing run. All 21 CI suites 0 failures. Not tested on a phone.
+
 ### 2026-12-27: the user's hard shot above 50 % of the bar (no APK: the user said to wait)
 - User: a video of a real hard shot and its DeepMotion file, "The hard shoot if the shoot powe is upper than 50%", and for all these moves: our player beside his video, exactly the same, checked before he sees it.
 - The DeepMotion file could not be used as it was: the camera of the video turns 48 degrees to follow him and the file ignored it, he floated up to 1 m after the first second, and the leg only lifted its knee, it never swung through the ball. It was solved again from the video: camera turn from the background, joints read picture by picture (MediaPipe, on this computer), then the smallest change of each joint with planted feet on the ground. The video is at real speed (foot 17 m/s): no `slowed`. He kicks with his left foot: mirrored for the clip.

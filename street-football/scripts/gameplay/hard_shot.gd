@@ -1,0 +1,90 @@
+class_name HardShot
+extends RefCounted
+## Joins the hard shot (the user's video) to the run (look only). The movement starts at the moment of its run-up that
+## looks like the stride he is in, catches up during his last step, and plays the strike at its own speed. After the
+## landing on the kicking foot, his running cycle is set to the same step, so his legs go on running from there.
+## The ball leaves when the game says (KickSwing). Numbers: data/config/animation.json (hard_*).
+
+const ACTION := "kick_hard"
+
+## Seconds before the ball where the movement starts for this shot.
+var _from: float = 0.0
+var _serial: int = -1
+var _landed: bool = false
+
+
+## Where the movement is: seconds from the ball. `serial` changes with every movement; `phase`: his stride (0..1);
+## `run`: how much he runs (0..1).
+func at(serial: int, time: float, lead: float, phase: float, side: float, run: float) -> float:
+	if serial != _serial and time < lead:
+		_serial = serial
+		_landed = false
+		_from = lerpf(_n("hard_stand", 0.3), _enter(fposmod(phase + (0.0 if side >= 0.0 else 0.5), 1.0)), run)
+	if lead <= 0.0:
+		return time
+	var left := lead - time
+	var whip := minf(_n("hard_whip", 0.1), lead)
+	if left <= whip or lead <= whip:
+		return -left
+	return -(whip + (left - whip) * (maxf(_from, whip) - whip) / (lead - whip))
+
+
+## Seconds he needs before the ball: the end of his stride, then the strike. A stride that is already the last step
+## leaves sooner; one that has just begun is played a little faster (hard_catch_up) and waits hard_lead_max at most.
+static func lead_for(phase: float, side: float, run: float) -> float:
+	var step := _enter(fposmod(phase + (0.0 if side >= 0.0 else 0.5), 1.0))
+	var whip := _n("hard_whip", 0.1)
+	var running := clampf(whip + (step - whip) / _n("hard_catch_up", 1.15), _n("hard_lead_min", 0.2), _n("hard_lead_max", 0.38))
+	return lerpf(_n("hard_lead_stand", 0.28), running, run)
+
+
+## While he takes his last step the ball rolls as far ahead of him as his foot will hit it: less or more slowed by the
+## ground than usual, never pushed forward. Returns its new speed (flat). `gap`: from him to the ball, flat.
+static func ball_speed(gap: Vector3, ball: Vector3, him: Vector3, left: float, delta: float) -> Vector3:
+	var way := him.normalized()
+	if way == Vector3.ZERO or left < delta or gap.dot(way) < 0.0:
+		return ball
+	var ahead := him.length() + (_n("hard_ball_ahead", 0.42) - gap.dot(way)) / left
+	var now := ball.dot(way)
+	return ball + way * clampf(ahead - now, -_n("hard_ball_brake", 14.0) * delta, _n("hard_ball_keep", 9.0) * delta)
+
+
+## His hips lean away over the standing foot while the leg swings wide, as in the video: how far (m) to that side now.
+static func aside(time: float, lead: float) -> float:
+	if lead <= 0.0:
+		return 0.0
+	var after := time - lead
+	# A short last step leaves less time to lean.
+	return _n("hard_aside", 0.31) * clampf(lead / _n("hard_aside_full", 0.3), 0.0, 1.0) * (smoothstep(-minf(lead, _n("hard_aside_from", 0.27)), -0.05, after) if after < 0.0 else 1.0 - smoothstep(0.08, _n("hard_aside_out", 0.55), after))
+
+
+## His last step is in the air: the foot that will stand beside the ball.
+static func stepping(time: float, lead: float) -> bool:
+	return lead > _n("hard_step_from", 0.27) and time > lead - _n("hard_step_from", 0.27) and time < lead - _n("hard_stand_down", 0.07)
+
+
+## The phase his stride must have now to land into it, once per shot; -1: leave it.
+func landing(time: float, lead: float, side: float, rate: float) -> float:
+	var after := time - lead
+	if _landed or after < 0.1:
+		return -1.0
+	_landed = true
+	return fposmod(_n("hard_run_phase", 0.93) + (0.0 if side >= 0.0 else 0.5) - rate * (_n("hard_run_at", 0.5) - after), 1.0)
+
+
+## How much of the movement shows `after` seconds from the ball: running, he lands first; standing, he only puts his foot down.
+static func weight(after: float, speed: float) -> float:
+	var run := smoothstep(1.2, 3.0, speed)
+	return 1.0 - smoothstep(lerpf(_n("hard_through_stand", 0.16), _n("hard_through", 0.38), run), lerpf(_n("hard_out_stand", 0.56), _n("hard_out", 0.62), run), after)
+
+
+static func _enter(phase: float) -> float:
+	var list: Array = Config.get_value("animation", "hard_enter", [[0.0, 0.25], [1.0, 0.25]])
+	for i in range(1, list.size()):
+		if phase <= float(list[i][0]):
+			return remap(phase, float(list[i - 1][0]), float(list[i][0]), float(list[i - 1][1]), float(list[i][1]))
+	return float(list[-1][1])
+
+
+static func _n(key: String, fallback: float) -> float:
+	return float(Config.get_value("animation", key, fallback))

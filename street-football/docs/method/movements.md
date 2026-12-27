@@ -78,6 +78,10 @@ We tried five ways. From the best to the worst:
 | Feet slide | The body moves faster than the steps | `FootPlanter`; the clip stays on the spot, the game moves the body. `feet_test`: average 0.3 m/s at most |
 | The leg stops at the ball, the pass looks weak | The foot was held at the ball | The foot lets go at once and finishes its swing |
 | Stiff legs, he brakes when PASS is held on the run | The body waited in the wind-up pose | A held button never brakes or freezes him: `run_on.gd`, `model_windup_weight` 0 |
+| A captured kick has no link with the run | The clip starts at a fixed moment, whatever the stride | Let the stride choose the moment and how long the swing lasts, land into the running cycle (`HardShot`, `hard_enter`); measure with `tools/motion_lab/smooth.py` on several strides (`press=`) |
+| The leg freezes, then jumps at the ball | PoseCarry takes a fast leg for a jump | The movement needs an entry in `kick_shapes`, even with zeros |
+| The foot stops at the ball | It is held where the ball was | `foot_follows`: what the foot was away from its movement fades, the movement goes on |
+| The legs cross at the ball | The man of the video leans to one side, the ball of the game is in front | Less side lean (`soft` in `captured_moves.py`), hips over the standing foot (`hard_aside`), standing foot set beside the ball |
 | The pass leaves late after the button | A long swing before the contact | At most 0.12 s for a person's kick (`kick_swing_button_max`); an early tap waits for the ball. Measure with `tests/button_delay_lab.tscn` |
 | The limbs jump between two movements | Each clip began from its own pose | `PoseCarry` starts each one from the pose he is in |
 | He turns twice when he receives | He faced the ball, then his way | One turn, toward the meeting point (`reception.gd`) |

@@ -179,6 +179,11 @@ func animate_kick(action: String, reach: float, lead: float = 0.0, way: Vector3 
 	_animator.use_clip(CrossKick.movement(self, action, way))
 
 
+## Seconds his last step takes before a hard shot, from the stride he is in (HardShot).
+func last_step(action: String, way: Vector3, usual: float) -> float:
+	return usual if _animator.model == null else _animator.model.last_step(KickStance.foot(self, action, way))
+
+
 ## Dribble touch with the right (+1) or left (-1) foot: the foot reaches the ball in `lead` seconds.
 func animate_touch(side: float, lead: float, turning: bool = false) -> void:
 	_animator.play_touch(side, lead, turning)
