@@ -67,8 +67,10 @@ static func animation_named(path: String, anim_name: String) -> Animation:
 			if player != null:
 				for full_name in player.get_animation_list():
 					var anim := player.get_animation(full_name)
+					var own := str(full_name).get_slice("/", str(full_name).get_slice_count("/") - 1)
+					ClipCleaner.clean(anim, own)
 					found[str(full_name)] = anim
-					found[str(full_name).get_slice("/", str(full_name).get_slice_count("/") - 1)] = anim
+					found[own] = anim
 			node.free()
 		_libraries[path] = found
 	return _libraries[path].get(anim_name, null)

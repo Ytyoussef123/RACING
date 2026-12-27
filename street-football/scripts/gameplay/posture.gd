@@ -57,5 +57,11 @@ func stand(reach: Array[Vector3], length: float, resting: float) -> Vector3:
 	return (move + Vector3.UP * maxf(0.0, up)) * tall
 
 
+## animation.json, asked for many times a picture.
+static var _numbers: Dictionary = {}
+
+
 static func _n(key: String, fallback: float) -> float:
-	return float(Config.get_value("animation", key, fallback))
+	if _numbers.is_empty():
+		_numbers = Config.get_section("animation")
+	return _numbers.get(key, fallback)

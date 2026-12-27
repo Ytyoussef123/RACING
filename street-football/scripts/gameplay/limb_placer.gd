@@ -47,6 +47,8 @@ var stand_weight: float = 0.0
 var stand_comes: bool = false
 ## The foot that meets the ball swings low over the ground: it does not stand there.
 var kick_swings: bool = false
+## Another movement started at this picture (ModelBody).
+var rejoins: bool = false
 ## Hips lowered by this much (m).
 var crouch: float = 0.0
 ## Hips carried this far over the standing foot (world, flat); a foot in the air goes with them.
@@ -81,6 +83,8 @@ var _feet: Array[FootPlanter] = [FootPlanter.new(), FootPlanter.new()]
 var _legs: Array = []
 var _arms: Array = []
 var _trunk: Array[int] = []
+## The axis of each knee (left, right), in the thigh's own space.
+var _hinges: Array[Vector3] = []
 var _toe_rest: float = 0.0
 var _ankle_rest: float = 0.0
 var _hips_drop: float = 0.0
@@ -98,6 +102,7 @@ func setup(clips: ClipBlender, straight: bool = false) -> void:
 	var b := clips.bones
 	for side in ["Left", "Right"]:
 		_legs.append([b[side + "UpLeg"], b[side + "Leg"], b[side + "Foot"], b[side + "ToeBase"]])
+		_hinges.append(_s.get_bone_global_rest(b[side + "UpLeg"]).basis.orthonormalized().inverse() * Vector3.RIGHT)
 		_arms.append([b[side + "Arm"], b[side + "ForeArm"], b.get(side + "Hand", b[side + "ForeArm"])])
 	for key in ["Hips", "Spine", "Spine1", "Spine2", "Neck", "Head"]:
 		if b.has(key):
@@ -119,6 +124,22 @@ func reset() -> void:
 ## Both legs (thigh, shin, foot, toes), left first.
 func legs() -> Array:
 	return _legs
+
+
+## The axis of each knee, in its thigh's own space.
+func hinges() -> Array[Vector3]:
+	return _hinges
+
+
+## The ball of each foot from its ankle (m), in the foot's own space.
+func toes() -> Array[Vector3]:
+	var unit := _s.global_basis.get_scale().y
+	return [_origin[_legs[0][3]] * unit, _origin[_legs[1][3]] * unit]
+
+
+## How high the ball of a foot that stands on the ground is (world).
+func floor_height() -> float:
+	return (_s.global_transform * Vector3(0.0, _toe_rest, 0.0)).y
 
 
 ## Finishes the pose: `locals` and `hips_at` come from the movements and are left untouched.
@@ -160,16 +181,20 @@ func place(delta: float, locals: Array[Quaternion], hips_at: Vector3) -> void:
 		var planter := _feet[i]
 		if plant > 0.01:
 			# The other foot is on its way beside the ball: it passes low over the ground, it does not stand there yet.
-			var over := 0.2 if stand_comes and (foot_side < 0.0) != (i == 0) else 0.0
-			if kick_swings and (foot_side < 0.0) == (i == 0):
-				over = 0.2
-			planter.update(delta, to_world * toe + shift, sole + over, yaw, standing, _feet[1 - i].step_left > 0.0)
+			var on_way := stand_comes and (foot_side < 0.0) != (i == 0) or kick_swings and (foot_side < 0.0) == (i == 0) \
+				or foot_weight > 0.02 and not foot_on_top and (foot_side < 0.0) == (i == 0)
+			if rejoins:
+				planter.rejoin(to_world * toe + shift, sole, standing)
+			planter.update(delta, to_world * toe + shift, sole, yaw, standing, _feet[1 - i].step_left > 0.0, on_way)
 		else:
 			planter.reset()
 		var twist := Basis(Vector3.UP, planter.twist * plant)
 		var goal := to_world * (toe + twist * (ankle - toe)) + shift + planter.offset * plant
-		goal.y += (planter.lift + maxf(0.0, -sole) - maxf(0.0, sole) * planter.press) * plant
+		goal.y += planter.lift * plant
 		foot = twist * foot
+		# The leg hangs from the hips where they really are.
+		var new_hip := hips_pos + hips_basis * _origin[leg[0]]
+		var hip_there := to_world * new_hip
 		if stand_weight > 0.001 and (foot_side < 0.0) != (i == 0):
 			# Flat on the ground, pointing the way he looks.
 			var flat := _s.get_bone_global_rest(leg[2]).basis.orthonormalized()
@@ -178,7 +203,7 @@ func place(delta: float, locals: Array[Quaternion], hips_at: Vector3) -> void:
 			# On its way there it steps over the ground, it does not slide on it.
 			var far := Vector2(spot.x - goal.x, spot.z - goal.z).length()
 			spot.y = _ankle_rest * unit
-			goal = goal.lerp(spot, stand_weight)
+			goal = LimbSolver.swing(hip_there, goal, spot, stand_weight)
 			goal.y += sqrt(maxf(0.0, sin(stand_weight * PI))) * minf(_n("stance_step_lift", 0.09), far * 0.5)
 			if stand_weight > 0.95:
 				planter.hold(to_world * toe + shift, spot - to_world * ankle - shift, yaw)
@@ -187,15 +212,21 @@ func place(delta: float, locals: Array[Quaternion], hips_at: Vector3) -> void:
 		if foot_weight > 0.001 and (foot_side < 0.0) == (i == 0):
 			if not foot_follows:
 				_foot_away = _ankle_at_ball(to_world, foot * _origin[leg[3]], unit) - goal
-			goal += _foot_away * foot_weight
-		# The leg hangs from the hips where they really are.
-		var new_hip := hips_pos + hips_basis * _origin[leg[0]]
+			# Over the ground, there and back.
+			var step := Vector2(_foot_away.x, _foot_away.z).length()
+			goal = LimbSolver.swing(hip_there, goal, goal + _foot_away, foot_weight)
+			goal.y += pow(sin(foot_weight * PI), 2.0) * minf(_n("reach_step_lift", 0.06), step * 0.3)
+		# Neither its toes nor its ankle go into the ground on the way.
+		var toe_at := goal.y + (to_world.basis * (foot * _origin[leg[3]])).y
+		goal.y += maxf(0.0, maxf(floor_height() - toe_at, (to_world * Vector3(0.0, _ankle_rest * 0.7, 0.0)).y - goal.y)) * plant
 		var goal_here := to_skeleton * goal
 		var length := hip.distance_to(knee) + knee.distance_to(ankle)
 		if not (foot_rises and (foot_side < 0.0) == (i == 0)):
 			wanted_drop = maxf(wanted_drop, new_hip.distance_to(goal_here) - length * _n("plant_leg_stretch", 0.995))
 		# Left too far behind to stay on the ground: it lifts instead of being dragged.
-		if planter.planted and (new_hip.distance_to(goal_here) - length) * unit > _n("plant_overreach", 0.05):
+		# The same when his body comes down on it.
+		if planter.planted and ((new_hip.distance_to(goal_here) - length) * unit > _n("plant_overreach", 0.05) \
+				or new_hip.distance_to(goal_here) < length * _n("plant_underreach", 0.4)):
 			planter.let_go()
 		foot_at[i] = goal + to_world.basis * (foot * _origin[leg[3]]) * 0.5
 		foot_down[i] = planter.planted
@@ -203,7 +234,15 @@ func place(delta: float, locals: Array[Quaternion], hips_at: Vector3) -> void:
 		var bend := Vector3.ZERO
 		if knee_ahead > 0.0 and foot_weight > 0.001 and (foot_side < 0.0) == (i == 0):
 			bend = warp * Vector3.BACK * hip.distance_to(knee) * knee_ahead * foot_weight
-		var turns := LimbSolver.solve(new_hip, knee + moved, ankle + moved, goal_here, _n("plant_leg_stretch", 0.995), bend)
+		var turns := LimbSolver.solve(new_hip, knee + moved, ankle + moved, goal_here, _n("plant_leg_stretch", 0.995), bend, false, thigh * _hinges[i])
+		var heel := _raise_heel(turns, foot * _origin[leg[3]], foot_down[i])
+		if heel > 0.0:
+			# His ankle cannot fold more: the heel comes up over the toes that stay down.
+			var tilt := Basis((turns[0] as Basis) * thigh * _hinges[i], heel)
+			if foot_down[i]:
+				goal_here += foot * _origin[leg[3]] - tilt * foot * _origin[leg[3]]
+				turns = LimbSolver.solve(new_hip, knee + moved, ankle + moved, goal_here, _n("plant_leg_stretch", 0.995), bend, false, thigh * _hinges[i])
+			foot = tilt * foot
 		thigh = (turns[0] as Basis) * thigh
 		shin = (turns[1] as Basis) * shin
 		_pose(leg[0], hips_basis, thigh)
@@ -215,6 +254,21 @@ func place(delta: float, locals: Array[Quaternion], hips_at: Vector3) -> void:
 	_s.set_bone_pose_position(hips_bone, hips_pos)
 	_s.set_bone_pose_rotation(hips_bone, hips_basis.get_rotation_quaternion())
 	_place_trunk(locals, hips_turn, hips_basis, hips_pos, lean, to_skeleton)
+
+
+## How much the heel must come up (radians) so that the foot is not folded toward the shin more than a
+## person's: `turns` from LimbSolver, `toe` from the ankle.
+func _raise_heel(turns: Array, toe: Vector3, down: bool) -> float:
+	var up := (turns[3] as Vector3) - (turns[2] as Vector3)
+	var fold := up.angle_to(toe)
+	var least := deg_to_rad(_n("ankle_least_degrees", 78.0))
+	var soft := deg_to_rad(_n("ankle_soft_degrees", 14.0))
+	if fold >= least + soft:
+		return 0.0
+	# It gives way little by little before the limit.
+	var allowed := least + soft * exp((fold - least - soft) / soft)
+	# The knee folds as the ankle rises, which closes the ankle again: a little more.
+	return (allowed - fold) * (1.35 if down else 1.0)
 
 
 ## Standing still: the hips above the feet, and up to where the straighter leg is almost stretched (the
@@ -336,5 +390,11 @@ func _pose(bone: int, parent: Basis, turned: Basis) -> void:
 	_s.set_bone_pose_rotation(bone, (parent.inverse() * turned).get_rotation_quaternion())
 
 
+## animation.json, asked for many times a picture.
+static var _numbers: Dictionary = {}
+
+
 static func _n(key: String, fallback: float) -> float:
-	return float(Config.get_value("animation", key, fallback))
+	if _numbers.is_empty():
+		_numbers = Config.get_section("animation")
+	return _numbers.get(key, fallback)

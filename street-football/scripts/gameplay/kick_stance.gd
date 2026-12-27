@@ -114,5 +114,11 @@ static func _list(key: String) -> Array:
 	return Config.get_value("animation", key, [])
 
 
+## animation.json, asked for many times a picture.
+static var _numbers: Dictionary = {}
+
+
 static func _n(key: String, fallback: float) -> float:
-	return float(Config.get_value("animation", key, fallback))
+	if _numbers.is_empty():
+		_numbers = Config.get_section("animation")
+	return _numbers.get(key, fallback)

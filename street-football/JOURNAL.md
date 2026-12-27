@@ -19,6 +19,12 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
+### 2026-12-27: runs, passes and crosses that flow, and the eyes of the crosser (no APK: the user said to wait)
+- User: "smooth and human as possible"; hands and feet not smooth at their limits; a crosser should look at the side he aims at, glance at the ball, strike, look back; then go on with all the other movements.
+- Measured 48 situations bone by bone. The main cause was not the recordings but our own layers on top of them: feet pinned in the middle of the swing, joins that began from a stop, knees locked at full length. Details, numbers and limits: `docs/features/player-body-and-animation.md`.
+- Controls answer as fast as before. All 24 suites 0 failures, with the new `smooth_test`. Not tested on a phone. Shots not looked at yet: another branch is making the curled shot.
+- Left: dribble touches with a foot that is high behind him (0.1 s is short), cuts, falls and tackles; the edge of the shirt over the shorts.
+
 ### 2026-12-27: hips, knees and elbows bend like flesh on every player (no APK: the user said to wait)
 - User: the joints do not feel normal, "comme deux parties physiques qui sont collées par des vis", above all between the belly and the leg. He asked to go over every movement of the game "with a specific artist" and to make them as smooth as possible.
 - Cause of the screwed look, seen in films from the side before any change: the skin near a joint was shared between its two bones only, so it could only make a corner: a pinch in front of the hip, a flat buttock with a hard edge behind.

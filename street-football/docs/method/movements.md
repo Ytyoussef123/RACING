@@ -87,12 +87,15 @@ We tried five ways. From the best to the worst:
 | The foot has already passed the ball at the contact | The clip's contact is a few hundredths late | Print toe and ball one frame before the contact; move `start` earlier, and `hard_enter` by the same |
 | The legs cross at the ball | The man of the video leans to one side, the ball of the game is in front | Less side lean (`soft` in `captured_moves.py`), hips over the standing foot (`hard_aside`), standing foot set beside the ball |
 | The pass leaves late after the button | A long swing before the contact | At most 0.12 s for a person's kick (`kick_swing_button_max`); an early tap waits for the ball. Measure with `tests/button_delay_lab.tscn` |
+| Short, broken strides, the knee snaps straight (2026-12-27) | The foot was planted in the middle of its swing, when it passes low | It lands only once it goes slowly over the ground (`plant_land_speed`). Look at the foot's speed in the world, not only its height |
+| A jolt at each join although the pose is joined (2026-12-27) | The join began from a stop: a leg at 12 m/s was halted in one picture | Keep the speed (`Glide`). Measure with `tools/motion_lab/joints.py` |
+| The foot goes through the hip on its way to the ball (2026-12-27) | A straight line from behind him to the ball | `LimbSolver.swing` |
 | The limbs jump between two movements | Each clip began from its own pose | `PoseCarry` starts each one from the pose he is in |
 | He turns twice when he receives | He faced the ball, then his way | One turn, toward the meeting point (`reception.gd`) |
 | He is folded in two when he turns back | Pose made by hand | A recorded turn |
 | He starts and stops like a robot | Too much acceleration | Softer values in `player.json` |
 | The U-turn became late after a change of the sprint | The ball went further ahead | He brakes at once. Test the neighbours (step 11) |
-| The ball leaves before the foot is there (2026-12-26) | It depends on the stride: one film looks right, the next one misses by 0.7 m. The foot's speed limit held it back | `carry_kick_speed`; check 6 strides with `tests/kick_film.tscn -- press=62` to `86` |
+| The ball leaves before the foot is there (2026-12-26) | It depends on the stride: one film looks right, the next one misses by 0.7 m. The foot's speed limit held it back | `carry_kick_change`; check 6 strides with `tests/kick_film.tscn -- press=62` to `86` |
 | Kicks look small (2026-12-26) | A button kick enters the recording 0.12 s before the ball, after the backswing | `KickShape` adds it without making the button slower |
 | Two different kicks look the same | One gesture for both | One clip per situation; compare them side by side |
 | The kicker in the video is left-footed | | Mirror it, our clips kick with the right foot (`mirror` in `TAKES`) |

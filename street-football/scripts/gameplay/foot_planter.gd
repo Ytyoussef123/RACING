@@ -1,27 +1,37 @@
 class_name FootPlanter
 extends RefCounted
 ## Keeps one foot still on the ground while the body moves over it (look only).
-## The movements come from recordings played on the spot: the game moves the player. As soon as the
-## recorded foot is down, its place in the world is kept; when it lifts, it goes back to the recorded
-## place during its swing. Standing, a foot left too far from the body makes a small step.
+## The movements come from recordings played on the spot: the game moves the player. When the recorded
+## foot comes down it slows and stops where it lands; when it lifts, it goes back to the recorded
+## place during its swing, starting from the speed it has (Glide): nothing jumps at the landing nor
+## at the lift. Standing, a foot left too far from the body makes a small step.
 ## Lengths in meters. Numbers: data/config/animation.json (plant_*).
 
-## Moved from the recorded place by this much, in the world (flat).
+## Moved from the recorded place by this much, in the world (y: on the ground or going there, its sole
+## is lower or higher than the recorded one).
 var offset: Vector3 = Vector3.ZERO
 ## Turned from the recorded direction by this much (radians around the vertical).
 var twist: float = 0.0
 ## Height added while it steps.
 var lift: float = 0.0
 var planted: bool = false
-## 1: its sole rests on the ground, 0: at its recorded height.
-var press: float = 0.0
 ## A step in progress: seconds left (0: none).
 var step_left: float = 0.0
 
 var _spot: Vector3 = Vector3.ZERO
 var _yaw: float = 0.0
-var _step_from: Vector3 = Vector3.ZERO
-var _step_twist: float = 0.0
+var _step_far: float = 0.0
+## The landing, and the way back to the recorded place.
+var _land: Glide = Glide.new()
+var _back: Glide = Glide.new()
+var _twist_from: float = 0.0
+var _clear: float = 0.0
+## The recorded place at the last picture, how fast it went, and how fast the foot shown goes.
+var _was: Vector3 = Vector3.INF
+var _speed: Vector3 = Vector3.ZERO
+var _raw_speed: Vector3 = Vector3.ZERO
+var _shown: Vector3 = Vector3.INF
+var _shown_speed: Vector3 = Vector3.ZERO
 
 
 func reset() -> void:
@@ -30,51 +40,105 @@ func reset() -> void:
 	lift = 0.0
 	planted = false
 	step_left = 0.0
+	_back.stop()
+	_land.stop()
+	_was = Vector3.INF
+	_shown = Vector3.INF
 
 
 ## `at`: the recorded place of the foot in the world now. `height`: how high its sole is above the
 ## ground. `yaw`: where the body looks. `standing`: 1 standing still, 0 running. `other_steps`: the
-## other foot is in the air for a step.
-func update(delta: float, at: Vector3, height: float, yaw: float, standing: float, other_steps: bool) -> void:
-	var flat := Vector3(at.x, 0.0, at.z)
-	press = move_toward(press, 1.0 if planted else 0.0, delta * (_n("plant_press_rate", 14.0) if planted else _n("plant_lift_rate", 45.0)))
+## other foot is in the air for a step. `free`: it swings low, it does not land.
+func update(delta: float, at: Vector3, height: float, yaw: float, standing: float, other_steps: bool, free: bool = false) -> void:
+	# On the ground y is how high the sole is.
+	var there := Vector3(at.x, height, at.z)
+	var dt := maxf(0.0001, delta)
+	var now := Vector3.ZERO if _was == Vector3.INF else ((there - _was) / dt).limit_length(_n("plant_speed_most", 14.0))
+	# On a slow phone the movements are read every other picture: the speed between two is the mean.
+	_speed = now if FrameRate.full_motion else (now + _raw_speed) * 0.5
+	_raw_speed = now
+	_was = there
 	if step_left > 0.0:
 		_step(delta)
+	else:
+		_stand_or_swing(delta, there, yaw, standing, other_steps, free)
+	# Never under the ground, and over it as long as it goes fast: a sole does not scrape.
+	var shown := there + offset
+	var goes := 0.0 if _shown == Vector3.INF else Vector2(shown.x - _shown.x, shown.z - _shown.z).length() / dt
+	var clear := smoothstep(_n("plant_clear_from", 1.0), _n("plant_clear_to", 5.0), goes) * _n("plant_clear_height", 0.045)
+	_clear = lerpf(_clear, clear, 1.0 - exp(-_n("plant_clear_rate", 40.0) * dt))
+	# Added little by little: a foot that is high already keeps its way.
+	var high := maxf(0.0, shown.y)
+	shown.y = maxf(high, high + _clear * (1.0 - smoothstep(0.0, _n("plant_clear_height", 0.045) * 2.0, high)))
+	offset.y = shown.y - height
+	_shown_speed = Vector3.ZERO if _shown == Vector3.INF else ((shown - _shown) / dt).limit_length(_n("plant_speed_most", 14.0))
+	_shown = shown
+
+
+## Another movement starts, PoseCarry joins it: a foot that stands stays where it is if the new movement
+## wants it near there; if not it is the new movement's at once.
+func rejoin(at: Vector3, height: float, standing: float) -> void:
+	var there := Vector3(at.x, height, at.z)
+	if planted and step_left <= 0.0 and height < _n("plant_height", 0.05) \
+			and Vector2(_spot.x - at.x, _spot.z - at.z).length() < lerpf(_n("plant_keep_run", 0.3), _n("plant_drift_stand", 0.14), standing):
+		_was = there
 		return
+	reset()
+
+
+func _stand_or_swing(delta: float, there: Vector3, yaw: float, standing: float, other_steps: bool, free: bool) -> void:
+	var height := there.y
+	var over := Vector2(_speed.x, _speed.z).length()
 	var down := height < (_n("plant_release_height", 0.075) if planted else _n("plant_height", 0.05))
+	# On its way up already: it leaves with the recording, not when it is high.
+	if _speed.y > _n("plant_rising", 0.5) and height > _n("plant_rising_height", 0.03) and standing < 0.5:
+		down = false
+	# Low over the ground but still swinging forward: it lands when it has come back under the body.
+	if free or over > _n("plant_land_speed", 3.5) and (not planted or height > 0.02):
+		down = false
 	if not down:
-		planted = false
+		if planted:
+			planted = false
+			_leave(_n("plant_swing_seconds", 0.2))
 	elif not planted:
 		planted = true
-		_spot = flat + offset
+		# It does not stop at once: it lands a little further on its way.
+		var here := there + _back.step(delta)
+		var further := (Vector3(_shown_speed.x, 0.0, _shown_speed.z) * _n("plant_land_share", 0.02)).limit_length(_n("plant_land_far", 0.08))
+		_spot = Vector3(here.x, 0.0, here.z) + further
 		_yaw = yaw + twist
+		_land.start(here - _spot, _shown_speed, _n("plant_land_seconds", 0.09), _n("plant_slow", 180.0), _n("plant_far", 0.08))
+		_back.stop()
 	if planted:
-		offset = _spot - flat
+		offset = _spot + _land.step(delta) - there
 		twist = wrapf(_yaw - yaw, -PI, PI)
 		var far := lerpf(_n("plant_drift_run", 0.42), _n("plant_drift_stand", 0.14), standing)
 		var turned := deg_to_rad(lerpf(_n("plant_twist_run", 70.0), _n("plant_twist_stand", 32.0), standing))
-		if offset.length() > _n("plant_drift_lost", 0.8):
-			offset = offset.limit_length(_n("plant_drift_lost", 0.8))
+		var gone := Vector2(offset.x, offset.z).length()
+		if gone > _n("plant_drift_lost", 0.8):
+			offset *= _n("plant_drift_lost", 0.8) / gone
 			_start_step()
-		elif (offset.length() > far or absf(twist) > turned) and (not other_steps or standing < 0.5):
+		elif (gone > far or absf(twist) > turned) and (not other_steps or standing < 0.5):
 			_start_step()
 		return
-	var fade := exp(-_n("plant_swing_rate", 14.0) * delta)
-	offset *= fade
-	twist *= fade
+	offset = _back.step(delta)
+	twist = _twist_from * _back.left() if _back.playing() else 0.0
 
 
 ## Something else put the foot on the ground (KickStance, CutStance), `moved` from the recorded place
 ## `at`: it stays there when let go, until the body leaves it behind.
 func hold(at: Vector3, moved: Vector3, yaw: float) -> void:
-	offset = Vector3(moved.x, 0.0, moved.z)
-	_spot = Vector3(at.x, 0.0, at.z) + offset
+	_spot = Vector3(at.x + moved.x, 0.0, at.z + moved.z)
+	offset = _spot - (_was if _was != Vector3.INF else _spot)
+	_shown = _spot
+	_shown_speed = Vector3.ZERO
 	_yaw = yaw
 	twist = 0.0
 	lift = 0.0
 	step_left = 0.0
-	press = 1.0
 	planted = true
+	_land.stop()
+	_back.stop()
 
 
 ## The body has gone too far: the foot leaves the ground.
@@ -83,24 +147,35 @@ func let_go() -> void:
 		_start_step()
 
 
+## Back to the recorded place in `seconds`, from the speed the foot has beside it.
+func _leave(seconds: float) -> void:
+	_twist_from = twist
+	_back.start(offset, _shown_speed - _speed, seconds, _n("plant_slow", 180.0), _n("plant_far", 0.08))
+
+
 func _start_step() -> void:
 	planted = false
 	step_left = _n("plant_step_seconds", 0.2)
-	_step_from = offset
-	_step_twist = twist
+	_step_far = Vector2(offset.x, offset.z).length()
+	_leave(step_left)
 
 
 func _step(delta: float) -> void:
 	step_left = maxf(0.0, step_left - delta)
 	var t := 1.0 - step_left / _n("plant_step_seconds", 0.2)
-	# Up first, across, then down.
-	var back := 1.0 - smoothstep(0.15, 0.85, t)
-	offset = _step_from * back
-	twist = _step_twist * back
-	lift = sqrt(sin(t * PI)) * minf(_n("plant_step_lift", 0.07), 0.04 + _step_from.length() * 0.3)
+	offset = _back.step(delta)
+	twist = _twist_from * _back.left() if _back.playing() else 0.0
+	# Off the ground and down again without a knock.
+	lift = pow(sin(t * PI), 1.5) * minf(_n("plant_step_lift", 0.07), 0.04 + _step_far * 0.3)
 	if step_left <= 0.0:
 		lift = 0.0
 
 
+## animation.json, asked for many times a picture.
+static var _numbers: Dictionary = {}
+
+
 static func _n(key: String, fallback: float) -> float:
-	return float(Config.get_value("animation", key, fallback))
+	if _numbers.is_empty():
+		_numbers = Config.get_section("animation")
+	return _numbers.get(key, fallback)

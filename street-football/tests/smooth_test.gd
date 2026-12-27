@@ -1,0 +1,87 @@
+extends "res://tests/move_film.gd"
+## Headless check that nothing on a body changes its speed at once: plays runs, touches, passes, crosses and turns of
+## the motion lab, reads every bone 60 times a second, and compares the largest changes with the limits below. The limits
+## are a little over what the movements do now; a movement joined badly goes far beyond (before 2026-12-27: 18 to 40).
+## tools/motion_lab/joints.py says more about one situation. Prints "SMOOTH TESTS DONE: N failure(s)".
+
+## Situation: most a foot or a knee may change its speed beside the hips in one picture (m/s), most a knee may
+## change how fast it bends (degrees/s in one picture).
+const LIMITS := {
+	"walk": [8.0, 1000.0], "run": [9.0, 1300.0], "sprint": [11.0, 1700.0], "start_stop": [14.0, 2300.0],
+	"pass": [13.0, 2600.0], "pass_run": [14.0, 2100.0], "pass_long_run": [16.0, 2800.0], "cross_run": [15.0, 2200.0],
+	"cross_run_right": [15.0, 2200.0], "cut_defender": [18.0, 3600.0],
+}
+## A head turns no faster than this (degrees/s) in them, a knee never folds the wrong way.
+const HEAD_MOST := 750.0
+
+var _failures := 0
+
+
+func _ready() -> void:
+	_opt["dump"] = "none"
+	_opt["body"] = "man_2"
+	for name: String in LIMITS:
+		_check(name, await _film(name))
+	print("SMOOTH TESTS DONE: %d failure(s)" % _failures)
+	get_tree().quit(1 if _failures > 0 else 0)
+
+
+func _check(name: String, record: Dictionary) -> void:
+	var bones: Array = record["bones"]
+	var frames: Array = record["frames"]
+	var hips := bones.find("Hips")
+	var jolt := 0.0
+	var snap := 0.0
+	var wrong := 0
+	for side: String in ["Left", "Right"]:
+		var thigh := bones.find(side + "UpLeg")
+		var knee := bones.find(side + "Leg")
+		var foot := bones.find(side + "Foot")
+		for part: int in [knee, foot]:
+			var before := Vector3.INF
+			for i in range(1, frames.size()):
+				var speed := ((_at_bone(frames[i], part) - _at_bone(frames[i], hips)) - (_at_bone(frames[i - 1], part) - _at_bone(frames[i - 1], hips))) * 60.0
+				if before != Vector3.INF:
+					jolt = maxf(jolt, speed.distance_to(before))
+				before = speed
+		var last := INF
+		var last_speed := INF
+		for frame: Array in frames:
+			var down := _at_bone(frame, knee) - _at_bone(frame, thigh)
+			var on := _at_bone(frame, foot) - _at_bone(frame, knee)
+			var bend := rad_to_deg(down.angle_to(on))
+			if bend > 8.0 and down.cross(on).dot(_left_of(frame, hips)) < -0.02:
+				wrong += 1
+			if last != INF:
+				var bend_speed := (bend - last) * 60.0
+				if last_speed != INF:
+					snap = maxf(snap, absf(bend_speed - last_speed))
+				last_speed = bend_speed
+			last = bend
+	var turn := 0.0
+	var head := bones.find("Head")
+	for i in range(1, frames.size()):
+		turn = maxf(turn, rad_to_deg(_turn_of(frames[i], head).angle_to(_turn_of(frames[i - 1], head))) * 60.0)
+	print("SMOOTH %s: jolt %.1f m/s, knee %.0f degrees/s, head %.0f degrees/s, knee the wrong way %d" % [name, jolt, snap, turn, wrong])
+	_test(name + "_no_jolt", jolt < LIMITS[name][0])
+	_test(name + "_knees_flow", snap < LIMITS[name][1])
+	_test(name + "_head_turns_like_a_person", turn < HEAD_MOST)
+	_test(name + "_knees_fold_one_way", wrong == 0)
+
+
+func _at_bone(frame: Array, bone: int) -> Vector3:
+	return Vector3(frame[bone * 7], frame[bone * 7 + 1], frame[bone * 7 + 2])
+
+
+func _turn_of(frame: Array, bone: int) -> Quaternion:
+	return Quaternion(frame[bone * 7 + 3], frame[bone * 7 + 4], frame[bone * 7 + 5], frame[bone * 7 + 6]).normalized()
+
+
+## The left of his hips (the axis his knees turn around).
+func _left_of(frame: Array, hips: int) -> Vector3:
+	return _turn_of(frame, hips) * Vector3.RIGHT
+
+
+func _test(label: String, good: bool) -> void:
+	_failures += 0 if good else 1
+	print("TEST %s %s" % ["PASS" if good else "FAIL", label])

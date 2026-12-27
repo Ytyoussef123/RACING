@@ -73,19 +73,22 @@ func _start(a: PlayerAnimator, limbs: LimbPlacer, place: Vector3, velocity: Vect
 	# Turning back, that foot lands later and farther ahead: he is still stopping, and pushes off it.
 	_back = clampf(-a.wanted.normalized().dot(way), 0.0, 1.0)
 	_lands = lerpf(_n("cut_plant_seconds", 0.1), _n("cut_plant_seconds_back", 0.17), _back)
+	# From where that foot is: high behind him, it needs a moment more to come down in front of him.
+	var outside := 0 if side > 0.0 else 1
+	var to_go := limbs.foot_at[outside].distance_to(place + way * (velocity.length() * _lands + _n("cut_plant_ahead", 0.4)))
+	_lands = clampf(to_go / _n("cut_foot_speed", 5.5), _lands, maxf(_lands, _n("cut_plant_seconds_most", 0.19)))
 	a.joins(-_lands)
 	var braked := minf(velocity.length() * 0.5, _n("cut_braking", 20.0) * _lands * 0.5) * _back
 	var body := place + way * (velocity.length() - braked) * _lands
 	_spot = body + (way * lerpf(_n("cut_plant_ahead", 0.4), _n("cut_plant_ahead_back", 0.6), _back)
 		- right * side * _n("cut_plant_out", 0.24) * (1.0 - _back * 0.5)).limit_length(_reach())
 	# That foot already stands near there: it stays where it is.
-	var outside := 0 if side > 0.0 else 1
+	_kept = false
 	var gap := Vector2(limbs.foot_at[outside].x - _spot.x, limbs.foot_at[outside].z - _spot.z).length()
 	if limbs.foot_down[outside] and gap < _n("cut_plant_keep", 0.4):
 		_kept = true
 		_spot = Vector3(limbs.foot_at[outside].x, 0.0, limbs.foot_at[outside].z)
 	_holding = true
-	_kept = false
 
 
 ## The outside foot goes to its place, holds while the body passes over it, and lets go.
@@ -109,5 +112,11 @@ func _reach() -> float:
 	return lerpf(_n("cut_plant_reach", 0.46), _n("cut_plant_reach_back", 0.62), _back)
 
 
+## animation.json, asked for many times a picture.
+static var _numbers: Dictionary = {}
+
+
 static func _n(key: String, fallback: float) -> float:
-	return float(Config.get_value("animation", key, fallback))
+	if _numbers.is_empty():
+		_numbers = Config.get_section("animation")
+	return _numbers.get(key, fallback)

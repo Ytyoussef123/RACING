@@ -98,7 +98,7 @@ func update(delta: float, speed: float, forward: float, sideways: float, facing:
 	_reach_for_ball()
 	_shape.update(delta, _a, limbs)
 	_model.open = _shape.arms
-	_model.kicking = _a.side if _shape.swinging else 0.0
+	_model.kicking = _a.side if _shape.swinging or _a.striking() else 0.0
 	_arms.update(delta, _a, limbs, _model.place(), _model.way())
 	_head.update(delta, _a, _model.place(), _model.way(), loose.has(_a.action))
 	limbs.look_yaw = _head.yaw
@@ -145,7 +145,8 @@ func _steer(speed: float) -> float:
 	var left := _a.touch_lead - _a.touch_time if _a.touch_time >= 0.0 else _seconds_to_ball(speed)
 	if left <= 0.02 or left > 1.0:
 		return 0.0
-	var most := _n("touch_stride_steer", 0.25)
+	# The touch has begun: the foot that plays it is brought in front in time.
+	var most := _n("touch_stride_catch", 0.9) if _a.touch_time >= 0.0 else _n("touch_stride_steer", 0.25)
 	return clampf(_model.stride_error(left) / left, -most, most)
 
 

@@ -1,5 +1,5 @@
 extends "res://tests/motion_lab.gd"
-## Films any situation of the motion lab (MotionLabCases, or a movement alone with clip=) in the light of a
+## Films any situation of the motion lab (MotionLabCases, MoveFilmCases) in the light of a
 ## real court, from several sides at once, on any body, and writes every bone 60 times a second for
 ## tools/motion_lab/joints.py (speed jumps, sliding feet, angles outside a human range).
 ##   xvfb-run -a -s "-screen 0 640x720x24" godot --path . --rendering-driver opengl3 --resolution 640x720 \
@@ -7,7 +7,7 @@ extends "res://tests/motion_lab.gd"
 ## Headless with dump=<file.json> (several cases allowed): the numbers only.
 ## who: the player filmed (the one the situation is about); body: man_0..2, body_0..3 (empty: his own);
 ## near: how close (1: whole body, 2: twice closer), aim: height looked at (m; 0.9 = the hips);
-## phase: his stride at the start (0..1). from, to, every: frames (1/60 s). Pictures: <case>_<view>_<frame>.jpg.
+## foot: his good foot (left, right). set: other numbers to try (set=animation.look_rate:9). phase: his stride at the start (0..1). from, to, every: frames (1/60 s). Pictures: <case>_<view>_<frame>.jpg.
 
 const MATCH_SCENE := preload("res://scenes/match/match.tscn")
 const VIEWS := {"right": Vector3(0.0, 0.0, 1.0), "left": Vector3(0.0, 0.0, -1.0), "front": Vector3(1.0, 0.0, 0.0),
@@ -15,7 +15,7 @@ const VIEWS := {"right": Vector3(0.0, 0.0, 1.0), "left": Vector3(0.0, 0.0, -1.0)
 
 var _game: Node
 var _camera: Camera3D
-var _opt := {"out": "", "case": "dribble", "who": "", "body": "", "views": "right", "from": "0", "to": "100000", "every": "2",
+var _opt := {"set": "", "foot": "", "out": "", "case": "dribble", "who": "", "body": "", "views": "right", "from": "0", "to": "100000", "every": "2",
 	"near": "1", "aim": "0.95", "phase": "0", "dump": "", "seed": "0", "turn": "1"}
 var _look := Vector3.ZERO
 var _way := Vector3.RIGHT
@@ -26,6 +26,9 @@ func _ready() -> void:
 		var parts := arg.split("=")
 		if parts.size() == 2:
 			_opt[parts[0]] = parts[1]
+	# set=animation.look_rate:9,animation.x:2 : tries other numbers without changing the files.
+	for change in str(_opt.get("set", "")).split(",", false):
+		Config.get_section(change.get_slice(".", 0))[change.get_slice(".", 1).get_slice(":", 0)] = float(change.get_slice(":", 1))
 	if not str(_opt["out"]).is_empty():
 		DirAccess.make_dir_recursive_absolute(_opt["out"])
 		MatchSetup.test_mode = true
@@ -67,7 +70,10 @@ func _clear() -> void:
 
 
 func _film(name: String) -> Dictionary:
-	var setup: Dictionary = MotionLabCases.ALL[name]
+	var setup: Dictionary = MoveFilmCases.every()[name]
+	var more := MoveFilmCases.new()
+	more.pace = int(setup.get("pace", 0))
+	_cases = more
 	# The seed that ends as its name says, found without pictures.
 	var number := int(_opt["seed"])
 	if number == 0:
@@ -95,6 +101,8 @@ func _film(name: String) -> Dictionary:
 		var p := _spawn(id, setup["cast"][id], teams, {"looks": {}, "bones": []})
 		_cast[id] = p
 		if id == who:
+			if not str(_opt["foot"]).is_empty():
+				p.preferred_foot = str(_opt["foot"])
 			if not str(_opt["body"]).is_empty():
 				p._animator.model._model.free()
 				p.use_model_body("res://assets/art/players/bodies/%s.glb" % _opt["body"])
@@ -106,13 +114,16 @@ func _film(name: String) -> Dictionary:
 		_ctx.add_team(team)
 	var holder: Player = _cast.get("A")
 	_ball.physics.place(holder.position + holder.motion.facing * 0.48 + Vector3.UP * _ball.physics.radius)
-	_ctx.possession.take(holder, _ball.physics)
+	if bool(setup.get("free", false)):
+		_ball.physics.place(Vector3(0.0, _ball.physics.radius, -9.0))
+	else:
+		_ctx.possession.take(holder, _ball.physics)
 	_events = []
 	var star: Player = _cast[who]
 	_look = star.position
 	_way = star.motion.facing
 	var skeleton := _skeleton(star)
-	var record := {"bones": [], "frames": [], "ball": [], "action": [], "events": [], "facing": [], "speed": []}
+	var record := {"bones": [], "frames": [], "ball": [], "action": [], "events": [], "facing": [], "speed": [], "inside": []}
 	for i in range(skeleton.get_bone_count()):
 		record["bones"].append(ModelLibrary.short(skeleton.get_bone_name(i)))
 	var skip := int(setup.get("skip", 0))
@@ -135,6 +146,7 @@ func _film(name: String) -> Dictionary:
 			record["ball"].append(_round([_ball.physics.position.x, _ball.physics.position.y, _ball.physics.position.z]))
 			record["action"].append(star._animator.clip if not star._animator.action.is_empty() else "")
 			record["facing"].append(_round([star.motion.facing.x, star.motion.facing.z]))
+			record["inside"].append(_inside(star))
 			record["speed"].append(snappedf(star.motion.velocity.length(), 0.001))
 		if _camera != null and at >= int(_opt["from"]) and at <= int(_opt["to"]) and at % int(_opt["every"]) == 0:
 			for view: String in str(_opt["views"]).split(","):
@@ -160,3 +172,12 @@ func _aim(view: String) -> void:
 	var from := ahead * side.x + ahead.cross(Vector3.UP) * side.z
 	_camera.fov = 26.0 / near
 	_camera.look_at_from_position(_look + from * 5.2 + Vector3(0.0, 1.15, 0.0), _look + aim, Vector3.UP)
+
+
+## What the layers of the pose do at this picture: a new join, the ball's foot, the gaps of the feet.
+func _inside(p: Player) -> Array:
+	var model: ModelBody = p._animator.model
+	var limbs := model.limbs
+	return _round([model.started, model.started_lead, limbs.foot_side, limbs.foot_weight, limbs.stand_weight,
+		limbs._feet[0].offset.length(), limbs._feet[1].offset.length(), 1.0 if limbs._feet[0].planted else 0.0, 1.0 if limbs._feet[1].planted else 0.0,
+		model._carry._places[1].glide.value().length(), model._carry._places[2].glide.value().length(), limbs.crouch, limbs.shift.length()])

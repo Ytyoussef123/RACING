@@ -182,6 +182,11 @@ func play_touch(foot: float, seconds: float, turning: bool = false) -> void:
 	# Running, the foot that is swinging forward anyway takes the ball.
 	if model != null and move > 0.5 and not turning:
 		touch_side = model.swinging_foot(touch_lead)
+	if action == "cut":
+		# The other foot stands and pushes.
+		touch_side = side
+	if model != null and move > 0.5 and action.is_empty():
+		model.meet_ball(touch_lead, touch_side)
 
 
 func update(delta: float, velocity: Vector3, facing: Vector3, turn_rate: float, top_speed: float) -> void:

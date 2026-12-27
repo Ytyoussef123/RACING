@@ -1,117 +1,237 @@
 class_name PoseCarry
 extends RefCounted
 ## Joins one movement to the next (look only). A new movement, or a new touch of the ball, starts from
-## the pose the body is really in: the gap between that pose and the new movement is kept, and
-## fades within carry_seconds. Without it a movement that interrupts another makes a leg jump.
+## the pose the body is really in and with the speed each part of it has (Glide): the leg that was
+## swinging goes on swinging and bends its way into the new movement. The same for a part that would
+## jump inside a movement (its goal changed): nothing on a body changes its speed at once.
 ## The feet join in the world, not by the turns of the legs: a foot that stands on the ground stays there,
-## and one that must stand elsewhere steps to its new place. Works on the finished pose, after LimbPlacer. Numbers: data/config/animation.json (carry_*).
+## and one that must stand elsewhere steps to its new place. Works on the finished pose, after LimbPlacer.
+## Numbers: data/config/animation.json (carry_*).
 
-## The pose shown last (turns of the bones, place of the hips).
-var _shown: Dictionary = {}
-var _hips: Vector3 = Vector3.ZERO
-var _gaps: Dictionary = {}
-var _hips_gap: Vector3 = Vector3.ZERO
-## Each foot (ankle) shown last, in the world, and its gap: place, turn.
-var _feet: Array[Transform3D] = []
-var _feet_gaps: Array = []
-## A foot that would jump inside a movement (its goal changed) goes there in carry_jump_seconds: gap, seconds left.
-var _jump: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
-var _jump_left: Array[float] = [0.0, 0.0]
-## The leg that swings at the ball (0 left, 1 right, -1 none): it may go faster (carry_kick_speed).
+## The leg that swings at the ball (0 left, 1 right, -1 none): it may go faster (carry_kick_change).
 var kicking: int = -1
 ## How much the knees are kept in front while the legs join a hard shot (0: as they are).
 var knees_ahead: float = 0.0
-var _hips_world: Vector3 = Vector3.ZERO
-var _left: float = 0.0
-var _seconds: float = 0.1
+## The axis of each knee, in its thigh's own space (LimbPlacer.hinges).
+var hinges: Array[Vector3] = []
+## The toes from each ankle, in the foot's own space, and how high they are on the ground (world).
+var toes: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
+var floors: float = 0.0
+
+## Turns of the bones asked for now and at the last two pictures, and shown at the last two.
+var _asked: Array[Quaternion] = []
+var _raw: Array[Quaternion] = []
+var _raw_before: Array[Quaternion] = []
+var _shown: Array[Quaternion] = []
+var _shown_before: Array[Quaternion] = []
+var _glides: Array[Glide] = []
+## Parts whose join began at the last picture: their speed is known now (the speed they had).
+var _new: Array[int] = []
+var _learns: Dictionary = {}
+var _new_speed: Array[Vector3] = []
+var _new_seconds: Array[float] = []
+## The same for places: 0 the hips (in the body), 1 the left ankle, 2 the right one (in the world); then their turns.
+var _places: Array[PoseCarryPlace] = [PoseCarryPlace.new(), PoseCarryPlace.new(), PoseCarryPlace.new()]
+var _foot_turn_gaps: Array[Quaternion] = [Quaternion.IDENTITY, Quaternion.IDENTITY]
+var _foot_turns: Array[Quaternion] = [Quaternion.IDENTITY, Quaternion.IDENTITY]
+## How much each foot joins along its own way in the world (1) or with its leg (0).
+var _low: Array[float] = [1.0, 1.0]
+var _ready: int = 0
+var _last_delta: float = 1.0 / 60.0
 var _serial: int = 0
-## How the body was turned in the world.
-var _way: Basis = Basis.IDENTITY
+## How the body is turned in the world, which bone its hips are, where they were.
+var _way: Quaternion = Quaternion.IDENTITY
+var _hips_bone: int = 0
+var _body: Vector3 = Vector3.ZERO
 
 
 func reset() -> void:
-	_shown.clear()
-	_jump_left = [0.0, 0.0]
-	_feet.clear()
-	_left = 0.0
+	_ready = 0
+	_new.clear()
+	for glide in _glides:
+		glide.stop()
+	for place in _places:
+		place.reset()
 
 
 ## `serial` changes when another movement starts; its foot meets the ball `lead` seconds later
 ## (0: no ball; below 0: takes that many seconds to join it).
 ## `legs`: both legs (thigh, shin, foot).
 func finish(delta: float, skeleton: Skeleton3D, bones: Array[int], hips: int, serial: int, lead: float, legs: Array) -> void:
-	if serial != _serial:
-		_serial = serial
-		if not _shown.is_empty():
-			var turned := skeleton.global_basis.orthonormalized().inverse() * _way
-			if turned.get_rotation_quaternion().get_angle() > 0.5:
-				# The player faces another way at once (Player.face_now): his body has not moved.
-				_shown[hips] = turned.get_rotation_quaternion() * (_shown[hips] as Quaternion)
-			_start(skeleton, bones, hips, lead, legs)
-			# The gap already holds what was left of a jump.
-			_jump_left = [0.0, 0.0]
-	if _left > 0.0:
-		_left = maxf(0.0, _left - delta)
-		var to_world := skeleton.global_transform
-		var feet: Array = legs.map(func(leg: Array) -> Transform3D: return to_world * skeleton.get_bone_global_pose(leg[2]))
-		var part := smoothstep(0.0, 1.0, _left / _seconds)
-		for bone in bones:
-			skeleton.set_bone_pose_rotation(bone, Quaternion.IDENTITY.slerp(_gaps[bone], part) * skeleton.get_bone_pose_rotation(bone))
-		skeleton.set_bone_pose_position(hips, skeleton.get_bone_pose_position(hips) + _hips_gap * part)
-		for i in range(legs.size()):
-			var foot: Transform3D = feet[i]
-			var gap: Vector3 = _feet_gaps[i][0]
-			foot.origin += gap * part
-			# It steps over the ground, it does not slide on it.
-			foot.origin.y += sqrt(maxf(0.0, sin(part * PI))) * minf(_n("carry_step_lift", 0.07), Vector2(gap.x, gap.z).length() * 0.7)
-			foot.basis = Basis(Quaternion.IDENTITY.slerp(_feet_gaps[i][1], part)) * foot.basis
-			_stand(skeleton, legs[i], to_world.affine_inverse() * foot, knees_ahead)
-	_catch_jumps(delta, skeleton, hips, legs)
-	for bone in bones:
-		_shown[bone] = skeleton.get_bone_pose_rotation(bone)
-	_hips = skeleton.get_bone_pose_position(hips)
-	_way = skeleton.global_basis.orthonormalized()
-	_feet.assign(legs.map(func(leg: Array) -> Transform3D: return skeleton.global_transform * skeleton.get_bone_global_pose(leg[2])))
-
-
-## No foot goes faster than carry_jump_speed beside the body: what is missing fades in a moment.
-func _catch_jumps(delta: float, skeleton: Skeleton3D, hips: int, legs: Array) -> void:
+	var starts := serial != _serial
+	_serial = serial
 	var to_world := skeleton.global_transform
 	var body := to_world * skeleton.get_bone_global_pose(hips).origin
-	var moved := body - _hips_world
-	_hips_world = body
-	if _feet.size() < legs.size() or moved.length() > 1.0:
-		_jump_left = [0.0, 0.0]
+	if body.distance_to(_body) > 1.0:
+		# Put somewhere else between two pictures: joined to nothing.
+		reset()
+	_body = body
+	if _shown.size() != bones.size():
+		_setup(bones.size())
+	# The hips are turned in the world: if the player faces another way at once (Player.face_now), his body has not moved.
+	_way = skeleton.global_basis.orthonormalized().get_rotation_quaternion()
+	_hips_bone = hips
+	if delta <= 0.0:
 		return
+	var seconds := _join_seconds(lead) if starts else _n("carry_jump_seconds", 0.12)
+	var watch := FrameRate.full_motion and _ready > 1
+	# The feet as asked, before the bones above them move.
+	var feet: Array[Transform3D] = []
+	for leg: Array in legs:
+		feet.append(to_world * skeleton.get_bone_global_pose(leg[2]))
+	starts = starts and _ready > 0
+	_read(skeleton, bones)
+	var jumps := _find_jumps(delta, bones, legs, feet) if watch and not starts else {}
+	var moved := _join_bones(delta, skeleton, bones, starts, jumps, seconds)
+	var hips_at := skeleton.get_bone_pose_position(hips)
+	var hips_gap := _places[0].follow(delta, hips_at, starts, seconds, INF)
+	if hips_gap != Vector3.ZERO:
+		skeleton.set_bone_pose_position(hips, hips_at + hips_gap)
+		moved = true
 	for i in range(legs.size()):
-		var seconds := _n("carry_kick_seconds", 0.05) if i == kicking else _n("carry_jump_seconds", 0.12)
-		var foot := to_world * skeleton.get_bone_global_pose(legs[i][2])
-		_jump_left[i] = maxf(0.0, _jump_left[i] - delta)
-		var part := smoothstep(0.0, 1.0, minf(1.0, _jump_left[i] / seconds))
-		var at := foot.origin + _jump[i] * part
-		# A foot on the ground stays while the body goes on: it is not a jump.
-		var step := at - _feet[i].origin
-		var most := _n("carry_kick_speed", 30.0) if i == kicking else _n("carry_jump_speed", 16.0)
-		# A kick has no time to begin its jump again.
-		var on_way := i == kicking and _jump_left[i] > 0.0
-		if not on_way and minf(step.length(), (step - moved).length()) > most * delta:
-			_jump[i] = _feet[i].origin + moved * 0.5 - foot.origin
-			_jump_left[i] = seconds
-			at = foot.origin + _jump[i]
-			part = 1.0
-		if _jump_left[i] <= 0.0:
-			continue
-		at.y += sqrt(maxf(0.0, sin(part * PI))) * minf(_n("carry_step_lift", 0.07), Vector2(_jump[i].x, _jump[i].z).length() * 0.7)
-		_stand(skeleton, legs[i], to_world.affine_inverse() * Transform3D(foot.basis, at), knees_ahead)
+		var place := _places[i + 1]
+		var quick := _n("carry_kick_seconds", 0.05) if i == kicking and not starts else seconds
+		var gap := place.follow(delta, feet[i].origin, starts or jumps.has(legs[i][2]), quick, 1.6)
+		if place.just_started:
+			var turn := _foot_turns[i] * feet[i].basis.get_rotation_quaternion().inverse()
+			_foot_turn_gaps[i] = turn if turn.w >= 0.0 else -turn
+		var foot := feet[i]
+		if moved or place.playing():
+			moved = true
+			foot = _foot_between(to_world * skeleton.get_bone_global_pose(legs[i][2]), foot, gap, i, delta)
+			_stand(skeleton, legs[i], to_world.affine_inverse() * foot, hinges[i], knees_ahead)
+		_foot_turns[i] = foot.basis.get_rotation_quaternion()
+	var was := _shown_before
+	_shown_before = _shown
+	_shown = was
+	for k in range(bones.size()):
+		_shown[k] = _turn_shown(skeleton, bones[k]) if moved else _asked[k]
+	if _ready == 0:
+		_shown_before.assign(_shown)
+	was = _raw_before
+	_raw_before = _raw
+	_raw = _asked
+	_asked = was
+	_ready = mini(_ready + 1, 3)
+	_last_delta = delta
+
+
+## Where a foot goes while its leg is joined: high in the air as the leg swings, near the ground along
+## its own way in the world (a foot that stands does not move, one that comes down lands where it must).
+func _foot_between(swung: Transform3D, asked: Transform3D, gap: Vector3, i: int, delta: float) -> Transform3D:
+	var glide := _places[i + 1].glide
+	var part := glide.left() if glide.playing() else 0.0
+	var at := asked.origin + gap
+	# It steps over the ground, it does not slide on it.
+	at.y += pow(maxf(0.0, sin(part * PI)), 1.5) * (1.0 - smoothstep(0.12, 0.25, at.y)) \
+		* minf(_n("carry_step_lift", 0.07), Vector2(glide.gap.x, glide.gap.z).length() * 0.7)
+	var turn := Quaternion.IDENTITY.slerp(_foot_turn_gaps[i], part) * asked.basis.get_rotation_quaternion()
+	var wanted := 1.0 - smoothstep(_n("carry_low", 0.12), _n("carry_high", 0.32), minf(at.y, swung.origin.y))
+	# It does not change its mind at once.
+	_low[i] = wanted if _places[i + 1].just_started or part <= 0.0 else move_toward(_low[i], wanted, _n("carry_low_rate", 8.0) * delta)
+	var low := _low[i]
+	var foot := Transform3D(Basis(swung.basis.get_rotation_quaternion().slerp(turn, low)), swung.origin.lerp(at, low))
+	# Whatever its way, not lower than both feet it goes between.
+	var under := minf(asked.origin.y + (asked.basis.orthonormalized() * toes[i]).y, floors) - (foot.origin.y + (foot.basis * toes[i]).y)
+	foot.origin.y += maxf(0.0, under)
+	return foot
+
+
+## The bones that change their speed too much in one picture. A leg goes all together.
+func _find_jumps(delta: float, bones: Array[int], legs: Array, feet: Array[Transform3D]) -> Dictionary:
+	# The middle of a turn asked for, against the one before and the one before that: half the change of speed.
+	var most_turn := pow(_n("carry_jump_turn", 14.0) * delta * 0.5, 2.0)
+	var jumps := {}
+	for k in range(bones.size()):
+		if not _learns.has(k):
+			if (_asked[k] - _raw[k] * 2.0 + _raw_before[k]).length_squared() > most_turn:
+				jumps[bones[k]] = true
+	for i in range(legs.size()):
+		var most := _n("carry_kick_change", 16.0) if i == kicking else _n("carry_jump_change", 7.0)
+		var leg: Array = legs[i]
+		if _places[i + 1].jumps(delta, feet[i].origin, most) or i != kicking and (jumps.has(leg[0]) or jumps.has(leg[1])):
+			for part in range(3):
+				jumps[leg[part]] = true
+		else:
+			# The leg that kicks: only its foot tells.
+			for part in range(3):
+				jumps.erase(leg[part])
+	return jumps
+
+
+## The bones' turns: what is left of each gap in front of the turn asked for. True when one is not closed.
+func _join_bones(delta: float, skeleton: Skeleton3D, bones: Array[int], starts: bool, jumps: Dictionary, seconds: float) -> bool:
+	# The parts that started at the last picture: how fast the new movement goes is known now.
+	var slow := _n("carry_slow_turn", 250.0)
+	for n in range(_new.size()):
+		var k := _new[n]
+		var asked := _vector(_asked[k] * _raw[k].inverse()) / delta
+		var glide := _glides[k]
+		glide.start(glide.gap, _new_speed[n] - asked, _new_seconds[n], slow, _n("carry_far_turn", 0.3))
+	_new.clear()
+	_new_speed.clear()
+	_new_seconds.clear()
+	_learns.clear()
+	var any := false
+	for k in range(bones.size()):
+		var asked := _asked[k]
+		var glide := _glides[k]
+		if starts or jumps.has(bones[k]):
+			# It goes on as it went for one picture more, and leaves for the new movement from there.
+			var speed := (_vector(_shown[k] * _shown_before[k].inverse()) / _last_delta).limit_length(_n("carry_fastest_turn", 22.0)) if _ready > 1 else Vector3.ZERO
+			var from := _turn(speed * delta) * _shown[k]
+			glide.start(_vector(from * asked.inverse()), Vector3.ZERO, seconds, slow)
+			_new.append(k)
+			_learns[k] = true
+			_new_speed.append(speed)
+			_new_seconds.append(seconds)
+			_put(skeleton, bones[k], from)
+			any = true
+		elif glide.playing():
+			_put(skeleton, bones[k], (_turn(glide.step(delta)) * asked).normalized())
+			any = true
+	return any
+
+
+## The turns the movements ask for, each on the same side as the one before (a turn has two numbers).
+func _read(skeleton: Skeleton3D, bones: Array[int]) -> void:
+	for k in range(bones.size()):
+		var turn := skeleton.get_bone_pose_rotation(bones[k])
+		if bones[k] == _hips_bone:
+			turn = _way * turn
+		_asked[k] = turn if turn.dot(_raw[k]) >= 0.0 else -turn
+	if _ready == 0:
+		_raw.assign(_asked)
+		_raw_before.assign(_asked)
+
+
+## The turn of a bone in its parent; the hips' in the world.
+func _turn_shown(skeleton: Skeleton3D, bone: int) -> Quaternion:
+	var turn := skeleton.get_bone_pose_rotation(bone)
+	return _way * turn if bone == _hips_bone else turn
+
+
+func _put(skeleton: Skeleton3D, bone: int, turn: Quaternion) -> void:
+	skeleton.set_bone_pose_rotation(bone, _way.inverse() * turn if bone == _hips_bone else turn)
+
+
+func _setup(count: int) -> void:
+	_glides.clear()
+	for k in range(count):
+		_glides.append(Glide.new())
+	for list: Array[Quaternion] in [_asked, _raw, _raw_before, _shown, _shown_before]:
+		list.resize(count)
+		list.fill(Quaternion.IDENTITY)
+	_ready = 0
 
 
 ## Bends the leg so that its foot is where it stood.
-static func _stand(skeleton: Skeleton3D, leg: Array, foot: Transform3D, ahead: float = 0.0) -> void:
+static func _stand(skeleton: Skeleton3D, leg: Array, foot: Transform3D, hinge: Vector3, ahead: float = 0.0) -> void:
 	var thigh := skeleton.get_bone_global_pose(leg[0])
 	var shin := skeleton.get_bone_global_pose(leg[1])
 	var ankle := skeleton.get_bone_global_pose(leg[2]).origin
 	var turns := LimbSolver.solve(thigh.origin, shin.origin, ankle, foot.origin, 0.999,
-		Vector3.BACK * thigh.origin.distance_to(shin.origin) * ahead)
+		Vector3.BACK * thigh.origin.distance_to(shin.origin) * ahead, true, thigh.basis * hinge)
 	var above := skeleton.get_bone_global_pose(skeleton.get_bone_parent(leg[0])).basis
 	var new_thigh := (turns[0] as Basis) * thigh.basis
 	var new_shin := (turns[1] as Basis) * shin.basis
@@ -119,26 +239,35 @@ static func _stand(skeleton: Skeleton3D, leg: Array, foot: Transform3D, ahead: f
 		skeleton.set_bone_pose_rotation(step[0], ((step[1] as Basis).inverse() * (step[2] as Basis)).get_rotation_quaternion())
 
 
-func _start(skeleton: Skeleton3D, bones: Array[int], hips: int, lead: float, legs: Array) -> void:
-	_seconds = _n("carry_seconds", 0.16)
+## Seconds a new movement takes to be joined.
+static func _join_seconds(lead: float) -> float:
+	var most := _n("carry_seconds", 0.16)
 	if lead < 0.0:
-		_seconds = -lead
-	elif lead > 0.0:
+		return -lead
+	if lead > 0.0:
 		# The foot has to be free when it meets the ball.
-		_seconds = clampf(lead * _n("carry_lead_share", 0.8), _n("carry_seconds_min", 0.06), _seconds)
-	_left = _seconds
-	for bone in bones:
-		var gap: Quaternion = (_shown[bone] as Quaternion) * skeleton.get_bone_pose_rotation(bone).inverse()
-		_gaps[bone] = gap if gap.w >= 0.0 else -gap
-	_hips_gap = _hips - skeleton.get_bone_pose_position(hips)
-	_feet_gaps.clear()
-	for i in range(legs.size()):
-		var now := skeleton.global_transform * skeleton.get_bone_global_pose(legs[i][2])
-		var turn := _feet[i].basis.get_rotation_quaternion() * now.basis.get_rotation_quaternion().inverse()
-		# Moved to another place between two pictures (a restart): nothing to join.
-		var gap := _feet[i].origin - now.origin
-		_feet_gaps.append([gap if gap.length() < 1.6 else Vector3.ZERO, turn if turn.w >= 0.0 else -turn])
+		return clampf(lead * _n("carry_lead_share", 0.8), _n("carry_seconds_min", 0.06), most)
+	return most
+
+
+## A turn as an axis times its angle (radians), and back.
+static func _vector(turn: Quaternion) -> Vector3:
+	var q := turn if turn.w >= 0.0 else -turn
+	var side := Vector3(q.x, q.y, q.z)
+	var size := side.length()
+	return side * 2.0 if size < 0.0001 else side * (2.0 * atan2(size, q.w) / size)
+
+
+static func _turn(vector: Vector3) -> Quaternion:
+	var angle := vector.length()
+	return Quaternion.IDENTITY if angle < 0.00001 else Quaternion(vector / angle, angle)
+
+
+## animation.json, asked for many times a picture.
+static var _numbers: Dictionary = {}
 
 
 static func _n(key: String, fallback: float) -> float:
-	return float(Config.get_value("animation", key, fallback))
+	if _numbers.is_empty():
+		_numbers = Config.get_section("animation")
+	return _numbers.get(key, fallback)

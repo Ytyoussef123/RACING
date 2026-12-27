@@ -58,7 +58,11 @@ func blend(locals: Array[Quaternion], anim: Animation, at: float, w: float, mirr
 			sampled[entry[1]] = anim.rotation_track_interpolate(entry[0], at)
 	if mirror:
 		sampled = _mirrored(sampled)
-	for bone in sampled:
+	if w >= 1.0:
+		for bone: int in sampled:
+			locals[bone] = sampled[bone]
+		return height
+	for bone: int in sampled:
 		locals[bone] = locals[bone].slerp(sampled[bone], w)
 	return lerpf(hips_y, height, w)
 

@@ -28,6 +28,7 @@ var limbs: LimbPlacer = LimbPlacer.new()
 ## Each new movement starts from the pose he is in; `started` changes when one starts (ModelDriver).
 var started: int = 0
 var started_lead: float = 0.0
+var _placed: int = 0
 var _carry: PoseCarry = PoseCarry.new()
 var _hard: HardShot = HardShot.new()
 var _wing: WingCross = WingCross.new()
@@ -213,6 +214,18 @@ func swinging_foot(seconds: float) -> float:
 	return -1.0 if ahead < 0.5 else 1.0
 
 
+## He is about to touch the ball: his stride goes to the moment when that foot (+1 right, -1 left) will be
+## in front `seconds` from now. PoseCarry joins his legs to it; without it the foot leaves its stride for
+## the ball and comes back to a stride where it is still behind.
+func meet_ball(seconds: float, foot: float) -> void:
+	var front := float(_cfg("model_left_front_phase", 0.22)) + (0.5 if foot > 0.0 else 0.0) - float(_cfg("model_touch_before_front", 0.03))
+	var error := fposmod(front - _phase - _base_rate * seconds + 0.5, 1.0) - 0.5
+	if absf(error) < float(_cfg("model_touch_shift_most", 0.36)):
+		# The stride can hurry or wait a little by itself (ModelDriver._steer).
+		var own := _base_rate * seconds * 0.4
+		_phase = fposmod(_phase + error - clampf(error, -own, own), 1.0)
+
+
 ## The hard shot that suits the stride he is in (HardShot).
 func hard_shot(foot: float, first_time: bool, recent: Array[String]) -> String:
 	return HardShot.choose(_phase, foot, _run, first_time, recent)
@@ -236,7 +249,8 @@ func over_right_leg() -> float:
 ## How far the cycle is, `seconds` from now, from the nearest moment a foot is in front (cycles, as a
 ## share of the stride's own speed: + = it must hurry).
 func stride_error(seconds: float) -> float:
-	var ahead := fposmod(_phase + _base_rate * seconds - float(_cfg("model_left_front_phase", 0.22)) + 0.25, 0.5) - 0.25
+	var front := float(_cfg("model_left_front_phase", 0.22)) - float(_cfg("model_touch_before_front", 0.03))
+	var ahead := fposmod(_phase + _base_rate * seconds - front + 0.25, 0.5) - 0.25
 	return -ahead / maxf(0.1, _base_rate)
 
 
@@ -310,7 +324,13 @@ func apply(delta: float, p: RigPose, action: String, time: float, duration: floa
 			and _tick % maxi(1, int(_cfg("model_pose_every", 2))) != 0:
 		_place_limbs(delta)
 		return
-	_coded_pose(p)
+	# Running with nothing else going on, the recorded cycle covers the coded pose: it is not worked out.
+	var covered := action.is_empty() and windup_amount <= 0.01 and _run >= 1.0 and _side_steps < 0.99 and not keeper \
+		and brace <= 0.01 and cheer <= 0.01 and open <= 0.0 and _tick > 1
+	if covered:
+		_hips_at = _coded_hips(p)
+	else:
+		_coded_pose(p)
 	var coded := _locals.duplicate()
 	_moving_pose(keeper)
 	# Wind-up while a kick is being charged: the clip's backswing, before its contact.
@@ -385,9 +405,14 @@ func apply(delta: float, p: RigPose, action: String, time: float, duration: floa
 
 
 func _place_limbs(delta: float) -> void:
+	limbs.rejoins = started != _placed
+	_placed = started
 	limbs.place(delta, _locals, _hips_at)
 	_carry.kicking = -1 if kicking == 0.0 else 0 if kicking < 0.0 else 1
 	_carry.knees_ahead = limbs.knee_ahead
+	_carry.hinges = limbs.hinges()
+	_carry.toes = limbs.toes()
+	_carry.floors = limbs.floor_height()
 	_carry.finish(delta, _skeleton, _blender.active, _bones["Hips"], started, started_lead, limbs.legs())
 	if _joints != null:
 		_joints.finish()
@@ -419,7 +444,11 @@ func _coded_pose(p: RigPose) -> void:
 		var global_basis: Basis = (driven[i] as Basis) * _blender.rest_global[i] if driven.has(i) else parent_basis * _blender.rest_local[i]
 		globals[i] = global_basis
 		_locals[i] = (parent_basis.inverse() * global_basis).get_rotation_quaternion()
-	_hips_at = _skeleton.get_bone_rest(_bones["Hips"]).origin + Vector3(0.0, v[RigPose.ROOT_Y], v[RigPose.ROOT_FWD]) / _unit
+	_hips_at = _coded_hips(p)
+
+
+func _coded_hips(p: RigPose) -> Vector3:
+	return _skeleton.get_bone_rest(_bones["Hips"]).origin + Vector3(0.0, p.v[RigPose.ROOT_Y], p.v[RigPose.ROOT_FWD]) / _unit
 
 
 ## Standing, walking, running, side steps and stopping: the recorded cycles over the coded pose.
@@ -469,8 +498,14 @@ func _collect_meshes(node: Node) -> void:
 		_collect_meshes(child)
 
 
+## body.json, asked for many times a picture.
+static var _numbers: Dictionary = {}
+
+
 static func _cfg(key: String, fallback: Variant) -> Variant:
-	return Config.get_value("body", key, fallback)
+	if _numbers.is_empty():
+		_numbers = Config.get_section("body")
+	return _numbers.get(key, fallback)
 
 
 static func _anim_cfg(key: String, fallback: Variant) -> Variant:

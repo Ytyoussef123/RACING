@@ -138,6 +138,8 @@
 	"model_guard_stride": 0.95,
 	"model_side_rate": 7.0,
 	"model_left_front_phase": 0.22,
+	"model_touch_before_front": 0.03,
+	"model_touch_shift_most": 0.36,
 	"model_gaits": [
 		{"clip": "walk", "speed": 1.0, "stride": 1.35},
 		{"clip": "jog", "speed": 2.6, "stride": 2.09},
