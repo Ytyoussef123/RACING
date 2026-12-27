@@ -10,9 +10,8 @@ extends RefCounted
 var weight: Array[float] = [0.0, 0.0]
 ## 1: a foot is on the ground; it goes to 0 when none is.
 var grounded: float = 1.0
-## Seconds with both feet in the air, and the most before one comes down.
+## Seconds with both feet in the air.
 var air: float = 0.0
-var air_most: float = 0.16
 
 var _who: int = -1
 
@@ -36,7 +35,7 @@ func update(delta: float, down: Array[bool], at: Array[Vector3], soles: Array[fl
 	if not allowed:
 		_who = -1
 	elif _who < 0:
-		if air > air_most:
+		if air > _n("support_air_seconds", 0.16):
 			_who = _nearest(at, soles, busy, hips, way)
 	elif busy[_who] or down[1 - _who] or weight[_who] >= 1.0 and not down[_who]:
 		# The other one carries him, or the body has left this one behind.

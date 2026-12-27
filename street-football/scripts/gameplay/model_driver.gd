@@ -123,7 +123,6 @@ func update(delta: float, speed: float, forward: float, sideways: float, facing:
 	limbs.standing = 1.0 - _a.move
 	# Only with the ball or in a movement: a plain run lands by itself.
 	limbs.supports = (_a.has_ball or not _a.action.is_empty()) and not (_cfg.get("support_free_actions", []) as Array).has(_a.action)
-	limbs.air_most = _n("support_air_seconds", 0.16) if _a.action.is_empty() else _n("support_air_action", 0.08)
 	if limbs.posture != null:
 		var still := _a.action.is_empty() and _a.move < 0.2 and not _a.keeper and _model.guard < 0.05 and _ready.amount <= 0.0
 		# Getting ready for a pass, his knees bend at once.

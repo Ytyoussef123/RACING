@@ -61,6 +61,8 @@ var _series: PackedStringArray = []
 var _prefix := ""
 ## The frame the button is pressed (press=): another one meets another stride.
 var _press := 70
+## Nothing nearer than this is seen (m): near=3.3 looks through the fence of a cage from outside.
+var _near := 0.05
 var _from := -0.4
 var _to := 0.7
 var _game: Node
@@ -103,6 +105,8 @@ func _ready() -> void:
 				(Config.get_section("animation"))["hard_shots"] = {"kick_hard_" + parts[1]: shots["kick_hard_" + parts[1]]}
 			"press":
 				_press = int(parts[1])
+			"near":
+				_near = float(parts[1])
 			"from":
 				_from = float(parts[1])
 			"to":
@@ -139,6 +143,7 @@ func _open() -> void:
 	_camera = Camera3D.new()
 	add_child(_camera)
 	_camera.fov = 30.0
+	_camera.near = _near
 	if _view == "game":
 		_game._camera.current = true
 	else:

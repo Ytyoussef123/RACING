@@ -56,8 +56,6 @@ var _side_rest: Vector3 = Vector3.RIGHT
 ## Keeps a foot under him; not in the movements that leave the ground (support_free_actions).
 var support: FootSupport = FootSupport.new()
 var supports: bool = true
-## Both feet may be in the air this long (seconds).
-var air_most: float = 0.16
 var _soles: Array[float] = [0.0, 0.0]
 ## How high the standing foot steps on its way (1: as after a run, less from standing).
 var stand_lift: float = 1.0
@@ -188,7 +186,6 @@ func place(delta: float, locals: Array[Quaternion], hips_at: Vector3) -> void:
 	_to_ball = foot_weight > 0.02 and (foot_weight >= _ball_was or foot_weight > _n("plant_ball_share", 0.85))
 	_ball_was = foot_weight
 	var busy: Array[bool] = [_has_to_go(0), _has_to_go(1)]
-	support.air_most = air_most
 	support.update(delta, foot_down, foot_at, _soles, busy, to_world * hips_pos, to_world.basis.orthonormalized() * (Basis(Vector3.UP, -travel) * Vector3.BACK), supports and plant > 0.99 and standing < 0.5)
 	for i in range(2):
 		var leg: Array = _legs[i]
