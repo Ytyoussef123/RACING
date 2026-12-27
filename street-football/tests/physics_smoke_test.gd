@@ -733,6 +733,8 @@ func _test_sprint_skill_moves() -> void:
 	ctx2 = s2[0]
 	p2 = s2[1]
 	p2.motion.velocity = Vector3.RIGHT * 4.0
+	# A dodge misses 3 times in 100: always the same draw here, one that works.
+	ctx2.rng.seed = 5
 	var intent := PlayerIntent.new()
 	intent.move = Vector3.RIGHT
 	intent.sprint = true
