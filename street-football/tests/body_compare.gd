@@ -44,7 +44,7 @@ func _ready() -> void:
 			# A body of the game in the pose of its file, with the colors of his model file.
 			for part: MeshInstance3D in subject.find_children("*", "MeshInstance3D", true, false):
 				var skin := StandardMaterial3D.new()
-				skin.albedo_texture = load(str(_opt["photo"]))
+				skin.albedo_texture = load(str(_opt["photo"])) if str(_opt["photo"]).begins_with("res:") else ImageTexture.create_from_image(Image.load_from_file(str(_opt["photo"])))
 				skin.roughness = 0.65
 				part.material_override = skin
 				if str(_opt.get("pose", "")) != "rest":

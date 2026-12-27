@@ -54,7 +54,9 @@ jewels stay. Only the sign of a real brand and stains are removed.
    (his poses with `tests/move_film.tscn`, then `settle` and `fit`; `measure` is not needed for a new man).
    After `fit`, in this order: `clean_weights.py` (hands not held by his hips), `underarm.py` (the cloth
    under his arms), `shirt_hem.py N` (the edge of his shirt over his shorts; a man in `STRIPS` has it
-   painted on free rows of his picture and must be built again to change it).
+   painted on free rows of his picture and must be built again to change it), then
+   `shirt_shorter.py <original.glb> N` (that edge back to the length and the outline of his model) and
+   `true_edges.py <original.glb> N` (a clean end of the sleeves, the cords of the shorts).
    Compare him with his model file: `tools/players/body_parts.py` (each part within 1 cm) and
    `tests/body_compare.tscn` (same light, front, back, side).
 8. Copy the `.png.import` files of another man for his pictures (compressed, mipmaps,

@@ -85,9 +85,10 @@ class Trunk:
         self.a, b, c = (pos[self.tri[:, k]] for k in range(3))
         self.e1, self.e2 = b - self.a, c - self.a
 
-    def leave(self, height, angle, middle):
+    def leave(self, height, angle, middle, most=None):
         """(distance, triangle, its three shares) of the skin met from the middle outward: the last one of the clothes
-        there (a shirt modelled over the shorts has several skins), not an arm that hangs further out."""
+        there (a shirt modelled over the shorts has several skins), not an arm that hangs further out: with `most`, the last one
+        nearer than that."""
         way = np.array([np.sin(angle), 0.0, np.cos(angle)])
         p = np.cross(way, self.e2)
         det = (self.e1 * p).sum(1)
@@ -99,9 +100,12 @@ class Trunk:
         v = (way * q).sum(1) * inv
         far = (self.e2 * q).sum(1) * inv
         hit = ok & (u > -1e-6) & (v > -1e-6) & (u + v < 1 + 1e-6) & (far > 0.03)
+        if most is not None:
+            hit &= far < most
         if not hit.any():
             return None
-        hit &= far < far[hit].min() + LAYERS
+        if most is None:
+            hit &= far < far[hit].min() + LAYERS
         k = np.where(hit)[0][far[hit].argmax()]
         return far[k], k, np.array([1 - u[k] - v[k], u[k], v[k]])
 
