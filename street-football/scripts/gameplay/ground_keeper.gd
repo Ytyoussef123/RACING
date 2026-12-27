@@ -20,6 +20,9 @@ var _floor: float = 0.0
 ## How much he is lifted now (m).
 var _rise: float = 0.0
 var _lift: Array[float] = [0.0, 0.0]
+## He has fallen and stays there: his legs rest on the ground (how much, 0..1).
+var fallen: bool = false
+var _rest: float = 0.0
 
 
 func setup(clips: ClipBlender) -> void:
@@ -50,6 +53,7 @@ func lie(delta: float, legs: Array, hinges: Array[Vector3], toe: float) -> void:
 		return
 	if _height(_hips) > _n("ground_from", 0.45):
 		_rise = 0.0
+		_rest = 0.0
 		for i in range(2):
 			_lift[i] = _stand_on(legs[i], hinges[i], toe, _lift[i] + _n("ground_lift_speed", 1.2) * delta)
 		return
@@ -63,6 +67,11 @@ func lie(delta: float, legs: Array, hinges: Array[Vector3], toe: float) -> void:
 	_rise = rise
 	if rise > 0.0:
 		_s.set_bone_pose_position(_hips, _s.get_bone_pose_position(_hips) + _s.global_basis.inverse() * Vector3.UP * rise)
+	var lies := fallen and _height(_hips) < _n("ground_rest_hips", 0.24)
+	_rest = move_toward(_rest, 1.0 if lies else 0.0, delta / _n("ground_rest_seconds", 0.3))
+	if _rest > 0.0:
+		for leg: Array in legs:
+			_let_down(leg, smoothstep(0.0, 1.0, _rest))
 	var left := (_s.global_basis * _s.get_bone_global_pose(_hips).basis * _side).slide(Vector3.UP)
 	for i in range(2):
 		var leg: Array = legs[i]
@@ -87,17 +96,28 @@ func _stand_on(leg: Array, hinge: Vector3, toe: float, most: float) -> float:
 	return lift
 
 
+## A leg that hangs over the ground comes down on it with its weight: the whole leg from the hip, then the shin if the knee
+## is down first.
+func _let_down(leg: Array, share: float) -> void:
+	for bone: int in [leg[0], leg[1]]:
+		var high := _height(leg[2]) - _n("ground_rest_ankle", 0.075)
+		if high <= 0.0:
+			return
+		var room := high if bone == int(leg[1]) else minf(high, maxf(0.0, _height(leg[1]) - _n("ground_rest_knee", 0.085)) * 2.0)
+		_lay(bone, leg[2], _height(leg[2]) - room * share, Vector3.ZERO, true)
+
+
 ## Turns `bone`, with all that hangs from it, until `end` is no longer in the ground.
-func _lay(bone: int, end: int, least: float, out: Vector3) -> void:
-	var lack := _lacks(_height(end), least)
-	if lack <= 0.0:
+func _lay(bone: int, end: int, least: float, out: Vector3, down: bool = false) -> void:
+	var lack := least - _height(end) if down else _lacks(_height(end), least)
+	if lack <= 0.0 and not down:
 		return
 	var a := _s.global_transform * _s.get_bone_global_pose(bone).origin
 	var way := _s.global_transform * _s.get_bone_global_pose(end).origin - a
 	var long := way.length()
 	var flat := way.slide(Vector3.UP)
 	# An arm under him or across him has no way: to its own side.
-	flat += out * long * maxf(0.0, _n("ground_out", 0.35) - flat.dot(out) / long) * minf(1.0, lack / 0.05)
+	flat += out * long * maxf(0.0, _n("ground_out", 0.35) - flat.dot(out) / long) * clampf(lack / 0.05, 0.0, 1.0)
 	if flat.length() < 0.001:
 		return
 	var up := clampf((way.y + lack) / long, -1.0, 1.0)

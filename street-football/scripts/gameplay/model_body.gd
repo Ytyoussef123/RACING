@@ -71,6 +71,8 @@ var _side_steps: float = 0.0
 var _side_way: float = 1.0
 ## How much he was moving in his side steps: it stays while he changes sides.
 var _side_run: float = 0.0
+## He falls, or lies where he fell.
+var _falls: bool = false
 var _tick: int = 0
 ## Defending in front of the carrier: how much of the low guard stance, and its own cycle.
 var guard: float = 0.0
@@ -472,6 +474,7 @@ func apply(delta: float, p: RigPose, action: String, time: float, duration: floa
 		own_lean = maxf(own_lean, ready)
 	limbs.kick_swings = false
 	limbs.rise = 0.0
+	_falls = action.begins_with("fall")
 	# The action's recorded movement.
 	var key := action + "_keeper" if keeper and _clips.has(action + "_keeper") else action
 	if _clips.has(key):
@@ -589,6 +592,7 @@ func _place_limbs(delta: float) -> void:
 	_ground.stand(limbs.floor_height() - toe, limbs.legs(), limbs.hinges(), toe)
 	if _limits != null:
 		_limits.finish(delta, limbs.foot_down)
+	_ground.fallen = _falls
 	_ground.lie(delta, limbs.legs(), limbs.hinges(), toe)
 	if _hands != null:
 		_hands.finish(delta, limbs.hands_weight)

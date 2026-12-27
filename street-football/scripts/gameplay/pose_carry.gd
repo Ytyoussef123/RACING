@@ -153,6 +153,9 @@ func _foot_between(swung: Transform3D, asked: Transform3D, gap: Vector3, i: int,
 		# Joined again before the first join is over, it counts from where it should have been.
 		if _places[i + 1].just_started or not _joined[i]:
 			_from_high[i] = maxf(_from_high[i], _asked_high[i]) if _joined[i] else _asked_high[i]
+		else:
+			# It comes down as a foot does that has to carry him.
+			_from_high[i] = maxf(asked.origin.y, _from_high[i] - _n("carry_over_falls", 3.0) * delta)
 		var over := foot.origin.y - maxf(_from_high[i], asked.origin.y) - _n("carry_over_free", 0.04)
 		if over > 0.0:
 			var most := _n("carry_over_most", 0.06)

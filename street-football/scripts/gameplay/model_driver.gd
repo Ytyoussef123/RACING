@@ -143,6 +143,11 @@ func update(delta: float, speed: float, forward: float, sideways: float, facing:
 	var loose: Array = _cfg.get("plant_free_actions", [])
 	limbs.plant = move_toward(limbs.plant, 0.0 if loose.has(_a.action) else 1.0, delta * _n("plant_weight_rate", 8.0))
 	_reach_for_ball()
+	if _a.touch_time >= 0.0 and (_a.action.is_empty() or _a.action == "cut"):
+		# His foot goes to the ball in a turn: his body stays over it. Leaning away from it on one leg he sat in the air.
+		var share := lerpf(1.0, _n("reach_lean_share", 0.25), limbs.foot_weight)
+		limbs.lean_side *= share
+		limbs.lean_forward = maxf(limbs.lean_forward, limbs.lean_forward * share)
 	_make_room(delta)
 	_shape.update(delta, _a, limbs)
 	_model.open = _shape.arms
