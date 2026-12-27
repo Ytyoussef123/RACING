@@ -14,6 +14,7 @@ static var MORE: Dictionary = {
 	"steps_side": {"play": "_side_steps", "frames": 220, "skip": 10, "free": true, "cast": {"A": _at(TEO, 0.0, 0.0)}},
 	"backward": {"play": "_backward", "frames": 200, "skip": 10, "free": true, "cast": {"A": _at(TEO, 4.0, 0.0)}},
 	"keeper_throw": {"play": "_keeper_throw", "frames": 160, "skip": 10, "cast": {"A": _at(KEEPER, 18.5, 0.0, Vector3.LEFT), "B": {"team": 1, "who": YANIS["who"], "number": 7, "at": Vector3(9.0, 0.0, 3.0), "facing": Vector3.LEFT}}},
+	"keeper_throw_low": {"play": "_keeper_throw", "frames": 160, "skip": 10, "cast": {"A": _at(KEEPER, 18.5, 0.0, Vector3.LEFT), "B": {"team": 1, "who": YANIS["who"], "number": 7, "at": Vector3(13.5, 0.0, 2.0), "facing": Vector3.LEFT}}},
 	"keeper_kick": {"play": "_keeper_kick", "frames": 160, "skip": 10, "cast": {"A": _at(KEEPER, 18.5, 0.0, Vector3.LEFT), "B": {"team": 1, "who": YANIS["who"], "number": 7, "at": Vector3(9.0, 0.0, 3.0), "facing": Vector3.LEFT}}},
 	"dribble_walk": {"play": "_dribble_walk", "frames": 200, "skip": 20, "cast": {"A": _at(TEO, -6.0, 0.0)}},
 	"dribble_sprint": {"play": "_dribble_sprint", "frames": 170, "skip": 60, "cast": {"A": _at(TEO, -14.0, 0.0)}},

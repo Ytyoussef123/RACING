@@ -43,6 +43,7 @@ var energy: float = 1.0
 var sprinting: bool = false
 ## Keeper only: the ball is in his hands (KeeperHands), and for how long (seconds).
 var ball_in_hands: bool = false
+var _in_hand := BallInHand.new()
 ## The foot of the volley in progress (+1 right, -1 left), set by Volley (look: KickStance.foot).
 var volley_side: float = 1.0
 var hands_time: float = 0.0
@@ -169,6 +170,13 @@ func update_look(delta: float, part: float = 1.0) -> void:
 		_animator.windup_side = KickStance.foot(self, _animator.windup, Vector3.ZERO)
 	# As he is drawn (_show_at): a move can turn him after that, the next picture shows it.
 	_animator.update(delta, motion.velocity, Vector3(sin(_body.rotation.y), 0.0, cos(_body.rotation.y)), motion.turn_rate, motion.top_speed(true))
+	if ball_in_hands and ball != null and _animator.model != null and _animator.throwing():
+		_in_hand.see(_animator.model.hand(_animator.side), delta)
+		ball.in_hand = _in_hand.drawn(_animator.action_time)
+	elif _in_hand.active():
+		_in_hand.forget()
+		if ball != null:
+			ball.in_hand = Vector3.INF
 
 
 ## Plays a short animation: "kick", "tackle", "shoulder", "dive", "skill", "celebrate".
@@ -224,16 +232,11 @@ func _hard_shot(foot: float, lead: float) -> String:
 ## of his foot before he kicks it out, else `at`.
 func thrown_ball(at: Vector3) -> Vector3:
 	if _animator.action == KeeperHands.DROP_KICK and _animator.lead > 0.0:
-		var left := maxf(0.0, _animator.lead - _animator.action_time)
 		var way := _animator.kick_way if _animator.kick_way != Vector3.ZERO else motion.facing
-		var foot := position + way * float(Config.get_value("player", "keeper_drop_ahead", 0.55)) + Vector3.UP * float(Config.get_value("player", "keeper_drop_height", 0.35))
-		var falls := sqrt(maxf(0.01, 2.0 * (at.y - foot.y) / float(Config.get_value("ball", "gravity", 9.81))))
-		var share := clampf(1.0 - left / falls, 0.0, 1.0)
-		return Vector3(lerpf(at.x, foot.x, share), lerpf(at.y, foot.y, share * share), lerpf(at.z, foot.z, share))
+		return BallInHand.dropped(at, position, way, maxf(0.0, _animator.lead - _animator.action_time))
 	if not _animator.throwing() or _animator.model == null:
 		return at
-	var hand := _animator.model.hand(_animator.side)
-	return at.lerp(hand, smoothstep(0.0, 0.12, _animator.action_time))
+	return _in_hand.thrown(at, _animator.action_time, 1.0 / Engine.physics_ticks_per_second)
 
 
 ## Dribble touch with the right (+1) or left (-1) foot: the foot reaches the ball in `lead` seconds.

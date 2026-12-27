@@ -18,6 +18,8 @@ var _drawn: Vector3 = Vector3.ZERO
 
 
 func _ready() -> void:
+	# After the players: a ball in a hand is drawn where that hand is now.
+	process_priority = 1
 	physics = BallPhysics.new()
 	# Drawn bigger than its physics size so it reads well on a phone, lifted to touch the ground.
 	_visual_scale = float(Config.get_value("animation", "ball_visual_scale", 1.0))

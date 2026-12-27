@@ -20,6 +20,9 @@ const AIR_MOST := {"run": 13, "dribble": 18, "dribble_weave": 20, "cut_defender"
 ## A foot is on the ground with its ball (the joint) under this (m).
 const ON_GROUND := 0.07
 
+## The middle of a ball in his hands is no farther than this from the nearer wrist (m).
+const HELD_MOST := 0.18
+
 var _failures := 0
 
 
@@ -34,8 +37,31 @@ func _ready() -> void:
 			_opt["wait"] = str(wait)
 			_check_knees("%s_later_%d" % [name, wait], await _film(name))
 	_opt["wait"] = "0"
+	for name: String in ["keeper_throw", "keeper_throw_low", "keeper_kick"]:
+		_check_held(name, await _film(name))
 	print("SMOOTH TESTS DONE: %d failure(s)" % _failures)
 	get_tree().quit(1 if _failures > 0 else 0)
+
+
+## The ball a keeper holds stays on his hands until it leaves them: with the one that throws it, or falling to his foot
+## (2026-12-27: it stayed at his waist and ran after the hand, up to 45 cm away).
+func _check_held(name: String, record: Dictionary) -> void:
+	var bones: Array = record["bones"]
+	var frames: Array = record["frames"]
+	var most := 0.0
+	var held := 0
+	for i in range(30, frames.size()):
+		var at: Array = record["ball"][i]
+		var before: Array = record["ball"][i - 1]
+		if int(record["held"][i]) == 0:
+			break
+		if str(record["action"][i]).begins_with("kick") and float(at[1]) < float(before[1]) - 0.0001:
+			break
+		held += 1
+		var ball := Vector3(at[0], at[1], at[2])
+		most = maxf(most, minf(ball.distance_to(_at_bone(frames[i], bones.find("LeftHand"))), ball.distance_to(_at_bone(frames[i], bones.find("RightHand")))))
+	print("SMOOTH %s: ball at most %.0f cm from a wrist, held %d pictures" % [name, most * 100.0, held])
+	_test(name + "_ball_in_hand", held > 10 and most < HELD_MOST)
 
 
 func _check_knees(name: String, record: Dictionary) -> void:

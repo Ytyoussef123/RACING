@@ -49,6 +49,8 @@ var _was: String = ""
 ## How far his body is turned from the ball he goes to (_chase_turn).
 var _chase: float = 0.0
 ## Room his hips make for the ball he holds (_make_room), and the clock of his weight on one leg then the other.
+## Where he holds the ball in his hands.
+var _held_at: Vector3 = Vector3.UP
 var _room: Vector3 = Vector3.ZERO
 var _rests: float = 0.0
 static var _men: int = 0
@@ -425,8 +427,13 @@ func _reach_for_ball() -> void:
 			limbs.hands_weight = maxf(limbs.hands_weight, near * smoothstep(0.0, 0.15, t))
 	elif _a.holding:
 		limbs.hands_goal = _a.ball_at
-		# He lets the ball fall in front of his foot.
-		limbs.hands_weight = 1.0 if _a.action != KeeperHands.DROP_KICK else 1.0 - smoothstep(0.02, 0.14, _a.action_time)
+		limbs.hands_weight = 1.0
+		if _a.action == KeeperHands.DROP_KICK:
+			# He lets the ball fall in front of his foot: his hands stay on it until it falls.
+			var opens := _a.lead - BallInHand.falls(_held_at)
+			limbs.hands_weight = 1.0 - smoothstep(opens, opens + _n("keeper_opens_seconds", 0.12), _a.action_time)
+		else:
+			_held_at = _a.ball_at
 
 
 ## Bent over the ball in his hands, his hips go back so that it stays in front of his chest.

@@ -137,6 +137,8 @@
 	"clear_power_lift_max": 7.5,
 	"_keeper_throw_seconds": "The keeper throws: seconds from the button until the ball leaves his hand; over the shoulder when the teammate is farther than keeper_far_throw_from (m).",
 	"keeper_throw_seconds": 0.34,
+	"_keeper_ball_to_palm": "Seconds for the ball to go from where he holds it to the middle of the palm that throws it (BallInHand).",
+	"keeper_ball_to_palm": 0.12,
 	"keeper_far_throw_from": 7.0,
 	"_keeper_drop": "The long kick from the hands: seconds from the button to the foot; the ball falls to keeper_drop_height (m), keeper_drop_ahead (m) in front of him.",
 	"keeper_drop_kick_seconds": 0.46,

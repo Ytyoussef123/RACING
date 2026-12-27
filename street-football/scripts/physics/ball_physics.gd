@@ -12,6 +12,8 @@ var velocity: Vector3 = Vector3.ZERO
 var spin: float = 0.0
 ## True while a player dribbles the ball: no friction or curve, the player drives its speed.
 var controlled: bool = false
+## Look only: the hand that throws it is here (Player, BallInHand); INF: draw it where the game has it.
+var in_hand: Vector3 = Vector3.INF
 ## The whole ball went into a goal: the net holds it there until it is placed again (CourtBounds).
 var in_net: bool = false
 ## Last thing the ball hit this step ("ground", "wall", "post", "net", or ""), and how hard (m/s).
@@ -66,6 +68,8 @@ func place(new_position: Vector3) -> void:
 
 ## Where to draw it, `part` (0..1) of the way through the last step.
 func shown(part: float) -> Vector3:
+	if controlled and in_hand != Vector3.INF:
+		return in_hand
 	return position if glide == null else glide.place(position, part)
 
 

@@ -124,7 +124,7 @@ func _film(name: String) -> Dictionary:
 	_look = star.position
 	_way = star.motion.facing
 	var skeleton := _skeleton(star)
-	var record := {"bones": [], "frames": [], "ball": [], "action": [], "events": [], "facing": [], "speed": [], "inside": []}
+	var record := {"bones": [], "frames": [], "ball": [], "action": [], "events": [], "facing": [], "speed": [], "inside": [], "held": []}
 	for i in range(skeleton.get_bone_count()):
 		record["bones"].append(ModelLibrary.short(skeleton.get_bone_name(i)))
 	var skip := int(setup.get("skip", 0))
@@ -145,7 +145,9 @@ func _film(name: String) -> Dictionary:
 				row.append_array([snappedf(g.origin.x, 0.00001), snappedf(g.origin.y, 0.00001), snappedf(g.origin.z, 0.00001),
 					snappedf(q.x, 0.00001), snappedf(q.y, 0.00001), snappedf(q.z, 0.00001), snappedf(q.w, 0.00001)])
 			record["frames"].append(row)
-			record["ball"].append(_round([_ball.physics.position.x, _ball.physics.position.y, _ball.physics.position.z]))
+			var seen := _ball.physics.shown(1.0)
+			record["ball"].append(_round([seen.x, seen.y, seen.z]))
+			record["held"].append(1 if star.ball_in_hands else 0)
 			record["action"].append(star._animator.clip if not star._animator.action.is_empty() else "")
 			record["facing"].append(_round([star.motion.facing.x, star.motion.facing.z]))
 			record["inside"].append(_inside(star))

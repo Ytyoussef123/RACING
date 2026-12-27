@@ -577,6 +577,8 @@
 	"kick_keeper_seconds": 1.15,
 	"kick_placed_seconds": 0.75,
 	"throw_seconds": 0.9,
+	"_keeper_opens": "Kicking it out he holds the ball until it falls; then his hands leave it in keeper_opens_seconds.",
+	"keeper_opens_seconds": 0.12,
 	"throw_far_seconds": 0.9,
 	"kick_seconds": 0.6,
 	"pass_seconds": 0.95,
