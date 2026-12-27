@@ -281,6 +281,11 @@ func _test_wing_cross() -> void:
 	p.team.attack_sign = 1.0
 	_check("wing cross: with the foot on the outside", WingCross.foot(Vector3.RIGHT, Vector3(0.35, 0.0, 0.94)) < 0.0 \
 		and WingCross.foot(Vector3.RIGHT, Vector3(0.35, 0.0, -0.94)) > 0.0)
+	p.handling.kick_foot = 1.0
+	var inside := plays.call(Vector3(8.0, 0.0, -7.5), Vector3(0.35, 0.0, 0.94)) as bool
+	p.handling.kick_foot = -1.0
+	_check("wing cross: only with the outside leg when a leg is asked", not inside and plays.call(Vector3(8.0, 0.0, -7.5), Vector3(0.35, 0.0, 0.94)))
+	p.handling.kick_foot = 0.0
 	var shortest := 9.0
 	var longest := 0.0
 	for i in range(50):

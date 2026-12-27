@@ -25,7 +25,11 @@ static func plays(player: Player, action: String, way: Vector3) -> bool:
 		return false
 	# From the left wing the ball goes to his right.
 	var across := rad_to_deg(to_left(player.motion.facing, way)) * (-1.0 if wing == "left" else 1.0)
-	return across >= _n("cross_wing_min_degrees", 20.0) and across <= _n("cross_wing_max_degrees", 125.0)
+	if across < _n("cross_wing_min_degrees", 20.0) or across > _n("cross_wing_max_degrees", 125.0):
+		return false
+	# Asked with the other leg (PlayerIntent.kick_foot), this cross cannot be curled: the usual one plays, with that leg.
+	var asked := player.handling.kick_foot
+	return asked == 0.0 or signf(asked) == foot(player.motion.facing, way)
 
 
 ## The foot on the outside of the court curls it (+1 right, -1 left): the left one when the ball goes to his right.

@@ -23,6 +23,7 @@ func _ready() -> void:
 	_test_held_shot_type()
 	_test_hard_shot()
 	_test_hard_shots_vary()
+	_test_either_leg()
 	print("SHOT TYPES TESTS DONE: %d failure(s)" % _failures)
 	get_tree().quit(1 if _failures > 0 else 0)
 
@@ -311,3 +312,35 @@ func _test_hard_shots_vary() -> void:
 		var one := HardShot.choose(0.0, 1.0, 0.0, first_time, [] as Array[String])
 		var last: Array[String] = [one]
 		_check("standing or first time, another one suits after it", HardShot.choose(0.0, 1.0, 0.0, first_time, last) != one)
+
+
+## Any player shoots with either leg when it is asked (PlayerIntent.kick_foot), with the same ball; without asking, with
+## his good one, whatever he used before.
+func _test_either_leg() -> void:
+	for good: String in ["right", "left"]:
+		var ball: Array[Vector3] = []
+		for asked: float in [1.0, -1.0, 0.0]:
+			var setup := _setup(Vector3(6.0, 0.0, 0.0))
+			var ctx: MatchContext = setup[0]
+			var shooter: Player = setup[1]
+			shooter.preferred_foot = good
+			var side := _shot_side(ctx, shooter, asked)
+			ball.append(ctx.ball.velocity)
+			var wanted := asked if asked != 0.0 else -1.0 if good == "left" else 1.0
+			_check("a %s-footed player, leg asked %d: the shot has that leg" % [good, int(asked)], side == wanted, "side %s" % side)
+			_check("the leg asked for is forgotten after the shot", shooter.handling.kick_foot == 0.0)
+		_check("the leg changes the look only, not the ball", ball[0].is_equal_approx(ball[1]) and ball[0].is_equal_approx(ball[2]), str(ball))
+
+
+## Holds and releases SHOOT; the leg is asked only on the first frames. Returns the side of the movement.
+func _shot_side(ctx: MatchContext, shooter: Player, asked: float) -> float:
+	var side := 0.0
+	for i in range(80):
+		var intent := PlayerIntent.new()
+		intent.shoot_held = i < 35
+		intent.kick_foot = asked if i < 5 else 0.0
+		shooter.intent = intent
+		shooter.handling.update(DT, shooter, ctx)
+		if shooter._animator.playing("kick_hard"):
+			side = shooter._animator.side
+	return side

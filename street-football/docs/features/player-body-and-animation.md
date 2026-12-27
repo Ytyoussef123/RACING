@@ -4,6 +4,7 @@ Last change: 2026-12-27, hard shots and cross from the wing in one version, `Lim
 
 ## What it does now
 - **Thighs that keep their volume (2026-12-27, look only):** on the three photographed men (`man_N.glb`) the hips and the spine let go of each thigh from 5 % to 30 % of its length below the hip joint (`tools/players/thigh_weights.py`, also called by `photo_player.py` for every new man). Before, about 30 % of each thigh, down to the knee, followed the hips, so a thigh swung high (shot, pass, volley) went flat like a balloon: the cut through the middle of the thigh kept only 22 to 38 % of its area at the follow-through, now 88 to 97 %, as on our own bodies (`body_N`, unchanged: they were already made this way). No code and no movement changed.
+- Either leg (2026-12-27): `PlayerIntent.kick_foot` asks for the right (+1) or left (-1) leg for any kick; the movement, the stance and the stride are mirrored through the animator's `side`.
 - Hard shots (2026-12-27): `kick_hard_a/b/c`, recorded movements from every side, varied by `HardShot.choose` and joined to the run by `HardShot`; `LimbPlacer.foot_follows` lets the foot go on through the ball, `knee_ahead` keeps the knee in front, `stand_comes` keeps the last step in the air, `swing_out` keeps the legs from crossing. See `shooting.md`.
 - Kicks (2026-12-26): `KickShape` adds the swing, the arms and the lean over the recorded kick. See `shooting.md`.
 

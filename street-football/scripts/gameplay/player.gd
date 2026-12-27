@@ -157,7 +157,7 @@ func update_look(delta: float, part: float = 1.0) -> void:
 	if handling.bar_shown():
 		_animator.windup = "kick" if handling.is_charging or handling.held_kick.kind == "clear" else "pass"
 		_animator.windup_amount = handling.bar_value()
-		_animator.windup_side = -1.0 if preferred_foot == "left" else 1.0
+		_animator.windup_side = KickStance.foot(self, _animator.windup, Vector3.ZERO)
 	_animator.update(delta, motion.velocity, motion.facing, motion.turn_rate, motion.top_speed(true))
 
 

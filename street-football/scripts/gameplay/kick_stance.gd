@@ -12,12 +12,14 @@ var _spot: Vector3 = Vector3.ZERO
 var _set: bool = false
 
 
-## Which foot plays a ground pass along `way`: the good one, or the other when the good one could
-## only do it with the outside of the foot.
+## Which foot kicks: the leg asked for (PlayerIntent.kick_foot), or his good one. For a ground pass along `way`,
+## the other one when the good one could only do it with the outside of the foot.
 static func foot(player: Player, action: String, way: Vector3) -> float:
 	var good := -1.0 if player.preferred_foot == "left" else 1.0
 	if action == WingCross.ACTION:
 		return WingCross.foot(player.motion.facing, way)
+	if player.handling.kick_foot != 0.0 and action != "tackle_stand":
+		return signf(player.handling.kick_foot)
 	if action != "pass" or way == Vector3.ZERO:
 		return good
 	var facing := player.motion.facing

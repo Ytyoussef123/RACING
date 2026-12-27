@@ -20,13 +20,21 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 ## Log
 
 ### 2026-12-27: the finished work of the night joined into one version (no APK: the user said to wait)
-- User: "Keep all of them on the game a b c and the old one". Then the join itself, on the new branch `claude/joined-0919`; the six branches are left as they were: `claude/four-fixes-0919` (9f7c444), `claude/skill-moves-sprint` (cf231d2), `claude/tactics-wing-121` (8173821), `claude/thigh-volume` (ed40661), `claude/hard-shot` (468d647), `claude/wing-cross` (be03b50).
+- User: "Keep all of them on the game a b c and the old one". Then the join itself, on the new branch `claude/joined-0919`; the six branches are left as they were: `claude/four-fixes-0919` (9f7c444), `claude/skill-moves-sprint` (cf231d2), `claude/tactics-wing-121` (8173821), `claude/thigh-volume` (ed40661), `claude/hard-shot` (468d647), `claude/wing-cross` (be03b50). Then `claude/shots-both-legs` (bc7f1fe).
 - By hand: the hard shots and the cross from the wing, which change the same eight scripts. Both kept everywhere. `Player.last_step` asks `ModelBody.hard_step` or `wing_step`; `stand_comes` is set by `KickStance` for a hard shot and by `ModelBody` for the cross; `LimbPlacer.foot_rises` (new) keeps "the leg that goes up does not pull the hips down" for the hard shots only, as in the version of the cross the user approved. `motions.glb` is the one of the wing cross.
 - Checked against the separate branches with `kick_film` and `cross_film` (`dump=`): 6 strides, 20 kinds of kick and run, 11 kinds of cross, every joint within 2 mm at every frame.
 - Found by the join: a hard shot or a cross swings up to 0.43 s, and SPRINT with a slide (or a flick of the stick) in that time took the kick away: he dodged and the ball stayed. Now the kick goes on (`BallHandling`, 2 new checks in `physics_smoke_test`, they fail without it).
 - New film `tests/moves_film.tscn` (not in CI): dodge or roulette then a hard shot or a cross, on both wings, and a hard shot from the wide lane of the 1-2-1 sheet.
 - Balance, `balance_lab` 24 matches of 2 min, normal, 1-2-1 with the sheet: goals per match person 1.79, computer 0.62 (tactics branch alone 1.46 / 0.58); shots 3.71 / 2.83; wins 79 %; far side guarded 41 % (48 %), nobody behind their most advanced player 13 % (14.5 %), far wall held 18.5 % (18.3 %).
-- Not in: the volley, the left-leg shots (their own branches, to come). The team sheet plays only with 1-2-1; the game starts with 2-1-1. Not tested on a phone.
+- Left-leg shots: a cross from the wing asked with the inside leg (`kick_foot`) plays the usual cross with that leg (`WingCross.plays`); this one can only be curled with the outside foot. Nothing in a match asks for a leg yet.
+- Not in: the volley (its own branch, to come). The team sheet plays only with 1-2-1; the game starts with 2-1-1. Not tested on a phone.
+
+### 2026-12-27 (5): every shot with either leg (branch `claude/shots-both-legs`, no APK)
+- User: each shot must exist with the left leg and the right one, because later there will be left-footed and right-footed players, and the weaker leg will be less precise and less powerful ("my plan in the future"; now only the view).
+- `PlayerIntent.kick_foot` (+1 right, -1 left, 0 his own choice) asks for a leg, for any player and any kick; `BallHandling.kick_foot` keeps it until the ball leaves, `KickStance.foot` uses it. Nothing in a match sets it yet: the 11 left-footed players of 47 already shoot with the left, the others with the right.
+- The left-leg shots are the mirror of the right-leg ones, joined to the opposite stride: measured, at the strike they differ from the exact mirror by 1 cm or less standing and by 0 to 2 cm sprinting. The old shot, a, b and c.
+- Found on the way, for both legs: a first-time shot asked very late left the foot up to 38 cm from the ball; now 11 cm at most (`hard_reach_seconds`, and the foot goes where the ball will be).
+- Accuracy and power: not changed. Proposal in `docs/features/shooting.md`.
 
 ### 2026-12-27: team sheet: the far side is no longer left empty after a loss
 - User, on the ball-lost video: all our players went to the ball side and left the other side empty. Cause: the far midfielder marked a man who drifted to the ball, and the last man leaned toward the ball too.

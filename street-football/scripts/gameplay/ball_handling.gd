@@ -46,6 +46,8 @@ var _queued_shot_type: String = ""
 ## Shot type read while SHOOT is held (a slide on the button), kept for the release.
 var _shot_type: String = ""
 var _queue_timer: float = 0.0
+## The leg asked for the kick that waits or is being charged (PlayerIntent.kick_foot); 0: his own choice.
+var kick_foot: float = 0.0
 ## Kick count of the last ball he tried to take from the air (one first touch per kick).
 var _air_kick: int = -1
 
@@ -141,6 +143,11 @@ func update(delta: float, player: Player, ctx: MatchContext) -> void:
 	var ball := ctx.ball
 	var possession := ctx.possession
 	var intent := player.intent
+	# Kept from the frame it is asked: the leg does not change once the kick is on its way.
+	if not _swing.active() and intent.kick_foot != 0.0:
+		kick_foot = intent.kick_foot
+	elif _queued.is_empty() and not bar_shown():
+		kick_foot = 0.0
 	if _cooldown <= 0.0:
 		var movement := _movement()
 		if movement.is_empty():
