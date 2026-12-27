@@ -19,6 +19,9 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
+### 2026-12-27: his hands hang from the wrists (no APK: the user said to wait)
+- Hand and forearm turned in one block, in the recordings too. `SoftHands`: the hand comes a little after the forearm and goes on a little when it stops (up to 18 degrees), not while it holds the ball. Look only. Not tested on a phone.
+
 ### 2026-12-27: the keeper throws with his arm and drops the ball to kick it (no APK: the user said to wait)
 - The ball left his hands at once: the arm never went back, and the long kick hit a ball that was still at his chest. Now he steps and throws (over the shoulder from 7 m, low under that), or lets the ball fall in front of his foot and kicks it.
 - **The ball leaves 0.34 s (throw) and 0.46 s (long kick) after the button; it was at once.** Nobody can take it from him meanwhile. Numbers: `keeper_throw_seconds`, `keeper_drop_kick_seconds` in `player.json`. Not tested on a phone.

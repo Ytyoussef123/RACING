@@ -37,6 +37,7 @@ var _hard: HardShot = HardShot.new()
 var _wing: WingCross = WingCross.new()
 ## The helper bones that make the joints bend like flesh; null for a body without them.
 var _joints: JointHelpers = null
+var _hands: SoftHands = null
 ## The pose of the movements (bones' local turns, place of the hips), before `limbs`.
 var _locals: Array[Quaternion] = []
 var _hips_at: Vector3 = Vector3.ZERO
@@ -124,6 +125,9 @@ func build(parent: Node3D, height: float, human: String = "") -> bool:
 	_joints = JointHelpers.new()
 	if not _joints.setup(_blender):
 		_joints = null
+	_hands = SoftHands.new()
+	if not _hands.setup(_blender):
+		_hands = null
 	limbs.setup(_blender, BodyDress.is_photo(human))
 	_locals.resize(_skeleton.get_bone_count())
 	var top := float(_skeleton.get_bone_global_rest(_bones.get("HeadTop_End", _bones["Neck"])).origin.y)
@@ -175,6 +179,8 @@ func reset() -> void:
 	brace = 0.0
 	cheer = 0.0
 	_carry.reset()
+	if _hands != null:
+		_hands.reset()
 	limbs.reset()
 
 
@@ -522,6 +528,8 @@ func _place_limbs(delta: float) -> void:
 	_carry.toes = limbs.toes()
 	_carry.floors = limbs.floor_height()
 	_carry.finish(delta, _skeleton, _blender.active, _bones["Hips"], started, started_lead, limbs.legs())
+	if _hands != null:
+		_hands.finish(delta, limbs.hands_weight)
 	if _joints != null:
 		_joints.finish()
 
