@@ -4,8 +4,8 @@ extends Node3D
 ##   xvfb-run -a -s "-screen 0 720x1280x24" godot --path . --rendering-driver opengl3 --resolution 720x1280 \
 ##     res://tests/video_film.tscn -- out=/tmp/film path=/tmp/film.json clips=/tmp/motions_film.glb
 ## path: a JSON written by the tool that solved the capture: anim (movement name), step (seconds a picture), times,
-##   x, z (his place on the ground), cam_at, cam_axes (camera place and axes), fov (degrees, up and down),
-##   ball (rows [t, x, y, z]), goal (feet of its two posts), size. The ball goes to +Z.
+##   x, z (his place on the ground), cam_at, cam_axes (camera place and axes), fov (degrees, up and down; fovs: one a picture),
+##   ball (rows [t, x, y, z]), goal (feet of its two posts), size, wall (color of the cloth behind). The ball goes to +Z.
 ## cam=side or cam=front: a still camera at his side or before him instead. from=, to=: pictures to save.
 
 var _out := "/tmp/film"
@@ -114,6 +114,8 @@ func _look() -> void:
 		_cam.look_at(hips, Vector3.UP)
 		return
 	var at: Array = _setup["cam_at"][_shown]
+	if _setup.has("fovs"):
+		_cam.fov = float(_setup["fovs"][_shown])
 	var axes: Array = _setup["cam_axes"][_shown]
 	_cam.transform = Transform3D(Basis(_v(axes[0]), _v(axes[1]), _v(axes[2])).orthonormalized(), _v(at) * _meter)
 
@@ -158,7 +160,8 @@ func _scenery() -> void:
 	var turn := atan2(-along.z, along.x)
 	var mid := (a + b) * 0.5
 	var high := 2.44 * float(_setup["size"]) * _meter
-	_box(mid + way * 3.0 + Vector3.UP * 2.6, Vector3(90.0, 5.2, 0.2), Color(0.72, 0.13, 0.22), turn)
+	var wall: Array = _setup.get("wall", [0.72, 0.13, 0.22])
+	_box(mid + way * 3.0 + Vector3.UP * 2.6, Vector3(90.0, 5.2, 0.2), Color(wall[0], wall[1], wall[2]), turn)
 	_box(mid + Vector3.UP * 0.005, Vector3(60.0, 0.012, 0.12), Color.WHITE, turn)
 	_box(mid - way * 5.5 + Vector3.UP * 0.005, Vector3(22.0, 0.012, 0.12), Color.WHITE, turn)
 	_box(mid + Vector3.UP * high, Vector3(a.distance_to(b), 0.12, 0.12), Color.WHITE, turn)

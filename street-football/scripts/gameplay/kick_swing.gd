@@ -9,6 +9,8 @@ extends RefCounted
 var _left: float = -1.0
 ## Seconds he has run on to get the ball at his foot before the swing (RunOn).
 var _waited: float = 0.0
+## The swing in progress is the cross from the wing (WingCross).
+var _wing: bool = false
 
 
 func cancel() -> void:
@@ -30,11 +32,21 @@ func ready(player: Player, ctx: MatchContext, action: String, way: Vector3, delt
 					Steering.flat(player.motion.velocity), _left, delta)
 				ctx.ball.velocity.x = rolls.x
 				ctx.ball.velocity.z = rolls.z
+			if _wing and RunOn.running(player) and ctx.possession.holder == player:
+				var rolls := WingCross.ball_speed(Steering.flat(ctx.ball.position - player.position), Steering.flat(ctx.ball.velocity),
+					Steering.flat(player.motion.velocity), _left, delta)
+				ctx.ball.velocity.x = rolls.x
+				ctx.ball.velocity.z = rolls.z
 			return false
 		cancel()
 		return true
 	var seconds := seconds_for(action)
-	if action == HardShot.ACTION:
+	_wing = WingCross.plays(player, action, way)
+	if _wing:
+		# The end of his stride first, then the strike.
+		action = WingCross.ACTION
+		seconds = player.last_step(action, way, seconds)
+	elif action == HardShot.ACTION:
 		# One last step first: without it his leg would jump from his stride to behind him.
 		seconds = player.last_step(action, way, seconds)
 	elif player.selected:
@@ -45,10 +57,14 @@ func ready(player: Player, ctx: MatchContext, action: String, way: Vector3, delt
 			or ctx.ball.position.y > _n("kick_swing_max_height", 0.35):
 		# A fast ball is hit when it reaches the foot, which is already on its way (FirstTouch).
 		return player.ball_in_hands or not FirstTouch.on_its_way(player, ctx)
-	if RunOn.still_far(player, ctx, seconds, _waited):
+	# A cross from the wing has its last step for that: the ball slows for his foot (WingCross.ball_speed).
+	if not _wing and RunOn.still_far(player, ctx, seconds, _waited):
 		_waited += delta
 		return false
 	_left = seconds
+	if _wing:
+		# The ball leaves on a whole step of the game, and his look is one step ahead: the foot is there at that very picture.
+		seconds = (ceilf(seconds / delta) + 1.0) * delta
 	player.animate_kick(action, player.flat_distance_to(ctx.ball.position), seconds, way)
 	return false
 

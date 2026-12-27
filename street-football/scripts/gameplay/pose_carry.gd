@@ -48,6 +48,8 @@ func finish(delta: float, skeleton: Skeleton3D, bones: Array[int], hips: int, se
 				# The player faces another way at once (Player.face_now): his body has not moved.
 				_shown[hips] = turned.get_rotation_quaternion() * (_shown[hips] as Quaternion)
 			_start(skeleton, bones, hips, lead, legs)
+			# The gap already holds what was left of a jump.
+			_jump_left = [0.0, 0.0]
 	if _left > 0.0:
 		_left = maxf(0.0, _left - delta)
 		var to_world := skeleton.global_transform

@@ -43,6 +43,8 @@ var stand_goal: Vector3 = Vector3.ZERO
 var stand_weight: float = 0.0
 ## That foot is in the air on its way there.
 var stand_comes: bool = false
+## The foot that meets the ball swings low over the ground: it does not stand there.
+var kick_swings: bool = false
 ## Hips lowered by this much (m).
 var crouch: float = 0.0
 ## Hips carried this far over the standing foot (world, flat); a foot in the air goes with them.
@@ -157,6 +159,8 @@ func place(delta: float, locals: Array[Quaternion], hips_at: Vector3) -> void:
 		if plant > 0.01:
 			# The other foot is on its way beside the ball: it passes low over the ground, it does not stand there yet.
 			var over := 0.2 if stand_comes and (foot_side < 0.0) != (i == 0) else 0.0
+			if kick_swings and (foot_side < 0.0) == (i == 0):
+				over = 0.2
 			planter.update(delta, to_world * toe + shift, sole + over, yaw, standing, _feet[1 - i].step_left > 0.0)
 		else:
 			planter.reset()

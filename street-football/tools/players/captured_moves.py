@@ -24,7 +24,8 @@ FPS = 60
 # slowed: how many times slower than life the video is (here a step lasts 1.0 s and the knee 0.33 s to straighten, as at 24 pictures a second of a film of 60).
 TAKES = {"passe_longue_deepmotion": dict(kick="Right", after=.07, contact=.45, length=1.3, slowed=2.5),
          "centre_course_deepmotion": dict(kick="Right", after=.07, contact=.45, length=1.3, slowed=2.5),
-         "controle_face_deepmotion": dict(touch=1.55, contact=.45, length=1.1, slowed=2.5)}
+         "controle_face_deepmotion": dict(touch=1.55, contact=.45, length=1.1, slowed=2.5),
+         "centre_aile_video": dict(kick="Right", hit=.6, way=True, hop=True, contact=.6, length=1.35, slowed=1.0)}
 
 
 def read_bvh(path):

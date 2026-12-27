@@ -21,6 +21,7 @@ func _ready() -> void:
 	_test_lofted_through()
 	_test_air_control()
 	_test_ai_switch_of_play()
+	_test_wing_cross()
 	print("LOFTED TESTS DONE: %d failure(s)" % _failures)
 	get_tree().quit(1 if _failures > 0 else 0)
 
@@ -255,3 +256,60 @@ func _test_ai_switch_of_play() -> void:
 
 func _radius() -> float:
 	return float(Config.get_value("ball", "radius", 0.11))
+
+
+## The user's cross from the wing is an extra movement: it plays from both wings, the cross the game had stays elsewhere.
+func _test_wing_cross() -> void:
+	var setup := _setup()
+	var p: Player = setup[1]
+	var ctx: MatchContext = setup[0]
+	var plays := func(at: Vector3, way: Vector3, action: String = "pass_long", facing: Vector3 = Vector3.RIGHT) -> bool:
+		p.reset_to(at, facing)
+		return WingCross.plays(p, action, way.normalized())
+	_check("wing cross from the left wing", plays.call(Vector3(8.0, 0.0, -7.5), Vector3(0.35, 0.0, 0.94)))
+	_check("wing cross from the right wing", plays.call(Vector3(8.0, 0.0, 7.5), Vector3(0.35, 0.0, -0.94)))
+	Config.get_section("animation")["cross_wing_sides"] = ["left"]
+	_check("wing cross: the usual one from a wing taken out of the list", not plays.call(Vector3(8.0, 0.0, 7.5), Vector3(0.35, 0.0, -0.94)) \
+		and CrossKick.movement(p, "pass_long", Vector3(0.35, 0.0, -0.94)).begins_with("cross_"))
+	Config.get_section("animation")["cross_wing_sides"] = ["left", "right"]
+	_check("wing cross: not from the middle, nor far from their goal", not plays.call(Vector3(8.0, 0.0, 0.0), Vector3(0.35, 0.0, 0.94)) \
+		and not plays.call(Vector3(-12.0, 0.0, -7.5), Vector3(0.35, 0.0, 0.94)))
+	_check("wing cross: not for a ground pass, nor straight ahead", not plays.call(Vector3(8.0, 0.0, -7.5), Vector3(0.35, 0.0, 0.94), "pass") \
+		and not plays.call(Vector3(8.0, 0.0, -7.5), Vector3.RIGHT))
+	p.team.attack_sign = -1.0
+	_check("wing cross: his own left when he attacks the other way", plays.call(Vector3(-8.0, 0.0, 7.5), Vector3(-0.35, 0.0, -0.94), "pass_long", Vector3.LEFT))
+	p.team.attack_sign = 1.0
+	_check("wing cross: with the foot on the outside", WingCross.foot(Vector3.RIGHT, Vector3(0.35, 0.0, 0.94)) < 0.0 \
+		and WingCross.foot(Vector3.RIGHT, Vector3(0.35, 0.0, -0.94)) > 0.0)
+	var shortest := 9.0
+	var longest := 0.0
+	for i in range(50):
+		var lead := WingCross.lead_for(i / 50.0, -1.0, 1.0)
+		shortest = minf(shortest, lead)
+		longest = maxf(longest, lead)
+	_check("wing cross: the ball never waits long", shortest >= 0.15 and longest <= 0.43, "%.2f to %.2f s" % [shortest, longest])
+	var clip: Dictionary = (Config.get_section("body")["model_clips"] as Dictionary).get("cross_wing", {})
+	_check("wing cross: its movement is there", ModelLibrary.animation_named(str(clip.get("scene", "")), str(clip.get("anim", ""))) != null)
+	# The ball flies as before: the same lofted pass from the same place, with one movement and the other.
+	var flights: Array[Vector3] = []
+	for sides: Array in [["left"], []]:
+		Config.get_section("animation")["cross_wing_sides"] = sides
+		var again := _setup()
+		var a: Player = again[1]
+		ctx = again[0]
+		a.reset_to(Vector3(8.0, 0.0, -7.5), Vector3.RIGHT)
+		ctx.ball.place(a.position + Vector3(0.4, _radius(), 0.0))
+		var way := Vector3(0.35, 0.0, 0.94).normalized()
+		_spawn(a.team, a.position + way * 9.0)
+		var kicks := ctx.possession.kick_count
+		for i in range(60):
+			a.intent = PlayerIntent.new()
+			a.intent.aim = way
+			a.intent.pass_held = i < 12
+			a.intent.pass_lofted = true
+			a.handling.update(DT, a, ctx)
+			if ctx.possession.kick_count > kicks:
+				break
+		flights.append(ctx.ball.velocity)
+	Config.get_section("animation")["cross_wing_sides"] = ["left", "right"]
+	_check("wing cross: the ball flies like before", flights[0].y > 1.0 and flights[0].distance_to(flights[1]) < 0.3, str(flights))

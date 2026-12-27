@@ -30,6 +30,7 @@ var started: int = 0
 var started_lead: float = 0.0
 var _carry: PoseCarry = PoseCarry.new()
 var _hard: HardShot = HardShot.new()
+var _wing: WingCross = WingCross.new()
 ## The pose of the movements (bones' local turns, place of the hips), before `limbs`.
 var _locals: Array[Quaternion] = []
 var _hips_at: Vector3 = Vector3.ZERO
@@ -207,13 +208,19 @@ func swinging_foot(seconds: float) -> float:
 	return -1.0 if ahead < 0.5 else 1.0
 
 
-## The hard shot that suits the stride he is in, and the seconds it needs before the ball (HardShot).
+## The hard shot that suits the stride he is in (HardShot).
 func hard_shot(foot: float, first_time: bool, recent: Array[String]) -> String:
 	return HardShot.choose(_phase, foot, _run, first_time, recent)
 
 
-func last_step(which: String, foot: float) -> float:
+## Seconds before the ball that a hard shot (`which` movement) needs from the stride he is in.
+func hard_step(which: String, foot: float) -> float:
 	return HardShot.lead_for(which, _phase, foot, _run)
+
+
+## The same for a cross from the wing (WingCross).
+func wing_step(foot: float) -> float:
+	return WingCross.lead_for(_phase, foot, _run)
 
 
 ## Where the stride is: 1 when his weight is on the right leg, -1 on the left one.
@@ -308,6 +315,7 @@ func apply(delta: float, p: RigPose, action: String, time: float, duration: floa
 		var wind_at := maxf(0.0, float(wind_setup.get("start", 0.0)) - float(wind_setup.get("wind", 0.15)))
 		_mix(wind_key, wind_at, smoothstep(0.0, float(_cfg("model_windup_full", 0.35)), windup_amount) \
 			* float(_cfg("model_windup_weight", 0.85)), side < 0.0)
+	limbs.kick_swings = false
 	# The action's recorded movement.
 	var key := action + "_keeper" if keeper and _clips.has(action + "_keeper") else action
 	if _clips.has(key):
@@ -330,6 +338,14 @@ func apply(delta: float, p: RigPose, action: String, time: float, duration: floa
 			_hard.clip = action
 			at = maxf(0.0, float(setup.get("start", 0.0)) + _hard.at(started, time, lead, _phase, side, _run))
 			var step := _hard.landing(time, lead, side, _phase_rate)
+			if step >= 0.0:
+				_phase = step
+		if action == WingCross.ACTION:
+			var from_ball := _wing.at(started, time, lead, _phase, side, _run)
+			at = maxf(0.0, float(setup.get("start", 0.0)) + from_ball)
+			limbs.stand_comes = WingCross.stepping(from_ball)
+			limbs.kick_swings = WingCross.swings(from_ball)
+			var step := _wing.landing(time, lead, side, _phase_rate)
 			if step >= 0.0:
 				_phase = step
 		if clip_at >= 0.0:

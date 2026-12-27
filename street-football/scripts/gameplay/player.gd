@@ -187,12 +187,14 @@ func animate_kick(action: String, reach: float, lead: float = 0.0, way: Vector3 
 	_animator.use_clip(movement)
 
 
-## Seconds his last step takes before a hard shot, from the stride he is in (HardShot).
+## Seconds his last step takes before a hard shot (HardShot) or a cross from the wing (WingCross), from the stride he is in.
 func last_step(action: String, way: Vector3, usual: float) -> float:
 	if _animator.model == null:
 		return usual
 	var foot := KickStance.foot(self, action, way)
-	return _animator.model.last_step(_hard_shot(foot, usual), foot)
+	if action == WingCross.ACTION:
+		return _animator.model.wing_step(foot)
+	return _animator.model.hard_step(_hard_shot(foot, usual), foot)
 
 
 ## The recorded movement he is playing (body.json model_clips).
