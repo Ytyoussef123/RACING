@@ -19,6 +19,12 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
+### 2026-12-27 (3): three versions of the hard shot for the user to pick (no APK)
+- User, on the second version: "the hard shot in the game is bad"; one arm looks broken, the legs do not look real, before, during and after the kick; only the view from the back is good. Why: his video is filmed from the back only, so the depth of the arms and legs was a guess.
+- Three versions from movements recorded from every side on real players, all joined to the run by `HardShot`: **a** = Mixamo `tir` (big backswing, leg up to the hip), **b** = the old shot `frappe_puissante` with a longer last step and a bigger swing, **c** = CMU `frappe_longue` (body leaning over the ball, low finish, runs through). The movement of the video stays the one in use until he picks: `hard_style` "" in `animation.json` ("a", "b", "c"); numbers per version in `hard_styles`.
+- Also: knees kept in front while the legs join the shot, the leg after the ball no longer pulls the hips down, `hard_hips_share`. Capture of the video corrected just after the strike (back upright, arm out).
+- Measured on 10 to 14 runs each: ball leaves 13 to 22 frames after the finger, 17 standing; hips never below 0.91 m (video version 0.84); films from the match camera, right, left, front, back. 21 CI suites 0 failures with the setting as it is. Not tested on a phone.
+
 ### 2026-12-27 (2): the old shot is back, the hard shot is an extra one and joins the run (no APK)
 - User, on the first version: the old shot must stay, the hard one is another type of shot (his choice: "Hard above 50%"); side by side good from the back, but the head turned left at the end and the left hand was squeezed; in the game there was no link with a normal human movement: "the same logic of hard, but humanize it".
 - Three shots by the bar (`KickSwing.shot_for`): light `kick` under 0.25 (as before the hard shot), the old strong shot `kick_power` (`frappe_puissante`) from 0.25 to 0.5, the hard shot `kick_hard` (`frappe_lourde_video`) above 0.5. Two numbers: `kick_swing_power_shot`, `kick_swing_hard_shot`.

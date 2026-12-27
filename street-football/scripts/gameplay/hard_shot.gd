@@ -79,12 +79,28 @@ static func weight(after: float, speed: float) -> float:
 
 
 static func _enter(phase: float) -> float:
-	var list: Array = Config.get_value("animation", "hard_enter", [[0.0, 0.25], [1.0, 0.25]])
+	var list: Array = value("hard_enter", [[0.0, 0.25], [1.0, 0.25]])
 	for i in range(1, list.size()):
 		if phase <= float(list[i][0]):
 			return remap(phase, float(list[i - 1][0]), float(list[i][0]), float(list[i - 1][1]), float(list[i][1]))
 	return float(list[-1][1])
 
 
+## The version of the hard shot in use ("": the movement of the video, or one of hard_styles).
+static func style() -> String:
+	return str(Config.get_value("animation", "hard_style", ""))
+
+
+## The recorded movement it plays (body.json model_clips).
+static func clip() -> String:
+	return ACTION if style().is_empty() else ACTION + "_" + style()
+
+
+## A number of the version in use, or the common one.
+static func value(key: String, fallback: Variant) -> Variant:
+	var own: Dictionary = (Config.get_value("animation", "hard_styles", {}) as Dictionary).get(style(), {})
+	return own[key] if own.has(key) else Config.get_value("animation", key, fallback)
+
+
 static func _n(key: String, fallback: float) -> float:
-	return float(Config.get_value("animation", key, fallback))
+	return float(value(key, fallback))

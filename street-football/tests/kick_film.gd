@@ -60,6 +60,8 @@ func _ready() -> void:
 				_dump = parts[1]
 			"every":
 				_every = int(parts[1])
+			"style":
+				(Config.get_section("animation"))["hard_style"] = parts[1]
 			"press":
 				_press = int(parts[1])
 			"from":
@@ -172,8 +174,8 @@ func _play(name: String, contact: int) -> int:
 				numbers["miss"] = minf(numbers["miss"], _foot_to(a, last_ball))
 			var off := i - contact
 			if not _out.is_empty() and off * DT >= _from and off * DT <= _to and off % _every == 0:
-				var from := {"close": Vector3(0.3, 1.3, 4.3), "back": Vector3(-4.6, 1.7, 0.9)}.get(_view, Vector3(0.6, 1.5, 6.4)) as Vector3
-				_camera.look_at_from_position(look + from, look + Vector3(0.3 if _view != "back" else 0.0, 0.85, 0.0), Vector3.UP)
+				var from := {"close": Vector3(0.3, 1.3, 4.3), "right": Vector3(0.3, 1.2, 4.6), "left": Vector3(0.3, 1.2, -4.6), "front": Vector3(4.6, 1.4, 0.9), "back": Vector3(-4.6, 1.7, 0.9)}.get(_view, Vector3(0.6, 1.5, 6.4)) as Vector3
+				_camera.look_at_from_position(look + from, look + Vector3(0.3 if not _view in ["back", "front"] else 0.0, 0.85, 0.0), Vector3.UP)
 				await RenderingServer.frame_post_draw
 				get_viewport().get_texture().get_image().save_jpg(_out.path_join("%s_%03d.jpg" % [name, 500 + off]), 0.9)
 	if contact >= 0:

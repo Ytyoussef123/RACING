@@ -322,14 +322,18 @@ func apply(delta: float, p: RigPose, action: String, time: float, duration: floa
 		var at := float(setup.get("start", 0.0)) + from_key
 		if setup.has("clock"):
 			at = _clock_at(setup["clock"], time)
-		if action == HardShot.ACTION:
+		if action.begins_with(HardShot.ACTION):
 			at = maxf(0.0, float(setup.get("start", 0.0)) + _hard.at(started, time, lead, _phase, side, _run))
 			var step := _hard.landing(time, lead, side, _phase_rate)
 			if step >= 0.0:
 				_phase = step
 		if clip_at >= 0.0:
 			at = clip_at
+		var hips_before := _hips_at.y
 		_mix(key, at, w, side < 0.0)
+		if action.begins_with(HardShot.ACTION):
+			# His hips rise and fall less than in the recording: he goes on running.
+			_hips_at.y = lerpf(hips_before, _hips_at.y, float(HardShot.value("hard_hips_share", 1.0)))
 		if bool(setup.get("coded_arm", false)):
 			# The arm on the side of the opponent stays tucked, as PlayerActions poses it.
 			for part: String in ["Arm", "ForeArm"]:
@@ -357,6 +361,7 @@ func apply(delta: float, p: RigPose, action: String, time: float, duration: floa
 func _place_limbs(delta: float) -> void:
 	limbs.place(delta, _locals, _hips_at)
 	_carry.kicking = -1 if kicking == 0.0 else 0 if kicking < 0.0 else 1
+	_carry.knees_ahead = limbs.knee_ahead
 	_carry.finish(delta, _skeleton, _blender.active, _bones["Hips"], started, started_lead, limbs.legs())
 
 

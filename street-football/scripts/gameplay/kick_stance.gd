@@ -58,8 +58,8 @@ func update(delta: float, a: PlayerAnimator, limbs: LimbPlacer, place: Vector3, 
 		var ball := a.ball_at + a.ball_speed * wait
 		var beside := Vector3(way.z, 0.0, -way.x) * a.side
 		var hard := a.action == HardShot.ACTION
-		var spot := Vector3(ball.x, 0.0, ball.z) - way * (_n("hard_stand_behind", 0.3) if hard else _n("stance_behind", 0.12)) \
-			+ beside * (_n("hard_stand_beside", 0.22) if hard else _n("stance_beside", 0.26))
+		var spot := Vector3(ball.x, 0.0, ball.z) - way * (float(HardShot.value("hard_stand_behind", 0.3)) if hard else _n("stance_behind", 0.12)) \
+			+ beside * (float(HardShot.value("hard_stand_beside", 0.22)) if hard else _n("stance_beside", 0.26))
 		var from := Vector3(spot.x - body.x, 0.0, spot.z - body.z)
 		_spot = Vector3(body.x, 0.0, body.z) + from.limit_length(_n("stance_reach", 0.42))
 		_set = true
@@ -69,7 +69,7 @@ func update(delta: float, a: PlayerAnimator, limbs: LimbPlacer, place: Vector3, 
 	var far := Vector2(_spot.x - place.x, _spot.z - place.z).length()
 	if a.action == HardShot.ACTION:
 		# His last step lands just before the ball, not at the start of the movement; he leaves it behind as he goes through.
-		w = smoothstep(-_n("hard_stand_from", 0.17), -_n("hard_stand_down", 0.07), after) if after < 0.0 else 1.0 - smoothstep(0.03, _n("hard_stand_out", 0.16), after)
+		w = smoothstep(-float(HardShot.value("hard_stand_from", 0.17)), -float(HardShot.value("hard_stand_down", 0.07)), after) if after < 0.0 else 1.0 - smoothstep(0.03, float(HardShot.value("hard_stand_out", 0.16)), after)
 	limbs.stand_weight = w * (1.0 - smoothstep(0.5, 0.7, far))
 
 
