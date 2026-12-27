@@ -27,7 +27,15 @@ static func every() -> Dictionary:
 	# "act_<movement>": he stands, then plays that movement alone.
 	for movement: String in ["throw", "throw_far", "catch", "scoop", "kick_long", "stumble", "drag_back", "receive_air", "fall_light"]:
 		all["act_" + movement] = {"play": "_act", "act": movement, "frames": 170, "skip": 10, "free": true, "cast": {"A": _at(TEO, 0.0, 0.0)}}
+	for arms: String in ["up", "clap", "pat", "open"]:
+		all["arms_" + arms] = {"play": "_arms", "act": arms, "frames": 140, "skip": 10, "free": true, "cast": {"A": _at(TEO, 0.0, 0.0), "B": _at(YANIS, 0.75, 0.0, Vector3.LEFT)}}
 	return all
+
+
+## His arms alone, as after a goal (GoalCelebration).
+func _arms(cast: Dictionary, _ctx: MatchContext, i: int) -> void:
+	cast["A"].gesture = act if i > 20 and i < 100 else ""
+	cast["A"].gesture_at = cast["B"].shoulder_toward(cast["A"].position)
 
 
 ## Set by move_film for _act.
