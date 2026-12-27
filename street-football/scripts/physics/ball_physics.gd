@@ -12,6 +12,10 @@ var velocity: Vector3 = Vector3.ZERO
 var spin: float = 0.0
 ## True while a player dribbles the ball: no friction or curve, the player drives its speed.
 var controlled: bool = false
+## True from the moment it goes over a goal line between the posts and under the bar, until it is back in
+## front of the line (CourtBounds). Where it was when this step began tells how it came there.
+var in_goal: bool = false
+var last_position: Vector3 = Vector3.ZERO
 ## Last thing the ball hit this step ("ground", "wall", "post", "net", or ""), and how hard (m/s).
 ## Read by the ball node for sounds and effects, then cleared.
 var last_hit: String = ""
@@ -52,10 +56,13 @@ func _init() -> void:
 	_spin_decay = _cfg("spin_decay", 0.8)
 	_max_spin = _cfg("max_spin", 1.0)
 	position = Vector3(0.0, radius, 0.0)
+	last_position = position
 
 
 func place(new_position: Vector3) -> void:
 	position = new_position
+	last_position = new_position
+	in_goal = false
 	velocity = Vector3.ZERO
 	spin = 0.0
 	controlled = false
@@ -82,6 +89,8 @@ func copy() -> BallPhysics:
 	twin.position = position
 	twin.velocity = velocity
 	twin.spin = spin
+	twin.in_goal = in_goal
+	twin.last_position = last_position
 	return twin
 
 
@@ -119,6 +128,7 @@ func horizontal_speed() -> float:
 
 
 func step(delta: float) -> void:
+	last_position = position
 	var airborne := position.y > radius + GROUND_EPSILON or velocity.y > 0.0
 	if airborne:
 		velocity.y -= _gravity * delta

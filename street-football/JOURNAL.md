@@ -19,6 +19,13 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
+### 2026-12-27: the ball stays in the goal (no APK)
+- User, after testing 0.9.18 on his phone: after a goal the ball enters the net and bounces back out; it must stay in the goal, even with spin.
+- Two causes. The net sent back 15% of the speed: a ball at 20 m/s came back at 3 m/s and rolled out. And a fast ball from the side was beyond the side net after one step, so the game no longer saw it in the goal and put it back on the court like a wall.
+- Now the net takes the speed (5% left, and it holds back the ball sliding along it), the ball remembers that it went in, and once it is wholly over the line it stops before the line. Details in `docs/features/ball-physics.md`.
+- Measured with the same shots on the 5 courts: before, 2,354 of 3,440 goals came out (68%); now 0 of 3,480. New suite `tests/goal_net_test.tscn` (CI step), new tool `tests/goal_net_film.tscn`.
+- All 22 suites 0 failures; 3.00 goals, 9.7 shots, 3.8 saves per 150 s (2.50 / 9.8 / 4.7 before, same 6 matches: too few to say that it changed). Not tested on a phone. Branch `claude/project-thread-7kcxwi`, from `claude/project-thread-wwzhm6` (8548895, 0.9.18).
+
 ### 2026-12-26: 0.9.18 (code 27), APK built
 - User: "Generate the apk". Joined into `claude/project-thread-wwzhm6`: `claude/project-thread-fm1zba` (natural running and kicking), `claude/project-thread-htee3s` (City Night), `claude/project-thread-80ye0n` (new app icon and loading picture). Only `JOURNAL.md` and `testing-and-ci.md` conflicted.
 - All 21 suites 0 failures from a fresh copy.

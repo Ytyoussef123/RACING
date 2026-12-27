@@ -15,6 +15,7 @@ these pages say **how to do the work**. Read both before you start.
 | Change duels, tackles or fouls | [duels.md](duels.md) |
 | Change tactics, the computer's players or the difficulty | [tactics-and-difficulty.md](tactics-and-difficulty.md) |
 | Change the goalkeeper | [goalkeeper.md](goalkeeper.md) |
+| Change the ball, the net or the walls | [ball.md](ball.md) |
 | Change a menu, a button, the scoreboard, the lines on the ground or the camera | [screens.md](screens.md) |
 | Change the commentary | [commentary.md](commentary.md) |
 | Change the replacements | [replacements.md](replacements.md) |
