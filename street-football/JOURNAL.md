@@ -19,6 +19,12 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
+### 2026-12-27: the photographed men's thighs keep their volume in kicks and passes (no APK: the user said to wait)
+- User: when a player shoots or passes, the thigh and the upper leg lose their volume, like a balloon going down, in every video, not only the volley.
+- Cause: the skin weights of the three photographed men (`man_N.glb`). `photo_player.py` held the crotch with the hips and smoothed the weights, so the hips kept 20 to 48 % of each thigh down to the knee; a thigh swung high was pulled back toward the hips and went flat. Our own bodies (`body_N`) fade the hips out by 30 % of the thigh and were not changed.
+- Fix: `tools/players/thigh_weights.py` rewrote the weights of `man_0`, `man_1`, `man_2` (below the hip the trunk lets go of the thigh, from 5 to 30 % of its length); `photo_player.py` does the same for every new man. Measured on the game's poses: the smallest cut through the middle of the thigh went from 22-38 % of its area to 88-97 %. No code, movement or number changed.
+- Checked frame by frame on the three men (shot and pass, films from the side): the thigh and the shorts keep their thickness; running looks the same. All CI test suites pass. Videos before on top, after below, normal speed then slow motion. Not tested on a phone. Branch `claude/thigh-volume` (from `claude/four-fixes-0919`).
+
 ### 2026-12-26: the 4 problems of the 0.9.18 phone test fixed (no APK: the user said to wait)
 - User, after playing 0.9.18: (1) a goal comes back out of the net; (2) running with the ball, sometimes turning, sometimes straight, the player leaves it behind him and must turn back; (3) a normal back pass to our keeper slips past him into our goal; (4) only the big defender receives with the new control, the others with the old one. He asked for the fixes and before / after videos. Then: "Don't build the apk until I tell you".
 - (1) Net: once the whole ball is in, `BallPhysics.in_net` holds it: the goal line is a net from inside and `net_drag` 5 takes its speed. Before it came back 2.7 to 3.6 m onto the court, now it stays 0.4 m inside. New check in `physics_smoke_test` (4 shots, 2 curled).
