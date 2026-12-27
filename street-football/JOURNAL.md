@@ -19,6 +19,12 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
+### 2026-12-27: the new cross plays from both wings (no APK: the user said to wait)
+- User, after the videos of the left wing: "Good I like it", in answer to playing it from the right wing too.
+- `cross_wing_sides` is now left and right: with the right foot on the right wing, as in his videos. The usual cross stays for every other lofted pass (`docs/features/crossing.md`).
+- Found while checking whole strides at a sprint: on some of them he first waited for the ball, then took his last step, up to 0.57 s after the button, on both wings. Now he takes the step at once and the ball slows for his foot: 0.43 s at most.
+- Checked on the right wing from the four sides and the match camera, running, sprinting and standing, on 10 strides. All CI suites pass. Not tested on a phone. Branch `claude/wing-cross`.
+
 ### 2026-12-27: a second cross, from the left wing, made from the user's three videos (no APK: the user said to wait)
 - User: three videos of one cross (from behind, the side, the front) with their DeepMotion files. "We will keep the previous cross, and this one is the centre from the left side to right side ... it should be humanized. Make it, audit yourself."
 - The DeepMotion hands, arms and head are wrong in each file. The body was solved again from the three videos together (joints read in each picture, one body, feet planted): it lies within a few centimeters of the man in every view, hands straight, head on the ball, then up with it.

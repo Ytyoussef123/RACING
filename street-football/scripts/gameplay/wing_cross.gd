@@ -21,7 +21,7 @@ static func plays(player: Player, action: String, way: Vector3) -> bool:
 	if not CrossKick.is_cross(player.position, player.team.attack_sign, way):
 		return false
 	var wing := "left" if player.position.z * player.team.attack_sign < 0.0 else "right"
-	if not (Config.get_value("animation", "cross_wing_sides", ["left"]) as Array).has(wing):
+	if not (Config.get_value("animation", "cross_wing_sides", ["left", "right"]) as Array).has(wing):
 		return false
 	# From the left wing the ball goes to his right.
 	var across := rad_to_deg(to_left(player.motion.facing, way)) * (-1.0 if wing == "left" else 1.0)

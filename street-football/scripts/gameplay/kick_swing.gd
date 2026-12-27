@@ -49,7 +49,8 @@ func ready(player: Player, ctx: MatchContext, action: String, way: Vector3, delt
 			or ctx.ball.position.y > _n("kick_swing_max_height", 0.35):
 		# A fast ball is hit when it reaches the foot, which is already on its way (FirstTouch).
 		return player.ball_in_hands or not FirstTouch.on_its_way(player, ctx)
-	if RunOn.still_far(player, ctx, seconds, _waited):
+	# A cross from the wing has its last step for that: the ball slows for his foot (WingCross.ball_speed).
+	if not _wing and RunOn.still_far(player, ctx, seconds, _waited):
 		_waited += delta
 		return false
 	_left = seconds

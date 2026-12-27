@@ -19,6 +19,10 @@ const CASES := {
 	"far": {"at": Vector3(3.0, 0.0, -7.5), "move": Vector3.RIGHT, "way": Vector3(0.75, 0.0, 0.66)},
 	"inside": {"at": Vector3(3.0, 0.0, -9.5), "move": Vector3(0.94, 0.0, 0.34), "way": Vector3(0.35, 0.0, 0.94)},
 	"right": {"at": Vector3(3.0, 0.0, 7.5), "move": Vector3.RIGHT, "way": Vector3(0.35, 0.0, -0.94)},
+	"rightsprint": {"at": Vector3(0.0, 0.0, 7.5), "move": Vector3.RIGHT, "way": Vector3(0.35, 0.0, -0.94), "sprint": true},
+	"rightstand": {"at": Vector3(11.0, 0.0, 7.5), "move": Vector3.ZERO, "way": Vector3(0.35, 0.0, -0.94)},
+	"rightwide": {"at": Vector3(3.0, 0.0, 7.5), "move": Vector3.RIGHT, "way": Vector3(-0.2, 0.0, -0.98)},
+	"rightfar": {"at": Vector3(3.0, 0.0, 7.5), "move": Vector3.RIGHT, "way": Vector3(0.75, 0.0, -0.66)},
 }
 const VIEWS := {"right": Vector3(0.0, 0.45, 3.6), "left": Vector3(0.0, 0.45, -3.6), "front": Vector3(3.6, 0.45, 0.0), "back": Vector3(-3.6, 0.45, 0.0)}
 

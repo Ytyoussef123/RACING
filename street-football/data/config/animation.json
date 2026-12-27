@@ -329,7 +329,7 @@
 	"cross_stand_seconds": 1.15,
 	"cross_run_seconds": 1.0,
 	"_cross_wing": "Which crosses play the user's cross from the wing (WingCross.plays): a cross (cross_min_*) from one of cross_wing_sides, the wings as he sees them when he attacks (\"left\", \"right\"), going to the other side between cross_wing_min and max degrees from where he faces.",
-	"cross_wing_sides": ["left"],
+	"cross_wing_sides": ["left", "right"],
 	"cross_wing_min_degrees": 20.0,
 	"cross_wing_max_degrees": 125.0,
 	"cross_wing_seconds": 1.25,

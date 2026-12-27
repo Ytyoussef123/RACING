@@ -258,7 +258,7 @@ func _radius() -> float:
 	return float(Config.get_value("ball", "radius", 0.11))
 
 
-## The user's cross from the wing is an extra movement: it plays from the left wing only, the cross the game had stays elsewhere.
+## The user's cross from the wing is an extra movement: it plays from both wings, the cross the game had stays elsewhere.
 func _test_wing_cross() -> void:
 	var setup := _setup()
 	var p: Player = setup[1]
@@ -267,8 +267,11 @@ func _test_wing_cross() -> void:
 		p.reset_to(at, facing)
 		return WingCross.plays(p, action, way.normalized())
 	_check("wing cross from the left wing", plays.call(Vector3(8.0, 0.0, -7.5), Vector3(0.35, 0.0, 0.94)))
-	_check("wing cross: the usual one from the right wing", not plays.call(Vector3(8.0, 0.0, 7.5), Vector3(0.35, 0.0, -0.94)) \
+	_check("wing cross from the right wing", plays.call(Vector3(8.0, 0.0, 7.5), Vector3(0.35, 0.0, -0.94)))
+	Config.get_section("animation")["cross_wing_sides"] = ["left"]
+	_check("wing cross: the usual one from a wing taken out of the list", not plays.call(Vector3(8.0, 0.0, 7.5), Vector3(0.35, 0.0, -0.94)) \
 		and CrossKick.movement(p, "pass_long", Vector3(0.35, 0.0, -0.94)).begins_with("cross_"))
+	Config.get_section("animation")["cross_wing_sides"] = ["left", "right"]
 	_check("wing cross: not from the middle, nor far from their goal", not plays.call(Vector3(8.0, 0.0, 0.0), Vector3(0.35, 0.0, 0.94)) \
 		and not plays.call(Vector3(-12.0, 0.0, -7.5), Vector3(0.35, 0.0, 0.94)))
 	_check("wing cross: not for a ground pass, nor straight ahead", not plays.call(Vector3(8.0, 0.0, -7.5), Vector3(0.35, 0.0, 0.94), "pass") \
@@ -276,7 +279,8 @@ func _test_wing_cross() -> void:
 	p.team.attack_sign = -1.0
 	_check("wing cross: his own left when he attacks the other way", plays.call(Vector3(-8.0, 0.0, 7.5), Vector3(-0.35, 0.0, -0.94), "pass_long", Vector3.LEFT))
 	p.team.attack_sign = 1.0
-	_check("wing cross: with the left foot", WingCross.foot(Vector3.RIGHT, Vector3(0.35, 0.0, 0.94)) < 0.0)
+	_check("wing cross: with the foot on the outside", WingCross.foot(Vector3.RIGHT, Vector3(0.35, 0.0, 0.94)) < 0.0 \
+		and WingCross.foot(Vector3.RIGHT, Vector3(0.35, 0.0, -0.94)) > 0.0)
 	var shortest := 9.0
 	var longest := 0.0
 	for i in range(50):
@@ -307,5 +311,5 @@ func _test_wing_cross() -> void:
 			if ctx.possession.kick_count > kicks:
 				break
 		flights.append(ctx.ball.velocity)
-	Config.get_section("animation")["cross_wing_sides"] = ["left"]
+	Config.get_section("animation")["cross_wing_sides"] = ["left", "right"]
 	_check("wing cross: the ball flies like before", flights[0].y > 1.0 and flights[0].distance_to(flights[1]) < 0.3, str(flights))
