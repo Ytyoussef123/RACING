@@ -94,7 +94,9 @@ func update(delta: float, speed: float, forward: float, sideways: float, facing:
 	_reach_for_ball()
 	_shape.update(delta, _a, limbs)
 	_model.open = _shape.arms
-	_model.kicking = _a.side if _shape.swinging else 0.0
+	# On the run the foot that controls the ball has as little time as a kick: it may not come late either.
+	var controlling := _a.action == "receive" and _a.touch_time < 0.0 and _a.action_time <= _a.lead + _n("receive_hold_seconds", 0.18)
+	_model.kicking = _a.side if _shape.swinging or controlling else 0.0
 	_arms.update(delta, _a, limbs, _model.place(), _model.way())
 	_head.update(delta, _a, _model.place(), _model.way(), loose.has(_a.action))
 	limbs.look_yaw = _head.yaw

@@ -89,6 +89,7 @@ We tried five ways. From the best to the worst:
 | The kicker in the video is left-footed | | Mirror it, our clips kick with the right foot |
 | Movements vanish from `motions.glb` | `build_motions.py` without `--add` writes the file again **without the DeepMotion clips** | Use `--add <name>`; after a full build, run `captured_moves.py` again for the three of them |
 | "... is already in motions.glb" | The tools never replace a clip | Take the `motions.glb` that does not have it |
+| Only the big defender receives with the new movement (2026-12-27) | It was chosen only for a ball from in front to a man slower than 2.5 m/s; the others receive on the run | `first_touch_clip` for every control on the ground; checked by `tests/reception_test.tscn`, counted in filmed matches |
 
 **Before the game is sold:** the DeepMotion clips (`pass_long`, `cross_run`, `receive_front`) come
 from the free plan, not for commercial use. Make them again with a paid plan, or go back to the older clips.
@@ -101,6 +102,7 @@ from the free plan, not for commercial use. Make them again with a paid plan, or
 - [ ] Feet don't slide, body upright, arms open in the kick.
 - [ ] Seen on the user's own men, not only on a plain body.
 - [ ] Seen in a real match at the distance of the camera, not only close.
+- [ ] A new movement is counted in filmed matches, for every player, not only seen once (2026-12-27).
 - [ ] The button answers as fast as before.
 - [ ] `feet_test`, `kick_power_test`, `lofted_pass_test`, `shot_types_test`, `dribble_test`,
       `physics_smoke_test`, `match_sim_test`: 0 failure.

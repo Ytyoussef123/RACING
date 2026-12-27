@@ -116,9 +116,11 @@ func update(player: Player, ctx: MatchContext, delta: float, kick_waiting: bool,
 	var player_along := maxf(0.0, Steering.flat(player.motion.velocity).dot(dir))
 	if _fresh:
 		_fresh = false
-		if not kick_waiting and (_was_rolling or to_ball.dot(dir) < _cfg("dribble_first_touch_ahead", 0.35)) \
+		# Coming at him it is played now, or it goes through his legs before the next touch.
+		var coming := ball_vel.dot(dir) < -_cfg("first_touch_min_speed", 4.0)
+		if not kick_waiting and (_was_rolling or coming or to_ball.dot(dir) < _cfg("dribble_first_touch_ahead", 0.35)) \
 				and dist <= _cfg("dribble_first_touch_reach", 1.2):
-			if not _was_rolling:
+			if not _was_rolling and not coming:
 				player.animate_touch(_foot(player, to_ball), 0.0)
 			_turn_touch(player, ctx, to_ball, move, mode)
 			return true

@@ -219,6 +219,16 @@ jobs:
             exit 1
           fi
 
+      - name: Reception tests (headless)
+        run: |
+          godot --headless --path "$PROJECT_DIR" res://tests/reception_test.tscn --quit-after 60000 2>&1 | tee reception.log
+          grep -E "TEST (PASS|FAIL)" reception.log || true
+          if ! grep -q "RECEPTION TESTS DONE: 0 failure" reception.log; then
+            echo "::error::Reception tests failed or did not finish (see above)."
+            awk '/SCRIPT ERROR|ERROR:/ && !seen[$0]++' reception.log | head -30
+            exit 1
+          fi
+
       - name: Feet tests (headless)
         run: |
           godot --headless --path "$PROJECT_DIR" res://tests/feet_test.tscn --quit-after 3000 2>&1 | tee feet.log
