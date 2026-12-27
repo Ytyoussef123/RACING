@@ -85,6 +85,7 @@ We tried five ways. From the best to the worst:
 | The U-turn became late after a change of the sprint | The ball went further ahead | He brakes at once. Test the neighbours (step 11) |
 | The ball leaves before the foot is there (2026-12-26) | It depends on the stride: one film looks right, the next one misses by 0.7 m. The foot's speed limit held it back | `carry_kick_speed`; check 6 strides with `tests/kick_film.tscn -- press=62` to `86` |
 | Kicks look small (2026-12-26) | A button kick enters the recording 0.12 s before the ball, after the backswing | `KickShape` adds it without making the button slower |
+| "He loses the ball behind him and has to turn back" (2026-12-27) | The tests ran straight lines with players without attributes; a real thumb makes small turns at any moment | `tests/dribble_lab.tscn`: a random thumb and real players. Then count in real matches too: a second cause (receiving a fast pass) showed only there |
 | Two different kicks look the same | One gesture for both | One clip per situation; compare them side by side |
 | The kicker in the video is left-footed | | Mirror it, our clips kick with the right foot |
 | Movements vanish from `motions.glb` | `build_motions.py` without `--add` writes the file again **without the DeepMotion clips** | Use `--add <name>`; after a full build, run `captured_moves.py` again for the three of them |

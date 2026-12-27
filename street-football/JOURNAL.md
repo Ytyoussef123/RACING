@@ -19,6 +19,12 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
+### 2026-12-27: he keeps the ball when he bends his run (no APK)
+- User, on the phone with 0.9.18: while running or turning with the ball, the player sometimes loses it behind him and has to turn back.
+- Cause: a small turn just after a touch. The ball rolled on its old line, out of reach, and nothing reacted. Now his foot takes it along while it is in reach, and his legs bend just enough to meet it. The ball is still only moved by touches.
+- Measured (192 minutes, random thumb): turns back 1.6 -> 0.0 times a minute. In real matches part of it came from fast passes received on the run: fixed in `claude/project-thread-1kwv6j`; join both branches.
+- 21 suites 0 failures. Branch `claude/project-thread-6rnbfd`. Not tested on a phone.
+
 ### 2026-12-26: 0.9.18 (code 27), APK built
 - User: "Generate the apk". Joined into `claude/project-thread-wwzhm6`: `claude/project-thread-fm1zba` (natural running and kicking), `claude/project-thread-htee3s` (City Night), `claude/project-thread-80ye0n` (new app icon and loading picture). Only `JOURNAL.md` and `testing-and-ci.md` conflicted.
 - All 21 suites 0 failures from a fresh copy.

@@ -97,6 +97,8 @@ func update(player: Player, ctx: MatchContext, delta: float, kick_waiting: bool,
 	var move := Steering.flat(wanted)
 	if player.intent.trap or move.length() < 0.2:
 		_windup = 0.0
+		# The ball is there: his next step takes it at once.
+		_touch_timer = 0.0
 		if _dying > 0.0 and dist <= _cfg("dribble_first_touch_reach", 1.2):
 			# The foot goes back with the ball, which dies against it.
 			_dying -= delta
@@ -142,6 +144,11 @@ func update(player: Player, ctx: MatchContext, delta: float, kick_waiting: bool,
 	var redirect := cos(deg_to_rad(_cfg("dribble_touch_redirect_degrees", 35.0)))
 	var off_course := ball_vel.length() > 0.5 and ball_vel.normalized().dot(dir) < redirect
 	var behind := to_ball.dot(dir) < 0.15
+	# He bends his run and the ball rolls on: it will be aside of his way. His foot takes it with him now,
+	# while it is in reach; a moment later he would have to go and fetch it.
+	var drift := to_ball + ball_vel * _cfg("dribble_drift_seconds", 0.45)
+	drift -= dir * drift.dot(dir)
+	off_course = off_course or drift.length() > _cfg("dribble_drift_max", 0.4)
 	# A change of direction does not wait as long as the next push.
 	if kick_waiting or _touch_timer > (_cfg("dribble_touch_interval", 0.2) * 0.5 if off_course else 0.0):
 		return true
@@ -158,17 +165,12 @@ func update(player: Player, ctx: MatchContext, delta: float, kick_waiting: bool,
 			else:
 				_turn_touch(player, ctx, to_ball, move, mode)
 		return true
-	# It rolls away to one side (after a turn): a small touch brings it back in front of him at once,
-	# rather than a detour to fetch it later.
-	var drift := to_ball + ball_vel * _cfg("dribble_drift_seconds", 0.45)
-	drift -= dir * drift.dot(dir)
-	var astray := drift.length() > _cfg("dribble_drift_max", 0.4) and dist <= touch_reach * _cfg("dribble_windup_reach_margin", 1.3)
-	if ball_vel.dot(dir) > player_along + 0.3 and not astray:
+	if ball_vel.dot(dir) > player_along + 0.3:
 		return true
 	# Running onto the ball: the swing starts when the ball will be in reach at the end of it.
 	var lead := _cfg("dribble_touch_windup", 0.1)
 	var closing := maxf(0.0, player_along - ball_vel.dot(dir))
-	if dist - closing * lead > touch_reach and not astray:
+	if dist - closing * lead > touch_reach:
 		return true
 	player.animate_touch(_foot(player, to_ball), lead)
 	if lead <= 0.0:
@@ -230,25 +232,25 @@ func _touch(player: Player, ctx: MatchContext, to_ball: Vector3, dir: Vector3, p
 	var closer := player.stat("dribble_touch_extra_mult", 1.0)
 	var extra: float
 	if mode == Mode.KNOCK_ON:
-		extra = _push_for_gap(_cfg("knock_on_distance", 1.3), ahead, player_along)
+		extra = _push_for_gap(ball, _cfg("knock_on_distance", 1.3), ahead, player_along)
 	elif RunOn.easing(player) > 0.0:
 		# Out of his sprint he slows almost as much as the ball: a smaller push goes as far. Short
 		# touches bring the ball back to his foot (a held kick keeps its own gap).
-		extra = _push_for_gap((_cfg("run_on_gap", 0.75) if charging else _cfg("dribble_sprint_gap_short", 0.55)) * closer, ahead, player_along, RunOn.easing(player))
+		extra = _push_for_gap(ball, (_cfg("run_on_gap", 0.75) if charging else _cfg("dribble_sprint_gap_short", 0.55)) * closer, ahead, player_along, RunOn.easing(player))
 	elif charging and player.selected:
 		# A kick is held: he runs on with the ball near his foot, ready for the moment the finger lifts.
-		extra = _push_for_gap(_cfg("run_on_gap", 0.75) * closer, ahead, player_along)
+		extra = _push_for_gap(ball, _cfg("run_on_gap", 0.75) * closer, ahead, player_along)
 	elif charging:
 		extra = _cfg("dribble_touch_extra_min", 1.2) * closer
 	elif mode == Mode.WALK:
-		extra = _push_for_gap(_cfg("dribble_walk_gap", 0.45) * closer, ahead, player_along)
+		extra = _push_for_gap(ball, _cfg("dribble_walk_gap", 0.45) * closer, ahead, player_along)
 	elif mode == Mode.SPRINT:
-		extra = _push_for_gap(minf(_sprint_gap(player, dir, player_along) * closer, _cfg("knock_on_distance", 1.3)), ahead, player_along)
+		extra = _push_for_gap(ball, minf(_sprint_gap(player, dir, player_along) * closer, _cfg("knock_on_distance", 1.3)), ahead, player_along)
 	elif sprint_touch and player_along > player.motion.top_speed(false, true):
 		# Just out of a sprint, still faster than a run: a short touch, he is slowing down.
-		extra = _push_for_gap(_cfg("dribble_sprint_gap_short", 0.55) * closer, ahead, player_along)
+		extra = _push_for_gap(ball, _cfg("dribble_sprint_gap_short", 0.55) * closer, ahead, player_along)
 	else:
-		extra = _push_for_gap(_cfg("dribble_run_gap", 0.5) * closer, ahead, player_along)
+		extra = _push_for_gap(ball, _cfg("dribble_run_gap", 0.5) * closer, ahead, player_along)
 	# Push along the wanted direction, steering the ball back onto the line in front of him.
 	var lateral := to_ball - dir * to_ball.dot(dir)
 	var v := dir * (player_along + extra) - lateral * _cfg("dribble_touch_centering", 2.5)
@@ -291,15 +293,19 @@ func _check_friction(player: Player, ball: BallPhysics, to_ball: Vector3, dir: V
 	return _cfg("dribble_check_friction", 9.0) if wants_kick or pressed or turning or mode != Mode.SPRINT else 0.0
 
 
+## How much a ball `to_ball` away loses now (m/s2), if he takes it toward `dir` (DribbleAssist).
+func slowing(player: Player, ball: BallPhysics, to_ball: Vector3, dir: Vector3) -> float:
+	return _cfg("dribble_ball_friction", 3.0) + ball.ground_slowing(ball.horizontal_speed()) \
+		+ _check_friction(player, ball, to_ball, dir, mode_of(player), false)
+
+
 ## Extra speed for a touch from `ahead` meters that sends the ball `gap` meters ahead of the
 ## player at its farthest: the ground slows it (dribble friction, rolling friction and drag at the
 ## player's speed) while he keeps his speed (or slows down himself, by `easing` m/s2).
-static func _push_for_gap(gap: float, ahead: float, player_speed: float, easing: float = 0.0) -> float:
-	var slowing := _cfg("dribble_ball_friction", 3.0) + float(Config.get_value("ball", "rolling_friction", 1.6)) \
-		+ float(Config.get_value("ball", "rolling_drag", 0.25)) * player_speed
-	slowing = maxf(0.5, slowing - easing)
+static func _push_for_gap(ball: BallPhysics, gap: float, ahead: float, player_speed: float, easing: float = 0.0) -> float:
+	var lost := maxf(0.5, _cfg("dribble_ball_friction", 3.0) + ball.ground_slowing(player_speed) - easing)
 	var room := maxf(0.0, gap - maxf(0.0, ahead))
-	return minf(sqrt(2.0 * slowing * room), _cfg("dribble_max_push", 6.0))
+	return minf(sqrt(2.0 * lost * room), _cfg("dribble_max_push", 6.0))
 
 
 ## Turning with the ball: the touch sends it to a point just ahead of where the player will be
@@ -338,7 +344,7 @@ func _turn_touch(player: Player, ctx: MatchContext, to_ball: Vector3, move: Vect
 	var distance := travel.length()
 	if distance > 0.001:
 		# Average speed over the time, plus what friction takes off on the way.
-		var friction := _cfg("dribble_ball_friction", 3.0) + float(Config.get_value("ball", "rolling_friction", 1.6))
+		var friction := _cfg("dribble_ball_friction", 3.0) + ball.ground_slowing(0.0)
 		var speed := distance / time + friction * time * 0.5
 		if distance < friction * time * time * 0.5:
 			# A short way: the ball dies there and waits for him.

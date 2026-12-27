@@ -5,6 +5,7 @@ extends Node
 ## "DRIBBLE TESTS DONE: N failure(s)".
 
 const DT := 1.0 / 60.0
+const LAB := preload("res://tests/dribble_lab.gd")
 const PLAYER_SCENE := preload("res://scenes/player/player.tscn")
 ## The ball counts as left behind when it is this far behind him (along the way he runs).
 const BEHIND := 0.35
@@ -20,6 +21,7 @@ func _ready() -> void:
 			"run_onto_ball_beside", "sprint_onto_ball_beside", "sprint_onto_ball_crossing", "run_onto_ball_behind_side"]:
 		_scenario(scenario)
 	_touch_lengths()
+	_any_thumb()
 	print("DRIBBLE TESTS DONE: %d failure(s)" % _failures)
 	get_tree().quit(1 if _failures > 0 else 0)
 
@@ -132,6 +134,23 @@ func _scenario(scenario: String) -> void:
 	var detail := "kept=%s behind_frames=%d most_behind=%.2f max_ahead=%.2f" % [kept, behind_frames, -worst, max_ahead]
 	print("DRIBBLE ", scenario, ": ", detail)
 	_check("dribble %s: the ball is never left behind" % scenario, kept and behind_frames == 0, detail)
+
+
+## A thumb that turns, bends, sprints and stops at any moment, with real players: a poor and a good
+## dribbler, on concrete and on sand. He hardly ever goes back for his own ball (before 2026-12-27, about
+## 1.6 times a minute, and the ball was left behind 1.3 times a minute).
+func _any_thumb() -> void:
+	var lab: Node = LAB.new()
+	add_child(lab)
+	var seen := {"back": 0, "behind": 0, "lost": 0}
+	for court: String in ["cage_concrete", "beach_sand"]:
+		for id: String in ["omar_benslimar", "thiago_ferraduz"]:
+			var count: Dictionary = lab.measure(id, court, 3.0, 2)
+			for what: String in seen:
+				seen[what] += int(count[what])
+	lab.free()
+	_check("any thumb: he does not turn back for his own ball", seen["back"] <= 2 and seen["lost"] == 0 and seen["behind"] <= 6,
+		"in 12 minutes: turned back %d, left behind %d, lost %d" % [seen["back"], seen["behind"], seen["lost"]])
 
 
 ## Long touches in a straight sprint, short ones once he slows down or turns, whenever he does it

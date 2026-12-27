@@ -103,6 +103,15 @@ func knock_on_speed() -> float:
 	return top_speed(true, false) * _knock_on_factor
 
 
+## The speed `intent` asks of a player who has the ball, m/s.
+func wanted_speed(intent: PlayerIntent) -> float:
+	if intent.knock_on:
+		return knock_on_speed()
+	if intent.walk:
+		return walk_speed(true)
+	return Vector2(intent.move.x, intent.move.z).limit_length(1.0).length() * top_speed(intent.sprint, true)
+
+
 ## move: wanted direction on the ground, length 0..1 (joystick strength). walk: the player walks
 ## at walk_speed whatever the length. knock_on (with the ball): he runs at knock_on_speed.
 func step(delta: float, move: Vector3, sprint: bool, dribbling: bool, walk: bool = false,

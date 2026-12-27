@@ -110,6 +110,11 @@ func speed_after(speed: float, distance: float) -> float:
 	return sqrt(maxf(0.0, speed * speed - 2.0 * (_rolling_friction + _rolling_drag * speed) * distance))
 
 
+## How fast the ground slows a ball rolling at `speed` on this court (m/s2).
+func ground_slowing(speed: float) -> float:
+	return _rolling_friction + _rolling_drag * speed
+
+
 func is_on_ground() -> bool:
 	return position.y <= radius + GROUND_EPSILON and absf(velocity.y) < GROUND_EPSILON
 
