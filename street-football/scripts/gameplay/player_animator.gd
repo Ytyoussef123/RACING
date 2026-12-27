@@ -169,6 +169,16 @@ func joins(seconds: float) -> void:
 	started_lead = seconds
 
 
+## The keeper brings the ball back to throw it, or has just thrown it.
+func throwing() -> bool:
+	return action.begins_with("throw") and lead > 0.0
+
+
+## From the moment the keeper begins to throw it or kick it out of his hands until just after.
+func releasing() -> bool:
+	return lead > 0.0 and (action.begins_with("throw") or action == KeeperHands.DROP_KICK) and kick_way != Vector3.ZERO and action_time < lead + 0.2
+
+
 func playing(which: String) -> bool:
 	return action == which
 

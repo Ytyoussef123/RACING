@@ -19,6 +19,10 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
+### 2026-12-27: the keeper throws with his arm and drops the ball to kick it (no APK: the user said to wait)
+- The ball left his hands at once: the arm never went back, and the long kick hit a ball that was still at his chest. Now he steps and throws (over the shoulder from 7 m, low under that), or lets the ball fall in front of his foot and kicks it.
+- **The ball leaves 0.34 s (throw) and 0.46 s (long kick) after the button; it was at once.** Nobody can take it from him meanwhile. Numbers: `keeper_throw_seconds`, `keeper_drop_kick_seconds` in `player.json`. Not tested on a phone.
+
 ### 2026-12-27: every shot swings back again; slide tackle, shoulder charge, goal joy and hard stop rebuilt (no APK: the user said to wait)
 - With the new runs the shots had lost their back swing (thigh 0 to 25 degrees behind him instead of 30 to 45, and the old, low and chip shots had none on some strides). Each shot is joined to the new stride again, and the old, low and chip ones now have a last step too. Largest change of speed of a leg around the ball: old shot 31 -> 12 m/s, A 15 -> 9, B 16 -> 11, C 16 -> 8.
 - **The old, low and chip shots leave 0.14 to 0.28 s after the finger lifts (it was 0.12 to 0.13): up to 0.15 s later, the time of that last step.** To check with the user on the phone. Numbers: `hard_others` in `animation.json`.

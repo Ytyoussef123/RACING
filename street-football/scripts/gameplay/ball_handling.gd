@@ -350,7 +350,7 @@ func _kick_when_ready(player: Player, ctx: MatchContext, delta: float) -> void:
 		_play_queued(player, ctx)
 		return
 	if _queued != "skill":
-		if not _swing.ready(player, ctx, _movement(), _kick_way(player, ctx), delta):
+		if not _swing.ready(player, ctx, KeeperHands.movement(_queued) if player.ball_in_hands else _movement(), _kick_way(player, ctx), delta):
 			_queue_timer = maxf(_queue_timer, delta * 2.0)
 			return
 	_play_queued(player, ctx)

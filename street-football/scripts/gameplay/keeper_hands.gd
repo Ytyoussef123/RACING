@@ -9,6 +9,9 @@ extends RefCounted
 ## Numbers: data/config/player.json (keeper_hands_*, keeper_throw_*, keeper_long_kick_*).
 
 
+const DROP_KICK := "kick_keeper"
+
+
 ## Inside his own goal area (court goal_area_depth from the goal line, goal_area_width wide).
 static func in_area(player: Player, ctx: MatchContext) -> bool:
 	var court := ctx.court
@@ -62,6 +65,7 @@ static func hold(keeper: Player, ctx: MatchContext) -> void:
 		ball.position = caught.lerp(chest, smoothstep(_num("keeper_dive_up_from", 0.85), _num("keeper_dive_up_to", 1.4), keeper.hands_time))
 	else:
 		ball.position = caught.lerp(chest, smoothstep(0.0, gather, keeper.hands_time))
+	ball.position = keeper.thrown_ball(ball.position)
 	# Diving toward his own goal, his hands stay on the right side of the line.
 	ball.position.x = goal_x + s * maxf(margin, (ball.position.x - goal_x) * s)
 	ball.velocity = Vector3(keeper.motion.velocity.x, 0.0, keeper.motion.velocity.z)
@@ -113,6 +117,24 @@ static func clamp_to_area(keeper: Player, court: CourtData) -> void:
 		keeper.position.z = side * half_w
 		if keeper.motion.velocity.z * side > 0.0:
 			keeper.motion.velocity.z = 0.0
+
+
+## How the ball leaves his hands: thrown (PASS), else dropped and kicked long.
+static func movement(kind: String) -> String:
+	return "throw" if kind == "pass" else DROP_KICK
+
+
+## Begins to throw it along `way` (over the shoulder from keeper_far_throw_from meters, else low) or to kick it out.
+## Seconds until the ball leaves.
+static func release(keeper: Player, ctx: MatchContext, how: String, way: Vector3) -> float:
+	var seconds := _num("keeper_drop_kick_seconds", 0.46)
+	if how == "throw":
+		seconds = _num("keeper_throw_seconds", 0.34)
+		var target := PassTargeting.choose(keeper, way, ctx)
+		if target == null or keeper.flat_distance_to(target.position) > _num("keeper_far_throw_from", 7.0):
+			how = "throw_far"
+	keeper.animate_kick(how, 0.0, seconds, way)
+	return seconds
 
 
 ## Throw: a short, low, accurate ball from the hands, to a teammate or along the aim; `power` from

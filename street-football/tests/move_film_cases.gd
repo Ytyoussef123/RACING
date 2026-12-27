@@ -13,6 +13,8 @@ static var MORE: Dictionary = {
 	"weave": {"play": "_weave", "frames": 260, "skip": 20, "free": true, "cast": {"A": _at(TEO, -12.0, 0.0)}},
 	"steps_side": {"play": "_side_steps", "frames": 220, "skip": 10, "free": true, "cast": {"A": _at(TEO, 0.0, 0.0)}},
 	"backward": {"play": "_backward", "frames": 200, "skip": 10, "free": true, "cast": {"A": _at(TEO, 4.0, 0.0)}},
+	"keeper_throw": {"play": "_keeper_throw", "frames": 160, "skip": 10, "cast": {"A": _at(KEEPER, 18.5, 0.0, Vector3.LEFT), "B": {"team": 1, "who": YANIS["who"], "number": 7, "at": Vector3(9.0, 0.0, 3.0), "facing": Vector3.LEFT}}},
+	"keeper_kick": {"play": "_keeper_kick", "frames": 160, "skip": 10, "cast": {"A": _at(KEEPER, 18.5, 0.0, Vector3.LEFT), "B": {"team": 1, "who": YANIS["who"], "number": 7, "at": Vector3(9.0, 0.0, 3.0), "facing": Vector3.LEFT}}},
 	"dribble_walk": {"play": "_dribble_walk", "frames": 200, "skip": 20, "cast": {"A": _at(TEO, -6.0, 0.0)}},
 	"dribble_sprint": {"play": "_dribble_sprint", "frames": 170, "skip": 60, "cast": {"A": _at(TEO, -14.0, 0.0)}},
 	"dribble_weave": {"play": "_weave", "frames": 260, "skip": 20, "cast": {"A": _at(TEO, -12.0, 0.0)}},
@@ -22,7 +24,19 @@ static var MORE: Dictionary = {
 static func every() -> Dictionary:
 	var all := ALL.duplicate()
 	all.merge(MORE)
+	# "act_<movement>": he stands, then plays that movement alone.
+	for movement: String in ["throw", "throw_far", "catch", "scoop", "kick_long", "stumble", "drag_back", "receive_air", "fall_light"]:
+		all["act_" + movement] = {"play": "_act", "act": movement, "frames": 170, "skip": 10, "free": true, "cast": {"A": _at(TEO, 0.0, 0.0)}}
 	return all
+
+
+## Set by move_film for _act.
+var act: String = ""
+
+
+func _act(cast: Dictionary, _ctx: MatchContext, i: int) -> void:
+	if i == 25:
+		cast["A"].animate(act)
 
 
 func _pace(cast: Dictionary, _ctx: MatchContext, _i: int) -> void:
@@ -34,6 +48,23 @@ func _pace(cast: Dictionary, _ctx: MatchContext, _i: int) -> void:
 
 ## Set by move_film for _pace.
 var pace: int = 0
+
+
+## The keeper has the ball in his hands and throws it to B.
+func _keeper_throw(cast: Dictionary, ctx: MatchContext, i: int) -> void:
+	var a: Player = cast["A"]
+	a.intent.aim = Steering.flat(cast["B"].position - a.position).normalized()
+	if i == 2:
+		KeeperHands.take(a, ctx)
+		ctx.possession.holder = a
+	a.intent.pass_pressed = i == 50
+
+
+## The same, kicked out long.
+func _keeper_kick(cast: Dictionary, ctx: MatchContext, i: int) -> void:
+	_keeper_throw(cast, ctx, i)
+	cast["A"].intent.pass_pressed = false
+	cast["A"].intent.through_pressed = i == 50
 
 
 func _stand(cast: Dictionary, _ctx: MatchContext, i: int) -> void:

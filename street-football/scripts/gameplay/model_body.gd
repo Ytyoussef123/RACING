@@ -185,6 +185,12 @@ func shoulder_toward(from: Vector3) -> Vector3:
 	return left if left.distance_to(from) < right.distance_to(from) else right
 
 
+## The palm of his right (+1) or left (-1) hand (world).
+func hand(side: float) -> Vector3:
+	var pose := _skeleton.global_transform * _skeleton.get_bone_global_pose(_bones["RightHand" if side > 0.0 else "LeftHand"])
+	return pose.origin + pose.basis.orthonormalized().y * float(_cfg("model_hand_ball", 0.14))
+
+
 ## Where the body stands (world).
 func place() -> Vector3:
 	return _model.global_position

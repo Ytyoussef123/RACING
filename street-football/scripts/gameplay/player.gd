@@ -220,6 +220,22 @@ func _hard_shot(foot: float, lead: float) -> String:
 	return _animator.model.hard_shot(foot, lead < float(Config.get_value("animation", "hard_lead_min", 0.2)), recent if team == null else team.hard_shots)
 
 
+## Where the ball in his hands is: with the hand that throws it, once the throw has begun (as shown), falling in front
+## of his foot before he kicks it out, else `at`.
+func thrown_ball(at: Vector3) -> Vector3:
+	if _animator.action == KeeperHands.DROP_KICK and _animator.lead > 0.0:
+		var left := maxf(0.0, _animator.lead - _animator.action_time)
+		var way := _animator.kick_way if _animator.kick_way != Vector3.ZERO else motion.facing
+		var foot := position + way * float(Config.get_value("player", "keeper_drop_ahead", 0.55)) + Vector3.UP * float(Config.get_value("player", "keeper_drop_height", 0.35))
+		var falls := sqrt(maxf(0.01, 2.0 * (at.y - foot.y) / float(Config.get_value("ball", "gravity", 9.81))))
+		var share := clampf(1.0 - left / falls, 0.0, 1.0)
+		return Vector3(lerpf(at.x, foot.x, share), lerpf(at.y, foot.y, share * share), lerpf(at.z, foot.z, share))
+	if not _animator.throwing() or _animator.model == null:
+		return at
+	var hand := _animator.model.hand(_animator.side)
+	return at.lerp(hand, smoothstep(0.0, 0.12, _animator.action_time))
+
+
 ## Dribble touch with the right (+1) or left (-1) foot: the foot reaches the ball in `lead` seconds.
 func animate_touch(side: float, lead: float, turning: bool = false) -> void:
 	_animator.play_touch(side, lead, turning)
@@ -411,6 +427,10 @@ func move(delta: float, court: CourtData, dribbling: bool) -> void:
 	Stamina.update(self, delta, sprinting, walk or dir.length() < 0.2)
 	# On the ground after a dive, he does not turn.
 	var face := motion.facing if is_diving() else intent.face
+	if _animator.releasing():
+		# He stands and looks where he throws it, not at the ball behind his shoulder.
+		dir = Vector3.ZERO
+		face = _animator.kick_way
 	motion.duel_mult = footing.speed_mult()
 	motion.turn_factor *= roulette.turn_share(delta)
 	motion.soft_braking = RunOn.braking(self, dribbling)

@@ -5,7 +5,7 @@ extends RefCounted
 ## Reads PlayerAnimator, which keeps the state. Numbers: data/config/animation.json.
 
 ## The kicks whose leg goes on through the ball.
-const SHOTS: Array[String] = ["kick", "kick_power", "kick_hard", "kick_curl", "kick_placed", "kick_long", "chip"]
+const SHOTS: Array[String] = ["kick", "kick_power", "kick_hard", "kick_curl", "kick_placed", "kick_long", "kick_keeper", "chip"]
 
 var _model: ModelBody
 var _a: PlayerAnimator
@@ -292,7 +292,7 @@ func _reach_for_ball() -> void:
 		if _a.action_time <= _a.lead and _a.ball_speed.length() > 1.0:
 			_from = -_a.ball_speed.normalized()
 		limbs.foot_inside = _from
-	if not _a.ball_known:
+	if not _a.ball_known or _a.throwing():
 		return
 	var contact := -1.0
 	var time := 0.0
@@ -385,7 +385,8 @@ func _reach_for_ball() -> void:
 			limbs.hands_weight = 1.0
 	elif _a.holding:
 		limbs.hands_goal = _a.ball_at
-		limbs.hands_weight = 1.0
+		# He lets the ball fall in front of his foot.
+		limbs.hands_weight = 1.0 if _a.action != KeeperHands.DROP_KICK else 1.0 - smoothstep(0.02, 0.14, _a.action_time)
 
 
 ## How fast the foot goes through the ball in this kick (m/s).

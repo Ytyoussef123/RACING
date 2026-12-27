@@ -40,6 +40,11 @@ func ready(player: Player, ctx: MatchContext, action: String, way: Vector3, delt
 			return false
 		cancel()
 		return true
+	if player.ball_in_hands:
+		# The arm goes back first, or he drops the ball in front of his foot.
+		_wing = false
+		_left = KeeperHands.release(player, ctx, action, way)
+		return false
 	var seconds := seconds_for(action)
 	_wing = WingCross.plays(player, action, way)
 	if _wing:
