@@ -202,9 +202,8 @@ func update(delta: float, player: Player, ctx: MatchContext) -> void:
 	elif intent.shoot_held:
 		is_charging = true
 		shot_charge = minf(1.0, shot_charge + delta / maxf(0.01, _cfg("shot_charge_time", 0.9)))
+		_curl_leg(player, ctx, intent.shot_type)
 		_shot_type = intent.shot_type
-		if _shot_type == "curl":
-			kick_foot = ShotTypes.curl_foot(player, ctx)
 	elif is_charging:
 		var shot_point := ShotAim.target(player, ctx, _stick(intent))
 		var shot_type := intent.shot_type if not intent.shot_type.is_empty() else _shot_type
@@ -212,9 +211,9 @@ func update(delta: float, player: Player, ctx: MatchContext) -> void:
 			_queue("shot", shot_charge, aim, has_ball)
 			_queued_point = shot_point
 			_queued_shot_type = shot_type
+			_curl_leg(player, ctx, shot_type)
 			if shot_type == "curl":
 				# The post and the leg do not change while he takes his last step.
-				kick_foot = ShotTypes.curl_foot(player, ctx)
 				curl_side = ShotTypes.far_side(player, ctx)
 		is_charging = false
 		shot_charge = 0.0
@@ -316,6 +315,14 @@ func _try_take(player: Player, ctx: MatchContext) -> void:
 		KeeperHands.take(player, ctx)
 	elif received and not _air_touch.ready(ctx):
 		_first_touch.surprised(player, ctx)
+
+
+## The leg of a curled shot (ShotTypes.curl_foot); given back when the finger slides on to another shot.
+func _curl_leg(player: Player, ctx: MatchContext, shot_type: String) -> void:
+	if shot_type == "curl":
+		kick_foot = ShotTypes.curl_foot(player, ctx)
+	elif _shot_type == "curl":
+		kick_foot = player.intent.kick_foot
 
 
 func _queue(kind: String, charge: float, aim: Vector3, dribbling_now: bool, lofted: bool = false) -> void:

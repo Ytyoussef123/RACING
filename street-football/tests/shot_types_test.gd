@@ -27,6 +27,7 @@ func _ready() -> void:
 	_test_volley()
 	_test_volley_beside_the_others()
 	_test_curl_from_the_wings()
+	_test_curl_given_up()
 	print("SHOT TYPES TESTS DONE: %d failure(s)" % _failures)
 	get_tree().quit(1 if _failures > 0 else 0)
 
@@ -62,6 +63,27 @@ func _test_volley() -> void:
 	_check("volley: a ball high over him is not volleyed", Volley.meeting(shooter, ctx, way).is_empty())
 
 
+## The finger passes by the curled shot on its way to another one: he shoots with his own leg again. In the air, a slide
+## left or right is a volley from both sides.
+func _test_curl_given_up() -> void:
+	for last: String in ["low", ""]:
+		var setup := _setup(Vector3(8.0, 0.0, 6.0))
+		var ctx: MatchContext = setup[0]
+		var shooter: Player = setup[1]
+		shooter.preferred_foot = "right"
+		for i in range(60):
+			shooter.intent = PlayerIntent.new()
+			shooter.intent.shoot_held = i < 30
+			shooter.intent.shot_type = "curl" if i < 10 else last
+			shooter.handling.update(DT, shooter, ctx)
+			if ctx.possession.holder != shooter:
+				break
+		_check("curl given up for a '%s' shot: his own leg" % last, ctx.possession.holder != shooter and shooter._animator.side == 1.0, str(shooter._animator.side))
+	for side: float in [1.0, -1.0]:
+		var hit := _shot_at_a_cross(0.6, "curl", true, "", side)
+		_check("curl on a ball in the air from the %s: a volley" % ("right" if side > 0.0 else "left"), hit["volley"] and hit["kind"] == "shot", str(hit))
+
+
 ## The volley beside the other shots: it takes the ball it suits at any power, the other balls keep their usual shot, and
 ## what is pressed while his leg swings never loses the ball.
 func _test_volley_beside_the_others() -> void:
@@ -82,25 +104,28 @@ func _test_volley_beside_the_others() -> void:
 	_check("volley: given up when an opponent takes the ball", lost["volley"] and lost["kind"].is_empty() and not lost["waits"], str(lost))
 
 
-## A shot waits while a teammate's ball comes from the right: in the air down to the volley's foot, or rolling to his feet.
+## A shot waits while a teammate's ball comes from the right (`side` -1: the left): in the air down to the volley's foot, or rolling to his feet.
 ## `then`: what happens 10 frames after the volley starts ("pass", "slide", "lost": an opponent has the ball).
-func _shot_at_a_cross(power: float, type: String, in_the_air: bool, then: String) -> Dictionary:
+func _shot_at_a_cross(power: float, type: String, in_the_air: bool, then: String, side: float = 1.0) -> Dictionary:
 	var setup := _setup(Vector3(10.0, 0.0, 0.0))
 	var ctx: MatchContext = setup[0]
 	var shooter: Player = setup[1]
-	var mate := _spawn(setup[2], Vector3(8.0, 0.0, 7.0))
-	var thief := _spawn(setup[3], Vector3(10.0, 0.0, -8.0))
+	var mate := _spawn(setup[2], Vector3(8.0, 0.0, 7.0 * side))
+	var thief := _spawn(setup[3], Vector3(10.0, 0.0, -8.0 * side))
 	shooter.selected = true
 	ctx.possession.release(ctx.ball)
 	ctx.possession.kicked(mate, shooter, ctx.ball, "pass")
-	var spot := Volley.contact_point(shooter.position, Vector3.RIGHT, 1.0) if in_the_air else Vector3(10.4, 0.0, 0.1)
-	var flat := Vector3(1.0, 0.0, -8.0)
+	var spot := Volley.contact_point(shooter.position, Vector3.RIGHT, side) if in_the_air else Vector3(10.4, 0.0, 0.1)
+	var flat := Vector3(1.0, 0.0, -8.0 * side)
 	var seconds := 0.45
 	ctx.ball.place(spot - flat * seconds + Vector3.UP * (0.35 + 0.5 * 9.81 * seconds * seconds if in_the_air else _radius()))
 	ctx.ball.velocity = flat
 	shooter.handling._queue("shot", power, Vector3.RIGHT, false)
 	shooter.handling._queued_point = Vector3(ctx.court.half_length, 0.0, 0.0)
 	shooter.handling._queued_shot_type = type
+	if type == "curl":
+		shooter.handling.kick_foot = ShotTypes.curl_foot(shooter, ctx)
+		shooter.handling.curl_side = ShotTypes.far_side(shooter, ctx)
 	var kicks := ctx.possession.kick_count
 	var hit := {"volley": false, "kind": "", "action": "", "waits": false}
 	var since := 0
