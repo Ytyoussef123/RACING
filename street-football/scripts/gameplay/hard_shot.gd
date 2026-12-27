@@ -19,9 +19,10 @@ var _serial: int = -1
 var _landed: bool = false
 
 
-## A shot joined to the run by this class.
+## A shot joined to the run by this class: the hard ones, the curled one, and since they have a last step too, the
+## older shots (hard_others).
 static func is_one(action: String) -> bool:
-	return action == ACTION or action == CURL
+	return action.begins_with(ACTION) or (Config.get_value("animation", "hard_others", {}) as Dictionary).has(action)
 
 
 ## Which hard shot plays. The ones that suit him now (hard_fit: how far each is from the pose he is in, by stride,
@@ -76,8 +77,8 @@ func at(serial: int, time: float, lead: float, phase: float, side: float, run: f
 static func lead_for(which: String, phase: float, side: float, run: float) -> float:
 	var step := _enter(which, stride(phase, side))
 	var whip := _n("hard_whip", 0.1)
-	var running := clampf(whip + (step - whip) / _n("hard_catch_up", 1.15), _n("hard_lead_min", 0.2), _n("hard_lead_max", 0.38))
-	return lerpf(_n("hard_lead_stand", 0.28), running, run)
+	var running := clampf(whip + (step - whip) / _n("hard_catch_up", 1.15), float(value(which, "hard_lead_min", 0.2)), float(value(which, "hard_lead_max", 0.38)))
+	return lerpf(float(value(which, "hard_lead_stand", 0.28)), running, run)
 
 
 ## While he takes his last step the ball rolls as far ahead of him as his foot will hit it: less or more slowed by the

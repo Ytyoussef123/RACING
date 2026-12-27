@@ -84,6 +84,7 @@ We tried five ways. From the best to the worst:
 | He hops to put his standing foot beside the ball | The stride is at the wrong moment | Let him play it in his stride (`KickStance.in_stride`) |
 | The leg stops at the ball, the pass looks weak | The foot was held at the ball | The foot lets go at once and finishes its swing |
 | Stiff legs, he brakes when PASS is held on the run | The body waited in the wind-up pose | A held button never brakes or freezes him: `run_on.gd`, `model_windup_weight` 0 |
+| After a new run, the leg no longer goes back before a shot | `hard_enter` still belongs to the old run, or the join (`carry_seconds`) lasts longer than the back swing | Measure `hard_enter` on the new run; `carry_shot_seconds` |
 | A captured kick has no link with the run | The clip starts at a fixed moment, whatever the stride | Let the stride choose the moment and how long the swing lasts, land into the running cycle (`HardShot`, `hard_enter`); measure with `tools/motion_lab/smooth.py` on several strides (`press=`) |
 | Good from the camera of the video, wrong from the other sides | One view says nothing about depth | Look from the right, left, front and back before showing it (`kick_film -- view=right/left/front/back/game`); prefer a movement recorded from every side and take the idea from the video |
 | The leg freezes, then jumps at the ball | PoseCarry takes a fast leg for a jump | The movement needs an entry in `kick_shapes`, even with zeros |

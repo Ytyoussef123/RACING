@@ -88,7 +88,7 @@ func update(delta: float, a: PlayerAnimator, limbs: LimbPlacer, place: Vector3, 
 	if not a.action in ["pass", "pass_long"]:
 		in_stride = false
 	limbs.stand_weight = 0.0
-	limbs.stand_lift = float(_step(a.action).get("lift", 1.0))
+	limbs.stand_lift = float(_step(a.action).get("lift", _n("hard_stand_lift", 0.35) if HardShot.is_one(a.action) else 1.0))
 	if a.action in ["pass", "pass_long"] or ready > 0.0:
 		limbs.stand_lift = lerpf(limbs.stand_lift, _n("ready_step_lift", 0.4), 1.0 - a.move)
 	# The cross from the wing says it itself, by where its movement is (ModelBody.apply).

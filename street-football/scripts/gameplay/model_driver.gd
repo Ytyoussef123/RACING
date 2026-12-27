@@ -319,7 +319,7 @@ func _reach_for_ball() -> void:
 		elif time <= contact + with_ball:
 			_contact_at = _a.ball_at
 			_ball_rolls = _a.ball_speed
-			if not touch_again and HardShot.is_one(_a.action) and time < contact and contact < _n("hard_lead_min", 0.2):
+			if not touch_again and HardShot.is_one(_a.action) and time < contact and contact < float(HardShot.value(_a.clip, "hard_lead_min", 0.2)):
 				# First time: the ball that comes to him is met where it will be.
 				_contact_at += _a.ball_speed * (contact - time)
 			if not touch_again and _a.action in ["receive", "receive_air", "volley"] and time < contact:
@@ -416,8 +416,14 @@ func _watch_for_stop(delta: float, speed: float) -> void:
 			and _a.action.is_empty() and absf(_a.travel) < 0.6:
 		if not _model.stopping():
 			_change_gait()
-		_model.stop()
+		_model.stop(false)
 		_peak_speed = speed
+	elif _a.accel < -_n("stop_min_braking", 6.0) and speed > _n("stop_run_speed", 3.2) and _a.wanted.length() < 0.2 \
+			and _a.action.is_empty() and _a.touch_time < 0.0 and absf(_a.travel) < 0.6 and not _a.keeper and not _model.stopping():
+		# Nothing asks him to go on: the foot that lands now already brakes him.
+		_change_gait()
+		_model.stop(true)
+		_peak_speed = 0.0
 	elif _a.accel > 2.0 and speed > _n("stop_cancel_speed", 1.2) or not _a.action.is_empty():
 		if _model.stopping() and _a.action.is_empty():
 			_change_gait()

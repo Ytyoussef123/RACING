@@ -271,8 +271,9 @@ static func _stand(skeleton: Skeleton3D, leg: Array, foot: Transform3D, hinge: V
 
 
 ## Seconds a new movement takes to be joined.
-static func _join_seconds(lead: float) -> float:
-	var most := _n("carry_seconds", 0.16)
+func _join_seconds(lead: float) -> float:
+	# A shot has its last step for that: the pose he was in is gone before the leg is back, or it would hide the swing.
+	var most := _n("carry_seconds", 0.16) if knees_ahead <= 0.0 else _n("carry_shot_seconds", 0.12)
 	if lead < 0.0:
 		return -lead
 	if lead > 0.0:

@@ -17,7 +17,9 @@ Royal and proud: straight body, calm heads.
 
 ## Steps
 
-1. Get the movement: see [movements.md](movements.md). Today: `joie_bras`, `joie_saut`, `joie_genoux`
+1. Get the movement: see [movements.md](movements.md). Today: `joie_poings`
+   (posed in `tools/players/human_moves.py`: two steps, both fists up, pulled down, one more punch, arms open; the feet are
+   keyed on the court with `went`), `joie_bras` (when he lands after the leap), `joie_saut`, `joie_genoux`
    (recorded football pack).
 2. `data/config/body.json`, `model_clips`: a new action whose name **begins with `celebrate`**. `clock`
    says which moment of the recording is played when; `turn_degrees` turns a recording that faces another way.

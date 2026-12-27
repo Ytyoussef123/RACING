@@ -55,6 +55,7 @@ var _gait_t: float = 0.0
 var _clock: float = 0.0
 var _idle: String = "idle"
 var _stop_time: float = -1.0
+var _stop_clip: String = "stop"
 var _stop_mirror: bool = false
 ## 1 when he moves sideways without turning (side steps), and to which side (+1 right).
 var _side_steps: float = 0.0
@@ -212,11 +213,14 @@ func setup_of(action: String) -> Dictionary:
 	return _setups[action]
 
 
-## He brakes to a stop: plays the recorded stop from the leg that is in front.
-func stop() -> void:
-	if _stop_time < 0.0 and _clips.has("stop"):
+## He brakes to a stop: from a walk the recorded one, from a `run` the one that digs in with the foot that lands now.
+func stop(run: bool) -> void:
+	if stopping():
+		return
+	_stop_clip = "stop_run" if run and _clips.has("stop_run") else "stop"
+	if _clips.has(_stop_clip):
 		_stop_time = 0.0
-		_stop_mirror = _phase < 0.5
+		_stop_mirror = fposmod(_phase - float(_cfg("model_left_front_phase", 0.22)) + 0.42, 1.0) > 0.5 if run else _phase < 0.5
 
 
 func stopping() -> bool:
@@ -339,7 +343,7 @@ func advance(delta: float, speed: float, backward: bool, moving: float, side_ste
 	_side_steps = move_toward(_side_steps, 1.0 if side_steps == _side_way else 0.0, delta * float(_cfg("model_side_rate", 7.0)))
 	if _stop_time >= 0.0:
 		_stop_time += delta
-		if _stop_time > float((_setups["stop"] as Dictionary).get("seconds", 1.0)):
+		if _stop_time > float((_setups[_stop_clip] as Dictionary).get("seconds", 1.0)):
 			_stop_time = -1.0
 	_guard_phase = fposmod(_guard_phase + speed * delta / maxf(0.1, float(_cfg("model_guard_stride", 0.95))), 1.0)
 	var gaits: Array = _cfg("model_gaits", [])
@@ -403,6 +407,10 @@ func apply(delta: float, p: RigPose, action: String, time: float, duration: floa
 			* float(_cfg("model_windup_weight", 0.85)), side < 0.0)
 	# His stride leans as people do (human_gaits.py).
 	var own_lean := _run if not keeper and _side_steps < 0.5 and _backward < 0.5 else 0.0
+	if _stop_time >= 0.0 and _stop_clip == "stop_run":
+		var stop_setup: Dictionary = _setups[_stop_clip]
+		var stopped := _stop_time / float(stop_setup.get("seconds", 1.0))
+		own_lean = maxf(own_lean, RigPose.envelope(stopped, float(stop_setup.get("in", 0.12)), float(stop_setup.get("out", 0.55))))
 	if ready > 0.0 and _clips.has(PassReady.CLIP):
 		var before := _locals.duplicate()
 		var before_y := _hips_at.y
@@ -433,7 +441,7 @@ func apply(delta: float, p: RigPose, action: String, time: float, duration: floa
 		var at := float(setup.get("start", 0.0)) + from_key
 		if setup.has("clock"):
 			at = _clock_at(setup["clock"], time)
-		if action.begins_with(HardShot.ACTION) or action == HardShot.CURL:
+		if HardShot.is_one(action):
 			_hard.clip = action
 			at = maxf(0.0, float(setup.get("start", 0.0)) + _hard.at(started, time, lead, _phase, side, _run))
 			var step := _hard.landing(time, lead, side, _phase_rate)
@@ -464,7 +472,7 @@ func apply(delta: float, p: RigPose, action: String, time: float, duration: floa
 				var bone := int(_bones[("Left" if side > 0.0 else "Right") + part])
 				_locals[bone] = _locals[bone].slerp(runs[bone], stride_leg)
 			_hips_at.y = lerpf(_hips_at.y, hips_before, stride_leg * 0.5)
-		if action.begins_with(HardShot.ACTION) or action == HardShot.CURL:
+		if HardShot.is_one(action):
 			# His hips rise and fall less than in the recording: he goes on running.
 			_hips_at.y = lerpf(hips_before, _hips_at.y, float(HardShot.value(action, "hard_hips_share", 0.6)))
 		elif setup.has("hips_up") and _hips_at.y > hips_before:
@@ -569,10 +577,10 @@ func _moving_pose(keeper: bool) -> void:
 	if guard > 0.01 and _clips.has("guard"):
 		_mix("guard", _guard_phase * (_clips["guard"] as Animation).length, guard, guard_side > 0.0)
 	if _stop_time >= 0.0:
-		var setup: Dictionary = _setups["stop"]
+		var setup: Dictionary = _setups[_stop_clip]
 		var t := _stop_time / maxf(0.01, float(setup.get("seconds", 1.0)))
-		_mix("stop", float(setup.get("start", 0.0)) + _stop_time * float(setup.get("rate", 1.0)),
-			RigPose.envelope(t, 0.12, float(setup.get("out", 0.55))), _stop_mirror)
+		_mix(_stop_clip, float(setup.get("start", 0.0)) + _stop_time * float(setup.get("rate", 1.0)),
+			RigPose.envelope(t, float(setup.get("in", 0.12)), float(setup.get("out", 0.55))), _stop_mirror)
 
 
 ## Where the recording is, `time` seconds after the action began: "clock" gives [seconds, moment of the recording].
