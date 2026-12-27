@@ -21,6 +21,7 @@ func _ready() -> void:
 	_test_keeper_comes_out()
 	_test_ai_choice()
 	_test_held_shot_type()
+	_test_hard_shot()
 	print("SHOT TYPES TESTS DONE: %d failure(s)" % _failures)
 	get_tree().quit(1 if _failures > 0 else 0)
 
@@ -271,3 +272,14 @@ func _test_held_shot_type() -> void:
 
 func _radius() -> float:
 	return float(Config.get_value("ball", "radius", 0.11))
+
+
+## The user's hard shot (kick_power) plays above half of the bar, and only for a shot with no slide.
+func _test_hard_shot() -> void:
+	_check("half of the bar keeps the usual shot", KickSwing.action_for("shot", false, 0.5, "") == "kick")
+	_check("above half of the bar, the hard shot", KickSwing.action_for("shot", false, 0.51, "") == "kick_power")
+	_check("a slide on SHOOT keeps its own movement", KickSwing.action_for("shot", false, 0.9, "low") == "kick_placed"
+		and KickSwing.action_for("shot", false, 0.9, "chip") == "chip")
+	var setup: Dictionary = (Config.get_value("body", "model_clips", {}) as Dictionary)["kick_power"]
+	var clip := ModelLibrary.animation_named(str(setup["scene"]), str(setup["anim"]))
+	_check("the hard shot's movement is in motions.glb", clip != null and clip.length > 1.2)

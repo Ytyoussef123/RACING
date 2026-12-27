@@ -90,7 +90,7 @@
 		"turn_run": {"anim": "virage_course", "start": 0.4, "pivot": 1.1, "rate": 1.4, "in": 0.02, "out": 0.6, "heading": [[0.4, 0], [0.67, 28], [0.8, 56], [1.0, 108], [1.13, 133], [1.33, 151], [1.67, 166], [1.8, 169]]},
 		"cut": {"scene": "res://assets/art/players/motions/motions.glb", "anim": "crochet", "start": 0.0, "in": 0.08, "out": 0.55},
 		"side_step": {"scene": "res://assets/art/players/motions/motions.glb", "anim": "pas_cote"},
-		"kick_power": {"scene": "res://assets/art/players/motions/motions.glb", "anim": "frappe_puissante", "start": 0.45},
+		"kick_power": {"scene": "res://assets/art/players/motions/motions.glb", "anim": "frappe_lourde_video", "start": 0.45, "out": 0.72},
 		"kick_long": {"scene": "res://assets/art/players/motions/motions.glb", "anim": "frappe_longue", "start": 0.45},
 		"pass_long": {"scene": "res://assets/art/players/motions/motions.glb", "anim": "passe_longue_deepmotion", "start": 0.45, "in": 0.12, "out": 0.68},
 		"cross_stand": {"scene": "res://assets/art/players/motions/motions.glb", "anim": "centre_arret", "start": 0.45, "in": 0.09, "out": 0.72},

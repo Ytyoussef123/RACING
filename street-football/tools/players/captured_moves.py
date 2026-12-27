@@ -18,10 +18,12 @@ OUT = os.path.join(HERE, "../../assets/art/players/motions/motions.glb")
 FPS = 60
 # kick: the foot that meets the ball, "after" seconds later than it is fastest. contact: when, in the movement of the game (seconds). length: of the movement.
 # touch, instead of kick: when he takes a ball that comes to him, in the capture; +Z is then the way he looked before it.
+# way: the ball already goes to +Z in the file. mirror: he kicks with his left foot, our clips kick with the right one. hop: keep his jumps (the file knows the ground, see solved_capture/).
 # slowed: how many times slower than life the video is (here a step lasts 1.0 s and the knee 0.33 s to straighten, as at 24 pictures a second of a film of 60).
 TAKES = {"passe_longue_deepmotion": dict(kick="Right", after=.07, contact=.45, length=1.3, slowed=2.5),
          "centre_course_deepmotion": dict(kick="Right", after=.07, contact=.45, length=1.3, slowed=2.5),
-         "controle_face_deepmotion": dict(touch=1.55, contact=.45, length=1.1, slowed=2.5)}
+         "controle_face_deepmotion": dict(touch=1.55, contact=.45, length=1.1, slowed=2.5),
+         "frappe_lourde_video": dict(kick="Right", hit=1.2675, way=True, mirror=True, hop=True, contact=.45, length=1.35, slowed=1.0)}
 
 
 def read_bvh(path):
@@ -79,9 +81,19 @@ def world(path):
     return dict(zip(names, turn)), dict(zip(names, place)), step
 
 
+def mirrored(turn, place):
+    """The same movement with left and right exchanged (the file's skeleton is the same on both sides)."""
+    def other(b):
+        return b.replace("Left", "#").replace("Right", "Left").replace("#", "Right")
+    flip = np.diag([-1., 1., 1.])
+    return {b: flip @ turn[other(b)] @ flip for b in turn}, {b: place[other(b)] @ flip for b in place}
+
+
 def movement(path, take):
     """times, {bone name: quaternions}, hips: from the capture, at the speed of life."""
     turn, place, step = world(path)
+    if take.get("mirror"):
+        turn, place = mirrored(turn, place)
     pack = glb_io.read_skeleton(PACK)
     count = len(place["Hips"])
     if "touch" in take:
@@ -89,11 +101,11 @@ def movement(path, take):
         way = turn["Hips"][:int(hit * .8), :, 2].mean(0)
     else:
         speed = np.gradient(place[take["kick"] + "ToeBase"], step, axis=0)
-        hit = int(np.linalg.norm(speed[:, [0, 2]], axis=1).argmax())
+        hit = take["hit"] / step if "hit" in take else int(np.linalg.norm(speed[:, [0, 2]], axis=1).argmax())
         # The way the ball goes becomes +Z.
-        way = speed[max(0, hit - 1):hit + 2].mean(0)
+        way = np.array([0, 0, 1.]) if take.get("way") else speed[max(0, hit - 1):hit + 2].mean(0)
     straight = about("Y", np.array([-np.arctan2(way[0], way[2])]))[0]
-    chest = straight @ turn["Hips"][hit][:, 2]
+    chest = straight @ turn["Hips"][int(round(hit))][:, 2]
     print("contact at %.2f s of the capture, hips turned %.0f degrees" % (hit * step, np.degrees(np.arctan2(chest[0], chest[2]))))
     bones = [b for b in pack if b in turn or pack[b][0] in turn]
     whole = {b: straight @ turn[b] @ pack[b][2] for b in bones if b in turn}
@@ -124,7 +136,14 @@ def movement(path, take):
                 here[child] = p[1] - pack[child][3][1]
         low.append(min(here[s + b] for s in ("Left", "Right") for b in ("Foot", "ToeBase")))
     window = np.hanning(7) / np.hanning(7).sum()
-    height = np.convolve(np.pad(-np.array(low), 3, mode="edge"), window, "valid")
+    low = -np.array(low)
+    if take.get("hop"):
+        # The feet off the ground: as high as in the capture, in our man's size.
+        feet = np.min([place[s + b][:, 1] - np.percentile(place[s + b][:, 1], 5) for s in ("Left", "Right") for b in ("Foot", "ToeBase")], 0)
+        chain = ("LeftUpLeg", "LeftLeg", "LeftFoot")
+        size = np.linalg.norm(pack[chain[0]][3] - pack[chain[2]][3]) / sum(np.linalg.norm(place[a][0] - place[b][0]) for a, b in zip(chain, chain[1:]))
+        low = low + np.interp(at, np.arange(count), np.maximum(0, feet) * size)
+    height = np.convolve(np.pad(low, 3, mode="edge"), window, "valid")
     return times, turns, np.stack([0 * height, height, 0 * height], 1)
 
 

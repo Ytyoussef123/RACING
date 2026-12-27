@@ -19,6 +19,13 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
+### 2026-12-27: the user's hard shot above 50 % of the bar (no APK: the user said to wait)
+- User: a video of a real hard shot and its DeepMotion file, "The hard shoot if the shoot powe is upper than 50%", and for all these moves: our player beside his video, exactly the same, checked before he sees it.
+- The DeepMotion file could not be used as it was: the camera of the video turns 48 degrees to follow him and the file ignored it, he floated up to 1 m after the first second, and the leg only lifted its knee, it never swung through the ball. It was solved again from the video: camera turn from the background, joints read picture by picture (MediaPipe, on this computer), then the smallest change of each joint with planted feet on the ground. The video is at real speed (foot 17 m/s): no `slowed`. He kicks with his left foot: mirrored for the clip.
+- Side by side through the video's own camera (`tests/video_film.tscn`): during the kick, knees and feet within about 10 cm of the video in the picture, part of it because our men have longer legs.
+- Game: `kick_power` plays the new clip `frappe_lourde_video` (contact 0.45 s) when the bar is above `kick_swing_power_shot` 0.5 (was 0.6 and more), also for a first-time shot. It holds its own swing, arms and lean, so its `kick_shapes` are 0; the legs run again at 0.36 / 0.6 s after the ball, because he leaps and lands on the kicking foot. Low, curl and chip slides keep their movement; at 50 % or less the shot is as before. Only the last 0.12 s of the run-up play, so the button is as fast as before: 8 frames in all 14 films (7 strides, run and sprint), foot 0 to 2 cm from the ball.
+- All CI test suites pass. New checks in `shot_types_test`. Not tested on a phone. Branch `claude/hard-shot` (from `claude/thigh-volume`).
+
 ### 2026-12-27: the photographed men's thighs keep their volume in kicks and passes (no APK: the user said to wait)
 - User: when a player shoots or passes, the thigh and the upper leg lose their volume, like a balloon going down, in every video, not only the volley.
 - Cause: the skin weights of the three photographed men (`man_N.glb`). `photo_player.py` held the crotch with the hips and smoothed the weights, so the hips kept 20 to 48 % of each thigh down to the knee; a thigh swung high was pulled back toward the hips and went flat. Our own bodies (`body_N`) fade the hips out by 30 % of the thigh and were not changed.

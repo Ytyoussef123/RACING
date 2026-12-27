@@ -155,7 +155,7 @@
 	"_kick_shapes": "KickShape, per recorded kick: back / knee (degrees the thigh goes back and the knee folds before the ball), high (degrees the thigh goes further up after it), hold (s it stays up), arms (0..1 open), lean (degrees the chest goes back), kick_run_through / kick_run_out (s) instead of the general ones.",
 	"kick_shapes": {
 		"kick": {"back": 40, "knee": 60, "high": 16, "hold": 0.16, "arms": 0.85, "lean": 4, "kick_run_through": 0.12, "kick_run_out": 0.38},
-		"kick_power": {"back": 45, "knee": 65, "high": 8, "hold": 0.18, "arms": 0.9, "lean": 5, "kick_run_through": 0.14, "kick_run_out": 0.42},
+		"kick_power": {"back": 0, "knee": 0, "high": 0, "hold": 0.18, "arms": 0, "lean": 0, "kick_run_through": 0.36, "kick_run_out": 0.6},
 		"kick_placed": {"back": 35, "knee": 50, "high": 20, "hold": 0.16, "arms": 0.85, "lean": 5, "kick_run_through": 0.12, "kick_run_out": 0.38},
 		"kick_long": {"back": 45, "knee": 65, "high": 18, "hold": 0.18, "arms": 0.9, "lean": 6, "kick_run_through": 0.14, "kick_run_out": 0.42},
 		"pass": {"back": 22, "knee": 30, "high": 14, "hold": 0.1, "arms": 0.6, "lean": 0, "kick_run_through": 0.1, "kick_run_out": 0.32},
@@ -294,7 +294,7 @@
 	"cross_stand_speed": 2.0,
 	"cross_stand_seconds": 1.15,
 	"cross_run_seconds": 1.0,
-	"kick_power_seconds": 0.8,
+	"kick_power_seconds": 0.95,
 	"kick_long_seconds": 0.8,
 	"kick_placed_seconds": 0.75,
 	"throw_seconds": 0.7,

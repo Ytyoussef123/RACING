@@ -87,7 +87,9 @@ We tried five ways. From the best to the worst:
 | The ball leaves before the foot is there (2026-12-26) | It depends on the stride: one film looks right, the next one misses by 0.7 m. The foot's speed limit held it back | `carry_kick_speed`; check 6 strides with `tests/kick_film.tscn -- press=62` to `86` |
 | Kicks look small (2026-12-26) | A button kick enters the recording 0.12 s before the ball, after the backswing | `KickShape` adds it without making the button slower |
 | Two different kicks look the same | One gesture for both | One clip per situation; compare them side by side |
-| The kicker in the video is left-footed | | Mirror it, our clips kick with the right foot |
+| The kicker in the video is left-footed | | Mirror it, our clips kick with the right foot (`mirror` in `TAKES`) |
+| DeepMotion file from a video whose camera follows him: he floats, slides, the leg never goes through the ball (2026-12-27) | It takes the camera as still and guesses the depth | Look at the BVH **from the side**, not only from the camera. Then solve it again: tools and steps in the project folder `football/hard-shot/tools/` (camera from the background, joints from `track_video.py`'s model, feet planted), film with `tests/video_film.tscn` |
+| A real video is not slowed down | Only the Flow videos are | Measure the foot first (12 to 17 m/s in a hard kick = real speed, `slowed` 1) |
 | Movements vanish from `motions.glb` | `build_motions.py` without `--add` writes the file again **without the DeepMotion clips** | Use `--add <name>`; after a full build, run `captured_moves.py` again for the three of them |
 | "... is already in motions.glb" | The tools never replace a clip | Take the `motions.glb` that does not have it |
 

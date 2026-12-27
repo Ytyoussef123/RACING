@@ -62,7 +62,12 @@ static func action_for(kind: String, lofted: bool, power: float, shot_type: Stri
 		return "chip"
 	if shot_type == "low" or shot_type == "curl":
 		return "kick_placed"
-	return "kick_power" if power >= _n("kick_swing_power_shot", 0.6) else "kick"
+	return "kick_power" if hard(power) else "kick"
+
+
+## A hard shot (the user's video): the bar above kick_swing_power_shot.
+static func hard(power: float) -> bool:
+	return power > _n("kick_swing_power_shot", 0.5)
 
 
 ## Where a waiting kick will go (flat): a pass goes to a teammate near its aim, a shot to its point.
