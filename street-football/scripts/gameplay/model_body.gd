@@ -621,6 +621,7 @@ func _place_limbs(delta: float) -> void:
 	_hold.finish(delta, limbs.floor_height(), limbs.legs(), limbs.hinges(), free)
 	if not loose and not sliding:
 		_legs_apart.finish(delta, limbs.legs(), [free[0] and on_ball or limbs.foot_down[0], free[1] and on_ball or limbs.foot_down[1]])
+	_ground.comes = -1 if kicking == 0.0 else 1 if kicking < 0.0 else 0
 	_ground.stand(delta, limbs.floor_height() - toe, limbs.legs(), limbs.hinges(), toe)
 	if _limits != null:
 		_limits.finish(delta, limbs.foot_down)

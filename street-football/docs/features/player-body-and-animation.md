@@ -212,7 +212,7 @@ Last change: 2026-12-27, walk, jog, run and sprint rebuilt, a foot carries him w
 - `LegsApart` (`legs_*`, after `FootHold`): the leg in the air goes round the other one, turned out at the hip. It looks `legs_ahead` seconds ahead: pushed only when they touch, the feet jolted (tried twice). Not in slides and falls.
 - Slides (`tackle_run`, `tackle`): in `plant_free_actions` and `support_free_actions`. With planted feet his hips went up 11 cm twice on the way down and a foot flew to his shoulder.
 - A slide decides as before (`tackle_reach` 1.3 m) but the ball leaves when the foot is on it (`slide_touch_reach`, at most `slide_touch_wait` 0.15 s later): it left 34 to 51 cm away from the foot. `ModelDriver._slide_to_ball` brings the leading foot there (`slide_foot_*`).
-- A turn with the ball more than `dribble_turn_windup_from` away waits `dribble_turn_windup_slow` (0.06 s) for the foot. 0.1 s there and the ball was too far behind him: the leg came back in 4 pictures.
+- A turn with the ball more than `dribble_turn_windup_from` away waits `dribble_turn_windup_slow` (0.07 s) for the foot. 0.1 s there and the ball was too far behind him: the leg came back in 4 pictures.
 - `_share_back` also holds the turn between chest and hips under `spine_late_turn_degrees`: joining a shot to a run the hips came late and the waist was wrung by 20 degrees too much; it also freed the feet that scraped after shots.
 - Stops (`stop_run`, `stop`) have `low` 0.45: the recording sits back too much. The keeper's drawn ball stays `keeper_ball_under_neck` under his neck while he gathers it.
 - `ground_way_full` 4 m/s: a swinging foot stays 3.5 cm over the court at any running speed (it scraped up to 1.2 m).

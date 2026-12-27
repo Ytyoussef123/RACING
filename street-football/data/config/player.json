@@ -457,7 +457,7 @@
 	"dribble_turn_meet_share": 0.55,
 	"dribble_turn_windup": 0.1,
 	"dribble_turn_windup_from": 0.5,
-	"dribble_turn_windup_slow": 0.06,
+	"dribble_turn_windup_slow": 0.07,
 	"dribble_turn_reach_margin": 1.15,
 	"dribble_turn_windup_speed": 2.5,
 	"dribble_turn_touch_lead": 0.6,

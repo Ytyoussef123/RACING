@@ -26,6 +26,8 @@ var _was: Array[Vector3] = [Vector3.INF, Vector3.INF]
 var _way: Array[float] = [0.0, 0.0]
 ## He has fallen and stays there: his legs rest on the ground (how much, 0..1).
 var fallen: bool = false
+## The foot that comes to stand beside the ball he kicks (-1: none): it must be down in time, it stays low.
+var comes: int = -1
 var _rest: float = 0.0
 
 
@@ -60,7 +62,7 @@ func _clear(delta: float, i: int, leg: Array) -> void:
 	var speed := 0.0 if _was[i] == Vector3.INF else _was[i].distance_to(at) / delta
 	_was[i] = at
 	var from := _n("ground_way_from", 2.0)
-	var asked := _n("ground_way", 0.05) * clampf((speed - from) / (_n("ground_way_full", 8.0) - from), 0.0, 1.0)
+	var asked := _n("ground_way", 0.05) * clampf((speed - from) / (_n("ground_way_comes" if i == comes else "ground_way_full", 8.0) - from), 0.0, 1.0)
 	_way[i] = move_toward(_way[i], asked, delta * (_n("ground_way_rate", 1.5) if asked > _way[i] else _n("ground_way_falls", 4.0)))
 
 
