@@ -19,6 +19,10 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
+### 2026-12-27: with the ball a foot carries him (no APK: the user said to wait)
+- In a weave he sat in the air for half a second with his knees bent. His body no longer swings to the ball and back, the foot that plays the ball lands after it, his stride goes on from where his feet are, and `FootSupport` brings a foot down when both are up too long.
+- `smooth_test` measures it now (weave, dribble, before a defender). Details: `docs/features/player-body-and-animation.md`. Not tested on a phone.
+
 ### 2026-12-27: the volley and the long ball played as a person does (no APK: the user said to wait)
 - Volley: the standing foot is on the ground before the strike, the chest folds over the hips after it, he no longer swings past his mark and back.
 - Long ball (standing, on the run, and the cross on the run): rebuilt (`passe_longue_humaine`), a ready position with PASS held and slid up. The recordings stay in the file.

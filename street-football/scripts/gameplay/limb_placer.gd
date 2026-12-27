@@ -53,6 +53,12 @@ var _ball_was: float = 0.0
 ## That foot is in the air on its way there.
 var stand_comes: bool = false
 var _side_rest: Vector3 = Vector3.RIGHT
+## Keeps a foot under him; not in the movements that leave the ground (support_free_actions).
+var support: FootSupport = FootSupport.new()
+var supports: bool = true
+## Both feet may be in the air this long (seconds).
+var air_most: float = 0.16
+var _soles: Array[float] = [0.0, 0.0]
 ## How high the standing foot steps on its way (1: as after a run, less from standing).
 var stand_lift: float = 1.0
 ## The chest folds over the hips by this much (radians, below 0: opens), little by little along the spine.
@@ -134,6 +140,7 @@ func setup(clips: ClipBlender, straight: bool = false) -> void:
 func reset() -> void:
 	for foot in _feet:
 		foot.reset()
+	support.reset()
 
 
 ## Both legs (thigh, shin, foot, toes), left first.
@@ -168,7 +175,7 @@ func place(delta: float, locals: Array[Quaternion], hips_at: Vector3) -> void:
 	var lean := Basis.from_euler(Vector3(lean_forward - lean_back, 0.0, -lean_side))
 	var hips_basis := lean * Basis(Vector3.UP, -travel * _n("travel_hips_share", 0.6)) * hips_turn
 	var hips_pos := hips_at + lean * Vector3(0.0, hips_at.y, 0.0) - Vector3(0.0, hips_at.y, 0.0)
-	hips_pos.y += rise - (_hips_drop + crouch) / unit
+	hips_pos.y += rise - (_hips_drop + crouch * support.grounded) / unit
 	hips_pos += to_skeleton.basis * shift
 	if posture != null:
 		posture.begin(hips_basis)
@@ -180,6 +187,9 @@ func place(delta: float, locals: Array[Quaternion], hips_at: Vector3) -> void:
 	# Once it has played the ball that foot comes down under him and carries him.
 	_to_ball = foot_weight > 0.02 and (foot_weight >= _ball_was or foot_weight > _n("plant_ball_share", 0.85))
 	_ball_was = foot_weight
+	var busy: Array[bool] = [_has_to_go(0), _has_to_go(1)]
+	support.air_most = air_most
+	support.update(delta, foot_down, foot_at, _soles, busy, to_world * hips_pos, to_world.basis.orthonormalized() * (Basis(Vector3.UP, -travel) * Vector3.BACK), supports and plant > 0.99 and standing < 0.5)
 	for i in range(2):
 		var leg: Array = _legs[i]
 		# The recorded leg, turned the way he goes: hip, knee, ankle, ball of the foot.
@@ -211,13 +221,21 @@ func place(delta: float, locals: Array[Quaternion], hips_at: Vector3) -> void:
 				or _to_ball and not foot_on_top and (foot_side < 0.0) == (i == 0)
 			if rejoins:
 				planter.rejoin(to_world * toe + shift, sole, standing)
-			planter.update(delta, to_world * toe + shift, sole, yaw, standing, _feet[1 - i].step_left > 0.0, on_way)
+			# He needs this foot under him: not farther from his hips than he can stand on.
+			var under := Vector3(to_world.origin.x + (to_world.basis * hips_pos).x - (to_world * toe).x, 0.0, to_world.origin.z + (to_world.basis * hips_pos).z - (to_world * toe).z)
+			under = under.normalized() * maxf(0.0, under.length() - _n("support_reach", 0.4))
+			planter.update(delta, to_world * toe + shift, sole, yaw, standing, _feet[1 - i].step_left > 0.0, on_way, support.weight[i], under)
 		else:
 			planter.reset()
 		var twist := Basis(Vector3.UP, planter.twist * plant)
 		var goal := to_world * (toe + twist * (ankle - toe)) + shift + planter.offset * plant
 		goal.y += planter.lift * plant
 		foot = twist * foot
+		_soles[i] = maxf(0.0, sole + planter.offset.y)
+		if support.weight[i] > 0.0:
+			# Its sole flat on the ground, the way it points.
+			foot = _flat(foot, _s.get_bone_global_rest(leg[2]).basis.orthonormalized(), support.weight[i])
+			goal = goal + to_world.basis * (twist * (toe - ankle)) - to_world.basis * (foot * _origin[leg[3]])
 		# The leg hangs from the hips where they really are.
 		var new_hip := hips_pos + hips_basis * _origin[leg[0]]
 		var hip_there := to_world * new_hip
@@ -291,6 +309,19 @@ func place(delta: float, locals: Array[Quaternion], hips_at: Vector3) -> void:
 	_s.set_bone_pose_position(hips_bone, hips_pos)
 	_s.set_bone_pose_rotation(hips_bone, hips_basis.get_rotation_quaternion())
 	_place_trunk(locals, hips_turn, hips_basis, hips_pos, lean, to_skeleton)
+
+
+## This foot has something else to do than to carry him: play the ball, stand where a kick or a cut wants it.
+func _has_to_go(i: int) -> bool:
+	var plays := (foot_side < 0.0) == (i == 0)
+	return plays and (_to_ball or kick_swings) or not plays and stand_weight > 0.001
+
+
+## `foot` with its sole flat, by `share`, pointing the same way.
+func _flat(foot: Basis, rest: Basis, share: float) -> Basis:
+	var way := foot * rest.inverse() * Vector3.BACK
+	var level := Basis(Vector3.UP, atan2(way.x, way.z)) * rest
+	return Basis(foot.get_rotation_quaternion().slerp(level.get_rotation_quaternion(), share))
 
 
 ## How much the heel must come up (radians) so that the foot is not folded toward the shin more than a

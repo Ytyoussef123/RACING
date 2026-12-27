@@ -69,6 +69,8 @@ var clip: String = ""
 var kick_way: Vector3 = Vector3.ZERO
 ## Where the kick that waits for the ball will send it, ZERO when none.
 var next_way: Vector3 = Vector3.ZERO
+## Going to his ball for a step or two, where he takes it (flat, ZERO: he is not).
+var carries: Vector3 = Vector3.ZERO
 ## The ball is at his feet; where he wants to run (flat).
 var has_ball: bool = false
 var wanted: Vector3 = Vector3.ZERO

@@ -41,6 +41,10 @@ var _behind: float = 0.0
 var _turns: PoseCarryPlace = PoseCarryPlace.new()
 ## How much he limps (0..1).
 var _limp: float = 0.0
+## The movement shown at the last picture (its clip).
+var _was: String = ""
+## How far his body is turned from the ball he goes to (_chase_turn).
+var _chase: float = 0.0
 
 
 func _init(model: ModelBody, animator: PlayerAnimator) -> void:
@@ -60,7 +64,7 @@ func update(delta: float, speed: float, forward: float, sideways: float, facing:
 	_stance.update(delta, _a, limbs, _model.place(), facing, velocity)
 	_cut.update(delta, _a, _model, facing, velocity)
 	var behind := _follow_way(delta, facing)
-	_model.turn(_stance.turn + _steady(delta, facing) + _cut.back.turn + behind)
+	_model.turn(_stance.turn + _steady(delta, facing) + _cut.back.turn + behind + _chase_turn(delta, facing))
 	# His legs go where he runs, from the way his body is shown.
 	_behind = lerpf(_behind, behind, 1.0 - exp(-_n("travel_smoothing", 12.0) * delta))
 	if _model.dress != null:
@@ -73,6 +77,14 @@ func update(delta: float, speed: float, forward: float, sideways: float, facing:
 		side_steps = signf(sideways)
 	var backward := forward < _n("backpedal_threshold", -0.4) * speed
 	_model.steer = _steer(delta, speed)
+	if limbs.support.air > 0.0 and speed > _n("meet_stride_speed", 1.2):
+		# His stride may wait for the ball only while a foot carries him: in the air nobody waits.
+		_model.steer = maxf(_model.steer, 0.0)
+	if speed > _n("meet_stride_speed", 1.2) and not backward and side_steps == 0.0:
+		if _a.action.is_empty() and _was in (_cfg.get("meet_stride_after", []) as Array):
+			_model.meet_stride(velocity.normalized(), delta)
+		_model.watch_stride(velocity.normalized())
+	_was = _a.action
 	_model.advance(delta, speed, backward, _a.move, side_steps)
 	_watch_for_stop(delta, speed)
 	limbs.lean_forward = deg_to_rad(clampf(_a.accel * _n("accel_lean_per_ms2", 0.8), -_n("brake_lean_max_degrees", 9.0),
@@ -109,6 +121,9 @@ func update(delta: float, speed: float, forward: float, sideways: float, facing:
 		# His hips and chest are where the movement puts them.
 		limbs.travel *= 1.0 - _model.action_weight * smoothstep(0.0, 0.08 if _a.action == WingCross.ACTION else maxf(0.08, _a.lead), _a.action_time)
 	limbs.standing = 1.0 - _a.move
+	# Only with the ball or in a movement: a plain run lands by itself.
+	limbs.supports = (_a.has_ball or not _a.action.is_empty()) and not (_cfg.get("support_free_actions", []) as Array).has(_a.action)
+	limbs.air_most = _n("support_air_seconds", 0.16) if _a.action.is_empty() else _n("support_air_action", 0.08)
 	if limbs.posture != null:
 		var still := _a.action.is_empty() and _a.move < 0.2 and not _a.keeper and _model.guard < 0.05 and _ready.amount <= 0.0
 		# Getting ready for a pass, his knees bend at once.
@@ -171,6 +186,17 @@ func _steady(delta: float, facing: Vector3) -> float:
 	_shown_way = way + off
 	_steady_off = off
 	return off
+
+
+## A ball that has gone to one side: the game turns him to it for a few steps, then back. His body does not swing there
+## and back: it stays between the ball and where he takes it (chase_share of the way), his feet go to it.
+func _chase_turn(delta: float, facing: Vector3) -> float:
+	var goal := 0.0
+	if _a.carries != Vector3.ZERO and _a.action.is_empty():
+		var most := deg_to_rad(_n("chase_turn_max", 70.0))
+		goal = clampf(wrapf(atan2(_a.carries.x, _a.carries.z) - atan2(facing.x, facing.z), -PI, PI), -most, most) * _n("chase_share", 0.65)
+	_chase += clampf(goal - _chase, -_n("chase_rate", 7.0) * delta, _n("chase_rate", 7.0) * delta)
+	return _chase
 
 
 ## The game turns him at once, or begins to turn him at full speed (a tackle that missed, a step-over): a body has
@@ -304,6 +330,11 @@ func _reach_for_ball() -> void:
 		var w := smoothstep(0.0, 1.0, time / contact) if time < contact else 1.0 - smoothstep(0.0, out, time - contact - with_ball)
 		var ground := Vector3(_contact_at.x, 0.0, _contact_at.z).distance_to(Vector3(_model.place().x, 0.0, _model.place().z))
 		limbs.foot_goal = _contact_at
+		if (_a.action.is_empty() or touch_again) and _a.move > 0.5:
+			# Pushing it on as he runs: his stride brings the foot, only what is missing is added at the end, then it goes on and lands.
+			limbs.foot_follows = time > contact
+			if time < contact:
+				w = pow(clampf(1.0 - (contact - time) / _n("touch_reach_seconds", 0.16), 0.0, 1.0), 2.0)
 		if not touch_again and time < contact and _a.action in SHOTS:
 			# The leg swings back first: the foot goes to the ball in the last part.
 			var late := float(HardShot.value(_a.clip, "hard_reach_from", 0.65)) if HardShot.is_one(_a.action) else _n("reach_kick_from", 0.5)

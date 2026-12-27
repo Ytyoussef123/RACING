@@ -48,8 +48,9 @@ func reset() -> void:
 
 ## `at`: the recorded place of the foot in the world now. `height`: how high its sole is above the
 ## ground. `yaw`: where the body looks. `standing`: 1 standing still, 0 running. `other_steps`: the
-## other foot is in the air for a step. `free`: it swings low, it does not land.
-func update(delta: float, at: Vector3, height: float, yaw: float, standing: float, other_steps: bool, free: bool = false) -> void:
+## other foot is in the air for a step. `free`: it swings low, it does not land. `carry`: he needs this
+## foot on the ground (FootSupport), 0 to 1, moved by `under` (m) to be under him.
+func update(delta: float, at: Vector3, height: float, yaw: float, standing: float, other_steps: bool, free: bool = false, carry: float = 0.0, under: Vector3 = Vector3.ZERO) -> void:
 	# On the ground y is how high the sole is.
 	var there := Vector3(at.x, height, at.z)
 	var dt := maxf(0.0001, delta)
@@ -61,11 +62,16 @@ func update(delta: float, at: Vector3, height: float, yaw: float, standing: floa
 	if step_left > 0.0:
 		_step(delta)
 	else:
-		_stand_or_swing(delta, there, yaw, standing, other_steps, free)
+		_stand_or_swing(delta, there, yaw, standing, other_steps, free, carry)
 	# Never under the ground, and over it as long as it goes fast: a sole does not scrape.
 	var shown := there + offset
+	if carry > 0.0 and not planted:
+		shown += under * carry
+		shown.y = lerpf(maxf(0.0, shown.y), 0.0, carry)
+		offset.x = shown.x - there.x
+		offset.z = shown.z - there.z
 	var goes := 0.0 if _shown == Vector3.INF else Vector2(shown.x - _shown.x, shown.z - _shown.z).length() / dt
-	var clear := smoothstep(_n("plant_clear_from", 1.0), _n("plant_clear_to", 5.0), goes) * _n("plant_clear_height", 0.045)
+	var clear := smoothstep(_n("plant_clear_from", 1.0), _n("plant_clear_to", 5.0), goes) * _n("plant_clear_height", 0.045) * (1.0 - carry)
 	_clear = lerpf(_clear, clear, 1.0 - exp(-_n("plant_clear_rate", 40.0) * dt))
 	# Added little by little: a foot that is high already keeps its way.
 	var high := maxf(0.0, shown.y)
@@ -86,7 +92,7 @@ func rejoin(at: Vector3, height: float, standing: float) -> void:
 	reset()
 
 
-func _stand_or_swing(delta: float, there: Vector3, yaw: float, standing: float, other_steps: bool, free: bool) -> void:
+func _stand_or_swing(delta: float, there: Vector3, yaw: float, standing: float, other_steps: bool, free: bool, carry: float) -> void:
 	var height := there.y
 	var over := Vector2(_speed.x, _speed.z).length()
 	var down := height < (_n("plant_release_height", 0.075) if planted else _n("plant_height", 0.05))
@@ -96,6 +102,9 @@ func _stand_or_swing(delta: float, there: Vector3, yaw: float, standing: float, 
 	# Low over the ground but still swinging forward: it lands when it has come back under the body.
 	if free or over > _n("plant_land_speed", 3.5) and (not planted or height > 0.02):
 		down = false
+	# It carries him: on the ground whatever the recording does.
+	if carry >= 1.0:
+		down = true
 	if not down:
 		if planted:
 			planted = false
@@ -104,6 +113,8 @@ func _stand_or_swing(delta: float, there: Vector3, yaw: float, standing: float, 
 		planted = true
 		# It does not stop at once: it lands a little further on its way.
 		var here := there + _back.step(delta)
+		if carry >= 1.0 and _shown != Vector3.INF:
+			here = _shown + _shown_speed * delta
 		var further := (Vector3(_shown_speed.x, 0.0, _shown_speed.z) * _n("plant_land_share", 0.02)).limit_length(_n("plant_land_far", 0.08))
 		_spot = Vector3(here.x, 0.0, here.z) + further
 		_yaw = yaw + twist

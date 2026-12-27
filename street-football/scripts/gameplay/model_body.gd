@@ -88,6 +88,7 @@ var ready: float = 0.0
 var ready_at: float = 0.0
 ## How much of it is for a long ball.
 var ready_far: float = 0.0
+var _apart: float = INF
 ## How much the leg he does not kick with goes on running (KickStance.in_stride).
 var stride_leg: float = 0.0
 
@@ -272,6 +273,22 @@ func wing_step(foot: float) -> float:
 ## Where the stride is: 1 when his weight is on the right leg, -1 on the left one.
 func over_right_leg() -> float:
 	return cos((_phase - float(_cfg("model_left_front_phase", 0.22)) + 0.25) * TAU) * -1.0
+
+
+## A movement of his legs is over and he runs again: his stride goes on from where his feet are (the foot that is in
+## front comes down, the other one leaves), not from where it would be without that movement. `way`: where he runs.
+func meet_stride(way: Vector3, delta: float) -> void:
+	var apart := (limbs.foot_at[0] - limbs.foot_at[1]).dot(way)
+	var rate := (apart - _apart) / maxf(delta, 0.001) if _apart != INF else 0.0
+	# Half a stride's length between his feet at most, there and back once per cycle.
+	var most := maxf(absf(apart), float(_cfg("stride_apart_most", 0.55)))
+	var turning := TAU * maxf(0.8, _base_rate)
+	_phase = fposmod(float(_cfg("model_left_front_phase", 0.22)) + atan2(-rate / (turning * most), apart / most) / TAU, 1.0)
+
+
+## Remembers how far apart his feet are along `way` (meet_stride).
+func watch_stride(way: Vector3) -> void:
+	_apart = (limbs.foot_at[0] - limbs.foot_at[1]).dot(way)
 
 
 ## How far the cycle is, `seconds` from now, from the nearest moment a foot is in front (cycles, as a
