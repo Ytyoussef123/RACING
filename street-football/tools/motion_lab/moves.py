@@ -167,10 +167,14 @@ def measure(t, case, rest, joint_limits=True):
                 best, at = run, i - run + 1
         if best > 12:
             say("air", "both feet", best, at)
-        gap = np.minimum(*[np.linalg.norm((t.at(s + "Foot") * .5 + toes[s] * .5 - hips)[:, [0, 2]], axis=1) for s in low]) * 100
+        # From the line between his two feet: over a wide step he stands well.
+        one, two = [(t.at(s + "Foot") * .5 + toes[s] * .5)[:, [0, 2]] for s in low]
+        way = two - one
+        part = np.clip(((hips[:, [0, 2]] - one) * way).sum(1) / np.maximum((way * way).sum(1), 1e-6), 0, 1)
+        gap = np.linalg.norm(one + way * part[:, None] - hips[:, [0, 2]], axis=1) * 100
         gap = np.where(v < 2.0, gap, 0)
         i = gap.argmax()
-        if gap[i] > 38:
+        if gap[i] > 25:
             say("hollow", "hips", gap[i], i)
         apart = np.linalg.norm((toes["Left"] - toes["Right"])[:, [0, 2]], axis=1) * 100
         apart = np.where(v < 2.5, apart, 0)

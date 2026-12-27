@@ -686,7 +686,9 @@ func _moving_pose(keeper: bool) -> void:
 		var setup: Dictionary = _setups[_stop_clip]
 		var t := _stop_time / maxf(0.01, float(setup.get("seconds", 1.0)))
 		_mix(_stop_clip, float(setup.get("start", 0.0)) + _stop_time * float(setup.get("rate", 1.0)),
-			RigPose.envelope(t, float(setup.get("in", 0.12)), float(setup.get("out", 0.55))), _stop_mirror)
+			RigPose.envelope(t, float(setup.get("in", 0.12)), float(setup.get("out", 0.55)))
+				# Off backward again before he has stopped: else both feet stayed in front of him.
+				* (1.0 - smoothstep(0.05, 0.6, _backward) * smoothstep(0.0, 0.6, _run)), _stop_mirror)
 
 
 ## Where the recording is, `time` seconds after the action began: "clock" gives [seconds, moment of the recording].
