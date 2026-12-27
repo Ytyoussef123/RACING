@@ -20,11 +20,19 @@ var _before := INF
 
 func _ready() -> void:
 	_args["dump"] = "none"
+	for arg in OS.get_cmdline_user_args():
+		# cross_at=N: the cross comes at another moment of his stride.
+		_args[arg.get_slice("=", 0)] = arg.get_slice("=", 1)
 	await _open()
 	for name: String in CASES:
 		var contact := await _play(name, -1)
-		_rows.clear()
-		await _play(name, contact)
+		for again in range(5):
+			# The run before leaves its mark on the cross: played again until the volley leaves at the picture looked at.
+			_rows.clear()
+			var left_at := await _play(name, contact)
+			if left_at == contact:
+				break
+			contact = left_at
 		_check(name)
 	print("VOLLEY FORM TESTS DONE: %d failure(s)" % _failures)
 	get_tree().quit(1 if _failures > 0 else 0)
