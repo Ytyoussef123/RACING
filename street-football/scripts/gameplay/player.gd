@@ -59,6 +59,11 @@ var ball: BallPhysics = null
 ## Slide tackle in progress: seconds left, its length, direction and starting speed.
 var slide_time: float = 0.0
 var tackle_pending: bool = false
+## The slide has won the ball of this opponent: it leaves when the foot is there, in so many seconds at the most.
+var slide_wins: Player = null
+var slide_wins_left: float = 0.0
+## Seconds since this slide took the ball away (< 0: it has not).
+var slide_took: float = -1.0
 ## The slide has already taken a man, or won the ball: it is not judged again (Fouls).
 var slide_judged: bool = false
 ## On the ground after a foul: seconds until he can move again. Then the time he still limps.
@@ -140,6 +145,8 @@ func update_look(delta: float, part: float = 1.0) -> void:
 	_animator.wanted = Vector3(goes.x, 0.0, goes.z) if not is_keeper and stun_timer <= 0.0 and slide_time <= 0.0 else Vector3.ZERO
 	_animator.strafing = intent.face.length() > 0.1 or is_keeper
 	_animator.guarding = intent.match_up_held and intent.face.length() > 0.1
+	_animator.sliding = slide_time > 0.0
+	_animator.slide_took = slide_took
 	_animator.ball_known = ball != null
 	_animator.team = team
 	_animator.rival = _contact_way if _contact_left > 0.0 and down_time <= 0.0 else Vector3.ZERO
@@ -275,6 +282,7 @@ func become(new_profile: PlayerProfile, shirt_number: int, human: String) -> voi
 	stun_timer = 0.0
 	slide_time = 0.0
 	tackle_pending = false
+	slide_wins = null
 	down_time = 0.0
 	roulette.cancel()
 	footing.reset()
@@ -366,6 +374,7 @@ func reset_to(ground_position: Vector3, facing: Vector3) -> void:
 	footing.reset()
 	slide_time = 0.0
 	tackle_pending = false
+	slide_wins = null
 	down_time = 0.0
 	led = false
 	gesture = ""
@@ -399,6 +408,8 @@ func move(delta: float, court: CourtData, dribbling: bool) -> void:
 	if slide_time > 0.0:
 		# Sliding: he goes on along his way, slowing down, and cannot steer.
 		slide_time = maxf(0.0, slide_time - delta)
+		if slide_took >= 0.0:
+			slide_took += delta
 		motion.velocity = _slide_dir * _slide_speed * (slide_time / _slide_total)
 		position += motion.velocity * delta
 		clamp_to_court(court)
@@ -453,6 +464,8 @@ func start_slide(seconds: float, speed: float) -> void:
 	slide_time = _slide_total
 	_slide_speed = speed
 	slide_judged = false
+	slide_wins = null
+	slide_took = -1.0
 
 
 ## GoalCelebration moves him: `velocity` until the next call (reset_to ends it).
@@ -501,6 +514,7 @@ func stumble_down() -> void:
 func _go_down(movement: String, side: float, longer: float) -> void:
 	slide_time = 0.0
 	tackle_pending = false
+	slide_wins = null
 	roulette.cancel()
 	handling.reset()
 	_animator.play(movement, side)

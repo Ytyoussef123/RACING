@@ -304,6 +304,20 @@ func _duel_lean() -> float:
 	return _n(_a.action + "_lean_degrees", 0.0) * RigPose.envelope(t, 0.2, 0.45)
 
 
+## The leading foot of a slide goes to the ball when it is near, and on through the place where it took it.
+func _slide_to_ball(limbs: LimbPlacer) -> void:
+	limbs.foot_side = _a.side
+	if _a.slide_took < 0.0:
+		var away := Vector3(_a.ball_at.x - _model.place().x, 0.0, _a.ball_at.z - _model.place().z)
+		var ahead := away.normalized().dot(_a.kick_way) if _a.kick_way != Vector3.ZERO else 1.0
+		_contact_at = _a.ball_at
+		limbs.foot_weight = (1.0 - smoothstep(_n("slide_foot_near", 0.95), _n("slide_foot_far", 1.7), away.length())) * smoothstep(0.0, 0.5, ahead)
+	else:
+		limbs.foot_follows = true
+		limbs.foot_weight = 1.0 - smoothstep(0.0, _n("slide_foot_out", 0.25), _a.slide_took)
+	limbs.foot_goal = _contact_at
+
+
 ## The foot meets the ball at the contact of a touch or a kick, and stays with it just before; a
 ## standing tackle pokes at it; the keeper's hands go to it when he dives or catches.
 func _reach_for_ball() -> void:
@@ -414,6 +428,8 @@ func _reach_for_ball() -> void:
 		if _a.action.is_empty() or touch_again:
 			w *= _model.touch_share
 		limbs.foot_weight = w * (1.0 - smoothstep(_n("reach_foot_near", 0.8), _n("reach_foot_far", 1.15), ground))
+	if _a.sliding and (_a.action == "tackle_run" or _a.action == "tackle"):
+		_slide_to_ball(limbs)
 	if _a.action == "roulette":
 		_soles_on_ball(limbs)
 	if _a.keeper and (_cfg.get("reach_hands_actions", []) as Array).has(_a.action):

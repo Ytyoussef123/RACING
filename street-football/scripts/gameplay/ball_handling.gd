@@ -143,7 +143,7 @@ func update(delta: float, player: Player, ctx: MatchContext) -> void:
 		_volley.reset()
 		return
 	TackleRules.stab_update(player, ctx, delta)
-	TackleRules.slide_update(player, ctx)
+	TackleRules.slide_update(player, ctx, delta)
 	_tick_timers(delta, player, ctx)
 	var ball := ctx.ball
 	var possession := ctx.possession

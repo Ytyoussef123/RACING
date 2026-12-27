@@ -49,7 +49,10 @@ static func stab_update(tackler: Player, ctx: MatchContext, delta: float) -> voi
 
 ## Called every frame: a slide in progress wins (or misses) the ball when it comes in reach; a
 ## slide that never reaches it is a miss (the tackler is slow to get up).
-static func slide_update(tackler: Player, ctx: MatchContext) -> void:
+static func slide_update(tackler: Player, ctx: MatchContext, delta: float) -> void:
+	if tackler.slide_wins != null:
+		_foot_comes(tackler, ctx, delta)
+		return
 	if Fouls.slide_contact(tackler, ctx):
 		tackler.tackle_pending = false
 		return
@@ -78,6 +81,34 @@ static func _resolve(tackler: Player, ctx: MatchContext) -> bool:
 		tackler.stun_timer = _cfg("tackle_fail_stun", 0.6)
 		return false
 	tackler.slide_judged = true
+	if tackler.slide_time > 0.0:
+		# Won, but the ball leaves when his foot is there (it was 30 to 50 cm away).
+		tackler.slide_wins = carrier
+		tackler.slide_wins_left = _cfg("slide_touch_wait", 0.15)
+		_foot_comes(tackler, ctx, 0.0)
+		return true
+	_take(tackler, carrier, ctx)
+	return true
+
+
+## The foot of a slide that has won the ball is on its way to it.
+static func _foot_comes(tackler: Player, ctx: MatchContext, delta: float) -> void:
+	tackler.slide_wins_left -= delta
+	var there := tackler.flat_distance_to(ctx.ball.position) <= _cfg("slide_touch_reach", 0.8)
+	if not there and tackler.slide_wins_left > 0.0 and tackler.slide_time > 0.0:
+		return
+	var carrier := tackler.slide_wins
+	tackler.slide_wins = null
+	# He may have played it in the meantime.
+	if ctx.possession.holder == carrier:
+		_take(tackler, carrier, ctx)
+		tackler.slide_took = 0.0
+
+
+## The ball is knocked away from `carrier`.
+static func _take(tackler: Player, carrier: Player, ctx: MatchContext) -> void:
+	var possession := ctx.possession
+	var ball := ctx.ball
 	possession.release(ball)
 	carrier.handling.block_control(_cfg("tackle_victim_cooldown", 0.6))
 	carrier.animate("tackled", -1.0 if tackler.preferred_foot == "left" else 1.0)
@@ -92,7 +123,6 @@ static func _resolve(tackler: Player, ctx: MatchContext) -> bool:
 	# The slide takes the ball, and often his legs with it.
 	if tackler.slide_time > 0.0:
 		BodyDuel.knock(carrier, null, _cfg("tackle_slide_knock", 0.7), ctx)
-	return true
 
 
 ## Where a standing tackle sends the ball: on along his run, past the carrier on the side it is already.

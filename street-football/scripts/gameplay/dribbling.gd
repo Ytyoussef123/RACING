@@ -146,7 +146,7 @@ func update(player: Player, ctx: MatchContext, delta: float, kick_waiting: bool,
 		# The foot reaches the ball now (unless a kick takes over or the ball got away).
 		if _windup <= 0.0 and _turning:
 			_turning = false
-			if not kick_waiting and dist <= _cfg("dribble_turn_reach", 1.0) * _cfg("dribble_windup_reach_margin", 1.3):
+			if not kick_waiting and dist <= _cfg("dribble_turn_reach", 1.0) * _cfg("dribble_turn_reach_margin", 1.15):
 				_turn_touch(player, ctx, to_ball, move, mode)
 		elif _windup <= 0.0 and not kick_waiting and dist <= touch_reach * _cfg("dribble_windup_reach_margin", 1.3):
 			_touch(player, ctx, to_ball, dir, player_along, mode, charging)
@@ -164,7 +164,8 @@ func update(player: Player, ctx: MatchContext, delta: float, kick_waiting: bool,
 		if dist <= _cfg("dribble_turn_reach", 1.0):
 			# At speed the foot needs a moment to get to the ball: it turns when the foot is there.
 			var fast_turn := (off_course or beside) and Steering.flat(player.motion.velocity).length() > _cfg("dribble_turn_windup_speed", 2.5)
-			var wait := _cfg("dribble_turn_windup", 0.1) if fast_turn else 0.0
+			# The same when the ball is not right at his feet: it does not turn before a foot has come to it.
+			var wait := _cfg("dribble_turn_windup", 0.1) if fast_turn or dist > _cfg("dribble_turn_windup_from", 0.42) else 0.0
 			player.animate_touch(_foot(player, to_ball), wait, true)
 			if wait > 0.0:
 				_windup = wait

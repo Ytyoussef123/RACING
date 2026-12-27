@@ -50,6 +50,9 @@ var started: int = 0
 var started_lead: float = 0.0
 var action_duration: float = 0.3
 var side: float = 1.0
+## He slides for the ball, and how long ago his foot took it (< 0: not yet).
+var sliding: bool = false
+var slide_took: float = -1.0
 var _reach: float = 0.0
 ## Dribble touch: time since it started (< 0: none), time to the contact, foot (+1 right).
 var touch_time: float = -1.0
