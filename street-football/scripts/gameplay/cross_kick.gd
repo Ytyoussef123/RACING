@@ -7,8 +7,6 @@ extends RefCounted
 
 ## The name of the movement (body.json model_clips) for this kick.
 static func movement(player: Player, action: String, way: Vector3) -> String:
-	if action == HardShot.ACTION:
-		return HardShot.clip()
 	if action != "pass_long":
 		return action
 	if Steering.flat(player.motion.velocity).length() >= _n("cross_stand_speed", 2.0):

@@ -1,16 +1,48 @@
 class_name HardShot
 extends RefCounted
-## Joins the hard shot (the user's video) to the run (look only). The movement starts at the moment of its run-up that
-## looks like the stride he is in, catches up during his last step, and plays the strike at its own speed. After the
-## landing on the kicking foot, his running cycle is set to the same step, so his legs go on running from there.
-## The ball leaves when the game says (KickSwing). Numbers: data/config/animation.json (hard_*).
+## The hard shots (look only), recorded movements joined to the run. `choose` says which one plays: change the rule
+## there. The movement starts at the moment of its run-up that looks like the stride he is in, catches up during his
+## last step, and plays the strike at its own speed. After it his running cycle is set to the same step, so his legs
+## go on running from there. The ball leaves when the game says (KickSwing).
+## Numbers: data/config/animation.json (hard_*, and hard_shots for what each movement has of its own).
 
+## The action in the game; the movement it plays is one of hard_shots (body.json model_clips).
 const ACTION := "kick_hard"
 
+## The movement in progress.
+var clip: String = ACTION
 ## Seconds before the ball where the movement starts for this shot.
 var _from: float = 0.0
 var _serial: int = -1
 var _landed: bool = false
+
+
+## Which hard shot plays. The ones that suit him now (hard_fit: how far each is from the pose he is in, by stride,
+## standing or first time) within hard_fit_margin of the best; of these, the one his team has not shown for the
+## longest. `recent`: the last ones, newest at the end. No random number: the same match plays the same.
+static func choose(phase: float, side: float, run: float, first_time: bool, recent: Array[String]) -> String:
+	var shots: Dictionary = Config.get_value("animation", "hard_shots", {})
+	var far := {}
+	for which: String in shots:
+		var running: float = float(value(which, "hard_fit_first", 0.0)) if first_time \
+			else _at(value(which, "hard_fit", [[0.0, 0.0], [1.0, 0.0]]), stride(phase, side))
+		far[which] = lerpf(float(value(which, "hard_fit_stand", 0.0)), running, run)
+	if far.is_empty():
+		return ACTION
+	var best: float = far.values().min()
+	var pick := ""
+	for which: String in far:
+		if float(far[which]) > best + _n("hard_fit_margin", 0.15):
+			continue
+		var ago := recent.rfind(which)
+		if pick.is_empty() or ago < recent.rfind(pick) or (ago == recent.rfind(pick) and float(far[which]) < float(far[pick])):
+			pick = which
+	return pick
+
+
+## His stride as if he kicked with the right foot (0..1).
+static func stride(phase: float, side: float) -> float:
+	return fposmod(phase + (0.0 if side >= 0.0 else 0.5), 1.0)
 
 
 ## Where the movement is: seconds from the ball. `serial` changes with every movement; `phase`: his stride (0..1);
@@ -19,7 +51,10 @@ func at(serial: int, time: float, lead: float, phase: float, side: float, run: f
 	if serial != _serial and time < lead:
 		_serial = serial
 		_landed = false
-		_from = lerpf(_n("hard_stand", 0.3), _enter(fposmod(phase + (0.0 if side >= 0.0 else 0.5), 1.0)), run)
+		var whole := _n("hard_whip", 0.1)
+		_from = lerpf(_n("hard_stand", 0.3), _enter(clip, stride(phase, side)), run)
+		# First time there is no time for the whole step: it starts later in the movement, not faster.
+		_from = minf(_from, whole + maxf(0.0, lead - whole) * _n("hard_fastest", 1.6))
 	if lead <= 0.0:
 		return time
 	var left := lead - time
@@ -31,8 +66,8 @@ func at(serial: int, time: float, lead: float, phase: float, side: float, run: f
 
 ## Seconds he needs before the ball: the end of his stride, then the strike. A stride that is already the last step
 ## leaves sooner; one that has just begun is played a little faster (hard_catch_up) and waits hard_lead_max at most.
-static func lead_for(phase: float, side: float, run: float) -> float:
-	var step := _enter(fposmod(phase + (0.0 if side >= 0.0 else 0.5), 1.0))
+static func lead_for(which: String, phase: float, side: float, run: float) -> float:
+	var step := _enter(which, stride(phase, side))
 	var whip := _n("hard_whip", 0.1)
 	var running := clampf(whip + (step - whip) / _n("hard_catch_up", 1.15), _n("hard_lead_min", 0.2), _n("hard_lead_max", 0.38))
 	return lerpf(_n("hard_lead_stand", 0.28), running, run)
@@ -40,22 +75,22 @@ static func lead_for(phase: float, side: float, run: float) -> float:
 
 ## While he takes his last step the ball rolls as far ahead of him as his foot will hit it: less or more slowed by the
 ## ground than usual, never pushed forward. Returns its new speed (flat). `gap`: from him to the ball, flat.
-static func ball_speed(gap: Vector3, ball: Vector3, him: Vector3, left: float, delta: float) -> Vector3:
+static func ball_speed(which: String, gap: Vector3, ball: Vector3, him: Vector3, left: float, delta: float) -> Vector3:
 	var way := him.normalized()
 	if way == Vector3.ZERO or left < delta or gap.dot(way) < 0.0:
 		return ball
-	var ahead := him.length() + (_n("hard_ball_ahead", 0.42) - gap.dot(way)) / left
+	var ahead := him.length() + (float(value(which, "hard_ball_ahead", 0.42)) - gap.dot(way)) / left
 	var now := ball.dot(way)
 	return ball + way * clampf(ahead - now, -_n("hard_ball_brake", 14.0) * delta, _n("hard_ball_keep", 9.0) * delta)
 
 
 ## His hips lean away over the standing foot while the leg swings wide, as in the video: how far (m) to that side now.
-static func aside(time: float, lead: float) -> float:
+static func aside(which: String, time: float, lead: float) -> float:
 	if lead <= 0.0:
 		return 0.0
 	var after := time - lead
 	# A short last step leaves less time to lean.
-	return _n("hard_aside", 0.31) * clampf(lead / _n("hard_aside_full", 0.3), 0.0, 1.0) * (smoothstep(-minf(lead, _n("hard_aside_from", 0.27)), -0.05, after) if after < 0.0 else 1.0 - smoothstep(0.08, _n("hard_aside_out", 0.55), after))
+	return float(value(which, "hard_aside", 0.12)) * clampf(lead / _n("hard_aside_full", 0.3), 0.0, 1.0) * (smoothstep(-minf(lead, _n("hard_aside_from", 0.27)), -0.05, after) if after < 0.0 else 1.0 - smoothstep(0.08, _n("hard_aside_out", 0.55), after))
 
 
 ## His last step is in the air: the foot that will stand beside the ball.
@@ -78,29 +113,23 @@ static func weight(after: float, speed: float) -> float:
 	return 1.0 - smoothstep(lerpf(_n("hard_through_stand", 0.16), _n("hard_through", 0.38), run), lerpf(_n("hard_out_stand", 0.56), _n("hard_out", 0.62), run), after)
 
 
-static func _enter(phase: float) -> float:
-	var list: Array = value("hard_enter", [[0.0, 0.25], [1.0, 0.25]])
+static func _enter(which: String, phase: float) -> float:
+	return _at(value(which, "hard_enter", [[0.0, 0.25], [1.0, 0.25]]), phase)
+
+
+## A number between the two points of the list around `phase`.
+static func _at(list: Array, phase: float) -> float:
 	for i in range(1, list.size()):
 		if phase <= float(list[i][0]):
 			return remap(phase, float(list[i - 1][0]), float(list[i][0]), float(list[i - 1][1]), float(list[i][1]))
 	return float(list[-1][1])
 
 
-## The version of the hard shot in use ("": the movement of the video, or one of hard_styles).
-static func style() -> String:
-	return str(Config.get_value("animation", "hard_style", ""))
-
-
-## The recorded movement it plays (body.json model_clips).
-static func clip() -> String:
-	return ACTION if style().is_empty() else ACTION + "_" + style()
-
-
-## A number of the version in use, or the common one.
-static func value(key: String, fallback: Variant) -> Variant:
-	var own: Dictionary = (Config.get_value("animation", "hard_styles", {}) as Dictionary).get(style(), {})
+## A number of that movement, or the common one.
+static func value(which: String, key: String, fallback: Variant) -> Variant:
+	var own: Dictionary = (Config.get_value("animation", "hard_shots", {}) as Dictionary).get(which, {})
 	return own[key] if own.has(key) else Config.get_value("animation", key, fallback)
 
 
 static func _n(key: String, fallback: float) -> float:
-	return float(value(key, fallback))
+	return float(Config.get_value("animation", key, fallback))

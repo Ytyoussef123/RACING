@@ -29,6 +29,8 @@ var knee_ahead: float = 0.0
 ## A kick (KickShape), radians: the thigh of that leg swings back (+) or up (-), its knee folds, the chest leans back.
 var swing_thigh: float = 0.0
 var swing_knee: float = 0.0
+## Each leg (left, right) stays out to its own side by this much.
+var swing_out: Array[float] = [0.0, 0.0]
 var lean_back: float = 0.0
 ## The way the ball is sent when the inside of the foot plays it (flat), or zero: the toe or the top plays it.
 var foot_inside: Vector3 = Vector3.ZERO
@@ -141,6 +143,10 @@ func place(delta: float, locals: Array[Quaternion], hips_at: Vector3) -> void:
 		if (swing_thigh != 0.0 or swing_knee != 0.0) and (foot_side < 0.0) == (i == 0):
 			shin = Basis(Vector3.RIGHT, swing_thigh + swing_knee) * shin
 			thigh = Basis(Vector3.RIGHT, swing_thigh) * thigh
+		if swing_out[i] != 0.0:
+			var open := Basis(Vector3.BACK, swing_out[i] * (1.0 if i == 0 else -1.0))
+			thigh = open * thigh
+			shin = open * shin
 		var foot := shin * Basis(locals[leg[2]])
 		var hip := hips_at + warp * (hips_turn * _origin[leg[0]])
 		var knee := hip + thigh * _origin[leg[1]]

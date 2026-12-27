@@ -173,7 +173,7 @@ func _reach_for_ball() -> void:
 	limbs.hands_weight = 0.0
 	limbs.foot_on_top = false
 	limbs.foot_follows = false
-	limbs.knee_ahead = float(HardShot.value("hard_knee_ahead", 0.6)) if _a.action == HardShot.ACTION else 0.0
+	limbs.knee_ahead = float(HardShot.value(_a.clip, "hard_knee_ahead", 0.6)) if _a.action == HardShot.ACTION else 0.0
 	limbs.foot_under = _a.action == "receive_air"
 	limbs.foot_inside = _a.kick_way if _a.action in ["pass", "pass_long", "tackle_stand"] else Vector3.ZERO
 	if _a.action == "receive":
@@ -214,7 +214,7 @@ func _reach_for_ball() -> void:
 		limbs.foot_goal = _contact_at
 		if not touch_again and time < contact and _a.action in ["kick", "kick_power", "kick_hard", "kick_placed", "kick_long", "chip"]:
 			# The leg swings back first: the foot goes to the ball in the last part.
-			var late := float(HardShot.value("hard_reach_from", 0.65)) if _a.action == HardShot.ACTION else _n("reach_kick_from", 0.5)
+			var late := float(HardShot.value(_a.clip, "hard_reach_from", 0.65)) if _a.action == HardShot.ACTION else _n("reach_kick_from", 0.5)
 			w = pow(clampf((time / contact - late) / (1.0 - late), 0.0, 1.0), 2.0)
 		if not touch_again and (_a.action == "pass" or _a.action == "pass_long"):
 			# The foot swings back first, comes faster and faster, and goes on a little after the ball.
@@ -229,7 +229,7 @@ func _reach_for_ball() -> void:
 		if not touch_again and _a.action == HardShot.ACTION and time > contact:
 			# The leg goes on through the ball, it does not stop where the ball was.
 			limbs.foot_follows = true
-			w = 1.0 - smoothstep(0.0, float(HardShot.value("hard_reach_out", 0.2)), time - contact)
+			w = 1.0 - smoothstep(0.0, float(HardShot.value(_a.clip, "hard_reach_out", 0.2)), time - contact)
 		limbs.foot_weight = w * (1.0 - smoothstep(_n("reach_foot_near", 0.8), _n("reach_foot_far", 1.15), ground))
 	if _a.action == "roulette":
 		_soles_on_ball(limbs)

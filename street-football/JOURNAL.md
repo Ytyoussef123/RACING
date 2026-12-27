@@ -19,6 +19,12 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
+### 2026-12-27 (4): the three hard shots and the old shot are all in the game (no APK)
+- User: "Keep all of them on the game a b c and the old one". Above half of the bar the game now varies `kick_hard_a`, `kick_hard_b` and `kick_hard_c`; the old shot stays from 25 to 50 %, the light one below. The movement of the user's video, which he had rejected, is out (clip, numbers, `captured_moves.py` entry): `motions.glb` is again the one of `claude/thigh-volume`.
+- The rule is in one place, `HardShot.choose`: of the movements that suit the stride (or standing, or first time), the one his team has not shown for the longest. Default chosen by Claude, he did not say how. Standing: a and b only (c is a running shot).
+- a: leg up to the hip instead of the chest, contact 0.03 s earlier in the clip so the foot meets the ball. c: both legs kept on their own side after the ball (KickShape `out`, `out_other`). First-time shots enter later in the movement instead of playing it very fast (`hard_fastest`).
+- Checked: 7 strides at a run and a sprint, across to both sides, standing, first time; films from the right, front, back, match camera. 21 CI suites 0 failures. Not tested on a phone.
+
 ### 2026-12-27 (3): three versions of the hard shot for the user to pick (no APK)
 - User, on the second version: "the hard shot in the game is bad"; one arm looks broken, the legs do not look real, before, during and after the kick; only the view from the back is good. Why: his video is filmed from the back only, so the depth of the arms and legs was a guess.
 - Three versions from movements recorded from every side on real players, all joined to the run by `HardShot`: **a** = Mixamo `tir` (big backswing, leg up to the hip), **b** = the old shot `frappe_puissante` with a longer last step and a bigger swing, **c** = CMU `frappe_longue` (body leaning over the ball, low finish, runs through). The movement of the video stays the one in use until he picks: `hard_style` "" in `animation.json` ("a", "b", "c"); numbers per version in `hard_styles`.

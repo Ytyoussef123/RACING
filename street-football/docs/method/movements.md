@@ -82,6 +82,8 @@ We tried five ways. From the best to the worst:
 | Good from the camera of the video, wrong from the other sides | One view says nothing about depth | Look from the right, left, front and back before showing it (`kick_film -- view=right/left/front/back/game`); prefer a movement recorded from every side and take the idea from the video |
 | The leg freezes, then jumps at the ball | PoseCarry takes a fast leg for a jump | The movement needs an entry in `kick_shapes`, even with zeros |
 | The foot stops at the ball | It is held where the ball was | `foot_follows`: what the foot was away from its movement fades, the movement goes on |
+| The legs cross after the ball | The recorded man swings across his body | `out` and `out_other` in `kick_shapes` (degrees each leg stays on its own side); measure the ankles from the front |
+| The foot has already passed the ball at the contact | The clip's contact is a few hundredths late | Print toe and ball one frame before the contact; move `start` earlier, and `hard_enter` by the same |
 | The legs cross at the ball | The man of the video leans to one side, the ball of the game is in front | Less side lean (`soft` in `captured_moves.py`), hips over the standing foot (`hard_aside`), standing foot set beside the ball |
 | The pass leaves late after the button | A long swing before the contact | At most 0.12 s for a person's kick (`kick_swing_button_max`); an early tap waits for the ball. Measure with `tests/button_delay_lab.tscn` |
 | The limbs jump between two movements | Each clip began from its own pose | `PoseCarry` starts each one from the pose he is in |

@@ -207,9 +207,13 @@ func swinging_foot(seconds: float) -> float:
 	return -1.0 if ahead < 0.5 else 1.0
 
 
-## Seconds before the ball that a hard shot needs from the stride he is in (HardShot).
-func last_step(foot: float) -> float:
-	return HardShot.lead_for(_phase, foot, _run)
+## The hard shot that suits the stride he is in, and the seconds it needs before the ball (HardShot).
+func hard_shot(foot: float, first_time: bool, recent: Array[String]) -> String:
+	return HardShot.choose(_phase, foot, _run, first_time, recent)
+
+
+func last_step(which: String, foot: float) -> float:
+	return HardShot.lead_for(which, _phase, foot, _run)
 
 
 ## Where the stride is: 1 when his weight is on the right leg, -1 on the left one.
@@ -323,6 +327,7 @@ func apply(delta: float, p: RigPose, action: String, time: float, duration: floa
 		if setup.has("clock"):
 			at = _clock_at(setup["clock"], time)
 		if action.begins_with(HardShot.ACTION):
+			_hard.clip = action
 			at = maxf(0.0, float(setup.get("start", 0.0)) + _hard.at(started, time, lead, _phase, side, _run))
 			var step := _hard.landing(time, lead, side, _phase_rate)
 			if step >= 0.0:
@@ -333,7 +338,7 @@ func apply(delta: float, p: RigPose, action: String, time: float, duration: floa
 		_mix(key, at, w, side < 0.0)
 		if action.begins_with(HardShot.ACTION):
 			# His hips rise and fall less than in the recording: he goes on running.
-			_hips_at.y = lerpf(hips_before, _hips_at.y, float(HardShot.value("hard_hips_share", 1.0)))
+			_hips_at.y = lerpf(hips_before, _hips_at.y, float(HardShot.value(action, "hard_hips_share", 0.6)))
 		if bool(setup.get("coded_arm", false)):
 			# The arm on the side of the opponent stays tucked, as PlayerActions poses it.
 			for part: String in ["Arm", "ForeArm"]:

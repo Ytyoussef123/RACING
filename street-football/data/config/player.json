@@ -104,7 +104,7 @@
 	"_kick_look": "A keeper's ball from the hands faster upward than keeper_long_kick_look_lift (m/s) is a drop kick; a throw over keeper_far_throw_speed (m/s) is overarm (look only).",
 	"keeper_long_kick_look_lift": 4.0,
 	"keeper_far_throw_speed": 10.5,
-	"_kick_swing_hard": "Which shot plays at which power of the bar (KickSwing.shot_for, look only): light under kick_swing_power_shot, strong from there, the hard shot of the user's video above kick_swing_hard_shot. The hard shot waits for his last step, by his stride (HardShot, animation.json hard_*).",
+	"_kick_swing_hard": "Which shot plays at which power of the bar (KickSwing.shot_for, look only): light under kick_swing_power_shot, strong from there, one of the three hard shots above kick_swing_hard_shot (HardShot.choose). A hard shot waits for his last step, by his stride (HardShot, animation.json hard_*).",
 	"kick_swing_hard_shot": 0.5,
 	"kick_swing_power_shot": 0.25,
 	"kick_tap_seconds": 0.3,

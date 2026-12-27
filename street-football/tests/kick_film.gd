@@ -6,6 +6,8 @@ extends Node
 ## Headless, without out=: the numbers only ("KICK FILM" lines). from, to: seconds around the contact.
 ## view: "side", "close" (his side, near), "back" (behind him) or "game" (the camera of a match). dump=<file>: where
 ## his joints are at every frame, for tools/motion_lab/smooth.py. Pictures: <case>_<number>.jpg, the contact is number 500.
+## style=a, b or c: only that hard shot. series=shot:66,shot_sprint:74: cases in a row, each with its own press, as in one match
+## (the hard shots vary); pictures <place in the row>_<case>_<number>.jpg.
 
 const MATCH_SCENE := preload("res://scenes/match/match.tscn")
 const DT := 1.0 / 60.0
@@ -21,6 +23,8 @@ const CASES := {
 	"shot_tap": {"kind": "shot", "hold": 5, "run": 1.0},
 	"shot_stand": {"kind": "shot", "hold": 38, "run": 0.0},
 	"shot_sprint": {"kind": "shot", "hold": 38, "run": 1.0, "sprint": true},
+	"shot_first": {"kind": "shot", "hold": 38, "run": 0.0, "comes": 11.0},
+	"shot_first_run": {"kind": "shot", "hold": 38, "run": 1.0, "comes": 11.0},
 	"shot_low": {"kind": "shot", "hold": 30, "run": 1.0, "type": "low"},
 	"shot_curl": {"kind": "shot", "hold": 30, "run": 1.0, "type": "curl"},
 	"pass_run": {"kind": "pass", "hold": 6, "run": 1.0, "way": Vector3(1.0, 0.0, -0.35)},
@@ -37,6 +41,8 @@ var _view := "side"
 var _dump := ""
 var _rows: Array = []
 var _every := 2
+var _series: PackedStringArray = []
+var _prefix := ""
 ## The frame the button is pressed (press=): another one meets another stride.
 var _press := 70
 var _from := -0.4
@@ -58,10 +64,14 @@ func _ready() -> void:
 				_view = parts[1]
 			"dump":
 				_dump = parts[1]
+			"series":
+				_series = parts[1].split(",")
 			"every":
 				_every = int(parts[1])
 			"style":
-				(Config.get_section("animation"))["hard_style"] = parts[1]
+				# Only that hard shot: a, b or c.
+				var shots: Dictionary = Config.get_value("animation", "hard_shots", {})
+				(Config.get_section("animation"))["hard_shots"] = {"kick_hard_" + parts[1]: shots["kick_hard_" + parts[1]]}
 			"press":
 				_press = int(parts[1])
 			"from":
@@ -87,15 +97,29 @@ func _ready() -> void:
 		_game._camera.current = true
 	else:
 		_camera.current = true
-	for name: String in CASES:
-		if only.is_empty() or only.has(name):
-			# Played twice: the first time finds the moment the foot meets the ball.
-			var contact := await _play(name, -1)
-			await _play(name, contact)
+	for i in range(_series.size()):
+		_press = int(_series[i].get_slice(":", 1))
+		_prefix = "%02d_" % i
+		await _film(_series[i].get_slice(":", 0))
+	if _series.is_empty():
+		for name: String in CASES:
+			if only.is_empty() or only.has(name):
+				await _film(name)
 	if not _dump.is_empty():
 		FileAccess.open(_dump, FileAccess.WRITE).store_string(JSON.stringify(_rows))
 	print("KICK FILM DONE")
 	get_tree().quit()
+
+
+## Played twice: the first time finds the moment the foot meets the ball.
+func _film(name: String) -> void:
+	var team: Team = _game.ctx.teams[0]
+	var shown := team.hard_shots.duplicate()
+	var contact := await _play(name, -1)
+	team.hard_shots = shown
+	await _play(name, contact)
+	if not team.hard_shots.is_empty() and str(CASES[name]["kind"]) == "shot":
+		print("KICK FILM last hard shot %s" % team.hard_shots[-1])
 
 
 ## Plays a case; returns the frame the ball left (the middle of the run when there is no kick).
@@ -124,6 +148,9 @@ func _play(name: String, contact: int) -> int:
 	a._animator._clock = 1.0
 	ctx.ball.place(a.position + Vector3(0.48, ctx.ball.radius, 0.0))
 	ctx.possession.take(a, ctx.ball)
+	if setup.has("comes"):
+		ctx.ball.place(a.position + Vector3(4.0 + 6.0 * float(setup["run"]), ctx.ball.radius, -5.0))
+		ctx.possession.take(b, ctx.ball)
 	var kicks := ctx.possession.kick_count
 	var kicked := -1
 	var ahead: Array[float] = []
@@ -145,6 +172,11 @@ func _play(name: String, contact: int) -> int:
 				a.intent.pass_lofted = setup.has("lofted")
 			"through":
 				a.intent.through_held = held
+		if setup.has("comes") and i == _press + 14:
+			# A teammate's pass comes to him while he asks for the shot.
+			ctx.possession.kicked(b, a, ctx.ball, "pass")
+			ctx.ball.kick(Steering.flat(a.position + a.motion.velocity * 0.6 + Vector3(0.4, 0.0, 0.0) - ctx.ball.position).normalized() * float(setup["comes"]), 0.0)
+			kicks = ctx.possession.kick_count
 		b.intent = PlayerIntent.new()
 		b.intent.face = Steering.flat(ctx.ball.position - b.position)
 		last_ball = ctx.ball.position
@@ -177,7 +209,7 @@ func _play(name: String, contact: int) -> int:
 				var from := {"close": Vector3(0.3, 1.3, 4.3), "right": Vector3(0.3, 1.2, 4.6), "left": Vector3(0.3, 1.2, -4.6), "front": Vector3(4.6, 1.4, 0.9), "back": Vector3(-4.6, 1.7, 0.9)}.get(_view, Vector3(0.6, 1.5, 6.4)) as Vector3
 				_camera.look_at_from_position(look + from, look + Vector3(0.3 if not _view in ["back", "front"] else 0.0, 0.85, 0.0), Vector3.UP)
 				await RenderingServer.frame_post_draw
-				get_viewport().get_texture().get_image().save_jpg(_out.path_join("%s_%03d.jpg" % [name, 500 + off]), 0.9)
+				get_viewport().get_texture().get_image().save_jpg(_out.path_join("%s%s_%03d.jpg" % [_prefix, name, 500 + off]), 0.9)
 	if contact >= 0:
 		print("KICK FILM %s: ball ahead %.2f to %.2f m (mean %.2f)%s" % [name, ahead.min(), ahead.max(), ahead.reduce(func(s: float, v: float) -> float: return s + v) / ahead.size(),
 			"" if str(setup["kind"]).is_empty() else ", leaves %d frames after the finger, arms open %.2f m (at the ball %.2f), foot %.2f m behind, %.2f m high %.2f s after, chest leans back %.0f degrees, foot %.2f m from the ball it plays" % [

@@ -175,13 +175,37 @@ func animate(action: String, side: float = 1.0, reach: float = 0.0, lead: float 
 func animate_kick(action: String, reach: float, lead: float = 0.0, way: Vector3 = Vector3.ZERO) -> void:
 	if lead <= 0.0 and _animator.striking():
 		return
-	_animator.play(action, KickStance.foot(self, action, way), reach, lead, way)
-	_animator.use_clip(CrossKick.movement(self, action, way))
+	var foot := KickStance.foot(self, action, way)
+	var movement := CrossKick.movement(self, action, way)
+	if action == HardShot.ACTION:
+		movement = _hard_shot(foot, lead)
+		if team != null:
+			team.hard_shots.append(movement)
+			if team.hard_shots.size() > 6:
+				team.hard_shots.pop_front()
+	_animator.play(action, foot, reach, lead, way)
+	_animator.use_clip(movement)
 
 
 ## Seconds his last step takes before a hard shot, from the stride he is in (HardShot).
 func last_step(action: String, way: Vector3, usual: float) -> float:
-	return usual if _animator.model == null else _animator.model.last_step(KickStance.foot(self, action, way))
+	if _animator.model == null:
+		return usual
+	var foot := KickStance.foot(self, action, way)
+	return _animator.model.last_step(_hard_shot(foot, usual), foot)
+
+
+## The recorded movement he is playing (body.json model_clips).
+func movement_shown() -> String:
+	return _animator.clip
+
+
+## Which hard shot he plays now; with too little time for a last step, one that suits a first-time shot.
+func _hard_shot(foot: float, lead: float) -> String:
+	if _animator.model == null:
+		return HardShot.ACTION
+	var recent: Array[String] = []
+	return _animator.model.hard_shot(foot, lead < float(Config.get_value("animation", "hard_lead_min", 0.2)), recent if team == null else team.hard_shots)
 
 
 ## Dribble touch with the right (+1) or left (-1) foot: the foot reaches the ball in `lead` seconds.

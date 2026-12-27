@@ -22,6 +22,7 @@ func _ready() -> void:
 	_test_ai_choice()
 	_test_held_shot_type()
 	_test_hard_shot()
+	_test_hard_shots_vary()
 	print("SHOT TYPES TESTS DONE: %d failure(s)" % _failures)
 	get_tree().quit(1 if _failures > 0 else 0)
 
@@ -274,16 +275,39 @@ func _radius() -> float:
 	return float(Config.get_value("ball", "radius", 0.11))
 
 
-## Which shot plays at which power (the user's choice): his hard shot above half of the bar, the strong one at half and
+## Which shot plays at which power (the user's choice): a hard shot above half of the bar, the strong one at half and
 ## below, the light one for a short press; and only for a shot with no slide.
 func _test_hard_shot() -> void:
 	_check("a short press keeps the light shot", KickSwing.action_for("shot", false, 0.1, "") == "kick")
 	_check("half of the bar plays the strong shot", KickSwing.action_for("shot", false, 0.5, "") == "kick_power"
 		and KickSwing.action_for("shot", false, 0.3, "") == "kick_power")
-	_check("above half of the bar, the hard shot", KickSwing.action_for("shot", false, 0.51, "") == "kick_hard")
+	_check("above half of the bar, a hard shot", KickSwing.action_for("shot", false, 0.51, "") == "kick_hard")
 	_check("a slide on SHOOT keeps its own movement", KickSwing.action_for("shot", false, 0.9, "low") == "kick_placed"
 		and KickSwing.action_for("shot", false, 0.9, "chip") == "chip")
-	for action: String in ["kick_power", "kick_hard"]:
+	for action: String in ["kick_power", "kick_hard_b", "kick_hard_c"]:
 		var setup: Dictionary = (Config.get_value("body", "model_clips", {}) as Dictionary)[action]
 		var clip := ModelLibrary.animation_named(str(setup["scene"]), str(setup["anim"]))
 		_check("%s has its own movement" % action, clip != null and clip.length > float(setup["start"]))
+
+
+## The game varies the hard shots: only movements that exist, never the same one twice in a row when another suits as
+## well, the one that suits his stride first, and the same match plays the same.
+func _test_hard_shots_vary() -> void:
+	var clips: Dictionary = Config.get_value("body", "model_clips", {})
+	for which: String in Config.get_value("animation", "hard_shots", {}):
+		_check("%s is a recorded movement" % which, clips.has(which))
+	var recent: Array[String] = []
+	var seen := {}
+	var twice := 0
+	for i in range(30):
+		var which := HardShot.choose(fposmod(i * 0.37, 1.0), 1.0 if i % 3 else -1.0, 1.0, false, recent)
+		if not recent.is_empty() and recent[-1] == which:
+			twice += 1
+		recent.append(which)
+		seen[which] = true
+	_check("running, every hard shot is seen", seen.size() == (Config.get_value("animation", "hard_shots", {}) as Dictionary).size(), str(seen.keys()))
+	_check("running, never the same one twice in a row", twice == 0, str(recent))
+	for first_time: bool in [true, false]:
+		var one := HardShot.choose(0.0, 1.0, 0.0, first_time, [] as Array[String])
+		var last: Array[String] = [one]
+		_check("standing or first time, another one suits after it", HardShot.choose(0.0, 1.0, 0.0, first_time, last) != one)
