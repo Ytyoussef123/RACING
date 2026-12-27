@@ -144,6 +144,7 @@
 	"_spine_most": "The most the whole back bends backward, forward, turns and leans between hips and chest (degrees); beyond, the pelvis goes with the chest.",
 	"spine_most_degrees": [26.0, 70.0, 45.0, 32.0],
 	"spine_uneven_degrees": 9.0,
+	"spine_late_turn_degrees": 50.0,
 	"_shoulder": "The collarbones of the user's three men go with their arms (ClipBlender.carry_shoulders): shoulder_carry: how much (0..1), shoulder_hang_degrees: how far they point down when the arm hangs (as on his models), shoulder_free_degrees: how far an arm goes out before its collarbone follows, shoulder_most_degrees: how much it goes up with the arm over the head.",
 	"shoulder_carry": 0.9,
 	"shoulder_hang_degrees": 15.0,

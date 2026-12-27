@@ -110,6 +110,9 @@ def measure(t, case, rest, joint_limits=True):
             down = turn(mul(inv(a), b), np.tile(away_of(rest, bone), (n, 1)))
             straight = away_of(rest, bone)
             got["hinge back"] = np.degrees(np.arcsin(np.clip(down[:, 2], -1, 1)) - np.arcsin(straight[2])) * (1 if bone.endswith("Leg") else -1)
+            if bone.endswith("ForeArm"):
+                # An arm that is almost straight does not fold to any side: below 20 degrees nobody sees which.
+                got["hinge back"] *= np.clip((np.degrees(np.arccos(np.clip((down * straight).sum(-1), -1, 1))) - 15) / 10, 0, 1)
             got["hinge aside"] = np.degrees(np.arcsin(np.clip(down[:, 0], -1, 1)) - np.arcsin(straight[0])) * side
         for axis, (least, most) in axes.items():
             over = np.maximum(got[axis] - most, least - got[axis])

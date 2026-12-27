@@ -582,15 +582,16 @@ func apply(delta: float, p: RigPose, action: String, time: float, duration: floa
 
 
 ## Holding himself straight, looking and joining movements bend one level of the back more than the others: shared again
-## at the end, the chest where it is.
+## at the end, the chest where it is. Nor is his chest turned further from his hips than a back goes: joining a shot to his
+## run, the hips were late and the waist wrung; they go with the chest.
 func _share_back() -> void:
-	var back: Array[int] = [_bones["Spine"], _bones.get("Spine1", -1), _bones.get("Spine2", -1)]
+	var back: Array[int] = [_bones["Spine"], _bones.get("Spine1", -1), _bones.get("Spine2", -1), _bones["Hips"], _bones["LeftUpLeg"], _bones["RightUpLeg"]]
 	if back[1] < 0 or back[2] < 0:
 		return
 	_back.resize(_skeleton.get_bone_count())
 	for bone in back:
 		_back[bone] = _skeleton.get_bone_pose_rotation(bone)
-	_blender.share_spine(_back, deg_to_rad(float(_cfg("spine_uneven_degrees", 9.0))), Vector4.ONE * 9.0)
+	_blender.share_spine(_back, deg_to_rad(float(_cfg("spine_uneven_degrees", 9.0))), Vector4(9.0, 9.0, deg_to_rad(float(_cfg("spine_late_turn_degrees", 50.0))), 9.0))
 	for bone in back:
 		_skeleton.set_bone_pose_rotation(bone, _back[bone])
 
