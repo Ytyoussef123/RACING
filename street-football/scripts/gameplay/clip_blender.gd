@@ -117,9 +117,9 @@ func _tracks_of(anim: Animation) -> Array:
 	return list
 
 
-## Finger and end bones: left in their rest pose.
+## Finger and end bones: left in their rest pose. The helper bones of the joints ("...Half"): JointHelpers.
 static func _is_detail(bone_name: String) -> bool:
-	for part in ["Thumb", "Index", "Middle", "Ring", "Pinky", "_End", "End"]:
+	for part in ["Thumb", "Index", "Middle", "Ring", "Pinky", "_End", "End", "Half"]:
 		if bone_name.contains(part):
 			return true
 	return false

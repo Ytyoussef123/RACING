@@ -19,6 +19,14 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
+### 2026-12-27: hips, knees and elbows bend like flesh on every player (no APK: the user said to wait)
+- User: the joints do not feel normal, "comme deux parties physiques qui sont collées par des vis", above all between the belly and the leg. He asked to go over every movement of the game "with a specific artist" and to make them as smooth as possible.
+- Cause of the screwed look, seen in films from the side before any change: the skin near a joint was shared between its two bones only, so it could only make a corner: a pinch in front of the hip, a flat buttock with a hard edge behind.
+- Fix: a lattice of flesh is solved in 90 poses of the game per body, the skin weights are fitted to it, and each hip, knee and elbow has a helper bone (`JointHelpers`, `data/config/flesh.json`, tool `tools/players/flesh.py`). All 7 bodies. Distance between the skin and that flesh: 9 to 11 mm -> 6.5 to 8 mm on average for the three men, 5 -> 3.5 for the others; at the hips it is about halved.
+- Tried and dropped: the shoulders the same way (the flesh beside the neck sank, he seemed to wear pads); a helper that only makes half the turn (hardly better: it must also shift).
+- Cost: 4 microseconds a player and a picture on the PC. New suite `tests/joints_test`, new film tool `tests/move_film.tscn` (any situation of the motion lab, any body, several sides).
+- All suites 0 failures. Not tested on a phone. Branch `claude/smooth-movements`, from `claude/joined-0919` (d01a64c).
+
 ### 2026-12-27: the finished work of the night joined into one version (no APK: the user said to wait)
 - User: "Keep all of them on the game a b c and the old one". Then the join itself, on the new branch `claude/joined-0919`; the six branches are left as they were: `claude/four-fixes-0919` (9f7c444), `claude/skill-moves-sprint` (cf231d2), `claude/tactics-wing-121` (8173821), `claude/thigh-volume` (ed40661), `claude/hard-shot` (468d647), `claude/wing-cross` (be03b50). Then `claude/shots-both-legs` (bc7f1fe).
 - By hand: the hard shots and the cross from the wing, which change the same eight scripts. Both kept everywhere. `Player.last_step` asks `ModelBody.hard_step` or `wing_step`; `stand_comes` is set by `KickStance` for a hard shot and by `ModelBody` for the cross; `LimbPlacer.foot_rises` (new) keeps "the leg that goes up does not pull the hips down" for the hard shots only, as in the version of the cross the user approved. `motions.glb` is the one of the wing cross.

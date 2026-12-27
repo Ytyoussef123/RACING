@@ -31,6 +31,8 @@ var started_lead: float = 0.0
 var _carry: PoseCarry = PoseCarry.new()
 var _hard: HardShot = HardShot.new()
 var _wing: WingCross = WingCross.new()
+## The helper bones that make the joints bend like flesh; null for a body without them.
+var _joints: JointHelpers = null
 ## The pose of the movements (bones' local turns, place of the hips), before `limbs`.
 var _locals: Array[Quaternion] = []
 var _hips_at: Vector3 = Vector3.ZERO
@@ -103,6 +105,9 @@ func build(parent: Node3D, height: float, human: String = "") -> bool:
 		_model.queue_free()
 		return false
 	_bones = _blender.bones
+	_joints = JointHelpers.new()
+	if not _joints.setup(_blender):
+		_joints = null
 	limbs.setup(_blender, BodyDress.is_photo(human))
 	_locals.resize(_skeleton.get_bone_count())
 	var top := float(_skeleton.get_bone_global_rest(_bones.get("HeadTop_End", _bones["Neck"])).origin.y)
@@ -384,6 +389,8 @@ func _place_limbs(delta: float) -> void:
 	_carry.kicking = -1 if kicking == 0.0 else 0 if kicking < 0.0 else 1
 	_carry.knees_ahead = limbs.knee_ahead
 	_carry.finish(delta, _skeleton, _blender.active, _bones["Hips"], started, started_lead, limbs.legs())
+	if _joints != null:
+		_joints.finish()
 
 
 ## The jointed body's pose (RigPose): each joint angle turns the matching bone from its T-pose.

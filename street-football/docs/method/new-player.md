@@ -50,6 +50,8 @@ jewels stay. Only the sign of a real brand and stains are removed.
 
    It writes `man_N.glb` (18 000 triangles), `man_N_photo.png` and `man_N_relief.png` in
    `assets/art/players/bodies/`.
+   Then make his joints bend like flesh: the three steps in the header of `tools/players/flesh.py`
+   (his poses with `tests/move_film.tscn`, then `settle` and `fit`; `measure` is not needed for a new man).
 8. Copy the `.png.import` files of another man for his pictures (compressed, mipmaps,
    `fix_alpha_border=false`), then import the project.
 
@@ -94,6 +96,7 @@ jewels stay. Only the sign of a real brand and stains are removed.
 | All the others look like the first man | `home_body` gives `man_0` to who has no man yet | Say it to the user; it ends when each one has his model |
 | The game becomes slow | A body with 49 000 triangles (first Mixamo body) | 18 000 triangles at most, compressed pictures |
 | Skin with stains, hair like a helmet (older bodies) | Skin and hair drawn by code | Real photographs, free of rights |
+| "Like two parts held by screws", between belly and leg (2026-12-27) | The skin at a joint had only two bones: a corner | `flesh.py`: helper bones and weights fitted to flesh, all bodies |
 | "The thigh loses its volume when he shoots or passes" (2026-12-27) | The hips held 20 to 48 % of each thigh down to the knee (crotch hold and smoothing in `Rig.weigh`) | `thigh_weights.release` at the end of `Rig.weigh`: below the hip the trunk lets go of the thigh. For a GLB made before: `python3 -B tools/players/thigh_weights.py <glb>` |
 
 ## Check before showing

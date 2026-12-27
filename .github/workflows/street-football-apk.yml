@@ -239,6 +239,16 @@ jobs:
             exit 1
           fi
 
+      - name: Joints tests (headless)
+        run: |
+          godot --headless --path "$PROJECT_DIR" res://tests/joints_test.tscn --quit-after 3000 2>&1 | tee joints.log
+          grep -E "JOINTS |TEST (PASS|FAIL)" joints.log || true
+          if ! grep -q "JOINTS TESTS DONE: 0 failure" joints.log; then
+            echo "::error::Joints tests failed or did not finish (see above)."
+            awk '/SCRIPT ERROR|ERROR:/ && !seen[$0]++' joints.log | head -30
+            exit 1
+          fi
+
       - name: Progression tests (headless)
         run: |
           godot --headless --path "$PROJECT_DIR" res://tests/progression_test.tscn --quit-after 3000 2>&1 | tee progression.log
