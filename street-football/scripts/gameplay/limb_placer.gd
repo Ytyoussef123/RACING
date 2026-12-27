@@ -24,6 +24,8 @@ var foot_goal: Vector3 = Vector3.ZERO
 var foot_weight: float = 0.0
 ## The ball has left: the foot goes on with its movement, and what it was away from it to meet the ball fades with foot_weight.
 var foot_follows: bool = false
+## That leg goes on up after the ball (a hard shot): it does not pull the hips down. After a cross from the wing they do sink with it.
+var foot_rises: bool = false
 ## How much the knee of that leg is kept in front (0: as recorded).
 var knee_ahead: float = 0.0
 ## A kick (KickShape), radians: the thigh of that leg swings back (+) or up (-), its knee folds, the chest leans back.
@@ -190,8 +192,7 @@ func place(delta: float, locals: Array[Quaternion], hips_at: Vector3) -> void:
 		var new_hip := hips_pos + hips_basis * _origin[leg[0]]
 		var goal_here := to_skeleton * goal
 		var length := hip.distance_to(knee) + knee.distance_to(ankle)
-		# A leg that goes on up after the ball does not pull the hips down.
-		if not (foot_follows and (foot_side < 0.0) == (i == 0)):
+		if not (foot_rises and (foot_side < 0.0) == (i == 0)):
 			wanted_drop = maxf(wanted_drop, new_hip.distance_to(goal_here) - length * _n("plant_leg_stretch", 0.995))
 		# Left too far behind to stay on the ground: it lifts instead of being dragged.
 		if planter.planted and (new_hip.distance_to(goal_here) - length) * unit > _n("plant_overreach", 0.05):

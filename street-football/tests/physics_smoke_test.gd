@@ -749,6 +749,28 @@ func _test_sprint_skill_moves() -> void:
 	_check("sprint slide: the intent from the button plays the dodge", kicked and ctx2.ball.velocity.z < -1.5,
 		"v=%s" % ctx2.ball.velocity)
 	_free_setup(s2)
+	# His leg is already swinging at a hard shot (up to 0.37 s): SPRINT with a slide, or a flick, does not take the shot away.
+	for asked: String in ["slide", "flick"]:
+		s2 = _skill_setup([], 0.0)
+		ctx2 = s2[0]
+		p2 = s2[1]
+		var last := ""
+		for i in range(90):
+			intent = PlayerIntent.new()
+			intent.move = Vector3.RIGHT
+			intent.shoot_held = i < 40
+			if i == 44 and asked == "slide":
+				intent.skill_move = "dodge_left"
+			elif i == 44:
+				intent.skill = Vector3.BACK
+			p2.intent = intent
+			p2.move(DT, ctx2.court, ctx2.possession.holder == p2)
+			p2.handling.update(DT, p2, ctx2)
+			ctx2.ball.step(DT)
+			if i > 43 and ctx2.possession.last_kick_kind != last and last.is_empty():
+				last = ctx2.possession.last_kick_kind
+		_check("sprint slide: a %s while his leg swings at the ball does not take the shot away" % asked, last == "shot", "kick=%s" % last)
+		_free_setup(s2)
 
 
 ## Goalkeeper with the ball: hands in his area (safe, kept in the area, thrown or kicked long,

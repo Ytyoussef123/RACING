@@ -158,10 +158,11 @@ func update(delta: float, player: Player, ctx: MatchContext) -> void:
 		_queued_mate = intent.through_to
 	elif intent.clear_pressed:
 		_queue("clear", Kicks.AUTO, aim, has_ball)
-	elif intent.skill != Vector3.ZERO and has_ball and _skill_cooldown <= 0.0:
+	# While his leg already swings at the ball (up to 0.4 s for a hard shot or a cross from the wing) a move does not take the kick away.
+	elif intent.skill != Vector3.ZERO and has_ball and _skill_cooldown <= 0.0 and not _swing.active():
 		_skill_cooldown = float(Config.get_value("skills", "cooldown", 1.0))
 		_queue("skill", 0.0, intent.skill, true)
-	elif not intent.skill_move.is_empty() and _skill_cooldown <= 0.0 and _dribbling_it(player, ctx):
+	elif not intent.skill_move.is_empty() and _skill_cooldown <= 0.0 and not _swing.active() and _dribbling_it(player, ctx):
 		# Asked with SPRINT: also between two touches of his run (the ball rolls ahead, nobody holds
 		# it); it waits a moment (kick_buffer_seconds) and is played when the ball is at his foot.
 		_skill_cooldown = float(Config.get_value("skills", "cooldown", 1.0))

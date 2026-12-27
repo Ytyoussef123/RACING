@@ -21,7 +21,7 @@ every pushed commit has `[skip ci]` in its message (the last commit of the push 
 4. List all the branches and ask: which finished work is **not** in the joined branch?
 5. Merge them one by one into the joined branch. `JOURNAL.md`, `testing-and-ci.md` and the workflow
    conflict most often: keep **both** sides.
-6. Import, then run **all** the suites of the workflow once (21 today), then `balance_lab` (24 matches). Each part
+6. Import, then run **all** the suites of the workflow once (22 today, and the two scene runs), then `balance_lab` (24 matches). Each part
    can be fine alone and wrong together: the goals went from 3.2 to about 2.2 like this.
 
 ### 3. Build, after the user's yes
@@ -41,6 +41,8 @@ every pushed commit has `[skip ci]` in its message (the last commit of the push 
 | "Why you have started building?" | A push without `[skip ci]` | Only after a clear yes |
 | The APK can't be downloaded in the Claude app | File too big for the app | The GitHub link, opened in Chrome, signed in to GitHub; open the zip, install over the old one. The link lives 14 days |
 | Finished work missing in the APK | It stayed on its own branch | Step 4 |
+| Two movements joined by hand: git merged both without a conflict and one still changed (2026-12-27) | Lines from both branches one after the other: the second one put back to 0 what the first had set (`knee_ahead`, `stand_comes`), or a rule made for one now touched both | After the join, `dump=` the joints of the same films (`kick_film`, `cross_film`) on each branch and on the joined one, and compare: they must be the same to the millimeter |
+| A kick lost when two moves meet for the first time (2026-12-27) | Each branch was tested alone | Film the moves one after the other: `tests/moves_film.tscn` |
 | Green here, red on GitHub (0.9.15) | A fresh copy has nothing imported yet | Try from a fresh copy when an autoload changed |
 | Movements "failed loading" after a merge | Old import | Delete `.godot/imported/mouvements*`, import again |
 | Unwanted files in the commit | Godot writes `.uid`, `.import` and extracted pictures | Read `git status` before the commit |

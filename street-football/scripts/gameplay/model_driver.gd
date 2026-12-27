@@ -179,6 +179,7 @@ func _reach_for_ball() -> void:
 	limbs.hands_weight = 0.0
 	limbs.foot_on_top = false
 	limbs.foot_follows = false
+	limbs.foot_rises = false
 	limbs.knee_ahead = float(HardShot.value(_a.clip, "hard_knee_ahead", 0.6)) if _a.action == HardShot.ACTION else 0.0
 	limbs.foot_under = _a.action == "receive_air"
 	limbs.foot_inside = _a.kick_way if _a.action in ["pass", "pass_long", "cross_wing", "tackle_stand"] else Vector3.ZERO
@@ -240,6 +241,7 @@ func _reach_for_ball() -> void:
 		if not touch_again and _a.action == HardShot.ACTION and time > contact:
 			# The leg goes on through the ball, it does not stop where the ball was.
 			limbs.foot_follows = true
+			limbs.foot_rises = true
 			w = 1.0 - smoothstep(0.0, float(HardShot.value(_a.clip, "hard_reach_out", 0.2)), time - contact)
 		if not touch_again and _a.action == WingCross.ACTION:
 			# The movement brings the foot to the ball by itself: only what is missing is added at the end, and it goes on through it.
