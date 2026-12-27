@@ -589,7 +589,7 @@ func _place_limbs(delta: float) -> void:
 	_knees.finish(delta, _skeleton, limbs.legs(), limbs.hinges(), [limbs.foot_down[0] or on_ball and limbs.foot_side < 0.0,
 		limbs.foot_down[1] or on_ball and limbs.foot_side > 0.0], _carry.kicking)
 	var toe := float(_cfg("human_foot_height", 0.03))
-	_ground.stand(limbs.floor_height() - toe, limbs.legs(), limbs.hinges(), toe)
+	_ground.stand(delta, limbs.floor_height() - toe, limbs.legs(), limbs.hinges(), toe)
 	if _limits != null:
 		_limits.finish(delta, limbs.foot_down)
 	_ground.fallen = _falls

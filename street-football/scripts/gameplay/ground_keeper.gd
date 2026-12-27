@@ -4,7 +4,8 @@ extends RefCounted
 ## fall his hands went 20 cm under the ground, his hips 13, and in a slide the leg folded under him went right through.
 ##  - he is lifted by what his trunk or a knee lacks;
 ##  - shins, feet and arms are laid on the ground: ankle, toes; elbow, hand;
-##  - on his legs, a foot that goes through the ground is put back on it and the leg bends.
+##  - on his legs, a foot that goes through the ground is put back on it and the leg bends;
+##  - a foot on its way does not drag its toes over the court: the faster it goes, the higher it stays (_clear).
 ## Numbers: data/config/animation.json (ground_*): how high the middle of each joint
 ## is when that part lies on the ground (m).
 
@@ -20,6 +21,9 @@ var _floor: float = 0.0
 ## How much he is lifted now (m).
 var _rise: float = 0.0
 var _lift: Array[float] = [0.0, 0.0]
+## Each foot: where it was over the court, and how high its way is held now (m).
+var _was: Array[Vector3] = [Vector3.INF, Vector3.INF]
+var _way: Array[float] = [0.0, 0.0]
 ## He has fallen and stays there: his legs rest on the ground (how much, 0..1).
 var fallen: bool = false
 var _rest: float = 0.0
@@ -39,11 +43,25 @@ func setup(clips: ClipBlender) -> void:
 
 ## On his legs, before JointLimits. `ground`: the height of the court (world); `legs`, `hinges`: of LimbPlacer; `toe`: how
 ## high the ball of a foot is when it stands.
-func stand(ground: float, legs: Array, hinges: Array[Vector3], toe: float) -> void:
+func stand(delta: float, ground: float, legs: Array, hinges: Array[Vector3], toe: float) -> void:
 	_floor = ground
+	for i in range(2):
+		_clear(delta, i, legs[i])
 	if _height(_hips) > _n("ground_from", 0.45):
 		for i in range(2):
-			_stand_on(legs[i], hinges[i], toe, 1.0)
+			_stand_on(legs[i], hinges[i], toe + _way[i], 1.0)
+
+
+## How high over the court a foot that travels stays: nothing for one that stands or comes to stand.
+func _clear(delta: float, i: int, leg: Array) -> void:
+	if delta <= 0.0:
+		return
+	var at := (_s.global_transform * _s.get_bone_global_pose(leg[2]).origin).slide(Vector3.UP)
+	var speed := 0.0 if _was[i] == Vector3.INF else _was[i].distance_to(at) / delta
+	_was[i] = at
+	var from := _n("ground_way_from", 2.0)
+	var asked := _n("ground_way", 0.05) * clampf((speed - from) / (_n("ground_way_full", 8.0) - from), 0.0, 1.0)
+	_way[i] = move_toward(_way[i], asked, delta * (_n("ground_way_rate", 1.5) if asked > _way[i] else _n("ground_way_falls", 4.0)))
 
 
 ## After JointLimits: what turning the foot has put back in the ground, not more than a little at a picture; low or lying,
