@@ -811,6 +811,17 @@ func _test_keeper_hands() -> void:
 	kick.through_pressed = true
 	keeper.intent = kick
 	keeper.handling.update(DT, keeper, ctx)
+	# He drops it in front of his foot first (keeper_drop_kick_seconds); nobody can take it meanwhile.
+	var steps := 0
+	var safe := true
+	keeper.intent = PlayerIntent.new()
+	while ctx.possession.holder == keeper and steps < 60:
+		safe = safe and TackleRules.is_protected(keeper, ctx)
+		keeper.move(DT, ctx.court, true)
+		keeper.handling.update(DT, keeper, ctx)
+		steps += 1
+	_check("keeper: nobody can take it while he drops it to kick", safe)
+	_check("keeper: the ball leaves within half a second", steps * DT < 0.55, "%.2f s" % (steps * DT))
 	_check("keeper: a long kick from his hands goes high and far", ctx.possession.holder == null
 		and ctx.ball.velocity.y > 5.0 and ctx.ball.velocity.x > 6.0, "v=%s" % ctx.ball.velocity)
 	# A back-pass from a teammate: played with the feet, and then he can be tackled.
