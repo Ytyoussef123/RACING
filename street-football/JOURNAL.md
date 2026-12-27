@@ -26,7 +26,7 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 ### 2026-12-27: every shot swings back again; slide tackle, shoulder charge, goal joy and hard stop rebuilt (no APK: the user said to wait)
 - With the new runs the shots had lost their back swing (thigh 0 to 25 degrees behind him instead of 30 to 45, and the old, low and chip shots had none on some strides). Each shot is joined to the new stride again, and the old, low and chip ones now have a last step too. Largest change of speed of a leg around the ball: old shot 31 -> 12 m/s, A 15 -> 9, B 16 -> 11, C 16 -> 8.
 - **The old, low and chip shots leave 0.14 to 0.28 s after the finger lifts (it was 0.12 to 0.13): up to 0.15 s later, the time of that last step.** To check with the user on the phone. Numbers: `hard_others` in `animation.json`.
-- Posed from real ones (`tools/players/human_moves.py`): slide tackle on the hip with the chest up (he lay on his face), shoulder charge (he squatted 24 cm), arms-up joy (his arms froze in the air for two seconds), stop from a run (he stood up at once). The recordings stay in the files.
+- Posed from real ones (`tools/players/human_moves.py`): the joy on his knees (`joie_genoux_humaine`, two pulls of the fists as he stops, then arms open), slide tackle on the hip with the chest up (he lay on his face), shoulder charge (he squatted 24 cm), arms-up joy (his arms froze in the air for two seconds), stop from a run (he stood up at once). The recordings stay in the files.
 - Not tested on a phone.
 
 ### 2026-12-27: walk, jog, run and sprint rebuilt from how people run (no APK: the user said to wait)
