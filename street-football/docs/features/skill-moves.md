@@ -43,7 +43,7 @@ Last change: 2026-12-26, side dodge and roulette on the SPRINT button (branch `c
 - 2026-11-14: the earlier controls the flick builds on (shoulder charge and touch dribbling `1d96a5e`, button layout and receive assist `6055f1d`, 5v5 intent path `02cd4ce`, first touch input `19add2a`). These commits touch the same files but are not skill moves themselves. Branches `feature/five-v-five` (first three) and `main` (`19add2a`).
 
 ## Do not undo
-- SPRINT + slide = the side dodge (left / right) and the roulette (down): the user's own gesture (2026-12-26). The roulette is for one player of his crew, the winger (L. Achterbosch). If he meant the joystick instead of a slide on the button, he says so after the phone test.
+- SPRINT + slide = the side dodge (left / right) and the roulette (down): the user's own gesture (2026-12-26); on 2026-12-27 he confirmed the finger slide on the button, not the joystick ("Oui, glisser sur SPRINT"). The roulette is for one player of his crew, the winger (L. Achterbosch).
 - Skill moves are done by a joystick flick with the ball (no extra button; direction picks the move). This is a proposal: the user has not yet given an opinion on the flick control (on 2026-11-15 he agreed to remove the forward knock-on from it, nothing more). Do not change it or add a button without asking.
 - A failed move loses the ball: gives risk against reward, with stars and dribbling raising the odds.
 - After a move the ball is played to the player himself (he stays the pass target), so the receive assist runs him onto it and nobody of his team blocks it.
