@@ -19,6 +19,11 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
+### 2026-12-27: team sheet: the far side is no longer left empty after a loss
+- User, on the ball-lost video: all our players went to the ball side and left the other side empty. Cause: the far midfielder marked a man who drifted to the ball, and the last man leaned toward the ball too.
+- With a sheet, the player furthest on the far side now guards it (`TeamBrain.far_guard`): he marks the man on that side, or holds a spot out there a little behind the ball, and sprints back when caught up the court. Numbers in `data/sheets/wing_1-2-1.json` (`far_guard_*`).
+- Measured: 24 matches (`balance_lab`, normal, 1-2-1, same seeds, without / with the sheet): far side guarded while they have the ball on one side 19.7 % -> 48.1 %; nobody behind their most advanced player 24.9 % -> 14.5 %; far wall held with our ball 2.8 % -> 18.3 %; goals per match person 2.00 -> 1.46, computer 0.83 -> 0.58. New check in `sheet_test` (23 checks); all 23 CI suites pass. Videos: attaque-ailes-v2.mp4, ballon-perdu-v2.mp4. No APK. Branch `claude/tactics-wing-121`.
+
 ### 2026-12-26: team sheets, first one wing play with 1-2-1 (no APK: the user said to wait)
 - User: the game has no team tactics; he asked for styles (defensive, attacking, possession, counter-attack, wing play), saw them animated on a page, then asked for a coaching course for one formation, 1-2-1, as instructions for the computer players: the defender never loses his position and keeps their attackers in front of him (no counter-attack), and wing play where one player always creates a free corner. He approved the course ("C'est bon").
 - New `TeamSheet` (`scripts/ai/team_sheet.gd`, `data/sheets/wing_1-2-1.json`, `ai.json` `team_sheets`, `team_sheet_sides` 1 = the person's side only). The last man (DEF, or the deepest computer player when the person plays him) always stays behind their most advanced player and never runs forward; one player per lane with the ball (walls and middle); the striker runs to the corner of a pressed wide carrier; the far wide player attacks the far post. The person's own player never follows the sheet; the computer's crews play as before.

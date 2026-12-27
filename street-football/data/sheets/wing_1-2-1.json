@@ -22,5 +22,11 @@
 	"corner_max_frac": 0.9,
 	"far_post_frac": 0.72,
 	"far_post_depth": 3.5,
-	"far_post_z": 1.6
+	"far_post_z": 1.6,
+	"_far_guard": "Without the ball, when the ball is on one side (past lane_middle_z), the midfielder furthest on the other side guards that side instead of following a man to the ball: far_guard_z of the half width out from the middle on the far side, far_guard_behind m nearer our goal than the ball (never deeper than the last man plus far_guard_above_anchor m). An opponent on the far side (past far_guard_man_z of the half width) is marked by him instead. More than far_guard_recover m up the court from his spot, he sprints back.",
+	"far_guard_z": 0.45,
+	"far_guard_behind": 2.0,
+	"far_guard_above_anchor": 2.0,
+	"far_guard_man_z": 0.2,
+	"far_guard_recover": 1.5
 }

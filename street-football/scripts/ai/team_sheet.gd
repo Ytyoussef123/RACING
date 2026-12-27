@@ -9,7 +9,9 @@ extends RefCounted
 ##   presses only near our goal;
 ## - with the ball, one player per lane: the two walls and the middle;
 ## - the striker runs to the corner on the ball's side when the wide carrier is pressed, and the
-##   far wide player attacks the far post when the ball is deep in a corner.
+##   far wide player attacks the far post when the ball is deep in a corner;
+## - without the ball, the midfielder on the far side guards that side: the team does not all go
+##   to the ball and leave the other side empty.
 ## The person's own player never follows a sheet.
 
 const SHEETS_DIR := "res://data/sheets/"
@@ -173,3 +175,53 @@ func middle_spot(team: Team, ctx: MatchContext) -> Vector3:
 	frac = maxf(frac, team.to_frac(ctx.ball.position.x, court) + Steering.num("forward_min_ahead", 3.0) / court.length)
 	frac = minf(frac, Steering.num("slot_frac_max", 0.9))
 	return AttackShape.clamp_to_court(Vector3(team.frac_to_x(frac, court), 0.0, ctx.ball.position.z * 0.2), court)
+
+
+## Without the ball and with the ball on one side: the computer player who guards the other side
+## (the furthest out there, not the chaser, the last man, the second presser or the person's player),
+## or null when the ball is in the middle.
+func far_guard(team: Team, ctx: MatchContext, human: Player, busy: Array) -> Player:
+	var bz := ctx.ball.position.z
+	if absf(bz) < num("lane_middle_z", 0.35) * ctx.court.half_width:
+		return null
+	var best: Player = null
+	var best_z := INF
+	for p in team.outfield():
+		if p == human or busy.has(p):
+			continue
+		var z := p.position.z * signf(bz)
+		if z < best_z:
+			best_z = z
+			best = p
+	return best
+
+
+## The opponent he marks: the one furthest on the far side (past far_guard_man_z), in our part of the
+## court, not the carrier; or null.
+func far_man(team: Team, ctx: MatchContext) -> Player:
+	var bz := ctx.ball.position.z
+	var best: Player = null
+	var best_z := -num("far_guard_man_z", 0.2) * ctx.court.half_width
+	for opp in team.opponent.outfield():
+		if opp == ctx.possession.holder:
+			continue
+		if team.to_frac(opp.position.x, ctx.court) > Steering.num("mark_zone_frac", 0.72):
+			continue
+		var z := opp.position.z * signf(bz)
+		if z < best_z:
+			best_z = z
+			best = opp
+	return best
+
+
+## His spot when nobody is on the far side: far_guard_z out on that side, a little nearer our goal
+## than the ball, never deeper than the last man's line plus far_guard_above_anchor.
+func far_guard_spot(team: Team, ctx: MatchContext, anchor_player: Player) -> Vector3:
+	var court := ctx.court
+	var ball := ctx.ball.position
+	var frac := team.to_frac(ball.x, court) - num("far_guard_behind", 2.0) / court.length
+	if anchor_player != null:
+		frac = maxf(frac, team.to_frac(anchor_player.position.x, court) + num("far_guard_above_anchor", 2.0) / court.length)
+	frac = clampf(frac, num("anchor_min_frac", 0.1), Steering.num("slot_frac_max", 0.9))
+	var z := -signf(ball.z) * num("far_guard_z", 0.45) * (court.half_width - 1.0)
+	return AttackShape.clamp_to_court(Vector3(team.frac_to_x(frac, court), 0.0, z), court)

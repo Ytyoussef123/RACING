@@ -25,6 +25,7 @@ func _ready() -> void:
 	_test_press_back_without_anchor()
 	_test_corner_run()
 	_test_far_post()
+	_test_far_guard()
 	_test_brains_run()
 	print("SHEET TESTS DONE: %d failure(s)" % _failures)
 	get_tree().quit(1 if _failures > 0 else 0)
@@ -239,6 +240,29 @@ func _test_far_post() -> void:
 	var goal_x := _home.target_goal_x(_ctx.court)
 	_check("far post: the far wide player attacks the far post", absf(spot.x - goal_x) < 5.0 and absf(spot.z) < 3.0,
 		"spot=%s" % spot)
+
+
+## They have the ball on one side: one of ours guards the other side instead of going to the ball.
+func _test_far_guard() -> void:
+	_place([[-17, 0], [-8, 0], [-2, 7], [0, -6], [4, 2]],
+		[[17, 0], [8, 0], [-1, 9], [4, 6], [-4, 5]], _away.players[2])
+	_think()
+	var brain := _home.brain
+	var guard := brain.far_guard
+	_check("far side: one of ours guards the side away from the ball", guard != null and guard != brain.chaser
+		and guard != brain.anchor and guard.ai.mark == null)
+	var spot := brain.sheet.far_guard_spot(_home, _ctx, brain.anchor)
+	_check("far side: his spot is on the other side, near our goal side of the ball", spot.z < -3.0
+		and spot.x < _ctx.ball.position.x, "spot=%s" % spot)
+	for i in range(90):
+		for team in _ctx.teams:
+			team.brain.update(DT, _ctx, null)
+		for p in _ctx.all_players:
+			p.move(DT, _ctx.court, _ctx.possession.holder == p)
+	var far := false
+	for p in _home.outfield():
+		far = far or p.position.z < -3.0
+	_check("far side: after 1.5 s somebody of ours is still on the far side", far)
 
 
 ## Both brains drive every player for 20 s of play without errors; with the ball the last man stays

@@ -121,6 +121,7 @@ func _print_trace(f: int, ctx: MatchContext, home: Team) -> void:
 		line += " %s(%.1f,%.1f)%s%s[g%.1f r%.1f o%.1f p%d a%.1f]" % [p.role, p.position.x, p.position.z,
 			["-", "S", "F", "C", "W"][p.ai.attack_role], "*" if home.brain.is_anchor(p) else "",
 			p.ai.go_left, p.ai.run_left, p.ai.offer_left, home.brain.plays.part_of(p), p.ai.after_pass]
+		line += "{%s}" % ("far" if p == home.brain.far_guard else "chase" if p == home.brain.chaser else ("cover" if p == home.brain.cover else ("p2" if p == home.brain.presser2 else ("mark" if p.ai.mark != null else "zone"))))
 	print(line)
 
 

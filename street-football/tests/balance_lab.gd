@@ -164,6 +164,14 @@ func _shape(ctx: MatchContext, delta: float) -> void:
 		_add("shape their ball", delta)
 		if ours > theirs:
 			_add("shape exposed", delta)
+		# With the ball on one side, somebody of ours on the other side (not all at the ball).
+		var hw := court.half_width
+		if absf(ctx.ball.position.z) > 0.35 * hw:
+			_add("shape their ball wide", delta)
+			for p in home.outfield():
+				if p.position.z * signf(ctx.ball.position.z) < -0.3 * hw:
+					_add("shape far side guarded", delta)
+					break
 		return
 	_add("shape our ball", delta)
 	if _far_wall(home, ctx):

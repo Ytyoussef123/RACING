@@ -24,6 +24,8 @@ var plays := TeamPlays.new()
 var sheet: TeamSheet = null
 var anchor: Player = null
 var presser2: Player = null
+## With a sheet and the ball on one side: the player guarding the other side (or null).
+var far_guard: Player = null
 
 var _think_timer: float = 0.0
 ## Seconds left before the side reacts to a pass of the other one, and the last kick seen.
@@ -46,6 +48,7 @@ func reset() -> void:
 	cover_man = null
 	anchor = null
 	presser2 = null
+	far_guard = null
 	plays.reset()
 
 
@@ -117,6 +120,7 @@ func _assign_roles(ctx: MatchContext, human_player: Player) -> void:
 	cover = null
 	cover_man = null
 	presser2 = null
+	far_guard = null
 	for p in team.players:
 		p.ai.mark = null
 	if AttackRoles.in_possession(team, ctx):
@@ -136,6 +140,8 @@ func _assign_roles(ctx: MatchContext, human_player: Player) -> void:
 		cover = anchor
 		if plays.press_left > 0.0:
 			presser2 = _second_presser(ctx, human_player)
+	if sheet != null and AttackRoles.in_possession(team.opponent, ctx):
+		far_guard = sheet.far_guard(team, ctx, human_player, [chaser, anchor, presser2])
 	_assign_marks(ctx, human_player)
 
 
@@ -192,7 +198,7 @@ func _assign_marks(ctx: MatchContext, human_player: Player) -> void:
 		return team.to_frac(a.position.x, court) < team.to_frac(b.position.x, court))
 	var markers: Array[Player] = []
 	for p in team.outfield():
-		if p != chaser and p != cover and p != human_player and p != presser2:
+		if p != chaser and p != cover and p != human_player and p != presser2 and p != far_guard:
 			markers.append(p)
 	if free_opponents.size() > markers.size():
 		for opp in free_opponents.slice(markers.size()):
