@@ -24,15 +24,28 @@ var _shown_way: float = 0.0
 var _steady_off: float = 0.0
 ## The side of the opponent he leans on (to his right, ahead).
 var _press: Vector2 = Vector2.ZERO
+## When the next touch was expected at the last picture (s, -1: not known), and how much sooner they come.
+var _expected: float = -1.0
+var _early: float = 0.0
+## Seconds between the last two touches, since the last one, and how far it was at the last picture.
+var _every: float = 0.4
+var _since: float = 0.0
+var _touched: float = INF
+## The way he faces, without turns of a full circle, and what his body still has to turn (_follow_way).
+var _way: float = INF
+var _behind: float = 0.0
+var _turns: PoseCarryPlace = PoseCarryPlace.new()
 ## How much he limps (0..1).
 var _limp: float = 0.0
-var _was_backward: bool = false
 
 
 func _init(model: ModelBody, animator: PlayerAnimator) -> void:
 	_model = model
 	_a = animator
 	_cfg = Config.get_section("animation")
+	_turns.slow = _n("way_slow", 60.0)
+	_turns.reach = _n("way_far", 0.35)
+	_turns.fastest = _n("way_fastest", 12.0)
 
 
 ## The 3D body: which cycle it plays, its leans, and where its feet, hands and head go.
@@ -40,7 +53,10 @@ func update(delta: float, speed: float, forward: float, sideways: float, facing:
 	var limbs := _model.limbs
 	_stance.update(delta, _a, limbs, _model.place(), facing, velocity)
 	_cut.update(delta, _a, _model, facing, velocity)
-	_model.turn(_stance.turn + _steady(delta, facing) + _cut.back.turn)
+	var behind := _follow_way(delta, facing)
+	_model.turn(_stance.turn + _steady(delta, facing) + _cut.back.turn + behind)
+	# His legs go where he runs, from the way his body is shown.
+	_behind = lerpf(_behind, behind, 1.0 - exp(-_n("travel_smoothing", 12.0) * delta))
 	if _model.dress != null:
 		_model.dress.blow(delta, velocity, _model.way())
 	var side_steps := 0.0
@@ -48,12 +64,7 @@ func update(delta: float, speed: float, forward: float, sideways: float, facing:
 			and absf(sideways) > absf(forward) * _n("side_step_ratio", 1.3):
 		side_steps = signf(sideways)
 	var backward := forward < _n("backpedal_threshold", -0.4) * speed
-	_model.steer = _steer(speed)
-	if backward != _was_backward:
-		# Another way of running: his legs go to it, they do not jump.
-		_was_backward = backward
-		if _a.move > 0.1:
-			_change_gait()
+	_model.steer = _steer(delta, speed)
 	_model.advance(delta, speed, backward, _a.move, side_steps)
 	_watch_for_stop(delta, speed)
 	limbs.lean_forward = deg_to_rad(clampf(_a.accel * _n("accel_lean_per_ms2", 0.8), -_n("brake_lean_max_degrees", 9.0),
@@ -85,7 +96,7 @@ func update(delta: float, speed: float, forward: float, sideways: float, facing:
 	_model.guard = move_toward(_model.guard, 1.0 if _a.guarding and _a.action.is_empty() else 0.0, delta * _n("guard_rate", 5.0))
 	if absf(sideways) > 0.3 and _model.guard < 0.05:
 		_model.guard_side = signf(sideways)
-	limbs.travel = move_toward(limbs.travel, 0.0 if side_steps != 0.0 or TurnBack.playing(_a) else (_a.travel + _stance.turn) * _a.move, delta * _n("travel_turn_rate", 9.0))
+	limbs.travel = move_toward(limbs.travel, 0.0 if side_steps != 0.0 or TurnBack.playing(_a) else (_a.travel + _stance.turn + _behind) * _a.move, delta * _n("travel_turn_rate", 9.0))
 	if _a.action == WingCross.ACTION:
 		# His hips and chest are where the movement puts them.
 		limbs.travel *= 1.0 - _model.action_weight * smoothstep(0.0, 0.08, _a.action_time)
@@ -137,16 +148,50 @@ func _steady(delta: float, facing: Vector3) -> float:
 	return off
 
 
+## The game turns him at once, or begins to turn him at full speed (a tackle that missed, a step-over): a body has
+## weight, it follows within way_seconds. What is still to turn (radians), nothing in an ordinary turn.
+func _follow_way(delta: float, facing: Vector3) -> float:
+	var now := atan2(facing.x, facing.z)
+	_way = now if _way == INF else _way + wrapf(now - _way, -PI, PI)
+	if delta <= 0.0:
+		return _turns.glide.value().y
+	var seconds := _n("way_seconds", 0.18)
+	if _a.lead > 0.0 and _a.action_time < _a.lead:
+		# He faces the ball when he plays it.
+		seconds = clampf((_a.lead - _a.action_time) * 0.8, 0.05, seconds)
+	var at := Vector3(0.0, _way, 0.0)
+	return _turns.follow(delta, at, _turns.jumps(delta, at, _n("way_jump", 5.0)) and not _a.action.begins_with("celebrate"), seconds, INF).y
+
+
 ## Running with the ball, his stride is stretched or shortened a little so that a foot is swinging
 ## forward when he reaches the ball: how much faster (+) or slower (-) the cycle must go.
-func _steer(speed: float) -> float:
-	if not _a.has_ball or speed < 2.0 or not _a.action.is_empty():
+func _steer(delta: float, speed: float) -> float:
+	if not _a.has_ball or speed < _n("touch_steer_min_speed", 0.8) or not _a.action.is_empty():
+		_expected = -1.0
 		return 0.0
-	var left := _a.touch_lead - _a.touch_time if _a.touch_time >= 0.0 else _seconds_to_ball(speed)
+	var touching := _a.touch_time >= 0.0
+	_since += delta
+	if touching and _a.touch_time < _touched:
+		_every = clampf(_since, 0.2, 1.0)
+		_since = _a.touch_time
+	_touched = _a.touch_time if touching else INF
+	if touching and _expected > 0.0:
+		# The touch began sooner or later than expected: the next one is expected better.
+		_early = clampf(lerpf(_early, _expected - _a.touch_lead, 0.8), -0.25, 0.25)
+	_expected = -1.0
+	var left := _a.touch_lead - _a.touch_time
+	if not touching:
+		left = _seconds_to_ball(speed)
+		if left > 0.0:
+			_expected = left
+			left = maxf(0.03, left - _early)
+		else:
+			# Walking, the ball is always near: he touches it at regular times.
+			left = _every - _since + _a.touch_lead
 	if left <= 0.02 or left > 1.0:
 		return 0.0
 	# The touch has begun: the foot that plays it is brought in front in time.
-	var most := _n("touch_stride_catch", 0.9) if _a.touch_time >= 0.0 else _n("touch_stride_steer", 0.25)
+	var most := _n("touch_stride_catch", 0.9) if touching else lerpf(_n("touch_stride_steer_walk", 0.5), _n("touch_stride_steer", 0.25), smoothstep(1.8, 3.0, speed))
 	return clampf(_model.stride_error(left) / left, -most, most)
 
 
@@ -158,9 +203,9 @@ func _seconds_to_ball(speed: float) -> float:
 	while t < 1.0:
 		if gap <= 0.0:
 			return t
-		t += 0.05
-		gap += (ball - speed) * 0.05
-		ball = maxf(0.0, ball - _n("touch_ball_slowing", 6.0) * 0.05)
+		t += 0.02
+		gap += (ball - speed) * 0.02
+		ball = maxf(0.0, ball - _n("touch_ball_slowing", 6.0) * 0.02)
 	return -1.0
 
 

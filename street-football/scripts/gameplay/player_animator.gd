@@ -111,7 +111,8 @@ func _init(rig: PlayerRig) -> void:
 func play(new_action: String, new_side: float = 1.0, reach: float = 0.0, contact: float = 0.0, way: Vector3 = Vector3.ZERO) -> void:
 	action = new_action
 	clip = new_action
-	joins(contact)
+	# A movement that goes down on the legs needs longer to get there (animation.json <action>_join_seconds).
+	joins(contact if contact > 0.0 else -_n(new_action + "_join_seconds", 0.0))
 	kick_way = way
 	lead = contact
 	action_time = 0.0
@@ -181,8 +182,8 @@ func play_touch(foot: float, seconds: float, turning: bool = false) -> void:
 	touch_side = 1.0 if foot >= 0.0 else -1.0
 	# Running, the foot that is swinging forward anyway takes the ball.
 	if model != null and move > 0.5 and not turning:
-		touch_side = model.swinging_foot(touch_lead)
-	if action == "cut":
+		touch_side = model.touch_foot(touch_lead, not action.is_empty())
+	if action == "cut" and action_time < action_duration * _n("cut_plant_until", 0.5):
 		# The other foot stands and pushes.
 		touch_side = side
 	if model != null and move > 0.5 and action.is_empty():

@@ -9,10 +9,11 @@ extends "res://tests/move_film.gd"
 const LIMITS := {
 	"walk": [8.0, 1000.0], "run": [9.0, 1300.0], "sprint": [11.0, 1700.0], "start_stop": [14.0, 2300.0],
 	"pass": [13.0, 2600.0], "pass_run": [14.0, 2100.0], "pass_long_run": [16.0, 2800.0], "cross_run": [15.0, 2200.0],
-	"cross_run_right": [15.0, 2200.0], "cut_defender": [18.0, 3600.0],
+	"cross_run_right": [15.0, 2200.0], "cut_defender": [16.0, 3000.0],
+	"dribble": [19.0, 2900.0], "feint": [16.0, 2300.0], "turn": [16.0, 3300.0], "turn_back_run": [15.0, 2300.0],
 }
-## A head turns no faster than this (degrees/s) in them, a knee never folds the wrong way.
-const HEAD_MOST := 750.0
+## A head turns no faster than this (degrees/s) in them (a body that turns back turns at 720), a knee never folds the wrong way.
+const HEAD_MOST := 850.0
 
 var _failures := 0
 

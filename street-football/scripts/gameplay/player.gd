@@ -158,7 +158,8 @@ func update_look(delta: float, part: float = 1.0) -> void:
 		_animator.windup = "kick" if handling.is_charging or handling.held_kick.kind == "clear" else "pass"
 		_animator.windup_amount = handling.bar_value()
 		_animator.windup_side = KickStance.foot(self, _animator.windup, Vector3.ZERO)
-	_animator.update(delta, motion.velocity, motion.facing, motion.turn_rate, motion.top_speed(true))
+	# As he is drawn (_show_at): a move can turn him after that, the next picture shows it.
+	_animator.update(delta, motion.velocity, Vector3(sin(_body.rotation.y), 0.0, cos(_body.rotation.y)), motion.turn_rate, motion.top_speed(true))
 
 
 ## Plays a short animation: "kick", "tackle", "shoulder", "dive", "skill", "celebrate".

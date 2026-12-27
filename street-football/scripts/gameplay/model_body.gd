@@ -41,7 +41,8 @@ var _phase: float = 0.0
 var _run: float = 0.0
 var _phase_rate: float = 0.0
 var _base_rate: float = 0.0
-var _backward: bool = false
+## How much he runs backward (0..1): his legs go from one way of running to the other.
+var _backward: float = 0.0
 var _gait_a: String = "jog"
 var _gait_b: String = ""
 var _gait_t: float = 0.0
@@ -214,6 +215,19 @@ func swinging_foot(seconds: float) -> float:
 	return -1.0 if ahead < 0.5 else 1.0
 
 
+## The foot (+1 right, -1 left) that can best take the ball `seconds` from now: the one his stride brings in front,
+## unless the other one is already far nearer. In a `movement` that is not his stride, the nearer one that is not standing.
+func touch_foot(seconds: float, movement: bool) -> float:
+	var usual := swinging_foot(seconds)
+	var way := _model.global_basis.z
+	way = Vector3(way.x, 0.0, way.z).normalized()
+	var ahead: Array[float] = [0.0, 0.0]
+	for i in range(2):
+		ahead[i] = (limbs.foot_at[i] - _model.global_position).dot(way) - (float(_cfg("model_touch_standing", 0.15)) if limbs.foot_down[i] else 0.0)
+	var nearer := 1.0 if ahead[1] > ahead[0] else -1.0
+	return nearer if movement or absf(ahead[1] - ahead[0]) > float(_cfg("model_touch_nearer", 0.4)) else usual
+
+
 ## He is about to touch the ball: his stride goes to the moment when that foot (+1 right, -1 left) will be
 ## in front `seconds` from now. PoseCarry joins his legs to it; without it the foot leaves its stride for
 ## the ball and comes back to a stride where it is still behind.
@@ -270,7 +284,7 @@ func set_kit(kit: Color) -> void:
 ## walk, jog, run, sprint), each loop covering its stride.
 ## `side_steps`: he moves sideways without turning, to his right (+1) or left (-1); 0: he does not.
 func advance(delta: float, speed: float, backward: bool, moving: float, side_steps: float = 0.0) -> void:
-	_backward = backward
+	_backward = move_toward(_backward, 1.0 if backward else 0.0, delta / maxf(0.01, float(_cfg("model_backward_seconds", 0.25))))
 	_run = moving
 	_clock += delta
 	# Changing sides, he first comes out of the steps to the other side.
@@ -341,6 +355,7 @@ func apply(delta: float, p: RigPose, action: String, time: float, duration: floa
 		_mix(wind_key, wind_at, smoothstep(0.0, float(_cfg("model_windup_full", 0.35)), windup_amount) \
 			* float(_cfg("model_windup_weight", 0.85)), side < 0.0)
 	limbs.kick_swings = false
+	limbs.rise = 0.0
 	# The action's recorded movement.
 	var key := action + "_keeper" if keeper and _clips.has(action + "_keeper") else action
 	if _clips.has(key):
@@ -380,6 +395,9 @@ func apply(delta: float, p: RigPose, action: String, time: float, duration: floa
 		if action.begins_with(HardShot.ACTION):
 			# His hips rise and fall less than in the recording: he goes on running.
 			_hips_at.y = lerpf(hips_before, _hips_at.y, float(HardShot.value(action, "hard_hips_share", 0.6)))
+		if setup.has("low"):
+			# Recorded lower on his legs than a player who runs on.
+			limbs.rise = maxf(0.0, hips_before - _hips_at.y) * (1.0 - float(setup["low"]))
 		if bool(setup.get("coded_arm", false)):
 			# The arm on the side of the opponent stays tucked, as PlayerActions poses it.
 			for part: String in ["Arm", "ForeArm"]:
@@ -460,11 +478,16 @@ func _moving_pose(keeper: bool) -> void:
 	elif not keeper and _run < 0.99 and _clips.has(_idle):
 		_mix(_idle, fposmod(_clock, (_clips[_idle] as Animation).length), float(_cfg("model_idle_weight", 0.6)), false)
 	if _run > 0.01:
-		var first := "jog_backward" if _backward else _gait_a
-		if _side_steps < 0.99 and _clips.has(first):
-			_mix(first, _phase * (_clips[first] as Animation).length, _run, false)
-			if _clips.has(_gait_b) and not _backward and _gait_t > 0.01:
-				_mix(_gait_b, _phase * (_clips[_gait_b] as Animation).length, _run * _gait_t, false)
+		var back_part := smoothstep(0.0, 1.0, _backward) if _clips.has("jog_backward") else 0.0
+		if _side_steps < 0.99 and _clips.has(_gait_a):
+			if back_part < 1.0:
+				_mix(_gait_a, _phase * (_clips[_gait_a] as Animation).length, _run, false)
+				if _clips.has(_gait_b) and _gait_t > 0.01:
+					_mix(_gait_b, _phase * (_clips[_gait_b] as Animation).length, _run * _gait_t, false)
+			if back_part > 0.0:
+				# The same foot is in front in both.
+				var at := fposmod(_phase + float(_cfg("model_backward_phase", 0.55)), 1.0)
+				_mix("jog_backward", at * (_clips["jog_backward"] as Animation).length, _run * back_part, false)
 		if _side_steps > 0.01 and _clips.has("side_step"):
 			_mix("side_step", _phase * (_clips["side_step"] as Animation).length, _run * _side_steps, _side_way < 0.0)
 	if guard > 0.01 and _clips.has("guard"):

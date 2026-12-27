@@ -19,6 +19,10 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
+### 2026-12-27: dribbles, cuts, turns and the step-over flow (no APK: the user said to wait)
+- Same task as below, next group. The body no longer snaps round when the game turns a player at once; the nearer foot plays the ball; the standing foot of a cut is no longer thrown up; the step-over is not so deep a crouch; in a cut his eyes go first where he wants to go. Details: `docs/features/player-body-and-animation.md`.
+- 4 situations more in `smooth_test`. Controls: nothing changed in what the ball does or when.
+
 ### 2026-12-27: runs, passes and crosses that flow, and the eyes of the crosser (no APK: the user said to wait)
 - User: "smooth and human as possible"; hands and feet not smooth at their limits; a crosser should look at the side he aims at, glance at the ball, strike, look back; then go on with all the other movements.
 - Measured 48 situations bone by bone. The main cause was not the recordings but our own layers on top of them: feet pinned in the middle of the swing, joins that began from a stop, knees locked at full length. Details, numbers and limits: `docs/features/player-body-and-animation.md`.

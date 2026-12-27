@@ -43,6 +43,8 @@ var foot_under: bool = false
 ## The other foot, standing beside the ball (world, on the ground), how much (0..1).
 var stand_goal: Vector3 = Vector3.ZERO
 var stand_weight: float = 0.0
+var _stand_was: float = 0.0
+var _stand_comes: bool = false
 ## That foot is in the air on its way there.
 var stand_comes: bool = false
 ## The foot that meets the ball swings low over the ground: it does not stand there.
@@ -51,6 +53,8 @@ var kick_swings: bool = false
 var rejoins: bool = false
 ## Hips lowered by this much (m).
 var crouch: float = 0.0
+## How much higher the hips are than in the recording (skeleton units): he bends his knees less, his feet stay.
+var rise: float = 0.0
 ## Hips carried this far over the standing foot (world, flat); a foot in the air goes with them.
 var shift: Vector3 = Vector3.ZERO
 ## Hands on the ball (world), how much (0..1).
@@ -153,13 +157,15 @@ func place(delta: float, locals: Array[Quaternion], hips_at: Vector3) -> void:
 	var lean := Basis.from_euler(Vector3(lean_forward - lean_back, 0.0, -lean_side))
 	var hips_basis := lean * Basis(Vector3.UP, -travel * _n("travel_hips_share", 0.6)) * hips_turn
 	var hips_pos := hips_at + lean * Vector3(0.0, hips_at.y, 0.0) - Vector3(0.0, hips_at.y, 0.0)
-	hips_pos.y -= (_hips_drop + crouch) / unit
+	hips_pos.y += rise - (_hips_drop + crouch) / unit
 	hips_pos += to_skeleton.basis * shift
 	if posture != null:
 		posture.begin(hips_basis)
 		hips_pos += _stand_tall(locals, hips_turn, hips_at.y)
 	var yaw := atan2(to_world.basis.z.x, to_world.basis.z.z) - travel
 	var wanted_drop := 0.0
+	if stand_weight <= 0.001:
+		_stand_was = 0.0
 	for i in range(2):
 		var leg: Array = _legs[i]
 		# The recorded leg, turned the way he goes: hip, knee, ankle, ball of the foot.
@@ -203,12 +209,23 @@ func place(delta: float, locals: Array[Quaternion], hips_at: Vector3) -> void:
 			# On its way there it steps over the ground, it does not slide on it.
 			var far := Vector2(spot.x - goal.x, spot.z - goal.z).length()
 			spot.y = _ankle_rest * unit
+			# Still too far for his leg: it waits low in front of him until his body has come, it is not thrown up there.
+			var ahead := Vector3(spot.x - hip_there.x, 0.0, spot.z - hip_there.z)
+			var most_far := sqrt(maxf(0.0, pow((hip.distance_to(knee) + knee.distance_to(ankle)) * unit * _n("stance_leg_reach", 0.97), 2.0) - pow(hip_there.y - spot.y, 2.0)))
+			# Once it has stood there it only leaves.
+			_stand_comes = stand_weight > _stand_was or _stand_comes and stand_weight == _stand_was
+			var too_far := maxf(0.0, ahead.length() - most_far) if _stand_comes else 0.0
+			if too_far > 0.0:
+				spot -= ahead.normalized() * too_far
+				spot.y += _n("stance_wait_height", 0.1) * smoothstep(0.0, 0.08, too_far)
 			goal = LimbSolver.swing(hip_there, goal, spot, stand_weight)
 			goal.y += sqrt(maxf(0.0, sin(stand_weight * PI))) * minf(_n("stance_step_lift", 0.09), far * 0.5)
-			if stand_weight > 0.95:
+			if stand_weight > 0.95 and too_far < 0.02:
+				_stand_comes = false
 				planter.hold(to_world * toe + shift, spot - to_world * ankle - shift, yaw)
 			elif stand_weight > 0.5:
 				planter.reset()
+			_stand_was = stand_weight
 		if foot_weight > 0.001 and (foot_side < 0.0) == (i == 0):
 			if not foot_follows:
 				_foot_away = _ankle_at_ball(to_world, foot * _origin[leg[3]], unit) - goal

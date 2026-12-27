@@ -1,8 +1,12 @@
 class_name PoseCarryPlace
 extends RefCounted
-## One place of the body (the hips, an ankle) that PoseCarry joins from one movement to the next (look only).
+## One place of the body (the hips, an ankle; for ModelDriver, the way he faces) that PoseCarry joins from one movement to the next (look only).
 
 var glide: Glide = Glide.new()
+## The most it slows down (m/s2), the most its speed carries it (m), the fastest that counts (m/s). Below 0: carry_*_foot.
+var slow: float = -1.0
+var reach: float = -1.0
+var fastest: float = -1.0
 ## A gap began at this picture.
 var just_started: bool = false
 
@@ -33,13 +37,13 @@ func follow(delta: float, asked: Vector3, starts: bool, seconds: float, far: flo
 	var speed := (asked - _asked) / delta if _known > 0 else Vector3.ZERO
 	var out := Vector3.ZERO
 	if _seconds > 0.0:
-		glide.start(glide.gap, _from_speed - speed, _seconds, _n("carry_slow_foot", 200.0), _n("carry_far_foot", 0.1))
+		glide.start(glide.gap, _from_speed - speed, _seconds, _slow(), reach if reach > 0.0 else _n("carry_far_foot", 0.1))
 		_seconds = 0.0
 	if _known > 1 and starts:
-		_from_speed = _shown_speed.limit_length(_n("carry_fastest_foot", 24.0))
+		_from_speed = _shown_speed.limit_length(fastest if fastest > 0.0 else _n("carry_fastest_foot", 24.0))
 		var gap := _shown + _from_speed * delta - asked
 		if gap.length() < far:
-			glide.start(gap, Vector3.ZERO, seconds, _n("carry_slow_foot", 200.0))
+			glide.start(gap, Vector3.ZERO, seconds, _slow())
 			_seconds = seconds
 			just_started = true
 			out = gap
@@ -61,6 +65,10 @@ func follow(delta: float, asked: Vector3, starts: bool, seconds: float, far: flo
 ## start tells the speed of the new way: it is not a jump.
 func jumps(delta: float, asked: Vector3, most: float) -> bool:
 	return _known > 1 and _seconds <= 0.0 and ((asked - _asked) / delta - _asked_speed).length() > most
+
+
+func _slow() -> float:
+	return slow if slow > 0.0 else _n("carry_slow_foot", 200.0)
 
 
 ## animation.json, asked for many times a picture.
