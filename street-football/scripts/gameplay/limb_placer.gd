@@ -416,7 +416,7 @@ func _place_trunk(locals: Array[Quaternion], hips_turn: Basis, hips_basis: Basis
 				if absf(travel) > 0.05 else wanted
 		if k == _trunk.size() - 3:
 			# The shoulders come along a little, more when he looks over one of them.
-			wanted = Basis(Vector3.UP, look_yaw * look_hold * lerpf(_n("look_chest_share", 0.12), _n("look_chest_share_far", 0.32), smoothstep(0.7, 1.4, absf(look_yaw)))) * wanted
+			wanted = Basis(Vector3.UP, look_yaw * look_hold * lerpf(_n("look_chest_share", 0.12), _n("look_chest_share_far", 0.2), smoothstep(0.7, 1.4, absf(look_yaw)))) * wanted
 		if posture != null:
 			wanted = posture.straighten(k, wanted)
 		if fold != 0.0 and k <= _trunk.size() - 3:

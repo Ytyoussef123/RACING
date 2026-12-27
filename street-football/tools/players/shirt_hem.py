@@ -220,7 +220,10 @@ def hang(path):
     middle = pos[waist, 2].mean()
     angles = np.linspace(-np.pi, np.pi, AROUND, endpoint=False)
     line = hem_line(pos, tri, region, angles, middle)
-    trunk = Trunk(pos, tri, line.min() - 0.12, line.max() + 0.2)
+    # Not his hand that hangs beside his hip: a corner of the shirt went away with it.
+    names = [doc["nodes"][j]["name"] for j in doc["skins"][0]["joints"]]
+    arms = (data["WEIGHTS_0"] * np.array(["Arm" in n or "Hand" in n for n in names])[data["JOINTS_0"]]).sum(1)
+    trunk = Trunk(pos, tri[arms[tri].max(1) < 0.3], line.min() - 0.12, line.max() + 0.2)
     # Rows from the top: height beside the edge, meters out of the skin. Then the inside, back up.
     rows = [(ABOVE, -0.004), (ABOVE * 0.8, 0.0015), (ABOVE * 0.5, 0.0035), (ABOVE * 0.25, 0.004), (0.0, 0.0045),
             (-OVER * 0.5, 0.005), (-OVER, 0.0055), (-OVER, 0.0055 - THICK), (0.0, 0.001)]
@@ -262,8 +265,7 @@ def hang(path):
     # Fully under its lower half, not at all where it comes out of the shirt.
     deep = 0.007 * np.clip((ABOVE * 0.85 - above) / (ABOVE * 0.4), 0, 1) * np.clip((above + OVER + 0.02) / 0.02, 0, 1)
     # (By their bones: the bright trims of his clothes were taken for skin.)
-    names = [doc["nodes"][j]["name"] for j in doc["skins"][0]["joints"]]
-    cloth = (data["WEIGHTS_0"] * np.array(["Arm" in n or "Hand" in n for n in names])[data["JOINTS_0"]]).sum(1) < 0.3
+    cloth = arms < 0.3
     under = cloth & (above < ABOVE * 0.85) & (above > -OVER - 0.02) & (radius < most + LAYERS) & (np.abs(pos[:, 0]) < 0.26)
     less = np.where(under & (radius > most - deep), np.maximum(0.03, most - deep) / np.maximum(radius, 1e-6), 1.0)
     less = np.where(above < -OVER, 1 - (1 - less) * np.clip((above + OVER + 0.02) / 0.02, 0, 1), less)

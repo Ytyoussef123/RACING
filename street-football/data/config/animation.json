@@ -466,7 +466,7 @@
 	"look_behind_to": 2.9,
 	"look_neck_share": 0.4,
 	"look_chest_share": 0.12,
-	"look_chest_share_far": 0.32,
+	"look_chest_share_far": 0.2,
 	"look_receive_near": 1.0,
 	"look_receive_far": 2.6,
 	"look_steady": 0.8,

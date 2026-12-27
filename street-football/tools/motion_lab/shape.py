@@ -3,6 +3,7 @@ Dumps: tests/move_film (dump=, body=), tests/kick_film and volley_film (dump=, b
 The skin is posed as the graphics card does it, for every second picture, and compared with the skin at rest:
   volume   how much of its cross-section a slice of the trunk or of a limb keeps (1: as at rest);
   stretch  share of the skin of a region pulled to more than 1.6 times, or crushed under 0.45 of its size;
+  spike    how much longer than at rest its longest edge gets (cm): a point held by the wrong bone;
   crease   share of the edges of a region folded by more than 75 degrees more than at rest.
 Prints the worst of each region, and writes every case (region -> measure, value, picture)."""
 import json
@@ -163,6 +164,10 @@ class Body:
         root = np.sqrt(np.maximum(0, half ** 2 - det))
         big, small = np.sqrt(half + root), np.sqrt(np.maximum(0, half - root))
         bad = ((big > 1.6) | (small < .45)) & self.good
+        # A point held by the wrong bone draws a spike: an edge of the skin much longer than at rest (cm more).
+        three = (b - a, c - a, c - b)
+        rest = [np.linalg.norm(self.v[self.tri[:, k]] - self.v[self.tri[:, m]], axis=1) for m, k in ((0, 1), (0, 2), (1, 2))]
+        longer = np.max([np.linalg.norm(e, axis=2) - r for e, r in zip(three, rest)], axis=0) * 100
         fold = self._folds(v) - self.fold
         creased = fold > 75
         edge_region = self.tri_region[self.pairs[:, 0]]
@@ -172,6 +177,11 @@ class Body:
                 s = (bad[:, here] * self.area[here]).sum(1) / self.area[here].sum()
                 i = int(s.argmax())
                 out.setdefault(label, {})["stretch"] = [round(float(s[i]), 3), i * STEP]
+            here = self.tri_region == label
+            if here.any():
+                s = longer[:, here].max(1)
+                i = int(s.argmax())
+                out.setdefault(label, {})["spike"] = [round(float(s[i]), 1), i * STEP]
             here = edge_region == label
             if here.any():
                 s = (creased[:, here] * self.long[here]).sum(1) / self.long[here].sum()
@@ -187,7 +197,7 @@ def main():
         for case, record in records(json.load(open(path))).items():
             found[case] = body.measure(record)
     json.dump(found, open(sys.argv[2], "w"))
-    for what, worst in (("volume", min), ("stretch", max), ("crease", max)):
+    for what, worst in (("volume", min), ("stretch", max), ("crease", max), ("spike", max)):
         print("==", os.path.basename(sys.argv[1]), what)
         rows = {}
         for case, regions in found.items():
