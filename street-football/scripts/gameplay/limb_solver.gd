@@ -7,15 +7,21 @@ extends RefCounted
 const SOFT := 0.04
 ## How far in front of the straight line the knee is held at least when its side is chosen, as a share of the thigh.
 const FRONT := 0.06
+## Cosine of the smallest angle between the two bones: a knee or an elbow folds 152 degrees at most.
+const FOLDED := 0.883
+## Shares of the full length: under the first it is not touched, from the second on it reaches fully.
+const FOLDS_FROM := 0.28
+const FOLDS_TO := 0.45
 
 
 ## a, b, c: hip, knee, ankle (or shoulder, elbow, wrist). Returns [turn of the upper bone, turn of
 ## the lower bone, where the end really is, where the knee is]: turns to put in front of the bones' global bases.
 ## `stretch`: share of the full length the limb may reach. `bend`: pulls the knee that way (a leg recorded almost
 ## straight does not say which way it folds). `keep`: as straight as it already is, it may stay.
-## `hinge`: the axis of the knee (to his left), so that it never folds backward.
+## `hinge`: the axis of the knee (to his left), so that it never folds backward. `folds`: a leg folded to the hip keeps its
+## movement.
 static func solve(a: Vector3, b: Vector3, c: Vector3, target: Vector3, stretch: float, bend: Vector3 = Vector3.ZERO, keep: bool = false,
-		hinge: Vector3 = Vector3.ZERO) -> Array:
+		hinge: Vector3 = Vector3.ZERO, folds: bool = false) -> Array:
 	var upper := a.distance_to(b)
 	var lower := b.distance_to(c)
 	var way := target - a
@@ -23,7 +29,7 @@ static func solve(a: Vector3, b: Vector3, c: Vector3, target: Vector3, stretch: 
 	if length < 0.0001 or upper < 0.0001 or lower < 0.0001:
 		return [Basis.IDENTITY, Basis.IDENTITY, c, b]
 	var dir := way / length
-	length = maxf(maxf(reach(length, (upper + lower) * stretch), minf(length, a.distance_to(c)) if keep else 0.0), absf(upper - lower) * 1.05)
+	length = maxf(maxf(reach(length, (upper + lower) * stretch), minf(length, a.distance_to(c)) if keep else 0.0), sqrt(upper * upper + lower * lower - 2.0 * upper * lower * FOLDED))
 	var knee := arc(c - a, dir) * (b - a)
 	knee += bend
 	var side := knee - dir * knee.dot(dir)
@@ -38,7 +44,16 @@ static func solve(a: Vector3, b: Vector3, c: Vector3, target: Vector3, stretch: 
 	var out := sqrt(maxf(0.0, upper * upper - along * along))
 	var new_b := a + dir * along + side.normalized() * out
 	var new_c := a + dir * length
-	return [arc(b - a, new_b - a), arc(c - b, new_c - new_b), new_c, new_b]
+	var high := arc(b - a, new_b - a)
+	var low := arc(c - b, new_c - new_b)
+	# Folded almost to the hip (a slide), a centimeter of the foot is half a turn of the knee: the movement is left as it is.
+	var open := 1.0 if not folds else smoothstep(FOLDS_FROM, FOLDS_TO, way.length() / (upper + lower))
+	if open < 1.0:
+		high = Basis(Quaternion.IDENTITY.slerp(high.get_rotation_quaternion(), open))
+		low = Basis(Quaternion.IDENTITY.slerp(low.get_rotation_quaternion(), open))
+		new_b = a + high * (b - a)
+		new_c = new_b + low * (c - b)
+	return [high, low, new_c, new_b]
 
 
 ## Almost at its full length a limb gives way little by little: pulled to the end at once, the knee

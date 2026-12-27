@@ -279,8 +279,10 @@ func place(delta: float, locals: Array[Quaternion], hips_at: Vector3) -> void:
 			if foot_lands:
 				away.y *= foot_weight
 				step = 0.0
-			goal = LimbSolver.swing(hip_there, goal, goal + away, foot_weight)
-			goal.y += pow(sin(foot_weight * PI), 2.0) * minf(_n("reach_step_lift", 0.06), step * 0.3)
+			# A ball under his own hips is out of reach: no leg folds that far.
+			var room := smoothstep(_n("reach_too_near", 0.35), _n("reach_near_enough", 0.6), hip_there.distance_to(goal + away) / maxf(0.01, (hip.distance_to(knee) + knee.distance_to(ankle)) * unit))
+			goal = LimbSolver.swing(hip_there, goal, goal + away, foot_weight * room)
+			goal.y += pow(sin(foot_weight * room * PI), 2.0) * minf(_n("reach_step_lift", 0.06), step * 0.3)
 		# Neither its toes nor its ankle go into the ground on the way.
 		var toe_at := goal.y + (to_world.basis * (foot * _origin[leg[3]])).y
 		goal.y += maxf(0.0, maxf(floor_height() - toe_at, (to_world * Vector3(0.0, _ankle_rest * 0.7, 0.0)).y - goal.y)) * plant
@@ -299,14 +301,14 @@ func place(delta: float, locals: Array[Quaternion], hips_at: Vector3) -> void:
 		var bend := Vector3.ZERO
 		if knee_ahead > 0.0 and foot_weight > 0.001 and (foot_side < 0.0) == (i == 0):
 			bend = warp * Vector3.BACK * hip.distance_to(knee) * knee_ahead * foot_weight
-		var turns := LimbSolver.solve(new_hip, knee + moved, ankle + moved, goal_here, _n("plant_leg_stretch", 0.995), bend, false, thigh * _hinges[i])
+		var turns := LimbSolver.solve(new_hip, knee + moved, ankle + moved, goal_here, _n("plant_leg_stretch", 0.995), bend, false, thigh * _hinges[i], true)
 		var heel := _raise_heel(turns, foot * _origin[leg[3]], foot_down[i])
 		if heel > 0.0:
 			# His ankle cannot fold more: the heel comes up over the toes that stay down.
 			var tilt := Basis((turns[0] as Basis) * thigh * _hinges[i], heel)
 			if foot_down[i]:
 				goal_here += foot * _origin[leg[3]] - tilt * foot * _origin[leg[3]]
-				turns = LimbSolver.solve(new_hip, knee + moved, ankle + moved, goal_here, _n("plant_leg_stretch", 0.995), bend, false, thigh * _hinges[i])
+				turns = LimbSolver.solve(new_hip, knee + moved, ankle + moved, goal_here, _n("plant_leg_stretch", 0.995), bend, false, thigh * _hinges[i], true)
 			foot = tilt * foot
 		thigh = (turns[0] as Basis) * thigh
 		shin = (turns[1] as Basis) * shin
