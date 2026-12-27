@@ -107,8 +107,8 @@ func _film(case_name: String) -> void:
 	var with_move := not str(setup["move"]).is_empty()
 	defender.reset_to(runner.position + (ahead * 9.0 if with_move else ahead * -6.0) + right * 0.3, -ahead)
 	for p in men:
-		if p != runner:
-			# Somebody to cross to.
+		if p != runner and p.role == "ATT":
+			# Somebody to cross to (the last man stays behind, where the team sheet wants him).
 			p.reset_to(ahead * 8.0 - right * signf(from.y) * 5.0, ahead)
 			break
 	ctx.possession.reset(ctx.ball)
