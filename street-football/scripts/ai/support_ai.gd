@@ -22,6 +22,24 @@ static func intent_for(player: Player, delta: float, ctx: MatchContext, brain: T
 		if brain.plays.press_left > 0.0 and player.flat_distance_to(ctx.ball.position) > Steering.num("press_back_sprint_distance", 1.5):
 			chase.sprint = true
 		return chase
+	if player == brain.presser2 and brain.plays.press_left > 0.0:
+		return _double(player, delta, ctx)
+	if player == brain.far_guard:
+		# A sheet's far-side guard: he marks the man on the far side, or holds that side.
+		var man := brain.sheet.far_man(player.team, ctx)
+		if man != null:
+			return Marking.intent_for(player, man, ctx)
+		var at := brain.sheet.far_guard_spot(player.team, ctx, brain.anchor)
+		# Caught up the court (on the wrong side of his spot): he runs back at once, not at a walk.
+		if (player.position.x - at.x) * player.team.attack_sign > brain.sheet.num("far_guard_recover", 1.5):
+			var back := SteadyRun.seek(player, SteadyRun.spot(player, at, delta))
+			back.move = Steering.flat(at - player.position).normalized()
+			back.sprint = true
+			return back
+		return _hold(player, at, delta)
+	if brain.is_anchor(player):
+		# A sheet's last man: behind their most advanced player, between him and our goal.
+		return _hold(player, brain.sheet.anchor_defend_spot(player.team, ctx), delta)
 	if player == brain.cover and brain.plays.press_left > 0.0:
 		return _double(player, delta, ctx)
 	if player == brain.cover:

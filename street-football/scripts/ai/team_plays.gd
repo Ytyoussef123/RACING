@@ -219,7 +219,8 @@ static func _free(team: Team, ctx: MatchContext, human: Player) -> Array[Player]
 	var carrier := AttackRoles.carrier_of(team, ctx)
 	var free: Array[Player] = []
 	for p in team.outfield():
-		if p != carrier and p != human:
+		# A team sheet's last man never takes a part in a tactic.
+		if p != carrier and p != human and not (team.brain != null and team.brain.is_anchor(p)):
 			free.append(p)
 	free.sort_custom(func(a: Player, b: Player) -> bool:
 		return a.position.x * team.attack_sign > b.position.x * team.attack_sign)

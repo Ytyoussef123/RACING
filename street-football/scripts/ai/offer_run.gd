@@ -59,6 +59,12 @@ static func look(team: Team, off: Array[Player], carrier: Player, ctx: MatchCont
 			continue
 		if free > 0 and s.attack_role == AiPlayerState.AttackRole.COVER:
 			continue
+		# A team sheet's last man never leaves his place to offer a pass.
+		if team.brain != null and team.brain.is_anchor(p):
+			continue
+		# A sheet's wide player holds his wall (the last man behind is the safe pass).
+		if s.attack_role == AiPlayerState.AttackRole.WIDE:
+			continue
 		# Free already: he only moves to go up when nobody is free there.
 		var stays := is_free(carrier, p.position, team)
 		if stays and free_ahead > 0:

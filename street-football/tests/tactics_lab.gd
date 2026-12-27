@@ -323,7 +323,7 @@ func _job(p: Player) -> String:
 	if AttackRoles.in_possession(p.team, _ctx):
 		if p.ai.run_left > 0.0 or p.ai.go_left > 0.0 or p.team.brain.plays.part_of(p) != TeamPlays.Part.NONE:
 			return "run"
-		return ["", "support", "forward", "cover_back"][int(p.ai.attack_role)]
+		return ["", "support", "forward", "cover_back", "wide"][int(p.ai.attack_role)]
 	if p == p.team.brain.chaser:
 		return "press"
 	if p == p.team.brain.cover:

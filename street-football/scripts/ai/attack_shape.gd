@@ -34,6 +34,8 @@ static func intent_for(player: Player, delta: float, ctx: MatchContext, brain: T
 		var going := Steering.seek(player, s.offer_spot)
 		going.sprint = true
 		return going
+	elif brain.sheet != null and carrier != null and not carrier.is_keeper and _sheet_target(player, ctx, brain) != null:
+		target = _sheet_target(player, ctx, brain)
 	else:
 		if carrier != null and s.attack_role == AiPlayerState.AttackRole.SUPPORT:
 			target = support_spot(carrier, ctx, brain.support_angle)
@@ -53,6 +55,23 @@ static func intent_for(player: Player, delta: float, ctx: MatchContext, brain: T
 	if sprint and intent.move != Vector3.ZERO:
 		intent.sprint = true
 	return intent
+
+
+## With a team sheet: the last man's spot behind the ball, a wide player's wall, the striker in the
+## middle or in the corner (TeamSheet). Null for the other jobs (support, no job). These spots are
+## kept as they are: no step to an open place, which would take a wide player off his wall.
+static func _sheet_target(player: Player, ctx: MatchContext, brain: TeamBrain) -> Variant:
+	var s := player.ai
+	var sheet := brain.sheet
+	if brain.is_anchor(player):
+		return sheet.anchor_attack_spot(player.team, ctx)
+	if s.attack_role == AiPlayerState.AttackRole.WIDE:
+		return sheet.wide_spot(player.team, ctx, s.wide_side)
+	if s.attack_role == AiPlayerState.AttackRole.FORWARD:
+		if s.corner_left > 0.0:
+			return sheet.corner_spot(player.team, ctx, s.corner_side)
+		return sheet.middle_spot(player.team, ctx)
+	return null
 
 
 ## Goes around the carrier instead of through him: when the straight way to the spot passes within

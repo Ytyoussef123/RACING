@@ -2,6 +2,9 @@
 	"_note": "AI tuning. 'difficulties' change how well the AI plays (its aim error adds to the players' own stat-based error); the rest shapes positioning and decisions. Distances in meters, times in seconds.",
 	"teammates_difficulty": "teammates",
 	"opponent_formation": "1-2-1",
+	"_team_sheets": "Team sheets (TeamSheet, data/sheets/): by formation, the instructions the computer players follow in a style. team_sheet_sides: 0 = no side, 1 = the person's side only, 2 = both sides.",
+	"team_sheets": {"1-2-1": "wing_1-2-1"},
+	"team_sheet_sides": 1,
 	"_fairness": "Per difficulty: pass_reaction = seconds before a side reacts to a pass of the other one (its players keep running as they were); steal_wait = seconds an opponent has the ball before this side may steal it or try a tackle; intercept_reach = share of the interception reach; duel_force = how hard its players lean shoulder to shoulder. 'teammates' is the human's own side, not a choice in the menu.",
 	"difficulties": {
 		"easy": {

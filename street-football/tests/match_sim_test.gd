@@ -210,7 +210,7 @@ static func _label(p: Player, team: Team, ctx: MatchContext, phase: int) -> Stri
 			return "give-go"
 		if p.ai.run_left > 0.0:
 			return "runner"
-		var jobs: Array[String] = ["no job", "support", "forward", "cover"]
+		var jobs: Array[String] = ["no job", "support", "forward", "cover", "wide"]
 		return jobs[int(p.ai.attack_role)]
 	if p == team.brain.chaser:
 		return "chaser"

@@ -28,6 +28,13 @@ Feature files: `../features/tactics.md`, `team-movement.md`, `ai.md`, `passing-a
 4. Change `data/config/ai.json`, one value per difficulty. Then check easy, normal **and** hard.
 5. The robot is not the user. The phone has the last word, and a change of the number of goals is the user's choice.
 
+## Steps: a team sheet (a style with a formation)
+
+1. Write the course first, as instructions per post (attack, defence, ball lost, ball won, never), and show it animated on the page; the user approves before any code.
+2. Put the numbers in `data/sheets/<id>.json` and the formation in `ai.json` `team_sheets`. Code only what no sheet can say yet.
+3. Check the rules one by one in `tests/sheet_test.gd`, then whole matches: `balance_lab -- formation=<f> sheet=0` and `sheet=1`, 24 matches, same seeds; read the `shape ...` keys.
+4. Film the same start without and with (`tests/sheet_film.tscn`, high camera): before on top, after below.
+
 ## Problems we had, and what fixed them
 
 | What was seen | Cause | Fix |
@@ -37,6 +44,7 @@ Feature files: `../features/tactics.md`, `team-movement.md`, `ai.md`, `passing-a
 | The runner misses the ball, it goes out | He aimed 1.5 m further than the meeting point | He runs to the meeting point itself |
 | Pressing after a loss works less than nothing | One man at the ball, one on the pass | Two at the ball: 148 balls won back of 200, against 112 |
 | Teammates hide behind the opponents, nobody to pass to | They kept their place | They come to offer a pass (`offer_run.gd`), marking is looser (`mark_late`) |
+| Wide players of a sheet left their wall (far wall held 7.5 %) | The runs to offer a pass pulled them off it, often backward | A sheet's wide player never offers: 16.5 % |
 | Goals fall little by little (3.2 to about 2.2 per match) | Several small changes, each one fine alone | Measure after **joining** the branches, tell the user, retune only with a yes |
 
 ## Check before showing

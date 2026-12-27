@@ -8,6 +8,8 @@ const Part := TeamPlays.Part
 
 
 func _ready() -> void:
+	# The usual behaviour, without a team sheet (sheet_test checks the sheets).
+	TeamSheet.sides_override = 0
 	_build()
 	for team in _ctx.teams:
 		team.tuning.play_chance = 1.0
