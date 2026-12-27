@@ -203,6 +203,9 @@ func _reach_for_ball() -> void:
 		var with_ball := 0.0 if touch_again else _n("receive_hold_seconds", 0.18) if _a.action == "receive" else _n("receive_air_hold_seconds", 0.3) if _a.action == "receive_air" else 0.0
 		if time <= contact + with_ball:
 			_contact_at = _a.ball_at
+			if not touch_again and _a.action == HardShot.ACTION and time < contact and contact < _n("hard_lead_min", 0.2):
+				# First time: the ball that comes to him is met where it will be.
+				_contact_at += _a.ball_speed * (contact - time)
 			if not touch_again and _a.action in ["receive", "receive_air"] and time < contact:
 				# It waits where the ball comes, not running after it.
 				_contact_at += _a.ball_speed * (contact - time)
@@ -215,6 +218,9 @@ func _reach_for_ball() -> void:
 		if not touch_again and time < contact and _a.action in ["kick", "kick_power", "kick_hard", "kick_placed", "kick_long", "chip"]:
 			# The leg swings back first: the foot goes to the ball in the last part.
 			var late := float(HardShot.value(_a.clip, "hard_reach_from", 0.65)) if _a.action == HardShot.ACTION else _n("reach_kick_from", 0.5)
+			if _a.action == HardShot.ACTION:
+				# First time, his foot still needs a moment to come to the ball.
+				late = clampf(1.0 - _n("hard_reach_seconds", 0.085) / contact, 0.0, late)
 			w = pow(clampf((time / contact - late) / (1.0 - late), 0.0, 1.0), 2.0)
 		if not touch_again and (_a.action == "pass" or _a.action == "pass_long"):
 			# The foot swings back first, comes faster and faster, and goes on a little after the ball.

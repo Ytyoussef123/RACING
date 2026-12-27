@@ -19,6 +19,13 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
+### 2026-12-27 (5): every shot with either leg (branch `claude/shots-both-legs`, no APK)
+- User: each shot must exist with the left leg and the right one, because later there will be left-footed and right-footed players, and the weaker leg will be less precise and less powerful ("my plan in the future"; now only the view).
+- `PlayerIntent.kick_foot` (+1 right, -1 left, 0 his own choice) asks for a leg, for any player and any kick; `BallHandling.kick_foot` keeps it until the ball leaves, `KickStance.foot` uses it. Nothing in a match sets it yet: the 11 left-footed players of 47 already shoot with the left, the others with the right.
+- The left-leg shots are the mirror of the right-leg ones, joined to the opposite stride: measured, at the strike they differ from the exact mirror by 1 cm or less standing and by 0 to 2 cm sprinting. The old shot, a, b and c.
+- Found on the way, for both legs: a first-time shot asked very late left the foot up to 38 cm from the ball; now 11 cm at most (`hard_reach_seconds`, and the foot goes where the ball will be).
+- Accuracy and power: not changed. Proposal in `docs/features/shooting.md`.
+
 ### 2026-12-27 (4): the three hard shots and the old shot are all in the game (no APK)
 - User: "Keep all of them on the game a b c and the old one". Above half of the bar the game now varies `kick_hard_a`, `kick_hard_b` and `kick_hard_c`; the old shot stays from 25 to 50 %, the light one below. The movement of the user's video, which he had rejected, is out (clip, numbers, `captured_moves.py` entry): `motions.glb` is again the one of `claude/thigh-volume`.
 - The rule is in one place, `HardShot.choose`: of the movements that suit the stride (or standing, or first time), the one his team has not shown for the longest. Default chosen by Claude, he did not say how. Standing: a and b only (c is a running shot).

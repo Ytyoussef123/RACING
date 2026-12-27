@@ -6,7 +6,7 @@ extends Node
 ## Headless, without out=: the numbers only ("KICK FILM" lines). from, to: seconds around the contact.
 ## view: "side", "close" (his side, near), "back" (behind him) or "game" (the camera of a match). dump=<file>: where
 ## his joints are at every frame, for tools/motion_lab/smooth.py. Pictures: <case>_<number>.jpg, the contact is number 500.
-## style=a, b or c: only that hard shot. series=shot:66,shot_sprint:74: cases in a row, each with its own press, as in one match
+## style=a, b or c: only that hard shot. foot=left or right: the leg he kicks with; without it, his good one. series=shot:66,shot_sprint:74: cases in a row, each with its own press, as in one match
 ## (the hard shots vary); pictures <place in the row>_<case>_<number>.jpg.
 
 const MATCH_SCENE := preload("res://scenes/match/match.tscn")
@@ -41,6 +41,7 @@ var _view := "side"
 var _dump := ""
 var _rows: Array = []
 var _every := 2
+var _foot := 0.0
 var _series: PackedStringArray = []
 var _prefix := ""
 ## The frame the button is pressed (press=): another one meets another stride.
@@ -64,6 +65,8 @@ func _ready() -> void:
 				_view = parts[1]
 			"dump":
 				_dump = parts[1]
+			"foot":
+				_foot = -1.0 if parts[1] == "left" else 1.0
 			"series":
 				_series = parts[1].split(",")
 			"every":
@@ -162,6 +165,7 @@ func _play(name: String, contact: int) -> int:
 		a.intent.move = (setup.get("move", Vector3.RIGHT) as Vector3) * float(setup["run"])
 		a.intent.sprint = bool(setup.get("sprint", false)) and i < _press
 		a.intent.aim = way
+		a.intent.kick_foot = _foot
 		var held := i >= _press and i < _press + int(setup.get("hold", 0))
 		match str(setup["kind"]):
 			"shot":

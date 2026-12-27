@@ -34,6 +34,8 @@ var kick_power: float = -1.0
 ## Type of the shot (ShotTypes), from a slide on SHOOT or the AI: "" normal, "low" (slide down),
 ## "chip" (slide up), "curl" (slide left or right: curls toward the far post).
 var shot_type: String = ""
+## The leg of the shot, pass or clearance asked now: +1 right, -1 left, 0: the player's own choice (KickStance.foot).
+var kick_foot: float = 0.0
 ## True only on the frame the joystick is double-tapped with the ball: a keeper holding the ball
 ## in his hands puts it down at his feet.
 var drop_ball: bool = false
