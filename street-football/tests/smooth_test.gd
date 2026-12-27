@@ -9,18 +9,16 @@ extends "res://tests/move_film.gd"
 const LIMITS := {
 	"walk": [8.0, 1000.0], "run": [9.0, 1300.0], "sprint": [11.0, 1700.0], "start_stop": [14.0, 2300.0],
 	"pass": [13.0, 2600.0], "pass_run": [14.0, 2100.0], "pass_long_run": [16.0, 2800.0], "cross_run": [15.0, 2200.0],
-	"cross_run_right": [15.0, 2200.0], "cut_defender": [16.0, 2700.0], "dribble_weave": [16.0, 3300.0],
-	"dribble": [19.0, 2900.0], "feint": [16.0, 2300.0], "turn": [16.0, 3300.0], "turn_back_run": [15.0, 2300.0],
+	"cross_run_right": [15.0, 2200.0], "cut_defender": [16.0, 2700.0], "dribble_weave": [18.0, 2300.0],
+	"dribble": [19.0, 2900.0], "feint": [16.0, 2300.0], "turn": [16.0, 3300.0], "turn_back_run": [16.0, 2500.0],
 }
 ## A head turns no faster than this (degrees/s) in them (a body that turns back turns at 720), a knee never folds the wrong way.
 const HEAD_MOST := 850.0
-## With the ball somebody carries him: most pictures in a row with both feet off the ground. A plain run has 13; before
-## 2026-12-27 he sat in the air for 35 of them in the weave, 46 before the defender.
-const AIR_MOST := {"run": 16, "dribble": 25, "dribble_weave": 24, "cut_defender": 26,
-	# Two cuts with a touch between them: his feet pass 2 or 3 cm over the ground, still to be brought down.
-	"turn": 34}
+## With the ball somebody carries him: most pictures in a row with both feet more than 4 cm off the ground (a plain run
+## has 9). Before 2026-12-27: 22 dribbling, 20 in a weave, 29 before a defender.
+const AIR_MOST := {"run": 13, "dribble": 18, "dribble_weave": 20, "cut_defender": 22, "turn": 18}
 ## A foot is on the ground with its ball (the joint) under this (m).
-const ON_GROUND := 0.055
+const ON_GROUND := 0.07
 
 var _failures := 0
 

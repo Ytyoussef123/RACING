@@ -44,6 +44,8 @@ var _phase: float = 0.0
 var _run: float = 0.0
 var _phase_rate: float = 0.0
 var _base_rate: float = 0.0
+## How long his strides are beside those of the recording's body (model_gaits): as his legs.
+var _stride_size: float = 1.0
 ## How much he runs backward (0..1): his legs go from one way of running to the other.
 var _backward: float = 0.0
 var _gait_a: String = "jog"
@@ -160,6 +162,8 @@ func _load_clips(pack: String) -> void:
 		var setup: Dictionary = _setups[action]
 		_clips[action] = setup["animation"]
 		setup["hips_ratio"] = _skeleton.get_bone_rest(_bones["Hips"]).origin.y / ModelLibrary.hips_height(str(setup.get("scene", pack)))
+	if not (_cfg("model_gaits", []) as Array).is_empty():
+		_stride_size = float((_setups[str(_cfg("model_gaits", [])[0]["clip"])] as Dictionary)["hips_ratio"]) * _unit
 
 
 ## Put in place for a restart: he stands there, joined to nothing he did before.
@@ -241,6 +245,17 @@ func touch_foot(seconds: float, movement: bool) -> float:
 		ahead[i] = (limbs.foot_at[i] - _model.global_position).dot(way) - (float(_cfg("model_touch_standing", 0.15)) if limbs.foot_down[i] else 0.0)
 	var nearer := 1.0 if ahead[1] > ahead[0] else -1.0
 	return nearer if movement or absf(ahead[1] - ahead[0]) > float(_cfg("model_touch_nearer", 0.4)) else usual
+
+
+## `foot`, or the other one when that one is too far behind to come to the ball `at` within `seconds` and the other is
+## much nearer: nobody throws a leg from behind him in a tenth of a second.
+func nearer_foot(foot: float, at: Vector3, seconds: float) -> float:
+	var away: Array[float] = [0.0, 0.0]
+	for i in range(2):
+		away[i] = Vector2(limbs.foot_at[i].x - at.x, limbs.foot_at[i].z - at.z).length()
+	var wanted := 1 if foot > 0.0 else 0
+	var most := maxf(0.1, seconds) * float(_cfg("model_touch_foot_speed", 8.0))
+	return -foot if away[wanted] > most and away[1 - wanted] < away[wanted] * float(_cfg("model_touch_other", 0.7)) else foot
 
 
 ## He is about to touch the ball: his stride goes to the moment when that foot (+1 right, -1 left) will be
@@ -345,6 +360,7 @@ func advance(delta: float, speed: float, backward: bool, moving: float, side_ste
 			_gait_b = str(high.get("clip", "jog"))
 			_gait_t = clampf((speed - float(low.get("speed", 0.0))) / maxf(0.01, float(high.get("speed", 1.0)) - float(low.get("speed", 0.0))), 0.0, 1.0)
 			stride = lerpf(float(low.get("stride", stride)), float(high.get("stride", stride)), _gait_t)
+		stride *= _stride_size
 	if backward:
 		stride = float(_cfg("model_jog_stride", 2.1))
 	if _side_steps > 0.5:
@@ -385,7 +401,8 @@ func apply(delta: float, p: RigPose, action: String, time: float, duration: floa
 		var wind_at := maxf(0.0, float(wind_setup.get("start", 0.0)) - float(wind_setup.get("wind", 0.15)))
 		_mix(wind_key, wind_at, smoothstep(0.0, float(_cfg("model_windup_full", 0.35)), windup_amount) \
 			* float(_cfg("model_windup_weight", 0.85)), side < 0.0)
-	var own_lean := 0.0
+	# His stride leans as people do (human_gaits.py).
+	var own_lean := _run if not keeper and _side_steps < 0.5 and _backward < 0.5 else 0.0
 	if ready > 0.0 and _clips.has(PassReady.CLIP):
 		var before := _locals.duplicate()
 		var before_y := _hips_at.y
@@ -395,7 +412,7 @@ func apply(delta: float, p: RigPose, action: String, time: float, duration: floa
 		for bone in _blender.active:
 			_locals[bone] = (before[bone] as Quaternion).slerp(_locals[bone], ready)
 		_hips_at.y = lerpf(before_y, _hips_at.y, ready)
-		own_lean = ready
+		own_lean = maxf(own_lean, ready)
 	limbs.kick_swings = false
 	limbs.rise = 0.0
 	# The action's recorded movement.
@@ -438,8 +455,7 @@ func apply(delta: float, p: RigPose, action: String, time: float, duration: floa
 				- _phase_rate * (float(_anim_cfg("kick_stride_at", 0.16)) - time + lead), 1.0)
 		if clip_at >= 0.0:
 			at = clip_at
-		if bool(setup.get("own_lean", false)):
-			own_lean = w
+		own_lean = lerpf(own_lean, 1.0 if bool(setup.get("own_lean", false)) else 0.0, w)
 		var hips_before := _hips_at.y
 		var runs := _locals.duplicate() if stride_leg > 0.0 else []
 		_mix(key, at, w, side < 0.0)

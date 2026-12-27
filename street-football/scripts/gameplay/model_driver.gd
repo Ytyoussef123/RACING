@@ -123,6 +123,7 @@ func update(delta: float, speed: float, forward: float, sideways: float, facing:
 	limbs.standing = 1.0 - _a.move
 	# Only with the ball or in a movement: a plain run lands by itself.
 	limbs.supports = (_a.has_ball or not _a.action.is_empty()) and not (_cfg.get("support_free_actions", []) as Array).has(_a.action)
+	limbs.air_most = _n("support_air_cut", 0.07) if _a.action == "cut" and _a.has_ball else _n("support_air_seconds", 0.16)
 	if limbs.posture != null:
 		var still := _a.action.is_empty() and _a.move < 0.2 and not _a.keeper and _model.guard < 0.05 and _ready.amount <= 0.0
 		# Getting ready for a pass, his knees bend at once.
@@ -275,6 +276,7 @@ func _reach_for_ball() -> void:
 	limbs.hands_weight = 0.0
 	limbs.foot_on_top = false
 	limbs.foot_follows = false
+	limbs.foot_lands = false
 	limbs.foot_rises = false
 	limbs.knee_ahead = float(HardShot.value(_a.clip, "hard_knee_ahead", 0.6)) if HardShot.is_one(_a.action) else 0.0
 	limbs.foot_open = 0.0
@@ -332,6 +334,7 @@ func _reach_for_ball() -> void:
 		if (_a.action.is_empty() or touch_again) and _a.move > 0.5:
 			# Pushing it on as he runs: his stride brings the foot, only what is missing is added at the end, then it goes on and lands.
 			limbs.foot_follows = time > contact
+			limbs.foot_lands = time > contact
 			if time < contact:
 				w = pow(clampf(1.0 - (contact - time) / _n("touch_reach_seconds", 0.16), 0.0, 1.0), 2.0)
 		if not touch_again and time < contact and _a.action in SHOTS:

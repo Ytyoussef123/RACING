@@ -101,7 +101,7 @@ def _turned(yaw, pitch, roll):
 def _leg(hip, ankle, knee_way, upper, lower):
     """World turns of the thigh and the shin that bring the ankle there, the knee pointing that way."""
     way = ankle - hip
-    length = min(np.linalg.norm(way), (upper + lower) * .995)
+    length = min(np.linalg.norm(way), (upper + lower) * .9975)
     way = _unit(way)
     along = (upper**2 + length**2 - lower**2) / (2 * length)
     out = np.array([knee_way[0], 0.0, knee_way[1]])
@@ -150,7 +150,7 @@ def _posed(key, skeleton, joint):
         pelvis, chest = _turned(*key["pelvis"][f]), _turned(*key["chest"][f])
         middle = _turned(*(key["pelvis"][f] + key["chest"][f]) / 2)
         world = {"Hips": pelvis, "Spine": middle, "Spine1": middle, "Spine2": chest, "Neck": chest,
-                 "Head": _turned(0, 22, 0), "LeftShoulder": chest, "RightShoulder": chest}
+                 "Head": _turned(*(key["head"][f] if "head" in key else (0, 22, 0))), "LeftShoulder": chest, "RightShoulder": chest}
         for side in ("Left", "Right"):
             low = side.lower()
             size = [np.linalg.norm(joint[side + a] - joint[side + b]) for a, b in (("UpLeg", "Leg"), ("Leg", "Foot"))]

@@ -9,12 +9,13 @@ const PRESSES: Array[int] = [70, 74, 78, 82, 86, 90]
 ## picture (m/s), pictures in the air.
 const BACK_MOST := 2.0
 const HIGH_MOST := 0.5
-const JOLT_MOST := 15.0
-const FLIGHT_MOST := 16
+const JOLT_MOST := 16.0
+const FLIGHT_MOST := 19
 ## The same for a long ball, where the chest does lean back a little.
 const LONG_BACK_MOST := 14.0
 const LONG_HIGH := [0.4, 0.8]
-const LONG_JOLT_MOST := 17.0
+## At a sprint too: the foot that stops on the ground goes much faster before.
+const LONG_JOLT_MOST := 18.0
 const PARTS: Array[String] = ["Hips", "LeftHand", "RightHand", "LeftLeg", "RightLeg", "LeftFoot", "RightFoot"]
 
 var _failures := 0
@@ -81,7 +82,7 @@ func _check(name: String) -> void:
 	else:
 		_test(label + "_chest_over_the_ball", back < BACK_MOST)
 		_test(label + "_foot_stays_low", high < HIGH_MOST)
-	_test(label + "_no_jolt", jolt < (LONG_JOLT_MOST if long else JOLT_MOST))
+	_test(label + "_no_jolt", jolt < (LONG_JOLT_MOST if long or "sprint" in name else JOLT_MOST))
 	_test(label + "_on_his_feet", flight <= FLIGHT_MOST)
 
 

@@ -19,6 +19,10 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
+### 2026-12-27: walk, jog, run and sprint rebuilt from how people run (no APK: the user said to wait)
+- Measured in the game: he ran sitting (knee never stretched, feet hardly on the ground, hips that did not turn). New strides from the angles measured on people (`tools/players/human_gaits.py`); the recorded ones stay in the files.
+- Touches, cuts and passes on the run fitted to the new stride. `pass_form_test`: a pass on the run may have 19 pictures in the air (was 16) and 16 m/s of change (was 15), at a sprint 18; the rest is under what it was. Not tested on a phone.
+
 ### 2026-12-27: with the ball a foot carries him (no APK: the user said to wait)
 - In a weave he sat in the air for half a second with his knees bent. His body no longer swings to the ball and back, the foot that plays the ball lands after it, his stride goes on from where his feet are, and `FootSupport` brings a foot down when both are up too long.
 - `smooth_test` measures it now (weave, dribble, before a defender). Details: `docs/features/player-body-and-animation.md`. Not tested on a phone.

@@ -126,6 +126,10 @@ func _foot_between(swung: Transform3D, asked: Transform3D, gap: Vector3, i: int,
 	var glide := _places[i + 1].glide
 	var part := glide.left() if glide.playing() else 0.0
 	var at := asked.origin + gap
+	# A foot that is asked to stand near here is down before its join is over: it does not hover over its place.
+	var sole := asked.origin.y + (asked.basis.orthonormalized() * toes[i]).y - floors
+	at.y -= maxf(0.0, gap.y) * (1.0 - smoothstep(_n("carry_down_until", 0.6), 1.0, part)) * (1.0 - smoothstep(0.02, 0.07, sole)) \
+		* (1.0 - smoothstep(_n("carry_down_near", 0.08), _n("carry_down_far", 0.25), Vector2(gap.x, gap.z).length()))
 	# It steps over the ground, it does not slide on it.
 	at.y += pow(maxf(0.0, sin(part * PI)), 1.5) * (1.0 - smoothstep(0.12, 0.25, at.y)) \
 		* minf(_n("carry_step_lift", 0.07), Vector2(glide.gap.x, glide.gap.z).length() * 0.7)

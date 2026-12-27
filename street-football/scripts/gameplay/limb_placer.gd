@@ -24,6 +24,8 @@ var foot_goal: Vector3 = Vector3.ZERO
 var foot_weight: float = 0.0
 ## The ball has left: the foot goes on with its movement, and what it was away from it to meet the ball fades with foot_weight.
 var foot_follows: bool = false
+## It has pushed the ball on in his stride: it comes down now, it does not step back over the ground.
+var foot_lands: bool = false
 ## That leg goes on up after the ball (a hard shot): it does not pull the hips down. After a cross from the wing they do sink with it.
 var foot_rises: bool = false
 ## How much the knee of that leg is kept in front (0: as recorded).
@@ -56,9 +58,13 @@ var _side_rest: Vector3 = Vector3.RIGHT
 ## Keeps a foot under him; not in the movements that leave the ground (support_free_actions).
 var support: FootSupport = FootSupport.new()
 var supports: bool = true
+## Both feet may be in the air this long (seconds).
+var air_most: float = 0.16
 var _soles: Array[float] = [0.0, 0.0]
 ## How high the standing foot steps on its way (1: as after a run, less from standing).
 var stand_lift: float = 1.0
+## The share of its step it only goes up for (a cut takes a foot that still stands).
+var stand_leaves: float = 0.0
 ## The chest folds over the hips by this much (radians, below 0: opens), little by little along the spine.
 var fold: float = 0.0
 ## The foot that meets the ball swings low over the ground: it does not stand there.
@@ -186,6 +192,7 @@ func place(delta: float, locals: Array[Quaternion], hips_at: Vector3) -> void:
 	_to_ball = foot_weight > 0.02 and (foot_weight >= _ball_was or foot_weight > _n("plant_ball_share", 0.85))
 	_ball_was = foot_weight
 	var busy: Array[bool] = [_has_to_go(0), _has_to_go(1)]
+	support.air_most = air_most
 	support.update(delta, foot_down, foot_at, _soles, busy, to_world * hips_pos, to_world.basis.orthonormalized() * (Basis(Vector3.UP, -travel) * Vector3.BACK), supports and plant > 0.99 and standing < 0.5)
 	for i in range(2):
 		var leg: Array = _legs[i]
@@ -253,7 +260,9 @@ func place(delta: float, locals: Array[Quaternion], hips_at: Vector3) -> void:
 			if too_far > 0.0:
 				spot -= ahead.normalized() * too_far
 				spot.y += _n("stance_wait_height", 0.1) * stand_lift * smoothstep(0.0, 0.08, too_far)
-			goal = LimbSolver.swing(hip_there, goal, spot, stand_weight)
+			# It leaves the ground before it goes.
+			var goes := smoothstep(stand_leaves, 1.0, stand_weight) if _stand_comes and stand_leaves > 0.0 else stand_weight
+			goal = LimbSolver.swing(hip_there, goal, spot, goes)
 			goal.y += stand_lift * sqrt(maxf(0.0, sin(stand_weight * PI))) * minf(_n("stance_step_lift", 0.09), far * 0.5)
 			if stand_weight > 0.95 and too_far < 0.02:
 				_stand_comes = false
@@ -266,7 +275,11 @@ func place(delta: float, locals: Array[Quaternion], hips_at: Vector3) -> void:
 				_foot_away = _ankle_at_ball(to_world, foot * _origin[leg[3]], unit) - goal
 			# Over the ground, there and back.
 			var step := Vector2(_foot_away.x, _foot_away.z).length()
-			goal = LimbSolver.swing(hip_there, goal, goal + _foot_away, foot_weight)
+			var away := _foot_away
+			if foot_lands:
+				away.y *= foot_weight
+				step = 0.0
+			goal = LimbSolver.swing(hip_there, goal, goal + away, foot_weight)
 			goal.y += pow(sin(foot_weight * PI), 2.0) * minf(_n("reach_step_lift", 0.06), step * 0.3)
 		# Neither its toes nor its ankle go into the ground on the way.
 		var toe_at := goal.y + (to_world.basis * (foot * _origin[leg[3]])).y

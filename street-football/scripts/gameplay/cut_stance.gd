@@ -104,6 +104,7 @@ func _stand(a: PlayerAnimator, limbs: LimbPlacer, place: Vector3) -> void:
 	limbs.foot_side = a.side
 	limbs.stand_goal = _spot
 	limbs.stand_weight = w
+	limbs.stand_leaves = _n("cut_leaves", 0.2)
 	if landed and w <= 0.01:
 		_holding = false
 
