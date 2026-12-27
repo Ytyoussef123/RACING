@@ -37,8 +37,9 @@ var action: String = ""
 var windup: String = ""
 var windup_amount: float = 0.0
 var windup_side: float = 1.0
-## PASS is held for a ground pass (PassReady).
+## PASS is held (PassReady), and the finger is slid up for a long ball.
 var pass_held: bool = false
+var pass_long: bool = false
 ## A skinned 3D body worn instead of the coded one (ModelBody), or null.
 var model: ModelBody = null
 var _driver: ModelDriver = null

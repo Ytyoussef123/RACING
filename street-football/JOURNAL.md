@@ -19,6 +19,13 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
+### 2026-12-27: the volley and the long ball played as a person does (no APK: the user said to wait)
+- Volley: the standing foot is on the ground before the strike, the chest folds over the hips after it, he no longer swings past his mark and back.
+- Long ball (standing, on the run, and the cross on the run): rebuilt (`passe_longue_humaine`), a ready position with PASS held and slid up. The recordings stay in the file.
+- Crosses and every shot: foot through the ball, chest over the hips after it, softer arms, no stiff leg; standing cross and chip rebuilt. No movement removed.
+- Common to passes, long balls and volleys: the foot goes through the ball at full speed; it used to arrive early and wait on it.
+- Tests: `volley_form_test` (new, in the build), long balls in `pass_form_test`. Not tested on a phone.
+
 ### 2026-12-27: a ground pass played as a person does (no APK: the user said to wait)
 - User, after the films: the joints are better, but the movements themselves must be more human; check and improve each movement on its own, with a before and after for each. So: one movement at a time, in depth, the pass first.
 - The recorded pass was a hard kick at a dead ball (chest thrown back, leg up to the hip): smoothing it could not help. New movements `passe_humaine` and `passe_prete` (`tools/players/human_moves.py`), `PassReady` (ready while PASS is held, standing only), `KickStance.in_stride` (on the run he passes in his stride instead of hopping). The old recording stays in the file.

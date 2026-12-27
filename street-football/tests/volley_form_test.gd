@@ -1,0 +1,80 @@
+extends "res://tests/volley_film.gd"
+## Headless check that a volley looks like a person's: the standing foot is down before the strike and stays through it, the
+## chest folds over the hips after the ball, he does not swing past his mark and back, nothing jumps. Both feet, running,
+## jogging and standing. Prints "VOLLEY FORM TESTS DONE: N failure(s)".
+
+## Degrees the chest comes forward over his hips after the ball, at least; change of a joint's speed in one picture (m/s),
+## degrees he turns back after turning too far, at most.
+const FOLD_LEAST := 10.0
+const JOLT_MOST := 19.0
+const TURN_BACK_MOST := 60.0
+const PARTS: Array[String] = ["Hips", "LeftHand", "RightHand", "LeftLeg", "RightLeg", "LeftFoot", "RightFoot"]
+
+var _failures := 0
+
+
+func _ready() -> void:
+	_args["dump"] = "none"
+	await _open()
+	for name: String in CASES:
+		var contact := await _play(name, -1)
+		_rows.clear()
+		await _play(name, contact)
+		_check(name)
+	print("VOLLEY FORM TESTS DONE: %d failure(s)" % _failures)
+	get_tree().quit(1 if _failures > 0 else 0)
+
+
+func _check(name: String) -> void:
+	_test(name + "_volleys", not _rows.is_empty())
+	if _rows.is_empty():
+		return
+	var stands := "Left" if name.begins_with("right") else "Right"
+	var planted := true
+	var fold := -90.0
+	var jolt := 0.0
+	var turned := 0.0
+	var most := 0.0
+	var back := 0.0
+	var facing := INF
+	var speeds := {}
+	for i in range(1, _rows.size()):
+		var row: Dictionary = _rows[i]
+		var at := int(row["frame"])
+		if at < -20 or at > 36:
+			continue
+		if at >= -1 and at <= 3 and _place(row, stands + "Foot").y > 0.12 and _place(row, stands + "ToeBase").y > 0.065:
+			planted = false
+		var across := _place(row, "LeftUpLeg") - _place(row, "RightUpLeg")
+		var way := atan2(-across.z, across.x)
+		if at >= 2 and at <= 16:
+			var chest := (_place(row, "LeftArm") + _place(row, "RightArm")) * 0.5 - _place(row, "Hips")
+			fold = maxf(fold, rad_to_deg(atan2(chest.dot(Vector3(sin(way), 0.0, cos(way))), chest.y)))
+		if facing != INF:
+			turned += wrapf(way - facing, -PI, PI) * (1.0 if stands == "Left" else -1.0)
+			most = maxf(most, turned)
+			back = maxf(back, most - turned)
+		facing = way
+		for part in PARTS:
+			var speed := (_place(row, part) - _place(_rows[i - 1], part)) * 60.0
+			if speeds.has(part) and at > -12:
+				jolt = maxf(jolt, speed.distance_to(speeds[part]))
+			speeds[part] = speed
+	print("VOLLEY FORM %s: standing foot down %s, chest over the hips %.0f degrees, turns back %.0f, jolt %.1f m/s" \
+		% [name, planted, fold, rad_to_deg(back), jolt])
+	_test(name + "_stands_before_the_strike", planted)
+	_test(name + "_chest_folds", fold > FOLD_LEAST)
+	if name.ends_with("stand"):
+		# Running, he turns back to where he runs.
+		_test(name + "_no_swing_back", rad_to_deg(back) < TURN_BACK_MOST)
+	_test(name + "_no_jolt", jolt < JOLT_MOST)
+
+
+func _place(row: Dictionary, bone: String) -> Vector3:
+	return Vector3(row[bone][0], row[bone][1], row[bone][2])
+
+
+func _test(label: String, good: bool) -> void:
+	if not good:
+		_failures += 1
+		print("TEST FAIL " + label)

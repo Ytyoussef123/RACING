@@ -261,11 +261,21 @@ jobs:
 
       - name: Pass form tests (headless)
         run: |
-          godot --headless --path "$PROJECT_DIR" res://tests/pass_form_test.tscn --quit-after 3000 2>&1 | tee pass_form.log
+          godot --headless --path "$PROJECT_DIR" res://tests/pass_form_test.tscn --quit-after 6000 2>&1 | tee pass_form.log
           grep -E "PASS FORM |TEST (PASS|FAIL)" pass_form.log || true
           if ! grep -q "PASS FORM TESTS DONE: 0 failure" pass_form.log; then
             echo "::error::Pass form tests failed or did not finish (see above)."
             awk '/SCRIPT ERROR|ERROR:/ && !seen[$0]++' pass_form.log | head -30
+            exit 1
+          fi
+
+      - name: Volley form tests (headless)
+        run: |
+          godot --headless --path "$PROJECT_DIR" res://tests/volley_form_test.tscn --quit-after 6000 2>&1 | tee volley_form.log
+          grep -E "VOLLEY FORM |TEST (PASS|FAIL)" volley_form.log || true
+          if ! grep -q "VOLLEY FORM TESTS DONE: 0 failure" volley_form.log; then
+            echo "::error::Volley form tests failed or did not finish (see above)."
+            awk '/SCRIPT ERROR|ERROR:/ && !seen[$0]++' volley_form.log | head -30
             exit 1
           fi
 

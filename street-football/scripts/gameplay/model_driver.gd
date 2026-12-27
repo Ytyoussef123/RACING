@@ -110,7 +110,7 @@ func update(delta: float, speed: float, forward: float, sideways: float, facing:
 	if limbs.posture != null:
 		var still := _a.action.is_empty() and _a.move < 0.2 and not _a.keeper and _model.guard < 0.05 and _ready.amount <= 0.0
 		# Getting ready for a pass, his knees bend at once.
-		var rate := _n("posture_down_rate", 9.0) if _ready.amount > 0.0 or _a.action == "pass" else _n("posture_tall_rate", 3.0)
+		var rate := _n("posture_down_rate", 9.0) if _ready.amount > 0.0 or _a.action in ["pass", "pass_long"] else _n("posture_tall_rate", 3.0)
 		limbs.posture.tall = move_toward(limbs.posture.tall, 1.0 if still else 0.0, delta * rate)
 	var loose: Array = _cfg.get("plant_free_actions", [])
 	limbs.plant = move_toward(limbs.plant, 0.0 if loose.has(_a.action) else 1.0, delta * _n("plant_weight_rate", 8.0))
@@ -143,6 +143,7 @@ func update(delta: float, speed: float, forward: float, sideways: float, facing:
 			_model.action_weight = minf(_model.action_weight, lerpf(1.0, _n("receive_front_run_weight", 0.6), smoothstep(1.2, 3.5, speed)))
 	_model.stride_leg = move_toward(_model.stride_leg, 1.0 if _stance.in_stride else 0.0, delta * _n("stride_leg_rate", 12.0)) if not _stance.in_stride else 1.0
 	_model.ready = smoothstep(0.0, 1.0, _ready.amount)
+	_model.ready_far = smoothstep(0.0, 1.0, _ready.far)
 	_model.ready_at = _ready.clock(_model.length_of(PassReady.CLIP))
 	_model.apply(delta, _a.pose, "" if _a.action.is_empty() else _a.clip, _a.action_time, _a.action_duration, _a.side if not _a.action.is_empty() else _a.windup_side,
 		_a.keeper, _a.windup, _a.windup_amount, _a.lead)
@@ -314,8 +315,10 @@ func _reach_for_ball() -> void:
 			var long := _a.action == "pass_long"
 			var from := _n("reach_long_from", 0.68) if long else _n("reach_inside_from", 0.5)
 			var last := clampf((time / contact - from) / (1.0 - from), 0.0, 1.0)
-			w = last * last if through <= 0.0 else 1.0 - smoothstep(0.04, _n("reach_inside_out", 0.2), through)
-			limbs.foot_goal += _a.kick_way * minf(through * _n("reach_inside_speed", 3.0), _n("reach_long_through", 0.42) if long else _n("reach_inside_through", 0.25))
+			limbs.foot_follows = through > 0.0
+			w = last * last if through <= 0.0 else 1.0 - smoothstep(0.0, _n("reach_inside_out", 0.2), through)
+			var reach := _n("reach_long_through", 0.42) if long else _n("reach_inside_through", 0.25)
+			limbs.foot_goal += _a.kick_way * reach * (1.0 - exp(-through * _strike_speed() / reach))
 			if long:
 				limbs.foot_goal.y += _n("reach_long_lift", 0.14) * smoothstep(0.0, 0.1, through)
 		if not touch_again and _a.action in SHOTS and time > contact:
@@ -331,6 +334,9 @@ func _reach_for_ball() -> void:
 			# The movement brings the foot to the ball by itself: only what is missing is added at the end, and it goes on through it.
 			limbs.foot_follows = time > contact
 			w = pow(clampf(1.0 - (contact - time) / _n("wing_reach_seconds", 0.1), 0.0, 1.0), 2.0) if time < contact else 1.0 - smoothstep(0.0, _n("wing_reach_out", 0.2), time - contact)
+		if not touch_again and time < contact and _a.kick_way != Vector3.ZERO:
+			# It meets the ball at full speed: just before, it is still behind it, it does not wait there.
+			limbs.foot_goal -= _a.kick_way * minf((contact - time) * _strike_speed(), _n("reach_strike_most", 0.6))
 		limbs.foot_weight = w * (1.0 - smoothstep(_n("reach_foot_near", 0.8), _n("reach_foot_far", 1.15), ground))
 	if _a.action == "roulette":
 		_soles_on_ball(limbs)
@@ -345,6 +351,11 @@ func _reach_for_ball() -> void:
 	elif _a.holding:
 		limbs.hands_goal = _a.ball_at
 		limbs.hands_weight = 1.0
+
+
+## How fast the foot goes through the ball in this kick (m/s).
+func _strike_speed() -> float:
+	return float((_cfg.get("reach_strike_speeds", {}) as Dictionary).get(_a.action, 0.0))
 
 
 ## A roulette: one sole after the other holds and drags the ball; the touch that follows starts before its end.

@@ -86,6 +86,8 @@ var dress: BodyDress = null
 ## Standing with the ball, ready to pass (PassReady): how much, and where in that movement (s).
 var ready: float = 0.0
 var ready_at: float = 0.0
+## How much of it is for a long ball.
+var ready_far: float = 0.0
 ## How much the leg he does not kick with goes on running (KickStance.in_stride).
 var stride_leg: float = 0.0
 
@@ -368,7 +370,14 @@ func apply(delta: float, p: RigPose, action: String, time: float, duration: floa
 			* float(_cfg("model_windup_weight", 0.85)), side < 0.0)
 	var own_lean := 0.0
 	if ready > 0.0 and _clips.has(PassReady.CLIP):
-		_mix(PassReady.CLIP, ready_at, ready, side < 0.0)
+		var before := _locals.duplicate()
+		var before_y := _hips_at.y
+		_mix(PassReady.CLIP, ready_at, 1.0, side < 0.0)
+		if ready_far > 0.0:
+			_mix(PassReady.LONG, ready_at, ready_far, side < 0.0)
+		for bone in _blender.active:
+			_locals[bone] = (before[bone] as Quaternion).slerp(_locals[bone], ready)
+		_hips_at.y = lerpf(before_y, _hips_at.y, ready)
 		own_lean = ready
 	limbs.kick_swings = false
 	limbs.rise = 0.0
@@ -425,6 +434,9 @@ func apply(delta: float, p: RigPose, action: String, time: float, duration: floa
 		if action.begins_with(HardShot.ACTION) or action == HardShot.CURL:
 			# His hips rise and fall less than in the recording: he goes on running.
 			_hips_at.y = lerpf(hips_before, _hips_at.y, float(HardShot.value(action, "hard_hips_share", 0.6)))
+		elif setup.has("hips_up") and _hips_at.y > hips_before:
+			# The recording leaps after the ball: he goes up less, he is about to run on.
+			_hips_at.y = lerpf(hips_before, _hips_at.y, float(setup["hips_up"]))
 		if setup.has("low"):
 			# Recorded lower on his legs than a player who runs on.
 			limbs.rise = maxf(0.0, hips_before - _hips_at.y) * (1.0 - float(setup["low"]))

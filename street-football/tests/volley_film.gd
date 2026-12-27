@@ -20,7 +20,7 @@ const CASES := {
 	"right_jog": {"striker": Vector3(11.0, 0.0, 2.5), "run": Vector3(0.8, 0.0, -0.6), "crosser": Vector3(7.0, 0.0, 8.5), "cross": Vector3(1.0, 0.0, 0.0), "slow": true},
 	"left_jog": {"striker": Vector3(11.0, 0.0, -2.5), "run": Vector3(0.8, 0.0, 0.6), "crosser": Vector3(7.0, 0.0, -8.5), "cross": Vector3(1.0, 0.0, 0.0), "slow": true},
 }
-const VIEWS := {"right": Vector3(0.0, 0.45, 3.6), "left": Vector3(0.0, 0.45, -3.6), "front": Vector3(3.6, 0.45, 0.0), "back": Vector3(-3.6, 0.45, 0.0)}
+const VIEWS := {"hips": Vector3(0.7, 0.3, 2.3), "right": Vector3(0.0, 0.45, 3.6), "left": Vector3(0.0, 0.45, -3.6), "front": Vector3(3.6, 0.45, 0.0), "back": Vector3(-3.6, 0.45, 0.0)}
 
 var _args := {"out": "", "only": "", "views": "right,left,front,back", "every": "1", "press": "20", "hold": "8", "from": "-0.6", "to": "0.9",
 	"court": "cage_concrete", "quick": "", "cross_at": "30", "game_from": "", "dump": ""}
@@ -37,6 +37,20 @@ func _ready() -> void:
 		var parts := arg.split("=")
 		if _args.has(parts[0]) and parts.size() == 2:
 			_args[parts[0]] = parts[1]
+	await _open()
+	for name: String in CASES:
+		if _args["only"].is_empty() or _args["only"].split(",").has(name):
+			# Played twice: the first time finds the moment the volley leaves.
+			var contact := await _play(name, -1)
+			await _play(name, contact)
+	if not _args["dump"].is_empty():
+		FileAccess.open(_args["dump"], FileAccess.WRITE).store_string(JSON.stringify(_rows))
+	print("VOLLEY FILM DONE")
+	get_tree().quit()
+
+
+## The match, stopped, with only what the film needs.
+func _open() -> void:
 	if not _args["out"].is_empty():
 		DirAccess.make_dir_recursive_absolute(_args["out"])
 	MatchSetup.test_mode = true
@@ -55,15 +69,6 @@ func _ready() -> void:
 	if not _args["quick"].is_empty():
 		get_viewport().msaa_3d = Viewport.MSAA_DISABLED
 		(_game.get_node("Sun") as DirectionalLight3D).shadow_enabled = false
-	for name: String in CASES:
-		if _args["only"].is_empty() or _args["only"].split(",").has(name):
-			# Played twice: the first time finds the moment the volley leaves.
-			var contact := await _play(name, -1)
-			await _play(name, contact)
-	if not _args["dump"].is_empty():
-		FileAccess.open(_args["dump"], FileAccess.WRITE).store_string(JSON.stringify(_rows))
-	print("VOLLEY FILM DONE")
-	get_tree().quit()
 
 
 ## Plays a case; returns the frame the volley left (-1: none).

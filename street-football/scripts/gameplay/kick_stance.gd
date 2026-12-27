@@ -77,12 +77,20 @@ func update(delta: float, a: PlayerAnimator, limbs: LimbPlacer, place: Vector3, 
 			goal = clampf(goal, -deg_to_rad(_n("volley_turn_max", 150.0)), deg_to_rad(_n("volley_turn_max", 150.0))) * _n("volley_turn_share", 1.0)
 	var left := maxf(0.03, a.lead - a.action_time) if goal != 0.0 and a.action_time < a.lead else 1.0 / _n("stance_turn_back", 7.0)
 	var rate := _n("stance_open_rate", 6.0) if opening else 1.0 / left if goal == 0.0 else 2.0 / left
-	_speed = move_toward(_speed, (goal - turn) * rate, _n("stance_turn_push", 40.0) * delta)
+	# He brakes his turn before he gets there: he does not swing past it and back.
+	var push := _n("stance_turn_push", 40.0)
+	var wanted := (goal - turn) * rate
+	if after_ball(a):
+		wanted = clampf(wanted, -sqrt(2.0 * push * absf(goal - turn)), sqrt(2.0 * push * absf(goal - turn)))
+		push *= _n("stance_turn_brake", 2.5) if absf(_speed) > absf(wanted) or _speed * wanted < 0.0 else 1.0
+	_speed = move_toward(_speed, wanted, push * delta)
 	turn += _speed * delta
-	if a.action != "pass":
+	if not a.action in ["pass", "pass_long"]:
 		in_stride = false
 	limbs.stand_weight = 0.0
-	limbs.stand_lift = lerpf(1.0, _n("ready_step_lift", 0.4), 1.0 - a.move) if a.action == "pass" or ready > 0.0 else 1.0
+	limbs.stand_lift = float(_step(a.action).get("lift", 1.0))
+	if a.action in ["pass", "pass_long"] or ready > 0.0:
+		limbs.stand_lift = lerpf(limbs.stand_lift, _n("ready_step_lift", 0.4), 1.0 - a.move)
 	# The cross from the wing says it itself, by where its movement is (ModelBody.apply).
 	limbs.stand_comes = HardShot.is_one(a.action) and HardShot.stepping(a.action_time, a.lead)
 	_carry_hips(delta, a, limbs, place, facing)
@@ -95,7 +103,7 @@ func update(delta: float, a: PlayerAnimator, limbs: LimbPlacer, place: Vector3, 
 		limbs.stand_weight = smoothstep(0.0, 1.0, ready)
 		_early = ready
 		return
-	if a.action != "pass" and a.action_time > 0.0 or a.action.is_empty():
+	if not a.action in ["pass", "pass_long"]:
 		_early = 0.0
 	if not kicking or not a.ball_known or _list("stance_free_foot").has(a.action):
 		_set = false
@@ -117,10 +125,14 @@ func update(delta: float, a: PlayerAnimator, limbs: LimbPlacer, place: Vector3, 
 			+ beside * (float(HardShot.value(a.clip, "hard_stand_beside", 0.22)) if hard else _n("stance_beside", 0.26))
 		if a.action == WingCross.ACTION:
 			spot = Vector3(ball.x, 0.0, ball.z) + WingCross.beside(facing, a.side)
-		elif a.action == Volley.ACTION:
-			spot = Vector3(ball.x, 0.0, ball.z) - way * _n("volley_stand_behind", 0.39) + beside * _n("volley_stand_beside", 0.32)
+			body = place + velocity * maxf(0.0, wait - _n("wing_down_before", 0.06))
+		var step := _step(a.action)
+		if not step.is_empty():
+			# That foot is down before he strikes: as far as his leg reaches then, not at the ball.
+			spot = Vector3(ball.x, 0.0, ball.z) - way * float(step["behind"]) + beside * float(step["beside"])
+			body = place + velocity * maxf(0.0, wait - float(step["down_before"]))
 		var from := Vector3(spot.x - body.x, 0.0, spot.z - body.z)
-		_spot = Vector3(body.x, 0.0, body.z) + from.limit_length(_n("stance_reach", 0.42))
+		_spot = Vector3(body.x, 0.0, body.z) + from.limit_length(float(step.get("reach", _n("stance_reach", 0.42))))
 		_set = true
 	if _decided != a.started:
 		_decided = a.started
@@ -151,6 +163,16 @@ static func _beside(body: Vector3, ball: Vector3, way: Vector3, side: float) -> 
 	var spot := Vector3(ball.x, 0.0, ball.z) - way * _n("stance_behind", 0.12) + Vector3(way.z, 0.0, -way.x) * side * _n("stance_beside", 0.26)
 	var from := Vector3(spot.x - body.x, 0.0, spot.z - body.z)
 	return Vector3(body.x, 0.0, body.z) + from.limit_length(_n("stance_reach", 0.42))
+
+
+## The last step before some kicks (stance_steps): where that foot lands from the ball, and how long before the strike.
+static func _step(action: String) -> Dictionary:
+	return (Config.get_value("animation", "stance_steps", {}) as Dictionary).get(action, {})
+
+
+## The ball of his kick has left.
+static func after_ball(a: PlayerAnimator) -> bool:
+	return a.action.is_empty() or a.lead > 0.0 and a.action_time >= a.lead
 
 
 static func _goal(way: Vector3, facing: Vector3, degrees: float) -> float:

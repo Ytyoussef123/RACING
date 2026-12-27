@@ -1,7 +1,8 @@
 extends "res://tests/kick_film.gd"
 ## Headless check that a ground pass looks like a person's: at the ball the chest is over it, not thrown back; the foot stays
 ## low after it; nothing jumps; and he is never long without a foot on the ground. Standing, walking and running, with each
-## foot, from several moments of the stride. Prints "PASS FORM TESTS DONE: N failure(s)".
+## foot, from several moments of the stride. A long ball: the standing foot is down before the strike and at it, the leg goes
+## on up in front of him but not over his hips. Prints "PASS FORM TESTS DONE: N failure(s)".
 
 const PRESSES: Array[int] = [70, 74, 78, 82, 86, 90]
 ## Most degrees the chest leans back at the ball, meters the foot goes up after it, change of a joint's speed in one
@@ -10,6 +11,10 @@ const BACK_MOST := 2.0
 const HIGH_MOST := 0.5
 const JOLT_MOST := 15.0
 const FLIGHT_MOST := 16
+## The same for a long ball, where the chest does lean back a little.
+const LONG_BACK_MOST := 14.0
+const LONG_HIGH := [0.4, 0.8]
+const LONG_JOLT_MOST := 17.0
 const PARTS: Array[String] = ["Hips", "LeftHand", "RightHand", "LeftLeg", "RightLeg", "LeftFoot", "RightFoot"]
 
 var _failures := 0
@@ -27,6 +32,10 @@ func _ready() -> void:
 			await _check("pass_run")
 		_press = 72
 		await _check("pass_sprint")
+		await _check("lofted")
+		for press in PRESSES:
+			_press = press
+			await _check("lofted_run")
 	print("PASS FORM TESTS DONE: %d failure(s)" % _failures)
 	get_tree().quit(1 if _failures > 0 else 0)
 
@@ -35,6 +44,9 @@ func _check(name: String) -> void:
 	_rows.clear()
 	await _film(name)
 	var kicks := "Right" if float(_rows[0]["side"]) > 0.0 else "Left"
+	var stands := "Left" if kicks == "Right" else "Right"
+	var long := name.begins_with("lofted")
+	var planted := true
 	var back := 0.0
 	var high := 0.0
 	var jolt := 0.0
@@ -49,6 +61,8 @@ func _check(name: String) -> void:
 		if at == 0:
 			var chest := (_place(row, "LeftArm") + _place(row, "RightArm")) * 0.5 - _place(row, "Hips")
 			back = -rad_to_deg(atan2(chest.dot(Vector3(1.0, 0.0, -0.3).normalized()), chest.y))
+		if at >= -2 and at <= 3 and not _down(row, stands):
+			planted = false
 		if at > 0 and at < 12:
 			high = maxf(high, _place(row, kicks + "Foot").y)
 		air = 0 if _down(row, "Left") or _down(row, "Right") else air + 1
@@ -60,9 +74,14 @@ func _check(name: String) -> void:
 			speeds[part] = speed
 	var label := "%s_%s_%d" % [name, kicks.to_lower(), _press]
 	print("PASS FORM %s: chest back %.0f degrees, foot %.2f m high, jolt %.1f m/s, in the air %d pictures" % [label, back, high, jolt, flight])
-	_test(label + "_chest_over_the_ball", back < BACK_MOST)
-	_test(label + "_foot_stays_low", high < HIGH_MOST)
-	_test(label + "_no_jolt", jolt < JOLT_MOST)
+	if long:
+		_test(label + "_not_thrown_back", back < LONG_BACK_MOST)
+		_test(label + "_leg_goes_through", high > LONG_HIGH[0] and high < LONG_HIGH[1])
+		_test(label + "_stands_before_the_strike", planted)
+	else:
+		_test(label + "_chest_over_the_ball", back < BACK_MOST)
+		_test(label + "_foot_stays_low", high < HIGH_MOST)
+	_test(label + "_no_jolt", jolt < (LONG_JOLT_MOST if long else JOLT_MOST))
 	_test(label + "_on_his_feet", flight <= FLIGHT_MOST)
 
 

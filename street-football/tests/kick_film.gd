@@ -41,6 +41,11 @@ const CASES := {
 	"pass_side": {"kind": "pass", "hold": 6, "run": 1.0, "way": Vector3(0.3, 0.0, -1.0)},
 	"pass_stand": {"kind": "pass", "hold": 6, "run": 0.0, "way": Vector3(1.0, 0.0, -0.2)},
 	"through_run": {"kind": "through", "hold": 6, "run": 1.0, "way": Vector3(1.0, 0.0, -0.35)},
+	"cross_stand": {"kind": "pass", "hold": 30, "run": 0.0, "lofted": true, "way": Vector3(0.2, 0.0, 1.0), "at": Vector3(11.0, 0.0, -8.0)},
+	"cross_stand_face": {"kind": "pass", "hold": 30, "run": 0.0, "lofted": true, "move": Vector3(0.2, 0.0, 1.0), "way": Vector3(0.2, 0.0, 1.0), "at": Vector3(11.0, 0.0, -8.0)},
+	"cross_left": {"kind": "pass", "hold": 30, "run": 1.0, "lofted": true, "way": Vector3(0.4, 0.0, 0.9), "at": Vector3(9.0, 0.0, -8.5)},
+	"cross_right": {"kind": "pass", "hold": 30, "run": 1.0, "lofted": true, "way": Vector3(0.4, 0.0, -0.9), "at": Vector3(9.0, 0.0, 8.5)},
+	"cross_sprint": {"kind": "pass", "hold": 30, "run": 1.0, "sprint": true, "lofted": true, "way": Vector3(0.4, 0.0, 0.9), "at": Vector3(9.0, 0.0, -8.5)},
 	"lofted": {"kind": "pass", "hold": 30, "run": 0.0, "lofted": true, "way": Vector3(1.0, 0.0, -0.2)},
 	"lofted_run": {"kind": "pass", "hold": 30, "run": 1.0, "lofted": true, "way": Vector3(1.0, 0.0, -0.35)},
 }
@@ -67,6 +72,15 @@ func _ready() -> void:
 	for arg in OS.get_cmdline_user_args():
 		var parts := arg.split("=")
 		match parts[0]:
+			"set":
+				# set=animation.reach_inside_out:0.2,animation.kick_shapes.pass_long.back:30 : other numbers to try.
+				for change in parts[1].split(",", false):
+					var way := change.get_slice(":", 0).split(".")
+					var at: Variant = Config.get_section(way[0])
+					for k in range(1, way.size() - 1):
+						at = at[int(way[k])] if at is Array else at[way[k]]
+					var last: Variant = int(way[-1]) if at is Array else way[-1]
+					at[last] = float(change.get_slice(":", 1))
 			"out":
 				_out = parts[1]
 			"only":
@@ -161,7 +175,7 @@ func _play(name: String, contact: int) -> int:
 	a.reset_to(setup.get("at", Vector3(4.0 if shot else -9.0, 0.0, 0.0)), (setup.get("move", Vector3.RIGHT) as Vector3).normalized() if setup.has("at") else Vector3.RIGHT)
 	b.reset_to(a.position + Vector3(4.5, 0.0, 0.0) * float(setup["run"]) + way * (13.0 if setup.has("lofted") else 7.0)
 		+ (Vector3(0.0, 0.0, -7.0) if shot else Vector3.ZERO), Vector3.LEFT)
-	if setup.has("at"):
+	if setup.has("at") and shot:
 		# Alone in the picture: the teammate waits in his own half.
 		b.reset_to(Vector3(-8.0, 0.0, 0.0), Vector3.RIGHT)
 	a.set_selected(true)

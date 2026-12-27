@@ -156,9 +156,10 @@ func update_look(delta: float, part: float = 1.0) -> void:
 	# A held kick winds the body up: the shot or clearance, or the pass.
 	_animator.windup = ""
 	_animator.windup_amount = 0.0
-	_animator.pass_held = handling.held_kick.kind in ["pass", "through"] and not handling.held_kick.lofted
+	_animator.pass_held = handling.held_kick.kind in ["pass", "through"]
+	_animator.pass_long = handling.held_kick.lofted
 	if _animator.pass_held:
-		_animator.windup_side = KickStance.foot(self, "pass", handling.next_way)
+		_animator.windup_side = KickStance.foot(self, "pass_long" if _animator.pass_long else "pass", handling.next_way)
 	if handling.bar_shown():
 		_animator.windup = "kick" if handling.is_charging or handling.held_kick.kind == "clear" else "pass"
 		_animator.windup_amount = handling.bar_value()
