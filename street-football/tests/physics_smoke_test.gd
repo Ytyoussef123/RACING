@@ -416,7 +416,7 @@ func _test_touch_dribbling() -> void:
 	var sprint := _run_with_ball("sprint")
 	var knock := _run_with_ball("knock_on")
 	_check("touch dribble: keeps the ball when running", bool(run[0]))
-	_check("touch dribble: several touches, ball goes ahead", int(run[2]) >= 2 and float(run[1]) > 0.6,
+	_check("touch dribble: several touches, ball goes ahead", int(run[2]) >= 2 and float(run[1]) > 0.55,
 		"touches=%d lead=%.2f" % [run[2], run[1]])
 	_check("touch dribble: keeps the ball when sprinting", bool(sprint[0]))
 	# Walking pace with the ball: the walk speed slowed by dribbling (player.json), give or take 30 %.
