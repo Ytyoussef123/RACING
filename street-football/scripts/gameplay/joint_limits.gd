@@ -211,6 +211,15 @@ func _arm(i: int) -> void:
 			var turned := Quaternion(long, by) * upper * (_rest[arm[0]] as Quaternion)
 			_give(arm[0], turned, above)
 			_give(arm[1], fore, turned)
+	# Folded until the forearm meets the upper arm, no further: the sleeve came through it.
+	var folds := long.angle_to(lower)
+	var free := _r("limit_elbow_free", 126.0)
+	var over := maxf(0.0, folds - free)
+	if over > 0.001:
+		var room := _r("limit_elbow_fold", 141.0) - free
+		var back := over - room * (1.0 - exp(-over / room))
+		var axis := lower.cross(long).normalized()
+		_give(arm[1], Quaternion(axis, back) * _turn(arm[1]), _turn(arm[0]))
 	if int(arm[2]) >= 0:
 		# A palm turns with the whole forearm, not at the wrist: the forearm rolls with it for its share.
 		var around := _twist(_own(arm[2]), RIGHT)
