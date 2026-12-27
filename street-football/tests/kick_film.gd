@@ -174,6 +174,7 @@ func _play(name: String, contact: int) -> int:
 		if BodyDress.is_photo(p.model_scene().get_file().get_basename()):
 			a = p
 			break
+	DumpBones.dress(a)
 	var b: Player = ctx.teams[0].outfield()[3] if ctx.teams[0].outfield()[3] != a else ctx.teams[0].outfield()[2]
 	var way: Vector3 = (setup.get("way", Vector3.RIGHT) as Vector3).normalized()
 	var shot := str(setup["kind"]) == "shot"
@@ -319,13 +320,8 @@ func _measure(p: Player, at: float, n: Dictionary) -> void:
 
 
 func _joints(name: String, p: Player, frame: int) -> Dictionary:
-	var s := ModelLibrary.find(p.get_node("Body"), "Skeleton3D") as Skeleton3D
 	var row := {"case": name, "frame": frame, "place": [p.position.x, p.position.z], "ball": [_game.ctx.ball.position.x, _game.ctx.ball.position.y, _game.ctx.ball.position.z], "side": p._animator.side}
-	for bone: String in ["Hips", "Spine2", "Head", "LeftArm", "LeftForeArm", "LeftHand", "RightArm", "RightForeArm", "RightHand",
-			"LeftUpLeg", "LeftLeg", "LeftFoot", "LeftToeBase", "RightUpLeg", "RightLeg", "RightFoot", "RightToeBase"]:
-		var at := s.global_transform * s.get_bone_global_pose(p._animator.model._bones[bone])
-		var q := at.basis.orthonormalized().get_rotation_quaternion()
-		row[bone] = [at.origin.x, at.origin.y, at.origin.z, q.x, q.y, q.z, q.w]
+	DumpBones.write(row, p)
 	return row
 
 

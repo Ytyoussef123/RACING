@@ -34,6 +34,7 @@ Last change: 2026-12-27, a second cross, for both wings (branch `claude/wing-cro
 - Motion lab cases `cross_stand` and `cross_run`; series `series_cross`; `tests/lofted_pass_test.tscn`, `tests/feet_test.tscn`.
 
 ## History (newest first)
+- 2026-12-27: every cross from a wing is struck with the outside leg (`CrossKick.wing_foot`, `cross_foot_min_x`, `_min_z`, `_min_inward`), the usual crosses too. Why: the user saw the right leg cross from the left wing.
 - 2026-12-27: `cross_wing` from the right wing too. Why: the user liked it and said yes to both wings.
 - 2026-12-27: `cross_wing` added, left wing. Why: the user sent a cross from the wing filmed from three sides and wants it beside the one the game had, human, joined to the run.
 - 2026-12-24: created. Why: the user wants one movement standing and one running, and sent a video of each.

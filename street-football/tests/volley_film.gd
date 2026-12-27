@@ -93,6 +93,7 @@ func _play(name: String, contact: int) -> int:
 		if BodyDress.is_photo(p.model_scene().get_file().get_basename()):
 			a = p
 			break
+	DumpBones.dress(a)
 	var b: Player = men[3] if men[3] != a else men[2]
 	a.reset_to(setup["striker"], Vector3.RIGHT)
 	b.reset_to(setup["crosser"], Vector3.RIGHT)
@@ -243,14 +244,9 @@ func _to_meet(a: Player, ctx: MatchContext, running: bool) -> Vector3:
 
 
 func _joints(name: String, p: Player, frame: int) -> Dictionary:
-	var s := ModelLibrary.find(p.get_node("Body"), "Skeleton3D") as Skeleton3D
 	var ball: Vector3 = _game.ctx.ball.position
 	var row := {"case": name, "frame": frame, "ball": [ball.x, ball.y, ball.z]}
-	for bone: String in ["Hips", "Spine2", "Head", "LeftArm", "LeftForeArm", "LeftHand", "RightArm", "RightForeArm", "RightHand",
-			"LeftUpLeg", "LeftLeg", "LeftFoot", "LeftToeBase", "RightUpLeg", "RightLeg", "RightFoot", "RightToeBase"]:
-		var at := s.global_transform * s.get_bone_global_pose(p._animator.model._bones[bone])
-		var q := at.basis.orthonormalized().get_rotation_quaternion()
-		row[bone] = [at.origin.x, at.origin.y, at.origin.z, q.x, q.y, q.z, q.w]
+	DumpBones.write(row, p)
 	return row
 
 

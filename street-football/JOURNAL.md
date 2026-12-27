@@ -19,6 +19,11 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
+### 2026-12-27: audit of the bodies and of every movement, tools kept (no APK: the user said to wait)
+- Asked by the user: a whole audit first, then the corrections. `tools/motion_lab/shape.py` (the skin: volume, stretch, folds), `tools/motion_lab/moves.py` (joints beyond a person's limits, a joint that flips in one picture, back, feet, balance, look), `tools/players/body_parts.py` (each man against his model file, part by part), `tests/skin_look.tscn` (close pictures of the skin at any moment, lit from the side).
+- Found: the foot flips over in one picture in 15 movements; man_1 and man_2 are 7 and 8 cm too wide at the shoulders and about 5 cm too thin at the belly (`Athlete` in `photo_player.py`), man_0 is as his model; knees keep down to 35 % of their thickness, one level of the back takes up to 86 degrees. The corrections follow.
+- A cross from a wing is struck with the outside leg whichever movement plays (`CrossKick.wing_foot`): from the left wing he used his right leg when he was not running. Test in `lofted_pass_test`.
+
 ### 2026-12-27: a hard pass from in front stops at his foot (no APK: the user said to wait)
 - Taken while it was already at his foot (between two pictures), a fast ball was played only 0.1 s later: it had gone through his legs, up to 0.85 m behind him, and in 4 of 36 cases it was lost. Now it is played at once (`Dribbling.update`). New check in `dribble_test`: 36 passes at 8, 12 and 15 m/s, none behind him, none lost.
 - Look: his foot goes out to the ball when it comes (`receive_reach_from`), it is not held out for it. Not tested on a phone.
