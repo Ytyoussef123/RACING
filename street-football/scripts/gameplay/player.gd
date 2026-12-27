@@ -190,6 +190,11 @@ func animate_dive(toward: Vector3) -> void:
 	animate("dive", 1.0 if (toward - position).dot(right_dir) >= 0.0 else -1.0)
 
 
+## The movement of a control is being played: its foot is already on its way to the ball.
+func is_controlling() -> bool:
+	return _animator.playing("receive")
+
+
 func is_diving() -> bool:
 	return _animator.playing("dive")
 

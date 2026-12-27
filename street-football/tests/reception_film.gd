@@ -21,6 +21,8 @@ const CASES := {
 	"ground_stand": {"from": Vector3(9.0, 0.0, -2.0), "run": Vector3.ZERO, "then": Vector3.RIGHT},
 	"ground_front": {"from": Vector3(11.0, 0.0, -2.0), "run": Vector3.RIGHT, "then": Vector3.RIGHT, "start": Vector3(-3.0, 0.0, 0.0)},
 	"ground_side": {"from": Vector3(2.0, 0.0, -9.0), "run": Vector3.RIGHT, "then": Vector3.RIGHT, "start": Vector3(-3.0, 0.0, 0.0)},
+	"ground_fast_side": {"from": Vector3(4.0, 0.0, -14.0), "run": Vector3.RIGHT, "then": Vector3.RIGHT, "start": Vector3(-3.0, 0.0, 0.8)},
+	"ground_fast_behind": {"from": Vector3(-13.0, 0.0, -6.0), "run": Vector3.RIGHT, "then": Vector3.RIGHT, "start": Vector3(-3.0, 0.0, 0.8)},
 	"ground_behind": {"from": Vector3(-9.0, 0.0, -4.0), "run": Vector3.RIGHT, "then": Vector3.RIGHT, "start": Vector3(-3.0, 0.0, 0.0)},
 }
 

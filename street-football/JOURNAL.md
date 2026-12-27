@@ -23,8 +23,8 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 - User, after testing 0.9.18: the big defender receives with the new natural animation, the others still play the old one; all players must use the new one.
 - Cause: nothing depended on the player. `FirstTouch.movement` played `receive_front` (his recorded control) only for a ball from in front to a man slower than 2.5 m/s. The defender waits, the others receive on the run. In four filmed matches, controls on the ground: 7 new, 87 old `receive`. Now 135 of 135 new.
 - Fix: `player.json` `first_touch_clip` "receive_front" for every control on the ground; `first_touch_front_degrees` and `first_touch_front_speed` removed. A ball taken by surprise still in the air plays `receive_air`; the raised-foot control of a cross is unchanged.
-- Also fixed: running onto a fast pass, the ball went through his legs and was lost (`Dribbling.update`). `ModelDriver` lets the controlling foot go as fast as a kicking foot.
-- New `tests/reception_film.tscn` and `tests/reception_test.tscn` (new CI step): old code fails 18 of 32, now 0. All 21 other suites: 0 failures. Not tested on a phone. Branch `claude/project-thread-1kwv6j`.
+- Also fixed: running onto a fast pass, the ball went through his legs and was lost; the same for a fast pass that crosses his way (`Dribbling.update`, found with the dribbling thread). `ModelDriver` lets the controlling foot go as fast as a kicking foot.
+- New `tests/reception_film.tscn` and `tests/reception_test.tscn` (new CI step), 10 situations: the first 8 failed 18 of 32 with the old code, now 0. All 21 other suites: 0 failures. Not tested on a phone. Branch `claude/project-thread-1kwv6j`.
 
 ### 2026-12-26: 0.9.18 (code 27), APK built
 - User: "Generate the apk". Joined into `claude/project-thread-wwzhm6`: `claude/project-thread-fm1zba` (natural running and kicking), `claude/project-thread-htee3s` (City Night), `claude/project-thread-80ye0n` (new app icon and loading picture). Only `JOURNAL.md` and `testing-and-ci.md` conflicted.
