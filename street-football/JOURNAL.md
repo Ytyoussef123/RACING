@@ -68,6 +68,12 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 - Game: `kick_power` plays the new clip `frappe_lourde_video` (contact 0.45 s) when the bar is above `kick_swing_power_shot` 0.5 (was 0.6 and more), also for a first-time shot. It holds its own swing, arms and lean, so its `kick_shapes` are 0; the legs run again at 0.36 / 0.6 s after the ball, because he leaps and lands on the kicking foot. Low, curl and chip slides keep their movement; at 50 % or less the shot is as before. Only the last 0.12 s of the run-up play, so the button is as fast as before: 8 frames in all 14 films (7 strides, run and sprint), foot 0 to 2 cm from the ball.
 - All CI test suites pass. New checks in `shot_types_test`. Not tested on a phone. Branch `claude/hard-shot` (from `claude/thigh-volume`).
 
+### 2026-12-27: the volley, both feet, after a cross (no APK: the user said to wait)
+- User: an AI video of a first-time volley and its DeepMotion file; after the side-by-side ("That's good"): put it in the game, right and left leg, seen from the back and the side, and in a match after a cross from a teammate out wide and a little behind the striker.
+- The DeepMotion file lagged his video by about 0.08 s during the swing; it was re-timed to the video (key moments within a frame), then made into `volee_deepmotion` (2.5 times faster: the video is in slow motion).
+- `Volley` (new): a shot asked while the ball is in the air coming to him is volleyed first time with the foot on the ball's side; the movement starts 0.3 s before; his last steps and, in the last 0.25 s, the ball's flight are corrected a little so that the foot meets it (6 to 14 cm in the films). Standing foot as in the video. The computer's players do not volley.
+- `tests/volley_film.tscn` (new): a teammate crosses (the game's own cross, a tap) from the right or left wing, 3.5 m behind the striker; films from four sides and the match camera. `tests/clip_film.tscn` (new): a recorded movement on one of our men beside its video. All CI suites: see the summary. Not tested on a phone. Branch `claude/volley`, from `claude/wing-cross`.
+
 ### 2026-12-27: the new cross plays from both wings (no APK: the user said to wait)
 - User, after the videos of the left wing: "Good I like it", in answer to playing it from the right wing too.
 - `cross_wing_sides` is now left and right: with the right foot on the right wing, as in his videos. The usual cross stays for every other lofted pass (`docs/features/crossing.md`).

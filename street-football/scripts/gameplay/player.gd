@@ -43,6 +43,8 @@ var energy: float = 1.0
 var sprinting: bool = false
 ## Keeper only: the ball is in his hands (KeeperHands), and for how long (seconds).
 var ball_in_hands: bool = false
+## The foot of the volley in progress (+1 right, -1 left), set by Volley (look: KickStance.foot).
+var volley_side: float = 1.0
 var hands_time: float = 0.0
 ## Keeper only: seconds since he began to put the ball down (below 0: he is not putting it down).
 var place_time: float = -1.0

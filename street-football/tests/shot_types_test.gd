@@ -24,6 +24,7 @@ func _ready() -> void:
 	_test_hard_shot()
 	_test_hard_shots_vary()
 	_test_either_leg()
+	_test_volley()
 	print("SHOT TYPES TESTS DONE: %d failure(s)" % _failures)
 	get_tree().quit(1 if _failures > 0 else 0)
 
@@ -38,6 +39,27 @@ func _check(test_name: String, ok: bool, detail: String = "") -> void:
 
 ## [ctx, shooter, home, away, keeper]: the shooter holds the ball at `at` facing +x; the away
 ## keeper stands `keeper_out` m off his line (x = +18 goal).
+## The volley (Volley.meeting): a ball coming down from his right toward the recorded foot is met by the right foot,
+## from his left by the left one; a ball passing high over him is not volleyed.
+func _test_volley() -> void:
+	var setup := _setup(Vector3(12.0, 0.0, 0.0))
+	var ctx: MatchContext = setup[0]
+	var shooter: Player = setup[1]
+	ctx.possession.release(ctx.ball)
+	var way := Vector3.RIGHT
+	for side: float in [1.0, -1.0]:
+		var spot := Volley.contact_point(shooter.position, way, side)
+		var flat := Vector3(2.0, 0.0, -8.0 * side)
+		ctx.ball.place(spot - flat * 0.4 + Vector3.UP * (0.35 + 0.4 + 0.5 * 9.81 * 0.16))
+		ctx.ball.velocity = flat + Vector3.DOWN
+		var meet := Volley.meeting(shooter, ctx, way)
+		_check("volley: a ball from his %s is met by his %s foot" % ["right" if side > 0.0 else "left", "right" if side > 0.0 else "left"],
+			not meet.is_empty() and float(meet["side"]) == side and absf(float(meet["t"]) - 0.4) < 0.1 and float(meet["miss"]) < 0.15, str(meet))
+	ctx.ball.place(shooter.position + Vector3(-1.0, 2.5, 3.0))
+	ctx.ball.velocity = Vector3(2.0, 0.5, -8.0)
+	_check("volley: a ball high over him is not volleyed", Volley.meeting(shooter, ctx, way).is_empty())
+
+
 func _setup(at: Vector3, keeper_out: float = 1.0) -> Array:
 	for p in _nodes:
 		p.queue_free()
