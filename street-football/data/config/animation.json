@@ -378,6 +378,7 @@
 	"stance_step_lift": 0.12,
 	"stance_leg_reach": 0.97,
 	"stance_wait_height": 0.1,
+	"receive_reach_from": 0.3,
 	"receive_hold_seconds": 0.18,
 	"receive_air_hold_seconds": 0.3,
 	"receive_run_weight": 0.3,

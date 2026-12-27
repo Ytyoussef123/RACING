@@ -337,6 +337,9 @@ func _reach_for_ball() -> void:
 			limbs.foot_lands = time > contact
 			if time < contact:
 				w = pow(clampf(1.0 - (contact - time) / _n("touch_reach_seconds", 0.16), 0.0, 1.0), 2.0)
+		if not touch_again and time < contact and _a.action == "receive":
+			# He waits on both feet: the foot goes out to the ball when it comes, it is not held out for it.
+			w = smoothstep(_n("receive_reach_from", 0.4), 1.0, time / contact)
 		if not touch_again and time < contact and _a.action in SHOTS:
 			# The leg swings back first: the foot goes to the ball in the last part.
 			var late := float(HardShot.value(_a.clip, "hard_reach_from", 0.65)) if HardShot.is_one(_a.action) else _n("reach_kick_from", 0.5)

@@ -125,6 +125,9 @@ func update(player: Player, ctx: MatchContext, delta: float, kick_waiting: bool,
 	var player_along := maxf(0.0, Steering.flat(player.motion.velocity).dot(dir))
 	if _fresh:
 		_fresh = false
+		# A fast ball that is already at his foot as he takes it: played now, a moment later it is through his legs.
+		var closing_in := ball_vel - Steering.flat(player.motion.velocity)
+		_was_rolling = _was_rolling or closing_in.length() > _cfg("first_touch_min_speed", 4.0) and to_ball.dot(closing_in) < 0.0
 		if not kick_waiting and (_was_rolling or to_ball.dot(dir) < _cfg("dribble_first_touch_ahead", 0.35)) \
 				and dist <= _cfg("dribble_first_touch_reach", 1.2):
 			if not _was_rolling:

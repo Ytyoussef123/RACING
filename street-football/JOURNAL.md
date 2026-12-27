@@ -19,6 +19,10 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
+### 2026-12-27: a hard pass from in front stops at his foot (no APK: the user said to wait)
+- Taken while it was already at his foot (between two pictures), a fast ball was played only 0.1 s later: it had gone through his legs, up to 0.85 m behind him, and in 4 of 36 cases it was lost. Now it is played at once (`Dribbling.update`). New check in `dribble_test`: 36 passes at 8, 12 and 15 m/s, none behind him, none lost.
+- Look: his foot goes out to the ball when it comes (`receive_reach_from`), it is not held out for it. Not tested on a phone.
+
 ### 2026-12-27: bending his run, he takes the ball with him (no APK: the user said to wait)
 - Running left and right, each touch sent the ball straight on while he turned: it slipped up to 0.85 m to his side, he threw a leg after it and his whole body whipped round (up to 1066 degrees/s). Now the touch goes into the bend, and the foot takes the ball back while it is still near. Measured in the same run: at most 0.43 m to his side, body at most 138 degrees/s; in a full circle 0.92 -> 0.33 m.
 - **This changes the game, not only the look: the ball stays closer when he bends his run, walking or running.** Not in a sprint, nor after a flick of the stick. `dribble_stress` (900 runs): not lost more, nor left behind more.

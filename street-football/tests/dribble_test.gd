@@ -20,6 +20,7 @@ func _ready() -> void:
 			"run_onto_ball_beside", "sprint_onto_ball_beside", "sprint_onto_ball_crossing", "run_onto_ball_behind_side"]:
 		_scenario(scenario)
 	_touch_lengths()
+	_fast_passes()
 	print("DRIBBLE TESTS DONE: %d failure(s)" % _failures)
 	get_tree().quit(1 if _failures > 0 else 0)
 
@@ -132,6 +133,39 @@ func _scenario(scenario: String) -> void:
 	var detail := "kept=%s behind_frames=%d most_behind=%.2f max_ahead=%.2f" % [kept, behind_frames, -worst, max_ahead]
 	print("DRIBBLE ", scenario, ": ", detail)
 	_check("dribble %s: the ball is never left behind" % scenario, kept and behind_frames == 0, detail)
+
+
+## He runs to a ball played hard at him, then on with it.
+func _fast_passes() -> void:
+	var worst := 0.0
+	var lost := 0
+	for speed: float in [8.0, 12.0, 15.0]:
+		for n in range(12):
+			var home := _make_team(0, 1.0)
+			var player := _spawn(home, Vector3(-10.0, 0.0, 0.0), Vector3.RIGHT)
+			var ctx := MatchContext.new()
+			ctx.court = CourtData.load_court("cage_concrete")
+			ctx.add_team(home)
+			ctx.ball = BallPhysics.new()
+			# At another place between two pictures each time.
+			ctx.ball.place(Vector3(-4.0 + n * 0.025, float(Config.get_value("ball", "radius", 0.11)), 0.0))
+			ctx.ball.velocity = Vector3(-speed, 0.0, 0.0)
+			ctx.possession.last_kick_kind = "pass"
+			ctx.possession.kick_count += 1
+			var had := false
+			for i in range(90):
+				player.intent = PlayerIntent.new()
+				player.intent.move = Vector3.RIGHT
+				DribbleAssist.adjust(player, ctx)
+				player.move(DT, ctx.court, ctx.possession.holder == player)
+				player.handling.update(DT, player, ctx)
+				ctx.ball.step(DT)
+				had = had or ctx.possession.holder == player
+				if had:
+					worst = maxf(worst, player.position.x - ctx.ball.position.x)
+			lost += 0 if ctx.possession.holder == player else 1
+			player.free()
+	_check("a fast pass from in front stops at his foot, never through his legs", worst < 0.2 and lost == 0, "behind=%.2f lost=%d" % [worst, lost])
 
 
 ## Long touches in a straight sprint, short ones once he slows down or turns, whenever he does it
