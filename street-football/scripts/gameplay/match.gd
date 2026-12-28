@@ -55,6 +55,11 @@ func _ready() -> void:
 		add_child(_night)
 		_night.build(ctx, _builder, $Sun, $WorldEnvironment, _ball)
 		_effects.dust_color = _night.dust_color()
+	elif SnowMatch.wanted(ctx.court):
+		var snow := SnowMatch.new()
+		add_child(snow)
+		snow.build(ctx, _builder, $Sun, $WorldEnvironment)
+		_effects.dust_color = SnowMatch.dust_color()
 	_input = HumanInput.new(_touch)
 	if not MatchSetup.test_mode:
 		_human = HumanControl.new(ctx.teams[0])

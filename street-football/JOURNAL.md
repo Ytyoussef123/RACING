@@ -19,6 +19,12 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
+### 2026-12-28: snow court "Mountain Snow" (no APK: the user has not asked for a new one)
+- The user asked for another pitch with snow, stylish, and to see it first. Two looks shown from the match camera (the street by night, the mountain in a low sun); he chose "Neige en montagne". The night street is not in the game.
+- A sixth court, free, after City Night in the list. Look only: `snow_test` plays the same match as on the day court. Details: `docs/features/snow-court.md`.
+- White shirts were hard to see on the sunny snow: the snow is a little darker and more of it is in blue shade.
+- Based on 0.9.19 (`e39cce3`). Not tested on a phone.
+
 ### 2026-12-27: 0.9.19 (code 28), APK built
 - User: "You can generate the APK now." `claude/joined-0919` moved forward to `claude/smooth-movements` (5aaf84b), which already held everything joined. All branches listed first: no finished work of the game is missing. Left out, not approved yet: the new team screen, the snow pitch.
 - In it since 0.9.18: the 4 problems of the 0.9.18 phone test, dodge and roulette on SPRINT, hard shots a, b, c, curled shot, either leg, volley, cross from both wings, 1-2-1 team sheet, every movement made smoother, the bodies of the defender and the winger as in the user's models.

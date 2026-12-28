@@ -15,6 +15,7 @@ feature, so the last change to one feature is found in one place.
 |---|---|
 | Ball physics, courts, walls, goals | [ball-physics.md](ball-physics.md) |
 | Rainy night court ("City Night") | [night-court.md](night-court.md) |
+| Snow court ("Mountain Snow") | [snow-court.md](snow-court.md) |
 | Player movement, speed, stamina, collisions | [player-movement.md](player-movement.md) |
 | Dribbling (touches, turns, ball at the feet, steals) | [dribbling.md](dribbling.md) |
 | Passing, through passes, receiving | [passing-and-receiving.md](passing-and-receiving.md) |
