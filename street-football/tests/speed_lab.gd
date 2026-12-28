@@ -127,6 +127,7 @@ func _end() -> void:
 
 func _process(_delta: float) -> void:
 	# Not what this computer manages: the same bodies at every run.
+	FrameRate.stop_watching()
 	FrameRate.full_motion = not _slow
 	_picture_from = Time.get_ticks_usec()
 
