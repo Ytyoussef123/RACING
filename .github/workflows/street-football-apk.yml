@@ -275,6 +275,16 @@ jobs:
             exit 1
           fi
 
+      - name: Chip pass tests (headless)
+        run: |
+          godot --headless --path "$PROJECT_DIR" res://tests/chip_pass_test.tscn --quit-after 6000 2>&1 | tee chip_pass.log
+          grep -E "CHIP PASS |TEST (PASS|FAIL)" chip_pass.log || true
+          if ! grep -q "CHIP PASS TESTS DONE: 0 failure" chip_pass.log; then
+            echo "::error::Chip pass tests failed or did not finish (see above)."
+            awk '/SCRIPT ERROR|ERROR:/ && !seen[$0]++' chip_pass.log | head -30
+            exit 1
+          fi
+
       - name: Pass form tests (headless)
         run: |
           godot --headless --path "$PROJECT_DIR" res://tests/pass_form_test.tscn --quit-after 6000 2>&1 | tee pass_form.log

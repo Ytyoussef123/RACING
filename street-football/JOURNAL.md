@@ -19,6 +19,16 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
+### 2026-12-28 (3): the user's small chips, from the wings and straight on (first version; waiting for his yes, no APK until he asks)
+- He made four Mixamo files on his detailed player ("Chip" to "Chip 3") and asked for "the chips from the wings" and "un petit centre en avant". Two movements, each also mirrored by him: one across the body, one straight on. Extra moves: today's crosses, lofted passes and chip shot stay.
+- No new button: a lofted pass with a short bar (at most 15 m), on the run. A longer bar gives today's crosses. Details and numbers: `docs/features/crossing.md`.
+- His body is the one of his files: he never leans more to the front than there (hips to neck at most 7 degrees straight on, 7 in the file; 17 from the wing, 24 in the file; chest and neck the same). Checked at 5 to 13 strides, jog, run, sprint, both legs, wide and far, on the three men and on his detailed one.
+- The ball leaves 0.17 to 0.3 s after the finger straight on (0.13 today) and 0.2 to 0.33 s from the wing: his last step comes first. Same flight as before.
+- Balance over the same 6 matches: 12 goals (10 before), 6.0 shots a match (5.5), 72 % of the passes arrive (73 %).
+- Every other movement: 0.00 mm of difference. New suite `tests/chip_pass_test` (31 suites): 0 failures. Branch `claude/chipped-crosses`, from `claude/jogging-shot`. Not tested on a phone.
+- Corrected on the way: a leg thrown behind him at some strides, a standing foot that slid 10 to 30 cm at a sprint (6 cm at most now), a foot on top of the ball, calves that went through each other from the wing (`docs/method/movements.md`).
+- Seen on the way, not changed: `hard_run_phase` written in `hard_shots` and `hard_others` is not read, `HardShot.landing` takes the common one (0.93).
+
 ### 2026-12-28 (2): the jogging shot no longer leans to the front (in the next version: he said yes at 14:03; no APK until he asks)
 - The user on the film: "that's good... only one thing... the back you make it a little bit inclined to the front... You should not."
 - Measured against his file, picture by picture, both legs. At the ball the back was right (0 degrees). While the leg goes up he tipped 13 to 15 degrees to the front, 5 in his file. Three causes, all ours: he runs on at 3.4 m/s over a foot that stands (his man slows down to 2.2), our limit of the waist held the hips back, and the look at the ball bowed the neck.

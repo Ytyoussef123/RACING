@@ -34,7 +34,12 @@ TAKES = {"passe_longue_deepmotion": dict(kick="Right", after=.07, contact=.45, l
          # The foot is lowest and fastest at picture 24.5. His two other files are this one mirrored, and mirrored on the spot.
          "frappe_footing": dict(kick="Right", hit=24.5 / 60, way=True, hop=True, contact=.4, length=1.29, slowed=1.0,
                                 # His left hand went 2 cm into the thigh that comes up (pictures 30 to 36): that arm is a little higher there.
-                                lift=dict(arm="Left", degrees=5, at=(.42, .52, .6, .72)))}
+                                lift=dict(arm="Left", degrees=5, at=(.42, .52, .6, .72))),
+         # The user's little chips on the run (2026-12-28, Mixamo "Chip" to "Chip 3", made on his detailed player): real speed. There is no ball
+         # in the files: it is where the toes get under it, low and still fast, just after the foot is fastest (pictures 28 and 23).
+         # Chip (1 is its mirror): the ball goes 40 degrees across him, to his left. Chip 3 (2 is its mirror): straight on.
+         "pique_aile": dict(kick="Right", hit=30.6 / 60, way=True, hop=True, contact=.45, length=1.4, slowed=1.0),
+         "pique_devant": dict(kick="Right", hit=24.6 / 60, way=True, hop=True, contact=.4, length=1.4, slowed=1.0)}
 
 
 def read_bvh(path):

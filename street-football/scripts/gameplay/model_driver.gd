@@ -5,7 +5,7 @@ extends RefCounted
 ## Reads PlayerAnimator, which keeps the state. Numbers: data/config/animation.json.
 
 ## The kicks whose leg goes on through the ball.
-const SHOTS: Array[String] = ["kick", "kick_power", "kick_hard", "kick_curl", "kick_placed", "kick_long", "kick_keeper", "chip"]
+const SHOTS: Array[String] = ["kick", "kick_power", "kick_hard", "kick_curl", "kick_placed", "kick_long", "kick_keeper", "chip", ChipPass.WING, ChipPass.AHEAD]
 
 var _model: ModelBody
 var _a: PlayerAnimator
@@ -143,7 +143,7 @@ func update(delta: float, speed: float, forward: float, sideways: float, facing:
 	if absf(sideways) > 0.3 and _model.guard < 0.05:
 		_model.guard_side = signf(sideways)
 	limbs.travel = move_toward(limbs.travel, 0.0 if side_steps != 0.0 or TurnBack.playing(_a) else (_a.travel + _stance.turn * _legs_run() + _behind) * _a.move, delta * _n("travel_turn_rate", 9.0))
-	if _a.action == WingCross.ACTION or _a.action == Volley.ACTION:
+	if _a.action == WingCross.ACTION or _a.action == Volley.ACTION or ChipPass.is_one(_a.action):
 		# His hips and chest are where the movement puts them.
 		limbs.travel *= 1.0 - _model.action_weight * smoothstep(0.0, 0.08 if _a.action == WingCross.ACTION else maxf(0.08, _a.lead), _a.action_time)
 	limbs.standing = 1.0 - _a.move
@@ -179,7 +179,7 @@ func update(delta: float, speed: float, forward: float, sideways: float, facing:
 	_model.action_weight = 1.0 if not _a.action in ["receive", "receive_air"] else lerpf(1.0, _n("receive_run_weight", 0.3), smoothstep(1.2, 3.5, speed))
 	if _a.action == WingCross.ACTION:
 		_model.action_weight = WingCross.weight(_a.action_time - _a.lead, speed)
-	elif _a.action in ["pass", "pass_long", "kick", "kick_power", "kick_hard", "kick_curl", "kick_placed", "kick_long", "chip", "volley"] or _a.clip == "receive_front":
+	elif _a.action in ["pass", "pass_long", "kick", "kick_power", "kick_hard", "kick_curl", "kick_placed", "kick_long", "chip", "volley", ChipPass.WING, ChipPass.AHEAD] or _a.clip == "receive_front":
 		# Standing, the leg goes on after the ball to the end; running, his legs run again sooner.
 		_model.action_weight = 1.0 - smoothstep(1.2, 3.5, speed) * smoothstep(_run_again("kick_run_through", 0.16), _run_again("kick_run_out", 0.4), _a.action_time - _a.lead)
 		if _stance.in_stride:
@@ -424,8 +424,14 @@ func _reach_for_ball() -> void:
 		if not touch_again and _a.action in SHOTS and time > contact:
 			# The leg goes on through the ball, it does not stop where the ball was.
 			limbs.foot_follows = true
-			limbs.foot_rises = true
+			# After a chip on the run it goes down, he lands on it.
+			limbs.foot_rises = not ChipPass.is_one(_a.action)
+			limbs.foot_lands = ChipPass.is_one(_a.action)
 			w = 1.0 - smoothstep(0.0, float(HardShot.value(_a.clip, "hard_reach_out", _n("reach_kick_out", 0.2))), time - contact)
+		if not touch_again and ChipPass.is_one(_a.action):
+			# His toes come under the back of the ball, not into it.
+			limbs.foot_goal -= _a.kick_way * float(HardShot.value(_a.clip, "chip_toes_behind", 0.0)) \
+				+ Vector3.UP * float(HardShot.value(_a.clip, "chip_toes_under", 0.0))
 		if not touch_again and _a.action == Volley.ACTION:
 			# The recording brings the foot across to the ball: only what is missing is added at the end, and it goes on through.
 			limbs.foot_follows = time > contact

@@ -131,7 +131,7 @@ func _touching(a: PlayerAnimator) -> bool:
 
 ## He has just sent a pass or a cross: his eyes go back to where he sent it.
 func _sent(a: PlayerAnimator) -> bool:
-	return a.action in ["pass", "pass_long", "cross_wing"] and a.kick_way != Vector3.ZERO \
+	return a.action in ["pass", "pass_long", "cross_wing", ChipPass.WING, ChipPass.AHEAD] and a.kick_way != Vector3.ZERO \
 		and a.action_time < a.lead + _n("look_sent_seconds", 0.8)
 
 
