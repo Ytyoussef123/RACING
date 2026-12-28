@@ -275,6 +275,16 @@ jobs:
             exit 1
           fi
 
+      - name: Real player tests (headless)
+        run: |
+          godot --headless --path "$PROJECT_DIR" res://tests/real_player_test.tscn --quit-after 3000 2>&1 | tee real_player.log
+          grep -E "TEST (PASS|FAIL)" real_player.log || true
+          if ! grep -q "REAL PLAYER TESTS DONE: 0 failure" real_player.log; then
+            echo "::error::Real player tests failed or did not finish (see above)."
+            awk '/SCRIPT ERROR|ERROR:/ && !seen[$0]++' real_player.log | head -30
+            exit 1
+          fi
+
       - name: Pass form tests (headless)
         run: |
           godot --headless --path "$PROJECT_DIR" res://tests/pass_form_test.tscn --quit-after 6000 2>&1 | tee pass_form.log

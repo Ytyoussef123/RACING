@@ -135,6 +135,9 @@ CAMERA_WIDE,Wide,Large
 ON,On,Oui
 OFF,Off,Non
 SETTING_PITCH_SIZE,Pitch size,Taille du terrain
+SETTING_MODEL,Kanderé's model,Modèle de Kanderé
+MODEL_REAL,Real model,Vrai modèle
+MODEL_LIGHT,Light model,Modèle léger
 SETTING_SOUND,Sound,Sons
 SETTING_MUSIC,Music,Musique
 SKILL_STEP_OVER,Step-over!,Passement de jambes !

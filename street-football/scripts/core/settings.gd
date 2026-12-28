@@ -1,6 +1,6 @@
 extends Node
 ## Autoload "Settings": the player's preferences (language, FPS counter, touch button size, sound,
-## camera view, pitch size), saved on the device in user://settings.cfg. Adds the FPS overlay on top of every screen.
+## camera view, pitch size, bodies), saved on the device in user://settings.cfg. Adds the FPS overlay on top of every screen.
 
 const SAVE_PATH := "user://settings.cfg"
 const FPS_OVERLAY := preload("res://scenes/ui/fps_overlay.tscn")
@@ -20,6 +20,8 @@ var shadows_on: bool = true
 var camera_view: String = ""
 ## Size of the pitch in the next matches: a key of match.json -> pitch_sizes ("small", "medium", "large").
 var pitch_size: String = ""
+## The user's players wear their full models (body.json real_men) in the next matches; off: the lighter bodies.
+var real_bodies: bool = true
 
 var _fps_overlay: CanvasLayer
 
@@ -27,6 +29,7 @@ var _fps_overlay: CanvasLayer
 func _ready() -> void:
 	camera_view = str(Config.get_value("camera", "default_preset", "normal"))
 	pitch_size = str(Config.get_value("match", "default_pitch_size", "medium"))
+	real_bodies = bool(Config.get_value("body", "default_real_bodies", true))
 	_load()
 	if not language.is_empty():
 		TranslationServer.set_locale(language)
@@ -72,6 +75,11 @@ func set_pitch_size(size_key: String) -> void:
 	save()
 
 
+func set_real_bodies(on: bool) -> void:
+	real_bodies = on
+	save()
+
+
 func set_music_on(on: bool) -> void:
 	music_on = on
 	Sfx.refresh_music()
@@ -99,6 +107,7 @@ func save() -> void:
 	file.set_value("display", "camera", camera_view)
 	file.set_value("display", "shadows", shadows_on)
 	file.set_value("match", "pitch_size", pitch_size)
+	file.set_value("match", "real_bodies", real_bodies)
 	file.save(SAVE_PATH)
 
 
@@ -114,6 +123,7 @@ func _load() -> void:
 	commentary_on = bool(file.get_value("audio", "commentary_on", true))
 	shadows_on = bool(file.get_value("display", "shadows", true))
 	camera_view = str(file.get_value("display", "camera", camera_view))
+	real_bodies = bool(file.get_value("match", "real_bodies", real_bodies))
 	var saved_size := str(file.get_value("match", "pitch_size", pitch_size))
 	if (Config.get_value("match", "pitch_sizes", {}) as Dictionary).has(saved_size):
 		pitch_size = saved_size

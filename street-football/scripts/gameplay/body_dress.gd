@@ -50,9 +50,16 @@ static func home_man(who: String) -> String:
 	return str((_cfg("home_men", {}) as Dictionary).get(who, ""))
 
 
-## The body of a player of My Crew: his own man, or the one the others share.
+## His full model, with every point of the file the user made (real_men), if the user plays with it.
+static func real_man(player_id: String) -> String:
+	return str((_cfg("real_men", {}) as Dictionary).get(player_id, "")) if Settings.real_bodies else ""
+
+
+## The body of a player of My Crew: his full model, his own man, or the one the others share.
 static func crew_man(player_id: String) -> String:
-	var own := home_man(player_id)
+	var own := real_man(player_id)
+	if own.is_empty():
+		own = home_man(player_id)
 	return own if not own.is_empty() else str(_cfg("home_body", ""))
 
 

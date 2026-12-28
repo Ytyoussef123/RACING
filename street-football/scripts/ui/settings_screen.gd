@@ -1,5 +1,5 @@
 extends MenuScreen
-## Settings: language, pitch size, camera view, sound, size of the touch buttons, music, commentary,
+## Settings: pitch size, the model of the user's player, language, camera view, sound, size of the touch buttons, music, commentary,
 ## shadows, FPS counter.
 ## Saved on the device (Settings).
 
@@ -7,8 +7,10 @@ const LANGUAGES := [["en", "English"], ["fr", "Français"]]
 const SIZES := [["small", "SIZE_SMALL"], ["normal", "SIZE_NORMAL"], ["large", "SIZE_LARGE"]]
 const CAMERA_VIEWS := [["close", "CAMERA_CLOSE"], ["normal", "CAMERA_NORMAL"], ["wide", "CAMERA_WIDE"]]
 const ON_OFF := [["on", "ON"], ["off", "OFF"]]
-## Between two rows: five of them fill the page.
-const ROW_GAP := 16
+const MODELS := [["real", "MODEL_REAL"], ["light", "MODEL_LIGHT"]]
+## Between two rows, and over and under the choices of a row: six of them fill the page.
+const ROW_GAP := 14
+const ROW_MARGIN := 10.0
 
 var _grid: GridContainer
 
@@ -17,8 +19,10 @@ func _ready() -> void:
 	build_frame("MENU_SETTINGS")
 	footer.visible = false
 	content.add_theme_constant_override("separation", ROW_GAP)
-	# On its own row: three sizes in meters are too wide for half a 16:9 screen.
+	# On their own rows: three sizes in meters are too wide for half a 16:9 screen.
 	content.add_child(_card("SETTING_PITCH_SIZE", UiBuild.segments("Pitch", _pitch_sizes(), Settings.pitch_size, Settings.set_pitch_size, false)))
+	content.add_child(_card("SETTING_MODEL", UiBuild.segments("Model", MODELS, "real" if Settings.real_bodies else "light",
+		func(id: String) -> void: Settings.set_real_bodies(id == "real"))))
 	_grid = GridContainer.new()
 	_grid.columns = 2
 	_grid.add_theme_constant_override("h_separation", 28)
@@ -57,6 +61,10 @@ func _row(title_key: String, choices: Control) -> void:
 
 func _card(title_key: String, choices: Control) -> PanelContainer:
 	var card := UiBuild.card()
+	var box: StyleBox = card.get_theme_stylebox("panel", "CardPanel").duplicate()
+	box.content_margin_top = ROW_MARGIN
+	box.content_margin_bottom = ROW_MARGIN
+	card.add_theme_stylebox_override("panel", box)
 	card.size_flags_horizontal = SIZE_EXPAND_FILL
 	var row := UiBuild.hbox(20)
 	card.add_child(row)

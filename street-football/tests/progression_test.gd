@@ -212,11 +212,18 @@ func _test_my_crew_team() -> void:
 	_check("my crew: can be chosen at home, never as an opponent",
 		Roster.home_team_ids().has(SaveGame.MY_CREW_ID) and not Roster.team_ids().has(SaveGame.MY_CREW_ID))
 	# The faces of the menus and of the match: a player looks the same in every formation.
-	for formation in ["2-1-1", "1-1-2", "1-2-1", "2-2", "1-1-1-1"]:
-		var men := _men(team, formation)
-		_check("my crew: each player keeps his own body in %s" % formation, men["moussa_kandere"] == "man_0"
-			and men["ilyes_benzerrak"] == "man_1" and men["leon_achterbosch"] == "man_2"
-			and men.values().count("man_1") == 1 and men.values().count("man_2") == 1, str(men))
+	# Kandere wears his full model, or the lighter one if the person chose so in the settings: nobody else changes.
+	var chosen := Settings.real_bodies
+	for real: bool in [true, false]:
+		Settings.real_bodies = real
+		var own := "man_0_real" if real else "man_0"
+		for formation in ["2-1-1", "1-1-2", "1-2-1", "2-2", "1-1-1-1"]:
+			var men := _men(team, formation)
+			_check("my crew: each player keeps his own body in %s (%s)" % [formation, own], men["moussa_kandere"] == own
+				and men["ilyes_benzerrak"] == "man_1" and men["leon_achterbosch"] == "man_2"
+				and men.values().count("man_1") == 1 and men.values().count("man_2") == 1
+				and men.values().count("man_0_real") == (1 if real else 0), str(men))
+	Settings.real_bodies = chosen
 	var others := _men(Roster.team("concrete_kings"), "2-1-1").values()
 	_check("another crew at home: the men by role, each once, the others in its kit",
 		others.count("man_1") == 1 and others.count("man_2") == 1 and others.count("man_0") == 0, str(others))

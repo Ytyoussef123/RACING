@@ -261,6 +261,11 @@ func _test_settings() -> void:
 	_press(screen, "Pitch_large")
 	_check("settings: the largest pitch", Settings.pitch_size == "large")
 	_press(screen, "Pitch_medium")
+	_check("settings: his real model at first", Settings.real_bodies and BodyDress.crew_man("moussa_kandere").contains("man_0_real"))
+	_press(screen, "Model_light")
+	_check("settings: the light model", not Settings.real_bodies and BodyDress.crew_man("moussa_kandere").get_file() == "man_0.glb")
+	_press(screen, "Model_real")
+	_check("settings: his real model again", Settings.real_bodies)
 	_close(screen)
 
 

@@ -4,7 +4,7 @@ extends Node3D
 ## poses of a run, a shot-like pose and a deep bend, on both sides alike. Prints "JOINTS TESTS DONE: N failure(s)".
 
 const PLAYER_SCENE := preload("res://scenes/player/player.tscn")
-const BODIES: Array[String] = ["man_0", "man_1", "man_2", "body_0", "body_1", "body_2", "body_3"]
+const BODIES: Array[String] = ["man_0", "man_0_real", "man_1", "man_2", "body_0", "body_1", "body_2", "body_3"]
 const PARTS: Array[String] = ["UpLeg", "Leg", "ForeArm"]
 
 var _failures := 0
