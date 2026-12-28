@@ -37,6 +37,8 @@ func _ready() -> void:
 
 func _start_next() -> void:
 	super()
+	# Filming is slow: the players still move as on a fast phone, and the match stays the one of the run without a screen.
+	FrameRate.stop_watching()
 	if _match != null and not _over:
 		for p: Player in _match.ctx.all_players:
 			if p._animator.model == null:
@@ -47,6 +49,9 @@ func _process(_delta: float) -> void:
 	if _match == null or _over:
 		return
 	_frame += 1
+	if _goal > 0 and _goal_seen < 0 and _frame > _goal + 60:
+		print("VIDEO: no goal at that frame")
+		get_tree().quit(1)
 	if _goal_seen < 0 and not _match._goals.is_empty():
 		_goal_seen = _frame
 		print("VIDEO goal=%d by %s, team %d" % [_frame, _match._goals[0]["scorer"], _match._goals[0]["team"]])

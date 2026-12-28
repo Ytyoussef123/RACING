@@ -282,7 +282,7 @@ func _celebrate(delta: float) -> void:
 func _kick_off(kicking: Team) -> void:
 	var celebrated := _celebration != null
 	if celebrated:
-		_show.end(_human != null)
+		_show.end()
 	_celebration = null
 	_hud.hide_message()
 	Sfx.play("whistle_short")
@@ -354,7 +354,7 @@ func _record_goal(scorer_team: Team) -> void:
 		_celebration = GoalCelebration.new(ctx, kicker, str(ways[(_goals.size() + absi(hash(kicker.display_name))) % ways.size()]))
 		if _human != null:
 			_human.controlled.set_selected(false)
-		_show.begin(_celebration, _camera, ctx.court, _human != null, _hud.corner_buttons())
+		_show.begin(_celebration, _camera, ctx.court, _hud.corner_buttons())
 		_message_left = float(Config.get_value("celebration", "message_seconds", 2.0))
 	var goal_x := scorer_team.target_goal_x(ctx.court)
 	var colors: Array[Color] = [scorer_team.color, scorer_team.keeper_color, Color.WHITE]

@@ -12,7 +12,7 @@
 		"distance": 3.6, "group_distance": 4.4, "height": 1.05, "fov": 32.0,
 		"beside_degrees": 18.0, "side_most_degrees": 60.0, "turn_degrees": 5.0,
 		"look_share": 0.86, "look_lowest": 0.8, "look_seconds": 0.35, "follow_rate": 2.0, "distance_rate": 2.2,
-		"wall_room": 0.6, "wall_cost": 2.0
+		"wall_room": 0.6, "wall_cost": 2.0, "keeper_cost": 2.0
 	},
 	"_follow": "The camera follows the point where the ball will be in look_ahead_seconds. It stays still while that point is within free_room_share x distance of the middle of the picture (normal view: 2 m), then goes with it softly, in about follow_seconds.",
 	"follow_seconds": 0.45,

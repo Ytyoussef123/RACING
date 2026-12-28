@@ -8,10 +8,10 @@ camera and the return to the kick-off. Most of our problems were around the move
 
 1. He understands the goal (0.25 s), then runs 7 to 8 m with open arms.
 2. His celebration: arms up, leap, or a slide on the knees of about 1.5 m. Then he **stops**.
-3. Teammates run to him, each with a **different** reaction: a hand on his shoulder, arms up, clapping.
+3. The camera is down beside him, close. Teammates run to him and **hold him**: the hug, or three men side by side (2026-12-28). The others clap or raise their arms, each differently.
 4. The opponents stay away and walk back.
 5. Arms come down, he gets up, they run back together.
-6. Kick-off: everybody stands normally. Goal to kick-off: 6.4 to 6.8 s.
+6. Kick-off: everybody stands normally. Goal to kick-off: 9 to 10.5 s, and a tap skips it.
 
 Royal and proud: straight body, calm heads.
 
@@ -37,6 +37,22 @@ Royal and proud: straight body, calm heads.
 7. Film **until after the kick-off**, and every celebration, not only the new one.
 8. Show before / after videos, before on top. The page: [celebrations](https://claude.ai/artifact/7nTyfWM9rWm1GfXiAV6TM4).
 
+## A movement for two or three men
+
+1. Pose it in `tools/players/together_poses.py`: every man in the **same frame**. The scorer is at 0 and looks
+   along +z at the first teammate; the camera is on the +x side. Say who touches whom, where and when (`holds`).
+2. `python3 tools/players/together.py`, then `godot --headless --path . --import`: writes `together.glb` and `together.json`.
+3. Name it in `celebration.json` `groups` and, for a celebration, `together` and `together_after`.
+4. Look at it from all sides, without playing a match:
+
+       xvfb-run -a -s "-screen 0 640x480x24" godot --path . --rendering-driver opengl3 --resolution 640x480 \
+         res://tests/close_film.tscn -- out=/tmp/f way=celebrate views=game,front,left,right,back from=60 to=400 every=6
+
+5. How deep a body goes into another one: the same tool with `dump=/tmp/d.json` (no screen), then
+   `python3 tools/motion_lab/inside.py /tmp/d.json`. Up to 5 to 7 cm is cloth. More: look at that picture.
+6. Try other scorers (`who=`), the opponents (`team=1`), other starts (`spot=`, `order=`) and a wall nearby:
+   widths, sides and arrival times change with each.
+
 ## Problems we had, and what fixed them
 
 | What was seen | Cause | Fix |
@@ -49,6 +65,12 @@ Royal and proud: straight body, calm heads.
 | Head thrown back 50° | The recording, plus the new straight posture | Limit in `posture.gd` |
 | The wall can hide his legs | He stops too near it, on the camera side | `wall_room_camera` 4.5 m |
 | On a big pitch the teammates arrive when it is over | They run slower and come from farther | He waits up to 0.8 s for two of them (`mates_wait_*`). Making them start sooner pushed him along on his knees |
+| Hands go through the chest when they let go | Each arm goes home by the shortest way | The arms are withdrawn beside the body, and all let go in the same second (`_go_out`) |
+| An elbow turns over in one picture | The elbow has two solutions on a straight line | It keeps the side it has, and turns no faster than `hands_elbow_rate` |
+| A teammate jumps 1 m to his place | He was put at his place when he was still far | `CelebrationRun`: a curve that ends there at the right time, at a speed a man has. Too far: he does not hold |
+| A teammate runs round in circles beside the scorer | He came too early and kept running to where the hug will be | He waits a few steps away (`group_waits`) |
+| They hug through a wall, or nobody comes | The scorer stopped beside the wall | The side away from the wall is taken, and he stops 1.6 m from it (`way_wall`) |
+| A head fills the picture | An opponent or the keeper walked past the camera | They walk clear of its place, and the keepers cost points when it is chosen |
 | An old seed no longer scores the same goal | Any change of the gameplay changes the match | Look for a new seed for "after"; compare the scene, not the goal |
 
 ## Check before showing
@@ -59,4 +81,6 @@ Royal and proud: straight body, calm heads.
 - [ ] No two teammates do the same thing at the same time.
 - [ ] No opponent inside the group. Nobody inside a wall or inside another player.
 - [ ] Filmed with the user's own men.
-- [ ] `celebration_test`: 0 failure (it checks distances, heads and poses, not beauty).
+- [ ] Hug and line: every hand lies on a body, none in the air or inside; the feet do not slide.
+- [ ] The tap to skip, during the run, during the hug and at the end.
+- [ ] `celebration_test`: 0 failure (it checks distances, heads and poses, not beauty). It films nothing: `-- only=celebrate_knees` runs one celebration.

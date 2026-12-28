@@ -7,6 +7,8 @@ extends Node
 var _party: GoalCelebration = null
 var _touch: TouchControls
 var _tap: SkipTap
+## The buttons were there before it, and come back after it.
+var _hidden: bool = false
 
 
 func _init(touch: TouchControls) -> void:
@@ -20,21 +22,23 @@ func _init(touch: TouchControls) -> void:
 			_party.skip())
 
 
-## `playing`: somebody holds the phone (not a match played by itself).
-func begin(party: GoalCelebration, camera: MatchCamera, court: CourtData, playing: bool, keep_off: Array[Control]) -> void:
+func begin(party: GoalCelebration, camera: MatchCamera, court: CourtData, keep_off: Array[Control]) -> void:
 	_party = party
 	camera.party = CelebrationCamera.new(party, court)
-	if playing:
+	_hidden = _touch.visible
+	# A match played by itself (the tests) has no buttons.
+	if _hidden:
 		_touch.release_all()
 		_touch.hide()
 		_touch.set_process_input(false)
 		_tap.begin(float(Config.get_value("celebration", "skip_after", 0.8)), keep_off)
 
 
-func end(playing: bool) -> void:
+func end() -> void:
 	_party = null
 	_tap.end()
-	if playing:
+	if _hidden:
+		_hidden = false
 		_touch.show()
 		_touch.set_process_input(true)
 

@@ -21,10 +21,12 @@ var _hand: float = 1.0
 var _from: Vector3 = Vector3.ZERO
 ## Player -> {"part", "in" (he has joined), "began" (when), "off" (from his place then), "turn" (from his way then)}.
 var _men: Dictionary = {}
+## Seconds they hold each other longer, for one who is still on his way.
+var _longer: float = 0.0
 
 
 ## `mates`: the nearest first. `front`: where the scorer looks; `camera`: the way from him to the camera.
-func _init(who: Player, move: String, mates: Array, at: Vector3, front: Vector3, camera: Vector3) -> void:
+func _init(who: Player, move: String, mates: Array, at: Vector3, front: Vector3, camera: Vector3, court: CourtData) -> void:
 	scorer = who
 	_move = move
 	_setup = (Config.get_value("celebration", "groups", {}) as Dictionary).get(move, {})
@@ -40,6 +42,9 @@ func _init(who: Player, move: String, mates: Array, at: Vector3, front: Vector3,
 		var comes := Steering.flat((mates[0] as Player).position - _from).normalized()
 		# From where he comes, and without turning the scorer round more than needed.
 		var score := way.dot(comes) + way.dot(front) * _n("group_front_share", 0.8)
+		# Not where a wall is.
+		var place := _from + way * _n("group_wall", 2.0)
+		score -= 2.0 * (maxf(0.0, absf(place.x) - court.half_length) + maxf(0.0, absf(place.z) - court.half_width))
 		if score > best:
 			best = score
 			_way = way
@@ -60,7 +65,7 @@ func first() -> Player:
 
 
 func seconds() -> float:
-	return float(_track("scorer")["seconds"])
+	return float(_track("scorer")["seconds"]) + _longer
 
 
 func done() -> bool:
@@ -83,7 +88,9 @@ func middle(part: float) -> Vector3:
 func try_begin(at: Vector3) -> bool:
 	_from = Steering.flat(at)
 	var who := first()
-	if who.is_down() or Steering.flat(who.position - _place(who, 0.0)).length() > _n("group_begins_within", 0.45):
+	# Beside a wall he can stand nearer than his place.
+	var there: bool = _men[who].has("run") and float(_men[who]["ran"]) >= (_men[who]["run"] as CelebrationRun).seconds
+	if who.is_down() or Steering.flat(who.position - _place(who, 0.0)).length() > (1.6 if there else _n("group_begins_within", 0.45)):
 		return false
 	time = 0.0
 	_join(scorer)
@@ -104,12 +111,14 @@ func bring(p: Player, left: float, delta: float) -> void:
 	var points: Array[Vector3] = [Steering.flat(p.position)]
 	points.append_array(by)
 	points.append(goal)
-	var needs := CelebrationRun.length(points) / _n("group_run_speed", 4.7) + 0.1
+	# From a standstill he needs longer.
+	var pace := Steering.flat(p.motion.velocity).length() / _n("group_run_speed", 4.7)
+	var needs := CelebrationRun.length(points) / lerpf(_n("group_start_speed", 2.6), _n("group_run_speed", 4.7), clampf(pace, 0.0, 1.0)) + 0.1
+	var starts := (_place(p, 0.05) - goal) / 0.05
 	var turn := _turn_of(man, needs, left)
 	if needs > turn - 0.25:
-		var starts := (_place(p, 0.05) - goal) / 0.05
 		var run := CelebrationRun.new(points[0], Steering.flat(p.motion.velocity), by, goal, starts, maxf(needs, turn))
-		for again in range(5):
+		for again in range(8):
 			if run.fastest() <= _n("mates_far_speed", 6.9):
 				break
 			# A long way round: he cannot be there so soon.
@@ -119,9 +128,12 @@ func bring(p: Player, left: float, delta: float) -> void:
 		man["ran"] = 0.0
 		_run_on(p, man, delta)
 		return
-	# Too early: he comes without hurry.
-	var to := Steering.flat((by[0] if not by.is_empty() else goal) - p.position)
-	GoalCelebration._run(p, to.normalized(), clampf(far / maxf(0.2, turn), _n("group_slowest", 2.4), _n("mates_far_speed", 6.9)))
+	# Too early: he comes without hurry, and waits a few steps away, from where he can run to them.
+	var to := Steering.flat((by[0] if not by.is_empty() else goal - starts.normalized() * _n("group_waits", 1.8)) - p.position)
+	if to.length() < 0.4:
+		p.intent.face = Steering.flat(_from - p.position)
+	else:
+		GoalCelebration._run(p, to.normalized(), minf(clampf(far / maxf(0.2, turn), _n("group_slowest", 2.4), _n("mates_far_speed", 6.9)), 0.8 + to.length() * 2.6))
 
 
 ## In how many seconds it is his turn, when he needs `needs` to come: the first one when the scorer has done his movement (`left`),
@@ -170,6 +182,7 @@ func _way_round(p: Player, goal: Vector3) -> Array[Vector3]:
 func update(delta: float) -> void:
 	time += delta
 	var beat := float(_setup.get("beat", 0.0))
+	_wait_for_the_last()
 	for p: Player in _men:
 		var man: Dictionary = _men[p]
 		if not man["in"]:
@@ -182,9 +195,37 @@ func update(delta: float) -> void:
 		var t := time - float(man["began"])
 		var fades := 1.0 - smoothstep(0.0, _n("group_settle_seconds", 0.5), time - float(man["since"]))
 		var goal := _place(p, t) + (man["off"] as Vector3) * fades
-		var way := _way.rotated(Vector3.UP, _turn(p, t) + float(man["turn"]) * fades)
+		# The further he has to turn, the longer it takes him.
+		var turning := maxf(_n("group_settle_seconds", 0.5), absf(float(man["turn"])) * _n("group_settle_turn", 0.28))
+		var way := _way.rotated(Vector3.UP, _turn(p, t) + float(man["turn"]) * (1.0 - smoothstep(0.0, turning, time - float(man["since"]))))
 		p.gesture = ""
 		p.lead(Steering.flat(goal - p.position) / maxf(0.001, delta), way)
+
+
+## One is still running to them when they would let go: they hold each other a little longer, once.
+func _wait_for_the_last() -> void:
+	var again := float(_setup.get("again", 0.0))
+	if _longer > 0.0 or again <= 0.0 or time < seconds() - _n("group_tail_seconds", 1.2) - 0.1:
+		return
+	var comes := func(p: Player) -> bool:
+		var man: Dictionary = _men[p]
+		return not man["in"] and man.has("run") and (man["run"] as CelebrationRun).seconds - float(man["ran"]) < again
+	if not _men.keys().any(comes):
+		return
+	_longer = again
+	for p: Player in _men:
+		var man: Dictionary = _men[p]
+		var t := time - float(man["began"]) if man["in"] else 0.0
+		if t > again + 0.8:
+			# Their movement sways or jumps with this rhythm: he does the same again.
+			_go_to(p, man, t - again)
+
+
+func _go_to(p: Player, man: Dictionary, t: float) -> void:
+	man["began"] = time - t
+	_measure(p, man, t)
+	p._animator.action_time = t
+	p._animator.joins(-_n("group_tail_join", 0.25))
 
 
 ## All of them let go together: the one who came later goes to the end of his movement sooner.
@@ -194,10 +235,7 @@ func _go_out(p: Player, man: Dictionary) -> void:
 	if man.get("out", false) or time < seconds() - tail or man["part"] in ["scorer", "first"]:
 		return
 	man["out"] = true
-	man["began"] = time - (float(track["seconds"]) - tail)
-	_measure(p, man, time - float(man["began"]))
-	p._animator.action_time = time - float(man["began"])
-	p._animator.joins(-_n("group_tail_join", 0.25))
+	_go_to(p, man, float(track["seconds"]) - tail)
 
 
 ## Too late to join them: he cheers beside.

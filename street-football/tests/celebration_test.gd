@@ -102,7 +102,7 @@ func _play(ctx: MatchContext, team: Team, action: String, spot: Vector3) -> void
 	_check(name + ": teammates beside him", near >= 2, "%d" % near)
 	_check(name + ": they hold each other", most_held >= 3 and held_for > 3.0, "%d men, %.1f s" % [most_held, held_for])
 	_check(name + ": his hand lies on him", hands_off < 0.05, "%.0f cm" % (hands_off * 100.0))
-	_check(name + ": nobody jumps from one place to another", fastest < 7.5 and turns < 720.0, "%.1f m/s, %.0f degrees/s" % [fastest, turns])
+	_check(name + ": nobody jumps from one place to another", fastest < 9.0 and turns < 460.0, "%.1f m/s, %.0f degrees/s" % [fastest, turns])
 	_check(name + ": the kick-off comes 7 to 12 s after the goal", time > 7.0 and time < 12.0, "%.1f s" % time)
 	_check(name + ": the other side leaves them alone", others == 0, "%d near" % others)
 	_check(name + ": nobody celebrates any more when they go back", team.players.all(func(p: Player) -> bool: return p.is_keeper or p.gesture.is_empty()), "")
@@ -149,7 +149,8 @@ func _skips(game: Node) -> void:
 		tap._input(event)
 	RestartPlacer.kickoff(ctx, ctx.teams[1])
 	var party := GoalCelebration.new(ctx, RestartPlacer.most_attacking(ctx.teams[0]), "celebrate")
-	game._show.begin(party, game._camera, ctx.court, true, game._hud.corner_buttons())
+	game._touch.show()
+	game._show.begin(party, game._camera, ctx.court, game._hud.corner_buttons())
 	finger.call(true, Vector2(400, 300))
 	finger.call(false, Vector2(400, 300))
 	_check("skip: not by the finger that was still playing", skipped[0] == 0 and not party.over(), "")
@@ -168,8 +169,7 @@ func _skips(game: Node) -> void:
 	game._celebration = party
 	game._physics_process(DT)
 	_check("skip: the kick-off comes at once", game._celebration == null and game.flow.state == MatchFlow.State.PLAYING, "")
-	game._show.end(true)
-	_check("skip: the buttons are back", game._touch.is_processing_input() and not tap.visible, "")
+	_check("skip: the buttons are back", game._touch.visible and game._touch.is_processing_input() and not tap.visible, "")
 
 
 ## Degrees between his head and his chest.

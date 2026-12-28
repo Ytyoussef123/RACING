@@ -88,10 +88,21 @@ func _best_yaw(facing: Vector3) -> float:
 		var cost := absf(absf(rad_to_deg(angle_difference(way, ahead))) - off) / 30.0
 		cost += maxf(0.0, absf(rad_to_deg(way)) - _n("side_most_degrees", 60.0)) * 0.1
 		cost += spot.distance_to(_inside(spot)) * _n("wall_cost", 2.0)
+		for p in _party.keepers():
+			cost += _n("keeper_cost", 2.0) * maxf(_in_the_way(spot, p.position), _in_the_way(_end + (spot - _end) * 1.4, p.position))
 		if cost < least:
 			least = cost
 			best = way
 	return best
+
+
+## How much a man who stands at `at` hides the scorer from a camera at `spot` (0..1): the keepers stay where they are.
+func _in_the_way(spot: Vector3, at: Vector3) -> float:
+	var to := _end - spot
+	var man := Vector3(at.x, 0.0, at.z) - Vector3(spot.x, 0.0, spot.z)
+	if man.length() > to.length() * 0.9:
+		return 0.0
+	return 1.0 if man.length() < 0.8 else 1.0 - smoothstep(32.0, 50.0, rad_to_deg(Vector3(to.x, 0.0, to.z).angle_to(man)))
 
 
 func _inside(spot: Vector3) -> Vector3:

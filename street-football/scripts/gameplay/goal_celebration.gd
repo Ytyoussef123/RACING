@@ -78,6 +78,10 @@ func end_facing() -> Vector3:
 	return _ends_facing(way)
 
 
+func keepers() -> Array[Player]:
+	return _ctx.all_players.filter(func(p: Player) -> bool: return p.is_keeper)
+
+
 ## How much his teammates hold him (0..1), for the camera.
 func held() -> float:
 	return group.share() if group != null else 0.0
@@ -200,7 +204,7 @@ func _form_group() -> void:
 		return
 	mates.sort_custom(func(a: Player, b: Player) -> bool: return a.flat_distance_to(end) < b.flat_distance_to(end))
 	var front := end_facing()
-	group = CelebrationGroup.new(scorer, move, mates, end, front, seen_from if seen_from != Vector3.ZERO else front)
+	group = CelebrationGroup.new(scorer, move, mates, end, front, seen_from if seen_from != Vector3.ZERO else front, _ctx.court)
 
 
 ## How many teammates have reached him.
@@ -281,24 +285,32 @@ func _gather(p: Player, mate: Dictionary, delta: float) -> void:
 		_run(p, to / far, speed)
 
 
+## The other side goes back, slowly; their keeper to his goal. They leave the celebration alone, and the place where the camera is:
+## they wait beside it, and go around it.
 func _walk_back(p: Player) -> void:
-	if p.is_keeper or p.is_down():
+	if p.is_down():
 		return
 	var goal := FormationPositions.kickoff_position(p, _ctx.court, true)
+	if p.is_keeper:
+		goal = Vector3(-p.team.attack_sign * (_ctx.court.half_length - 1.0), 0.0, 0.0)
 	# His eyes on the ground ahead of him.
 	p.watch(p.position + p.motion.facing * 4.0)
-	var room := _n("others_room", 5.0)
-	# They leave the celebration alone: they wait beside it, and walk around it.
-	var end := scorer.position if stage >= Stage.MOVE else scorer.position + way * maxf(0.0, float(_setup.get("run", 7.0)) - ran)
-	var off := Steering.flat(goal - end)
-	if off.length() < room:
-		var out := Steering.flat(p.position - end)
-		goal = end + (out if out.length() > 0.1 else -way).normalized() * room
+	var end := scorer.position if stage >= Stage.MOVE else end_place()
+	var push := Vector3.ZERO
+	var hurry := 0.0
+	for spot: Array in [[end, _n("others_room", 5.0)], [end + seen_from * _n("others_camera", 4.2), _n("others_camera_room", 3.0)]]:
+		var room: float = spot[1]
+		var off := Steering.flat(goal - (spot[0] as Vector3))
+		var away := Steering.flat(p.position - (spot[0] as Vector3))
+		if off.length() < room:
+			goal = (spot[0] as Vector3) + (away if away.length() > 0.1 else -way).normalized() * room
+		var near := 1.0 - clampf(away.length() / room, 0.0, 1.0)
+		push += away.normalized() * 2.0 * near
+		hurry = maxf(hurry, near)
 	var to := Steering.flat(goal - p.position)
-	var away := Steering.flat(p.position - end)
-	if to.length() > 0.5:
-		p.intent.move = (to.normalized() + away.normalized() * 2.0 * (1.0 - clampf(away.length() / room, 0.0, 1.0))).normalized()
-		p.intent.walk = true
+	if to.length() > 0.5 or hurry > 0.0:
+		p.intent.move = (to.normalized() * minf(1.0, to.length()) + push).normalized()
+		p.intent.walk = hurry < 0.15
 
 
 static func _watch(p: Player, at: Vector3) -> void:

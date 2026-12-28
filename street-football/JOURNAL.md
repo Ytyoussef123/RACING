@@ -19,6 +19,14 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
+### 2026-12-28 (11): the goal celebration seen from near, together (branch `claude/goal-celebration`, on top of the calmer play; not in a version before his yes to the film)
+- His UFL video, 19:21: "la qualité des fêtes après les buts... c'est comme la réalité vraiment", "smooth et logique"; 22:10 "Yes" to starting on the close celebration, the film first. That game is a model for the feel only: a low camera close to the scorer, then a teammate who takes him in his arms. The movements are ours, posed for this project (`together_poses.py`).
+- Before: 6.4 s from the goal to the kick-off, all from the usual height, and teammates who stop beside the scorer. Now 9 to 10.5 s: the camera comes down in front of him in one move (`CelebrationCamera`), he plays one of the three celebrations of before, then the hug (after the fists and the knees) or three men side by side who jump together (after the leap). A tap skips it (`SkipTap`).
+- How: one clock and one frame for the men who hold each other (`CelebrationGroup`), curved runs that end at the right place at the right moment (`CelebrationRun`), hands laid on the real body of the man they hold (`TogetherHands`, `TogetherRoom`, `places.json`).
+- Found by our own checks and corrected: hands through a chest when they let go, elbows that turned over in one picture, a teammate who jumped 1 m to his place, one who came too early and ran round in circles, nobody who came beside a wall or when they were far, an opponent's or a keeper's head filling the picture, feet that slid (now 1 to 6 cm).
+- Looked at from all sides with every scorer, both teams, the six courts; 16 goals of real matches played to the kick-off.
+- Not asked, seen on the way: the fourth outfield player of My Crew wears the plain body of `man_0`, so close up he looks like Kanderé's twin (the work on the other players changes that).
+
 ### 2026-12-28 (10): the play calmer, after his video of another game (branch `claude/calmer-play`, on top of 0.9.20; not in a version before his yes to the film)
 - He sent a match video of another mobile game: the men spread out and offer passes, "c'est comme la réalité", and "notre jeu il est rapide... trop rapide", "smooth et logique", "comment les joueurs ils tournent, comment ils réagissent". He asked to look at every picture of it. All 11,059 were read; the pitch lines gave the camera, the camera gave every man in meters, and the same measuring was done on whole matches of our game.
 - What it showed: their men run **faster** than ours (7.5 m/s at most, 6.7 here). Ours felt quicker because an opponent is on you at once (within 1.5 m 42 % of the time, 7 % there), nobody ever walks, all turn in the same picture and twice as sharply, passes go half as fast again, and the camera changes its way twice as often. So the sprint was not touched.
