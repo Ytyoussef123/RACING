@@ -1,5 +1,9 @@
 {
 	"default_court": "cage_concrete",
+	"_pitch_sizes": "The sizes of the pitch in Settings, [length, width] in meters (user, 2026-12-28). A court file holds the court at pitch_sizes_from; at the others it grows in the same proportion, to the nearest meter (a court that is a little smaller stays a little smaller). default_pitch_size: until the player picks one.",
+	"pitch_sizes": {"small": [42.0, 25.0], "medium": [50.0, 28.0], "large": [58.0, 30.0]},
+	"pitch_sizes_from": "small",
+	"default_pitch_size": "medium",
 	"goal_message_seconds": 2.8,
 	"match_seconds": 180.0,
 	"full_time_message_seconds": 4.0,

@@ -22,7 +22,7 @@ func build(court: CourtData) -> void:
 	var batch := CourtBatch.new()
 	var high := NightMatch.number("lamp_height", 8.5)
 	for place: Array in Config.get_value("night", "lamp_places", []):
-		var at := Vector3(float(place[0]), high, float(place[1]))
+		var at := Vector3(float(place[0]) * court.growth.x, high, float(place[1]) * court.growth.y)
 		lamps.append(at)
 		if at.z > 0.0:
 			# Behind the camera: only its light is seen.
@@ -33,7 +33,7 @@ func build(court: CourtData) -> void:
 		_glows.append([at + Vector3.BACK * 0.3, Vector2.ONE * 6.5, HALO, _light(lamp, 0.75)])
 	var houses_z := -court.half_width - CourtMaterials.number("street_gap", 7.0)
 	_lanterns(batch, bright, houses_z, court.half_length + CourtMaterials.number("street_overhang", 24.0))
-	_signs(batch, steel, houses_z)
+	_signs(batch, steel, houses_z, court.growth.x)
 	batch.commit(self)
 	_show_glows()
 
@@ -51,10 +51,10 @@ func _lanterns(batch: CourtBatch, bright: Material, houses_z: float, reach: floa
 		x += spacing
 
 
-func _signs(batch: CourtBatch, board: Material, houses_z: float) -> void:
+func _signs(batch: CourtBatch, board: Material, houses_z: float, apart: float) -> void:
 	var size := NightMatch.number("sign_size", 2.6)
 	for one: Array in Config.get_value("night", "signs", []):
-		var at := Vector3(float(one[0]), float(one[1]), houses_z + 0.3)
+		var at := Vector3(float(one[0]) * apart, float(one[1]), houses_z + 0.3)
 		var color := Color.html(str(one[3]))
 		batch.box(Vector3(size, size, 0.2), at, board, false)
 		_glows.append([at + Vector3.BACK * 0.14, Vector2.ONE * size, SIGN + int(one[2]), _light(color, 2.4)])

@@ -134,6 +134,7 @@ CAMERA_NORMAL,Normal,Normale
 CAMERA_WIDE,Wide,Large
 ON,On,Oui
 OFF,Off,Non
+SETTING_PITCH_SIZE,Pitch size,Taille du terrain
 SETTING_SOUND,Sound,Sons
 SETTING_MUSIC,Music,Musique
 SKILL_STEP_OVER,Step-over!,Passement de jambes !

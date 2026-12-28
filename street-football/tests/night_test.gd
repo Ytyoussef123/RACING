@@ -70,7 +70,7 @@ func _test_steps(stage: Node) -> void:
 	var steps: Array = Config.get_value("night", "steps", [])
 	for i in range(steps.size()):
 		night._apply_step(i)
-		_check("step %d: drops of rain" % i, night._rain._drops.visible_instance_count == int(steps[i]["drops"]))
+		_check("step %d: drops of rain" % i, night._rain._drops.visible_instance_count == roundi(int(steps[i]["drops"]) * stage.ctx.court.growth.x * stage.ctx.court.growth.y))
 	_check("the last step has no reflections", night._mirror.render_target_update_mode == SubViewport.UPDATE_DISABLED)
 
 

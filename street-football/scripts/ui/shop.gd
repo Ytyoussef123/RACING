@@ -69,7 +69,7 @@ func _refresh() -> void:
 		var id := str(court_id)
 		if SaveGame.court_unlocked(id):
 			continue
-		var court := CourtData.load_court(id)
+		var court := CourtData.load_court(id, Settings.pitch_size)
 		var tile := PictureTile.new(court.name_key, tr("COURT_SIZE_FMT") % [int(court.length), int(court.width)])
 		tile.cover_picture = PlayerPictures.court(id)
 		tile.custom_minimum_size = COURT_TILE

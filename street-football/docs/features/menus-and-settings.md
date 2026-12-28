@@ -1,6 +1,6 @@
 # Menus, settings, translations
 
-Last change: 2026-12-28, one My Team page for the crew and the formation (branch `claude/my-team-screen`). Before that: 2026-12-26, app icon and loading picture (branch `claude/project-thread-80ye0n`). Before that: 2026-12-25, all menus rebuilt, "blue night court" (branch `claude/project-thread-fy6w51`). Before that: 2026-12-22, Shadows switch in Settings (branch `claude/project-thread-pg22pv`). Before that: 2026-11-14, camera view row in Settings (branch `feature/broadcast-camera`, commit `a66b096`)
+Last change: 2026-12-28, pitch size row in Settings (branch `claude/bigger-pitch`). Before that: 2026-12-28, one My Team page for the crew and the formation (branch `claude/my-team-screen`). Before that: 2026-12-26, app icon and loading picture (branch `claude/project-thread-80ye0n`). Before that: 2026-12-25, all menus rebuilt, "blue night court" (branch `claude/project-thread-fy6w51`). Before that: 2026-12-22, Shadows switch in Settings (branch `claude/project-thread-pg22pv`). Before that: 2026-11-14, camera view row in Settings (branch `feature/broadcast-camera`, commit `a66b096`)
 
 ## What it does now
 - App icon: a street player, the ball and a graffiti 5. The same picture shows while the game loads (before, it was Godot's logo). On Android 13 and later with "themed icons" on, a one-color 5 with a ball.
@@ -19,7 +19,7 @@ Last change: 2026-12-28, one My Team page for the crew and the formation (branch
 - Results: YOU WIN / DRAW / YOU LOSE, score with badges, goals, six comparison bars, coins earned, REMATCH and MAIN MENU. The man on the left is your best scorer.
 - Settings has a "Commentary" switch (`Settings.commentary_on`, on by default, 2026-12-26).
 - Settings has a "Shadows" switch (`Settings.shadows_on`, on by default): off = only the soft disc under each player, faster.
-- Settings, saved in `user://settings.cfg`: language (English / Français), show FPS, touch button size (small / normal / large), Sound on/off, Music on/off, camera view (Close / Normal / Wide).
+- Settings, saved in `user://settings.cfg`: pitch size (first row, over the whole width; `pitch-size.md`), language (English / Français), show FPS, touch button size (small / normal / large), Sound on/off, Music on/off, camera view (Close / Normal / Wide).
 - Android back button: quits on the opening screen and the home page, goes back on other screens, pauses or resumes in the match.
 - Look: dark glass pills on the court at night; white = the main action, blue = selected, light blue = numbers, yellow = coins only. No orange (user decision).
 - All visible text is translated (English and French) from `locale/strings.csv`.
@@ -40,6 +40,7 @@ Last change: 2026-12-28, one My Team page for the crew and the formation (branch
 - Tests: `tests/ui_flow_test.gd`: navigation of every screen, choices stored, results, player card, settings (language, FPS, button size, sound, music, camera chips), every translation key has English and French. Look: `tests/screenshot_tour.gd`.
 
 ## History (newest first)
+- 2026-12-28: "Pitch size" row in Settings: 42 × 25, 50 × 28, 58 × 30 m. Its own row, because the three sizes are too wide for half a 16:9 screen; the rows are 16 apart instead of 28, so that five fit. Branch `claude/bigger-pitch`.
 - 2026-12-28: My Crew and Formation are one page, My Team. Why: the user wanted it like the squad page of eFootball (the five on the court, the others on the right), only the idea of the layout is taken. He corrected the design twice before the code: one layout only, the standing men, and the button changes only men to cards; then drag and drop with the whole body. Phone test pending. Branch `claude/my-team-screen`.
 - 2026-12-26: new app icon and loading picture. Why: the user wanted a great logo; of 3 drawn icons none was kept, he made a graffiti picture with Nano Banana ("it should be real") and chose the close version, B. Seen on the phone: not yet. Branch `claude/project-thread-80ye0n`.
 - 2026-12-26: REPLACEMENTS in the pause menu (see `match-flow.md`). Branch `claude/project-thread-vrxx3y`.

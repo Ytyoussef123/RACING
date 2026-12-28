@@ -1,21 +1,28 @@
 extends MenuScreen
-## Settings: language, camera view, sound, size of the touch buttons, music, commentary, shadows, FPS counter.
+## Settings: language, pitch size, camera view, sound, size of the touch buttons, music, commentary,
+## shadows, FPS counter.
 ## Saved on the device (Settings).
 
 const LANGUAGES := [["en", "English"], ["fr", "Français"]]
 const SIZES := [["small", "SIZE_SMALL"], ["normal", "SIZE_NORMAL"], ["large", "SIZE_LARGE"]]
 const CAMERA_VIEWS := [["close", "CAMERA_CLOSE"], ["normal", "CAMERA_NORMAL"], ["wide", "CAMERA_WIDE"]]
 const ON_OFF := [["on", "ON"], ["off", "OFF"]]
+## Between two rows: five of them fill the page.
+const ROW_GAP := 16
 
 var _grid: GridContainer
 
 
 func _ready() -> void:
 	build_frame("MENU_SETTINGS")
+	footer.visible = false
+	content.add_theme_constant_override("separation", ROW_GAP)
+	# On its own row: three sizes in meters are too wide for half a 16:9 screen.
+	content.add_child(_card("SETTING_PITCH_SIZE", UiBuild.segments("Pitch", _pitch_sizes(), Settings.pitch_size, Settings.set_pitch_size, false)))
 	_grid = GridContainer.new()
 	_grid.columns = 2
 	_grid.add_theme_constant_override("h_separation", 28)
-	_grid.add_theme_constant_override("v_separation", 28)
+	_grid.add_theme_constant_override("v_separation", ROW_GAP)
 	content.add_child(_grid)
 	_row("SETTING_LANGUAGE", UiBuild.segments("Lang", LANGUAGES, TranslationServer.get_locale().substr(0, 2), Settings.set_language, false))
 	_row("SETTING_CAMERA", UiBuild.segments("Camera", CAMERA_VIEWS, Settings.camera_view, Settings.set_camera_view))
@@ -31,11 +38,24 @@ func go_back() -> void:
 	Screens.go("main_menu")
 
 
+## [key, "50 × 28 m"]
+func _pitch_sizes() -> Array:
+	var out: Array = []
+	var sizes: Dictionary = Config.get_value("match", "pitch_sizes", {})
+	for key: String in sizes:
+		out.append([key, tr("COURT_SIZE_FMT") % [int(sizes[key][0]), int(sizes[key][1])]])
+	return out
+
+
 func _on_off(title_key: String, prefix: String, current: bool, apply: Callable) -> void:
 	_row(title_key, UiBuild.segments(prefix, ON_OFF, "on" if current else "off", func(id: String) -> void: apply.call(id == "on")))
 
 
 func _row(title_key: String, choices: Control) -> void:
+	_grid.add_child(_card(title_key, choices))
+
+
+func _card(title_key: String, choices: Control) -> PanelContainer:
 	var card := UiBuild.card()
 	card.size_flags_horizontal = SIZE_EXPAND_FILL
 	var row := UiBuild.hbox(20)
@@ -45,4 +65,4 @@ func _row(title_key: String, choices: Control) -> void:
 	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	row.add_child(title)
 	row.add_child(choices)
-	_grid.add_child(card)
+	return card

@@ -46,7 +46,7 @@ func _snow_on_court() -> void:
 
 ## Where [x, meters behind the far wall, ...] is, whatever the size of the court.
 func _behind(one: Array) -> Vector3:
-	return Vector3(float(one[0]), 0.0, -_court.half_width - float(one[1]))
+	return Vector3(float(one[0]) * _court.growth.x, 0.0, -_court.half_width - float(one[1]))
 
 
 func _mountain() -> void:
@@ -56,13 +56,16 @@ func _mountain() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = int(SnowMatch.number("forest_seed", 4))
 	var tries := 0
-	while _firs.size() < int(SnowMatch.number("forest", 90)) and tries < 3000:
+	# As thick on a longer pitch.
+	var many := roundi(SnowMatch.number("forest", 90) * _court.growth.x)
+	var reach := _court.half_length + 25.0
+	while _firs.size() < many and tries < 3000:
 		tries += 1
-		var at := Vector3(rng.randf_range(-46.0, 46.0), 0.0, rng.randf_range(-44.0, 10.0))
+		var at := Vector3(rng.randf_range(-reach, reach), 0.0, rng.randf_range(-_court.half_width - 31.5, 10.0))
 		# Not on the pitch, not in front of the camera, not in a house.
-		if at.z > -_court.half_width - 3.2 and absf(at.x) < _court.half_length + 4.0 or absf(at.x) < 30.0 and at.z > -8.0:
+		if at.z > -_court.half_width - 3.2 and absf(at.x) < _court.half_length + 4.0 or absf(at.x) < _court.half_length + 9.0 and at.z > -8.0:
 			continue
-		if houses.any(func(h: Array) -> bool: return absf(at.x - float(h[0])) < float(h[2]) * 0.5 + 1.8 and at.z < _behind(h).z + 7.0 and at.z > _behind(h).z - 5.0):
+		if houses.any(func(h: Array) -> bool: return absf(at.x - _behind(h).x) < float(h[2]) * 0.5 + 1.8 and at.z < _behind(h).z + 7.0 and at.z > _behind(h).z - 5.0):
 			continue
 		if _firs.any(func(f: Array) -> bool: return (f[0] as Vector3).distance_to(at) < 2.1):
 			continue

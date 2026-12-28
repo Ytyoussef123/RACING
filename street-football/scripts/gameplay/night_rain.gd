@@ -15,6 +15,8 @@ var _ctx: MatchContext
 var _lamps: Array[Vector3]
 var _drops: MultiMesh
 var _shades: MultiMesh
+## A bigger pitch has more drops, so that the rain looks the same.
+var _share: float = 1.0
 
 
 func build(ctx: MatchContext, lamps: Array[Vector3]) -> void:
@@ -23,16 +25,18 @@ func build(ctx: MatchContext, lamps: Array[Vector3]) -> void:
 	# Its own random numbers: those of the match must not change with the look.
 	var rng := RandomNumberGenerator.new()
 	var box: Array = Config.get_value("night", "rain_box", [46.0, 14.0, 36.0])
+	var grown := ctx.court.growth
+	_share = grown.x * grown.y
 	var lamp := NightMatch.tint("lamp_color", "#eef0ff")
 	var streak := QuadMesh.new()
 	streak.size = Vector2(0.035, 1.1)
 	var most := 0
 	for step: Dictionary in Config.get_value("night", "steps", []):
-		most = maxi(most, int(step["drops"]))
+		most = maxi(most, roundi(int(step["drops"]) * _share))
 	var rain := _many(streak, most, RAIN)
 	_drops = rain.multimesh
 	for i in range(most):
-		var at := Vector3(rng.randf_range(-0.5, 0.5) * float(box[0]), rng.randf() * float(box[1]), rng.randf_range(-0.5, 0.5) * float(box[2]))
+		var at := Vector3(rng.randf_range(-0.5, 0.5) * float(box[0]) * grown.x, rng.randf() * float(box[1]), rng.randf_range(-0.5, 0.5) * float(box[2]) * grown.y)
 		_drops.set_instance_transform(i, Transform3D(Basis.IDENTITY, at))
 		_drops.set_instance_custom_data(i, Color(rng.randf_range(0.35, 1.0), 0.0, 0.0))
 	var mat := rain.material_override as ShaderMaterial
@@ -41,9 +45,9 @@ func build(ctx: MatchContext, lamps: Array[Vector3]) -> void:
 	mat.set_shader_parameter("color", lamp)
 	var ring := PlaneMesh.new()
 	ring.size = Vector2.ONE * 0.24
-	var hits := _many(ring, int(NightMatch.number("splashes", 420)), SPLASH)
+	var hits := _many(ring, roundi(NightMatch.number("splashes", 420) * _share), SPLASH)
 	for i in range(hits.multimesh.instance_count):
-		var at := Vector3(rng.randf_range(-0.5, 0.5) * float(box[0]), SPLASH_LIFT, rng.randf_range(-1.0, 1.0) * ctx.court.half_width)
+		var at := Vector3(rng.randf_range(-0.5, 0.5) * float(box[0]) * grown.x, SPLASH_LIFT, rng.randf_range(-1.0, 1.0) * ctx.court.half_width)
 		hits.multimesh.set_instance_transform(i, Transform3D(Basis.IDENTITY, at))
 		hits.multimesh.set_instance_custom_data(i, Color(rng.randf_range(0.4, 1.0), rng.randf(), 0.0))
 	(hits.material_override as ShaderMaterial).set_shader_parameter("color", lamp)
@@ -53,7 +57,7 @@ func build(ctx: MatchContext, lamps: Array[Vector3]) -> void:
 
 
 func show_drops(count: int) -> void:
-	_drops.visible_instance_count = mini(count, _drops.instance_count)
+	_drops.visible_instance_count = mini(roundi(count * _share), _drops.instance_count)
 
 
 func _process(_delta: float) -> void:

@@ -335,6 +335,16 @@ jobs:
             exit 1
           fi
 
+      - name: Pitch size tests (headless)
+        run: |
+          godot --headless --fixed-fps 60 --path "$PROJECT_DIR" res://tests/pitch_size_test.tscn --quit-after 9000 2>&1 | tee pitch_size.log
+          grep -E "TEST (PASS|FAIL)" pitch_size.log || true
+          if ! grep -q "PITCH SIZE TESTS DONE: 0 failure" pitch_size.log; then
+            echo "::error::Pitch size tests failed or did not finish (see above)."
+            awk '/SCRIPT ERROR|ERROR:/ && !seen[$0]++' pitch_size.log | head -30
+            exit 1
+          fi
+
       - name: AI vs AI match test (headless)
         run: |
           godot --headless --fixed-fps 60 --path "$PROJECT_DIR" res://tests/match_sim_test.tscn --quit-after 90000 2>&1 | tee match_test.log

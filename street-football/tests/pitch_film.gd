@@ -117,7 +117,7 @@ func _ready() -> void:
 			"formation": MatchSetup.formation_id = parts[1]
 			"court":
 				var size := parts[1].split("x")
-				CourtData.test_size = Vector2(float(size[0]), float(size[1]))
+				ConfigTry.pitch(float(size[0]), float(size[1]))
 	MatchSetup.test_mode = true
 	MatchSetup.test_match_seconds = 600.0
 	MatchSetup.test_seed = _seed

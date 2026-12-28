@@ -48,7 +48,7 @@ func _ready() -> void:
 		match parts[0]:
 			"court":
 				var size := parts[1].split("x")
-				CourtData.test_size = Vector2(float(size[0]), float(size[1]))
+				ConfigTry.pitch(float(size[0]), float(size[1]))
 			"view":
 				_view_name = parts[1]
 			"bare":

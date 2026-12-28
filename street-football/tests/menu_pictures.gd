@@ -178,6 +178,8 @@ func _outside_model(id: String, file: String) -> void:
 func _courts(court_id: String) -> void:
 	MatchSetup.test_mode = true
 	MatchSetup.court_id = court_id
+	# My Team puts the men on the lines of night_pitch.webp with the size in the court's file (PitchCamera).
+	Settings.pitch_size = str(Config.get_value("match", "pitch_sizes_from", "small"))
 	var stage := MATCH_SCENE.instantiate()
 	_view.add_child(stage)
 	await get_tree().process_frame

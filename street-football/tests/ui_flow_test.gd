@@ -257,6 +257,10 @@ func _test_settings() -> void:
 	_press(screen, "Camera_close")
 	_check("settings: close camera", Settings.camera_view == "close")
 	_press(screen, "Camera_normal")
+	_check("settings: the middle pitch size at first", Settings.pitch_size == "medium", Settings.pitch_size)
+	_press(screen, "Pitch_large")
+	_check("settings: the largest pitch", Settings.pitch_size == "large")
+	_press(screen, "Pitch_medium")
 	_close(screen)
 
 

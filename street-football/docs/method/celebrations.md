@@ -48,6 +48,7 @@ Royal and proud: straight body, calm heads.
 | Four players frozen in the same pose | One coded pose for all the teammates | A different reaction for each (`mates_cheers`) |
 | Head thrown back 50° | The recording, plus the new straight posture | Limit in `posture.gd` |
 | The wall can hide his legs | He stops too near it, on the camera side | `wall_room_camera` 4.5 m |
+| On a big pitch the teammates arrive when it is over | They run slower and come from farther | He waits up to 0.8 s for two of them (`mates_wait_*`). Making them start sooner pushed him along on his knees |
 | An old seed no longer scores the same goal | Any change of the gameplay changes the match | Look for a new seed for "after"; compare the scene, not the goal |
 
 ## Check before showing

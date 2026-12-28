@@ -1,6 +1,6 @@
 # Mountain snow court ("Mountain Snow", "Neige en montagne")
 
-Last change: 2026-12-28, first version (branch `claude/snow-mountain`)
+Last change: 2026-12-28, trees, houses and flakes follow the pitch size (branch `claude/bigger-pitch`). Before that: 2026-12-28, first version (branch `claude/snow-mountain`)
 
 ## What it does now
 - A sixth court on the court page, after City Night, free for everybody (also in older saves). Same size and same play as the Concrete Cage; only the look changes. The other courts are unchanged.
@@ -20,6 +20,7 @@ Last change: 2026-12-28, first version (branch `claude/snow-mountain`)
 - Same instant (seed 2, picture 600, code of 0.9.19) on the computer, no graphics card: snow 314 draw calls, 239,824 triangles, about 890 ms a picture; rain 326 draw calls, 182,196 triangles, 855 to 1,147 ms. About the same: the scene is drawn once (the rain draws it twice, for its reflections) but the sun has real shadows. **Not measured on a phone yet.**
 
 ## History (newest first)
+- 2026-12-28: firs, houses and the forest spread along a longer pitch, as thick as before, and there are more flakes (`CourtData.growth`). At 42 x 25 nothing changes. Branch `claude/bigger-pitch`.
 - 2026-12-28: in the game. Why: the user asked for "another pitch with snow, stylish", wanted to see it first, and chose "Neige en montagne" from pictures (against "Neige en ville", the street by night). After his choice the snow was made a little darker, with more blue shade, because white shirts were lost on the sunny snow. The name, the place in the list and "free" are our choices. Branch `claude/snow-mountain`.
 
 ## Do not undo

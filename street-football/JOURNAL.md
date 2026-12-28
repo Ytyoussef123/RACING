@@ -19,6 +19,14 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
+### 2026-12-28: three pitch sizes in Settings, calmer speeds (no APK: the user has not asked for a new one)
+- The user wanted the pitch bigger and felt the game "so quick" at a sprint of 7.2 m/s. He saw 42 x 25, 50 x 28 and 58 x 30 on film, at both speeds, and answered: "Give me the 3 pitchs size as paramètres and speed is ok".
+- Settings, first row: 42 × 25, 50 × 28, 58 × 30 m; 50 × 28 until he picks (our choice, told to him). Every court follows it, City Night and Mountain Snow with their lamps, trees, rain and snow. Details and measures: `docs/features/pitch-size.md`.
+- Speeds: sprint 6.5, run 4.0, walk 1.7 m/s, softer starts and stops (`docs/features/player-movement.md`).
+- This branch (`claude/bigger-pitch`) already holds `claude/snow-mountain` and `claude/my-team-screen`, both from 0.9.19 (`e39cce3`).
+- Seen on the way, not changed: `animation.json` has no top-level `hard_ball_side`, so a debug build writes a warning at every step of a hard shot.
+- Not tested on a phone.
+
 ### 2026-12-28: snow court "Mountain Snow" (no APK: the user has not asked for a new one)
 - The user asked for another pitch with snow, stylish, and to see it first. Two looks shown from the match camera (the street by night, the mountain in a low sun); he chose "Neige en montagne". The night street is not in the game.
 - A sixth court, free, after City Night in the list. Look only: `snow_test` plays the same match as on the day court. Details: `docs/features/snow-court.md`.

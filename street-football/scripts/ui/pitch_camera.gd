@@ -24,6 +24,8 @@ var _far := Vector3.ZERO
 
 func _init() -> void:
 	_view = Config.get_value("ui", "formation_view", {})
+	# The size in its file, the one of the picture, whatever the pitch size in Settings: a place of a
+	# formation is a part of the court, so the page is the same for the three sizes.
 	_court = CourtData.load_court(COURT_ID)
 	var from := _vector("from", Vector3(-1.0, 17.0, 27.0))
 	_seen_from = Transform3D(Basis.IDENTITY, from).looking_at(_vector("to", Vector3(-1.0, 0.0, 1.2)), Vector3.UP).affine_inverse()

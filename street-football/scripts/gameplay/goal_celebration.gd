@@ -119,11 +119,17 @@ func _lead_scorer(_delta: float) -> void:
 				_chained += 1
 			if _chained > 0 and _setup.has("ends_turned"):
 				scorer.watch(scorer.position + _ends_facing(way) * _n("look_ahead", 10.0) + Vector3.UP * _n("look_height", 1.8))
-			if _time >= float(_setup.get("hold", 3.0)):
+			var late := _time - float(_setup.get("hold", 3.0))
+			if late >= 0.0 and (_beside() >= int(_n("mates_wait_for", 2.0)) or late >= _n("mates_wait_seconds", 0.8)):
 				scorer.release()
 				_enter(Stage.LEAVE)
 		Stage.LEAVE:
 			_go_home(scorer, 0.0)
+
+
+## How many teammates have reached him.
+func _beside() -> int:
+	return _mates.keys().filter(func(p: Player) -> bool: return p.flat_distance_to(scorer.position) < _n("mates_beside", 2.0)).size()
 
 
 ## His speed `t` seconds after the start of his movement.

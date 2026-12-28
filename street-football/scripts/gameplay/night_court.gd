@@ -6,7 +6,7 @@ extends RefCounted
 const GROUND := preload("res://assets/shaders/night_ground.gdshader")
 const WALL := preload("res://assets/shaders/night_wall.gdshader")
 const WIRE := preload("res://assets/shaders/night_wire.gdshader")
-## Ground covered by the picture of the light (meters), and its size.
+## Ground covered by the picture of the light (meters, times CourtData.growth), and its size.
 const LIGHT_AREA := Vector2(100.0, 80.0)
 const LIGHT_PIXELS := Vector2i(100, 80)
 ## What lies lower than this is ground or paint on it.
@@ -25,7 +25,7 @@ func dress(court: Node3D, data: CourtData, lamps: Array[Vector3], mirror: Textur
 		var mat := ShaderMaterial.new()
 		if part.get_aabb().end.y < FLAT_BELOW:
 			_grounds[part] = mat
-			_wet(mat, day, light, mirror)
+			_wet(mat, day, light, LIGHT_AREA * data.growth, mirror)
 		elif day.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
 			mat.shader = WIRE
 			mat.set_shader_parameter("light", NightMatch.tint("lamp_color", "#eef0ff") * NightMatch.number("wall_light", 0.62))
@@ -47,12 +47,12 @@ func show_mirror(on: bool) -> void:
 		mat.set_shader_parameter("mirror_on", on)
 
 
-func _wet(mat: ShaderMaterial, day: StandardMaterial3D, light: Texture2D, mirror: Texture2D) -> void:
+func _wet(mat: ShaderMaterial, day: StandardMaterial3D, light: Texture2D, light_area: Vector2, mirror: Texture2D) -> void:
 	mat.shader = GROUND
 	mat.set_shader_parameter("slope_map", load(CourtMaterials.FOLDER + "ground_normal.png"))
 	mat.set_shader_parameter("puddles", load(CourtMaterials.FOLDER + "puddles.png"))
 	mat.set_shader_parameter("light_map", light)
-	mat.set_shader_parameter("light_size", LIGHT_AREA)
+	mat.set_shader_parameter("light_size", light_area)
 	mat.set_shader_parameter("mirror", mirror)
 	mat.set_shader_parameter("sky", NightMatch.tint("sky", "#171e3a"))
 	mat.set_shader_parameter("wet", NightMatch.number("wet", 0.9))
@@ -88,11 +88,11 @@ func _light_picture(data: CourtData, lamps: Array[Vector3]) -> ImageTexture:
 	var houses_z := -data.half_width - CourtMaterials.number("street_gap", 7.0)
 	for y in range(LIGHT_PIXELS.y):
 		for x in range(LIGHT_PIXELS.x):
-			var at := ((Vector2(x, y) + Vector2.ONE * 0.5) / Vector2(LIGHT_PIXELS) - Vector2.ONE * 0.5) * LIGHT_AREA
+			var at := ((Vector2(x, y) + Vector2.ONE * 0.5) / Vector2(LIGHT_PIXELS) - Vector2.ONE * 0.5) * LIGHT_AREA * data.growth
 			var sum := 0.0
 			for place in lamps:
 				# The lamps are turned a little toward the court.
-				var far := at.distance_squared_to(Vector2(place.x, place.z * 0.62)) / (reach * reach)
+				var far := ((at - Vector2(place.x, place.z * 0.62)) / data.growth).length_squared() / (reach * reach)
 				sum += 1.0 / (1.0 + far + far * far * 0.6)
 			var street := exp(-absf(at.y - houses_z) * 0.45) * (0.4 + 0.6 * pow(sin(PI * at.x / spacing), 2.0))
 			image.set_pixel(x, y, lamp * sum + night + lantern * street)

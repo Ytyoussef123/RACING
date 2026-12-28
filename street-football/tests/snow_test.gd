@@ -25,7 +25,7 @@ func _ready() -> void:
 	for court_id: String in COURTS:
 		var stage := await _play(court_id)
 		_check("%s: the same match is played" % court_id, _trace(stage) == trace_day, "%s / %s" % [_trace(stage), trace_day])
-		_test_steps(court_id, _snow(stage))
+		_test_steps(court_id, _snow(stage), stage.ctx.court.growth)
 		stage.free()
 	MatchSetup.court_id = ""
 	SnowMatch._step = 0
@@ -57,12 +57,12 @@ func _snow(stage: Node) -> SnowMatch:
 	return null
 
 
-func _test_steps(court_id: String, snow: SnowMatch) -> void:
+func _test_steps(court_id: String, snow: SnowMatch, growth: Vector2) -> void:
 	_check("%s: the players leave steps in the snow" % court_id, snow._air._prints.visible_instance_count > 50, str(snow._air._prints.visible_instance_count))
 	var steps: Array = SnowMatch.value("steps", [])
 	for i in range(steps.size()):
 		snow._apply_step(i)
-		_check("%s, step %d: flakes" % [court_id, i], snow._air._flakes.visible_instance_count == int(steps[i]["flakes"]))
+		_check("%s, step %d: flakes" % [court_id, i], snow._air._flakes.visible_instance_count == roundi(int(steps[i]["flakes"]) * growth.x * growth.y))
 		_check("%s, step %d: steps kept" % [court_id, i], snow._air._prints.visible_instance_count <= int(steps[i]["prints"]))
 	snow._apply_step(0)
 

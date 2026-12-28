@@ -13,6 +13,8 @@ const JUMP := 2.0
 var _ctx: MatchContext
 var _flakes: MultiMesh
 var _prints: MultiMesh
+## A bigger pitch has more flakes, so that the snow falls the same.
+var _share: float = 1.0
 ## Where each player left his last step, and which foot it was.
 var _last: Dictionary = {}
 var _next: int = 0
@@ -25,13 +27,15 @@ func build(ctx: MatchContext) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 9
 	var box: Array = SnowMatch.value("snow_box", [46.0, 12.0, 36.0])
+	var grown := ctx.court.growth
+	_share = grown.x * grown.y
 	var most := 0
 	for step: Dictionary in SnowMatch.value("steps", []):
-		most = maxi(most, int(step["flakes"]))
+		most = maxi(most, roundi(int(step["flakes"]) * _share))
 		_kept = maxi(_kept, int(step["prints"]))
 	_flakes = _many(QuadMesh.new(), most, FLAKES)
 	for i in range(most):
-		var at := Vector3(rng.randf_range(-0.5, 0.5) * float(box[0]), rng.randf() * float(box[1]), rng.randf_range(-0.5, 0.5) * float(box[2]))
+		var at := Vector3(rng.randf_range(-0.5, 0.5) * float(box[0]) * grown.x, rng.randf() * float(box[1]), rng.randf_range(-0.5, 0.5) * float(box[2]) * grown.y)
 		_flakes.set_instance_transform(i, Transform3D(Basis.IDENTITY, at))
 		_flakes.set_instance_custom_data(i, Color(rng.randf(), rng.randf(), 0.06 + 0.10 * pow(rng.randf(), 2.0)))
 	var mat := _material(_flakes)
@@ -46,7 +50,7 @@ func build(ctx: MatchContext) -> void:
 
 
 func show_flakes(count: int) -> void:
-	_flakes.visible_instance_count = mini(count, _flakes.instance_count)
+	_flakes.visible_instance_count = mini(roundi(count * _share), _flakes.instance_count)
 
 
 func keep_prints(count: int) -> void:

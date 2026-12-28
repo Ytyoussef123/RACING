@@ -5,6 +5,9 @@ extends "res://tests/team_ai_test.gd"
 ## restarts calmly: he holds the ball, puts it down and passes it.
 ## Prints "TEST PASS" / "TEST FAIL" lines, then "KEEPER TESTS DONE: N failure(s)".
 
+## Places tried for each distance of the opponent in front of the keeper.
+const IN_FRONT_RUNS := 36
+
 
 func _ready() -> void:
 	_build()
@@ -70,14 +73,17 @@ func _test_charged() -> void:
 
 
 ## An opponent stands in front of the keeper, who has the ball in his hands: the ball must not go to him.
+## A ball or two of a hundred is cut out by one of them farther away: counted over many places (since 2026-12-28,
+## 36 instead of 12 for each distance: with 12, luck alone gave 0 or 3).
 func _test_opponent_in_front() -> void:
 	var line := _ctx.court.half_length
+	var all_given := 0
 	for near: float in [0.9, 1.5, 2.5, 4.0]:
 		var given := 0
 		var stuck := 0
-		for run in range(12):
-			var z := -2.0 + 4.0 * run / 11.0
-			_place([[-17, 0], [4, 3], [2, -5], [10, 5.0 - run], [line - 1.5 - near, z]],
+		for run in range(IN_FRONT_RUNS):
+			var z := -2.0 + 4.0 * run / (IN_FRONT_RUNS - 1.0)
+			_place([[-17, 0], [4, 3], [2, -5], [10, 5.0 - 12.0 * run / IN_FRONT_RUNS], [line - 1.5 - near, z]],
 				[[line - 1.5, z], [12, 5], [10, -6], [4, 2], [-2, -3]], null, Vector3(line - 1.8, 0.0, z))
 			_ctx.possession.take(_away.keeper, _ctx.ball)
 			KeeperHands.take(_away.keeper, _ctx)
@@ -99,8 +105,10 @@ func _test_opponent_in_front() -> void:
 				if kicked and _ctx.possession.holder != null:
 					break
 			stuck += 0 if kicked else 1
-		_check("keeper: an opponent %.1f m in front of him does not get the ball" % near, given <= 1, "given=%d of 12" % given)
+		all_given += given
+		print("KEEPER an opponent %.1f m in front of him: %d of %d balls lost" % [near, given, IN_FRONT_RUNS])
 		_check("keeper: he plays it all the same (%.1f m)" % near, stuck == 0, "stuck=%d" % stuck)
+	_check("keeper: an opponent in front of him does not get the ball", all_given <= 6, "given=%d of %d" % [all_given, 4 * IN_FRONT_RUNS])
 
 
 ## The keeper catches the ball with a computer opponent near him: the opponent leaves him room, he

@@ -20,3 +20,9 @@ static func apply(args: PackedStringArray) -> void:
 				continue
 			print("TRY %s: %s -> %s" % [pair[0], str(place[path[-1]]), pair[1]])
 			place[path[-1]] = float(pair[1])
+
+
+## Any size of the pitch for one run (a court that is smaller in its file stays smaller).
+static func pitch(length: float, width: float) -> void:
+	(Config.get_section("match")["pitch_sizes"] as Dictionary)["try"] = [length, width]
+	Settings.pitch_size = "try"
