@@ -14,6 +14,9 @@ We tried five ways. From the best to the worst:
 4. **Following a video image by image on this computer** (`track_video.py`): guesses the depth, only a help.
 5. **Posing by hand** from pictures. The user: better, but not realistic. Last choice.
 
+**A small correction of a movement that already plays** (an arm, the back, a foot at one moment): the user does it himself on the
+page of the movement editor, or we do it there: `../features/movement-editor.md`, "When he sends changes". No new clip needed.
+
 ## Steps
 
 ### 1. Choose and prepare

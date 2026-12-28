@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Movement editor</title>
+<meta name="claude:search" content="A 3D pose editor for the movements of a street football game. A person plays a movement on a player's body, stops on a moment, moves or turns a part of the body, compares before and after, writes notes on a moment and sends the changes to Claude. Also: animation editor, pose correction tool, keyframe page. Blue court, one player, a timeline under him.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+</head>
+<body>
+<header>
+  <button id="open-moves" class="title" aria-haspopup="dialog"><span id="move-name">Movement editor</span><svg viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1.5l5 5 5-5"/></svg><small id="man-name"></small></button>
+  <button id="help" class="round" aria-label="How it works">?</button>
+  <button id="open-send" class="main" aria-haspopup="dialog">Send<b id="count" hidden></b></button>
+</header>
+
+<main id="stage">
+  <canvas id="view" aria-label="The player in 3D. Drag to turn around him, pinch to come closer."></canvas>
+  <div id="dots" aria-hidden="true"></div>
+  <div id="halves" hidden><span>Before</span><span>After</span></div>
+  <div class="seg over top" id="compare" role="group" aria-label="What to show"></div>
+  <div class="seg over low" id="cameras" role="group" aria-label="Camera"></div>
+  <div class="over high">
+    <button id="undo" class="icon" aria-label="Undo"><svg viewBox="0 0 24 24"><path d="M8 5L3.5 9.5 8 14M4 9.5h9.5a5.5 5.5 0 010 11H9"/></svg></button>
+    <button id="redo" class="icon" aria-label="Redo"><svg viewBox="0 0 24 24"><path d="M16 5l4.5 4.5L16 14M20 9.5h-9.5a5.5 5.5 0 000 11H15"/></svg></button>
+  </div>
+  <button id="near" class="over corner" aria-pressed="false">Close-up</button>
+  <p id="wait" role="status">Loading the player</p>
+</main>
+
+<section id="time" aria-label="Time">
+  <div id="track" tabindex="0" role="slider" aria-label="Moment of the movement" aria-valuemin="0">
+    <div id="zones"></div><div id="band" hidden><i id="band-from"></i><i id="band-to"></i></div><div id="marks"></div><div id="now"></div>
+  </div>
+  <div class="row">
+    <button id="back" class="icon" aria-label="One picture back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <button id="play" class="icon big" aria-label="Play"><svg viewBox="0 0 24 24"><path class="fill" d="M7 4.5v15l12-7.5z"/></svg></button>
+    <button id="next" class="icon" aria-label="One picture on"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+    <output id="clock">0.00 s</output>
+    <div class="seg" id="speed" role="group" aria-label="Speed"></div>
+  </div>
+</section>
+
+<section id="panel" aria-live="polite"></section>
+
+<dialog id="moves" aria-label="Choose a movement"><div class="sheet"><div class="bar"><h2>Movements</h2><button class="round" data-close aria-label="Close">×</button></div><div class="seg" id="men" role="group" aria-label="Player"></div><div id="move-list"></div></div></dialog>
+
+<dialog id="noting" aria-label="Write a note"><form class="sheet" id="note-form"><div class="bar"><h2 id="note-where">Note</h2><button type="button" class="round" data-close aria-label="Close">×</button></div>
+  <label for="note-text">What should change here?</label><textarea id="note-text" rows="3" placeholder="The arm is too high here"></textarea>
+  <button class="main wide">Save the note</button></form></dialog>
+
+<dialog id="sending" aria-label="Send to Claude"><div class="sheet"><div class="bar"><h2>Your changes</h2><button class="round" data-close aria-label="Close">×</button></div>
+  <div id="items"></div>
+  <label for="send-words">Anything to add? (optional)</label><textarea id="send-words" rows="2"></textarea>
+  <div class="foot"><button id="send" class="main wide" hidden>Send to Claude</button><p id="sent" role="status"></p></div>
+  <details><summary>Or copy this and paste it to me in the chat</summary><textarea id="send-copy" rows="4" readonly></textarea><button id="copy" type="button">Copy</button></details></div></dialog>
+
+<dialog id="helping" aria-label="How it works"><div class="sheet"><div class="bar"><h2>How it works</h2><button class="round" data-close aria-label="Close">×</button></div>
+  <ol><li>Choose a movement at the top left, and play it.</li><li>Stop where something is wrong. The arrows go one picture at a time.</li><li>Touch a dot on his body. Pull the arrows to move that part, or choose <b>Turn</b>. The buttons move it a little at a time.</li>
+  <li>The yellow band shows when your change begins and ends. Pull its ends.</li><li>Orange shows how he was. <b>Both</b> plays the two side by side.</li><li>Press <b>Send</b>. I put it in the game, film it and show you before it is kept.</li></ol>
+  <p><b>Not possible here:</b> the ball, how fast he runs or where he goes, the length of a movement, fingers, face and clothes. Write a note for those.</p></div></dialog>
+<script type="module" src="app.js"></script>
+</body>
+</html>

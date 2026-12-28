@@ -38,6 +38,8 @@ var _wing: WingCross = WingCross.new()
 ## The helper bones that make the joints bend like flesh; null for a body without them.
 var _joints: JointHelpers = null
 var _hands: SoftHands = null
+## The corrections made by hand on the movement editor's page.
+var edits: HandEdits = HandEdits.new()
 var _limits: JointLimits = null
 var _around: HandsApart = null
 var _ground: GroundKeeper = GroundKeeper.new()
@@ -158,6 +160,7 @@ func build(parent: Node3D, height: float, human: String = "") -> bool:
 	if not _hands.setup(_blender):
 		_hands = null
 	limbs.setup(_blender, BodyDress.is_photo(human))
+	edits.setup(_blender, limbs)
 	_locals.resize(_skeleton.get_bone_count())
 	var top := float(_skeleton.get_bone_global_rest(_bones.get("HeadTop_End", _bones["Neck"])).origin.y)
 	var low := float(_skeleton.get_bone_global_rest(_bones.get("LeftToeBase", _bones["LeftLeg"])).origin.y)
@@ -217,6 +220,7 @@ func reset() -> void:
 		_around.reset()
 	if _hands != null:
 		_hands.reset()
+	edits.reset()
 	limbs.reset()
 
 
@@ -455,6 +459,7 @@ func apply(delta: float, p: RigPose, action: String, time: float, duration: floa
 		windup: String = "", windup_amount: float = 0.0, lead: float = 0.0) -> void:
 	if _skeleton == null:
 		return
+	edits.restore()
 	# On a slow phone, nothing special going on: the movements are read every other frame, the feet every frame.
 	_tick += 1
 	if not FrameRate.full_motion and action.is_empty() and windup_amount <= 0.01 and _stop_time < 0.0 and _tick > 1 \
@@ -462,6 +467,7 @@ func apply(delta: float, p: RigPose, action: String, time: float, duration: floa
 		_place_limbs(delta)
 		return
 	# Running with nothing else going on, the recorded cycle covers the coded pose: it is not worked out.
+	edits.begin()
 	var covered := action.is_empty() and ready <= 0.0 and windup_amount <= 0.01 and _run >= 1.0 and _side_steps < 0.99 and not keeper \
 		and brace <= 0.01 and cheer <= 0.01 and open <= 0.0 and _tick > 1
 	if covered:
@@ -487,12 +493,14 @@ func apply(delta: float, p: RigPose, action: String, time: float, duration: floa
 	if ready > 0.0 and _clips.has(PassReady.CLIP):
 		var before := _locals.duplicate()
 		var before_y := _hips_at.y
+		var played := edits.playing.duplicate(true)
 		_mix(PassReady.CLIP, ready_at, 1.0, side < 0.0)
 		if ready_far > 0.0:
 			_mix(PassReady.LONG, ready_at, ready_far, side < 0.0)
 		for bone in _blender.active:
 			_locals[bone] = (before[bone] as Quaternion).slerp(_locals[bone], ready)
 		_hips_at.y = lerpf(before_y, _hips_at.y, ready)
+		edits.half_way(played, ready)
 		own_lean = maxf(own_lean, ready)
 	limbs.kick_swings = false
 	_falls = action.begins_with("fall")
@@ -631,6 +639,7 @@ func _place_limbs(delta: float) -> void:
 		_around.finish(delta, limbs.hands_weight, hands_under)
 	if _hands != null:
 		_hands.finish(delta, limbs.hands_weight)
+	edits.finish(delta)
 	if _joints != null:
 		_joints.finish()
 
@@ -722,6 +731,7 @@ static func _clock_at(clock: Array, time: float) -> float:
 ## Mixes the clip `key` at `at` seconds into the pose, with weight w.
 func _mix(key: String, at: float, w: float, mirror: bool, below: float = 1.0) -> void:
 	var anim: Animation = _clips[key]
+	edits.play(key, at, anim.length, w, mirror)
 	_hips_at.y = _blender.blend(_locals, anim, clampf(at, 0.0, anim.length), w, mirror, _hips_at.y,
 		float((_setups[key] as Dictionary)["hips_ratio"]), below)
 

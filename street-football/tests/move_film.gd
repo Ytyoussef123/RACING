@@ -7,7 +7,7 @@ extends "res://tests/motion_lab.gd"
 ## Headless with dump=<file.json> (several cases allowed): the numbers only.
 ## who: the player filmed (the one the situation is about); body: man_0..2, body_0..3 (empty: his own);
 ## near: how close (1: whole body, 2: twice closer), aim: height looked at (m; 0.9 = the hips);
-## foot: his good foot (left, right). set: other numbers to try (set=animation.look_rate:9). phase: his stride at the start (0..1). from, to, every: frames (1/60 s). Pictures: <case>_<view>_<frame>.jpg.
+## foot: his good foot (left, right). set: other numbers to try (set=animation.look_rate:9). phase: his stride at the start (0..1). from, to, every: frames (1/60 s). more: frames longer. alone=1: only the player filmed is seen. Pictures: <case>_<view>_<frame>.jpg.
 
 const MATCH_SCENE := preload("res://scenes/match/match.tscn")
 const VIEWS := {"right": Vector3(0.0, 0.0, 1.0), "left": Vector3(0.0, 0.0, -1.0), "front": Vector3(1.0, 0.0, 0.0),
@@ -16,7 +16,7 @@ const VIEWS := {"right": Vector3(0.0, 0.0, 1.0), "left": Vector3(0.0, 0.0, -1.0)
 var _game: Node
 var _camera: Camera3D
 var _opt := {"set": "", "foot": "", "out": "", "case": "dribble", "who": "", "body": "", "views": "right", "from": "0", "to": "100000", "every": "2",
-	"near": "1", "aim": "0.95", "phase": "0", "dump": "", "seed": "0", "turn": "1", "wait": "0"}
+	"near": "1", "aim": "0.95", "phase": "0", "dump": "", "seed": "0", "turn": "1", "wait": "0", "more": "0", "alone": ""}
 var _look := Vector3.ZERO
 var _way := Vector3.RIGHT
 
@@ -111,6 +111,7 @@ func _film(name: String) -> Dictionary:
 			p._animator.model._phase = float(_opt["phase"])
 			p._animator.model._clock = 1.0
 			p._animator.model._idle = "idle"
+			DumpBones.dress(p)
 	for team in teams:
 		_ctx.add_team(team)
 	var holder: Player = _cast.get("A")
@@ -121,14 +122,21 @@ func _film(name: String) -> Dictionary:
 		_ctx.possession.take(holder, _ball.physics)
 	_events = []
 	var star: Player = _cast[who]
+	if not str(_opt["alone"]).is_empty():
+		for p: Player in _cast.values():
+			p.visible = p == star
 	_look = star.position
 	_way = star.motion.facing
 	var skeleton := _skeleton(star)
 	var record := {"bones": [], "frames": [], "ball": [], "action": [], "events": [], "facing": [], "speed": [], "inside": [], "held": []}
 	for i in range(skeleton.get_bone_count()):
 		record["bones"].append(ModelLibrary.short(skeleton.get_bone_name(i)))
+	var poses: bool = OS.get_cmdline_user_args().has("bones=pose")
+	if poses:
+		record["names"] = DumpBones.names(star)
+		record["poses"] = []
 	var skip := int(setup.get("skip", 0))
-	for i in range(skip + int(setup["frames"])):
+	for i in range(skip + int(setup["frames"]) + int(_opt["more"])):
 		# wait=N: he does the same a little later, in another moment of his stride.
 		_step(setup["play"], maxi(0, i - int(_opt["wait"])))
 		if star.motion.velocity.length() > 1.0 and str(_opt["turn"]) == "1":
@@ -145,6 +153,8 @@ func _film(name: String) -> Dictionary:
 				row.append_array([snappedf(g.origin.x, 0.00001), snappedf(g.origin.y, 0.00001), snappedf(g.origin.z, 0.00001),
 					snappedf(q.x, 0.00001), snappedf(q.y, 0.00001), snappedf(q.z, 0.00001), snappedf(q.w, 0.00001)])
 			record["frames"].append(row)
+			if poses:
+				record["poses"].append(DumpBones.pose(star))
 			var seen := _ball.physics.shown(1.0)
 			record["ball"].append(_round([seen.x, seen.y, seen.z]))
 			record["held"].append(1 if star.ball_in_hands else 0)

@@ -101,6 +101,7 @@ func _film(case_name: String) -> void:
 			runner = p
 	if int(_args["body"]) >= 0:
 		runner = men[int(_args["body"]) % men.size()]
+	DumpBones.dress(runner)
 	var from: Vector2 = setup["from"]
 	runner.reset_to(ahead * from.x + right * from.y, ahead)
 	var defender: Player = away.outfield()[0]
@@ -206,6 +207,9 @@ func _joints(name: String, p: Player, frame: int) -> Dictionary:
 	var s := ModelLibrary.find(p.get_node("Body"), "Skeleton3D") as Skeleton3D
 	var ball: Vector3 = _match.ctx.ball.position
 	var row := {"case": name, "frame": frame, "place": [p.position.x, p.position.z], "ball": [ball.x, ball.y, ball.z], "side": p._animator.side}
+	if OS.get_cmdline_user_args().has("bones=pose"):
+		DumpBones.write(row, p)
+		return row
 	for bone: String in ["Hips", "Spine2", "Neck", "Head", "LeftArm", "LeftForeArm", "LeftHand", "RightArm", "RightForeArm", "RightHand",
 			"LeftUpLeg", "LeftLeg", "LeftFoot", "LeftToeBase", "RightUpLeg", "RightLeg", "RightFoot", "RightToeBase"]:
 		var at := s.global_transform * s.get_bone_global_pose(p._animator.model._bones[bone])

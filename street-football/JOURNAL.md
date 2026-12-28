@@ -19,6 +19,12 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
+### 2026-12-28: movement editor, a page where the user corrects a movement by hand (no APK)
+- The user asked whether he can help on the movements by manual work, on a page with the animation where he edits and writes to us. Made: 31 movements on his three players, 15 body parts to move or turn, before / after, notes, send (`docs/features/movement-editor.md`).
+- `HandEdits` puts such a correction on the finished pose. `hand_edits.json` is empty: the game has not changed (all bones equal to e39cce3 in five movements; all 26 suites 0 failures, new suite `hand_edits_test` 0 failures).
+- The whole way tried once with an example of ours: page and game 0.00 mm apart, film before / after made. The example is not kept.
+- Next: his first changes, then the film for his yes. Not tested on a phone.
+
 ### 2026-12-27: 0.9.19 (code 28), APK built
 - User: "You can generate the APK now." `claude/joined-0919` moved forward to `claude/smooth-movements` (5aaf84b), which already held everything joined. All branches listed first: no finished work of the game is missing. Left out, not approved yet: the new team screen, the snow pitch.
 - In it since 0.9.18: the 4 problems of the 0.9.18 phone test, dodge and roulette on SPRINT, hard shots a, b, c, curled shot, either leg, volley, cross from both wings, 1-2-1 team sheet, every movement made smoother, the bodies of the defender and the winger as in the user's models.
