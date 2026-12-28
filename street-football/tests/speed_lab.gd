@@ -2,7 +2,7 @@ extends Node
 ## Where the time of a picture goes: a whole match as on the phone (BalanceBot holds the person's side), without drawing:
 ##   godot --headless --fixed-fps 60 --path street-football res://tests/speed_lab.tscn -- seeds=1,2 seconds=60
 ## slow=1: the bodies as on a slow phone (FrameRate.full_motion false). court=, light=1 (the lighter body), off=UI/Hud,Players
-## (parts not drawn) or off=shadows, try=section.key:value (ConfigTry). dump=x.bin: every bone of every player at every
+## (parts not drawn) or off=shadows, try=section.key:value (ConfigTry), shots= (pictures to save). dump=x.bin: every bone of every player at every
 ## picture: tools/speed/same.py compares two versions number for number. Function by function: tools/speed/profile.py.
 ## Prints one "SPEED {...}" line: milliseconds of scripts for one step of the game and for one picture, and "engine", all the
 ## rest of a picture. A small fixed sum is timed at every picture ("sum"): the "even" numbers are what the others would be on
@@ -30,6 +30,10 @@ var _calls := 0.0
 var _triangles := 0.0
 ## dump=: every bone of every player at every picture.
 var _dump: FileAccess = null
+## shots=300,600 out=/tmp/x: only these pictures are drawn, and saved (x_300.png), to see two versions side by side.
+var _shots: Array[int] = []
+var _out := "user://shot"
+var _picture_number := 0
 var _table: Dictionary = {"a": 1.0, "b": 0.5}
 
 
@@ -45,6 +49,11 @@ func _ready() -> void:
 				_court = parts[1]
 			"dump":
 				_dump = FileAccess.open(parts[1], FileAccess.WRITE)
+			"shots":
+				_shots.assign(Array(parts[1].split(",")).map(func(v: String) -> int: return int(v)))
+				RenderingServer.render_loop_enabled = false
+			"out":
+				_out = parts[1]
 			"off":
 				_off = parts[1].split(",", false)
 			"slow":
@@ -117,8 +126,8 @@ func _end() -> void:
 
 
 func _process(_delta: float) -> void:
-	if _slow:
-		FrameRate.full_motion = false
+	# Not what this computer manages: the same bodies at every run.
+	FrameRate.full_motion = not _slow
 	_picture_from = Time.get_ticks_usec()
 
 
@@ -138,6 +147,16 @@ func picture_done() -> void:
 			var row := _bodies()
 			_dump.store_32(row.size())
 			_dump.store_buffer(row.to_byte_array())
+		_picture_number += 1
+		if _shots.has(_picture_number):
+			_shoot(_picture_number)
+
+
+func _shoot(number: int) -> void:
+	RenderingServer.render_loop_enabled = true
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png("%s_%d.png" % [_out, number])
+	RenderingServer.render_loop_enabled = false
 
 
 ## The ball, and every man: his place, where he looks, every bone.
