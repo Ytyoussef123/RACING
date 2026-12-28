@@ -15,6 +15,7 @@ Last change: 2026-12-28, the bodies' movements cost less (branch `claude/faster-
 - `scripts/core/frame_rate.gd` (FrameRate): on a phone that shows less than 54, movements are read every other picture.
 
 ## History (newest first)
+- 2026-12-28: the hidden coded body no longer moved under the 3D one. Branch `claude/faster-game`.
 - 2026-12-28: the numbers of `data/config` read once for each body instead of 900 times a picture (`tools/speed/numbers_once.py`, 22 scripts). Branch `claude/faster-game`.
 - 2026-12-28: tools to measure a picture and to prove that two versions give the same one. Why: 35 pictures a second on his phone with 0.9.20, the same with the lighter body. Branch `claude/faster-game`.
 

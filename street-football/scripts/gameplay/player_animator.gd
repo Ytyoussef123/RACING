@@ -274,7 +274,8 @@ func update(delta: float, velocity: Vector3, facing: Vector3, turn_rate: float, 
 			pose.blend_arm(arm, _hold_arm_forward, _hold_arm_out, _hold_elbow, 1.0)
 	# The head stays level when the body leans.
 	pose.v[RigPose.NECK_X] = -(pose.v[RigPose.ROOT_X] + pose.v[RigPose.SPINE_X]) * _head_stabilize
-	_rig.apply(pose)
+	if model == null:
+		_rig.apply(pose)
 	if model != null:
 		if _driver == null:
 			_driver = ModelDriver.new(model, self)
