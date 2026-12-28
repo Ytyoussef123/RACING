@@ -115,7 +115,7 @@ func _form(name: String) -> void:
 		_test(label + "_stands_beside_the_ball", planted and slide < SLIDE_MOST)
 
 
-## The same pass twice, his and today's: the ball must not know which.
+## The same pass twice, his and today's: the ball, and where he runs on, must not know which.
 func _same_ball(name: String) -> void:
 	var numbers: Dictionary = Config.get_section("animation")["side_pass"]
 	var speed: float = numbers["speed_most"]
@@ -130,7 +130,8 @@ func _same_ball(name: String) -> void:
 	var off := 0.0
 	for i in range(his.size()):
 		off = maxf(off, _place(his[i], "ball").distance_to(_place(_rows[i], "ball")))
-	print("SIDE PASS %s: the ball is %.2f mm from today's" % [name, off * 1000.0])
+		off = maxf(off, Vector2(his[i]["place"][0], his[i]["place"][1]).distance_to(Vector2(_rows[i]["place"][0], _rows[i]["place"][1])))
+	print("SIDE PASS %s: the ball and he are %.2f mm from today's" % [name, off * 1000.0])
 	_test(name + "_same_ball", off < 0.0005 and clip.begins_with(SidePass.CLIP) and not _clip.begins_with(SidePass.CLIP))
 
 

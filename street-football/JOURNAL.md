@@ -25,6 +25,8 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 - His body as in his files (his earlier remarks: "the body is more jetter than you made", "the back you make it a little bit inclined to the front"): back within about 2 degrees of the file standing, at most 14 to 16 degrees on the go (his files: 12 to 16).
 - Look only: the ball leaves at the same picture, the same way, as fast; every shot, cross, lofted pass, volley, run and soft pass is the same to 0.00 mm.
 - Known, as with today's pass: on the run, at some moments of the stride he strikes just as the other foot leaves the ground; walking to a ball a meter ahead his standing foot comes down late and close to the ground.
+- The same 6 test matches: 2.2 goals and 6.5 shots a match (1.5 and 5.7 before). That is chance, not the passes: with them switched off it is 2.0 and 8.0, and two added lines of `print` change the results too (the standing pose is drawn from a number that changes with the code, the stride decides the moment of a hard shot). So matches cannot be compared one by one; the ball and the player's place are compared in `tests/side_pass_test`.
+- Film for him: project folder `football/videos-side-passes/side_passes.mp4` (his files, today's pass, the new ones).
 - The 31 suites: 0 failures. New suite `tests/side_pass_test`. Branch `claude/side-passes`, from `claude/jogging-shot` (`d185597`). Not tested on a phone.
 
 ### 2026-12-28 (2): the jogging shot no longer leans to the front (in the next version: he said yes at 14:03; no APK until he asks)
