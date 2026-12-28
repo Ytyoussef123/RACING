@@ -76,6 +76,7 @@ done with pictures. Rendered pictures need `xvfb-run -a` and `--rendering-driver
 | How movements follow each other | `tests/series_lab.tscn` (its `LINK` lines), `tools/motion_lab/pack_series.py` |
 | Everybody in a real match, faults found by itself | `tests/match_film.tscn`, `tools/motion_lab/audit.py` |
 | Bodies and faces in the light of a court | `tests/look_lab.tscn` |
+| The user's men beside his own files, in the light of a court | `tests/player_look.tscn` |
 | A goal celebration | `tests/celebration_film.tscn`, `tests/celebration_video.tscn` |
 | Difficulty, goals, steals | `tests/balance_lab.tscn` |
 | A tactic | `tests/tactics_lab.tscn` (`study=200`) |

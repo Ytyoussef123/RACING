@@ -30,6 +30,13 @@ const CLOTH := {"fold_slope": ["cloth_fold_slope", 0.9], "fold_shade": ["cloth_f
 	"skin_glow": ["skin_glow", 0.35], "skin_light": ["skin_light", 0.6], "cloth_light": ["cloth_light", 0.85], "glove_thick": ["glove_thick", 0.005],
 	"blink_period": ["blink_period", 3.7], "blink_seconds": ["blink_seconds", 0.16]}
 
+## Shader numbers of a photographed man in his own clothes: key in body.json (and in own_looks, for one man), fallback.
+const OWN := {"own_light": 1.0, "own_white": 0.72, "own_black": 0.1, "own_shine": 0.5, "own_shade": 0.25, "sharp": -0.7,
+	"shade_fill": 0.15, "black_fill": 0.0}
+
+## On a court whose light swallows black clothes they are not darker than this (Match, snow.json own_black).
+static var darkest: float = 0.0
+
 var _material: ShaderMaterial
 var _photo: bool = false
 var _sway: ClothSway = ClothSway.new()
@@ -136,12 +143,10 @@ func wear(meshes: Array[MeshInstance3D], body: String) -> void:
 		var own := (_cfg("photo_own", []) as Array).has(body.get_file().get_basename())
 		_material.set_shader_parameter("own_outfit", own)
 		var looks: Dictionary = (_cfg("own_looks", {}) as Dictionary).get(body.get_file().get_basename(), {})
-		_material.set_shader_parameter("own_light", float(looks.get("own_light", _cfg("own_light", 0.75))))
-		_material.set_shader_parameter("own_contrast", float(looks.get("own_contrast", _cfg("own_contrast", 1.55))))
-		for light: String in ["own_black", "shade_fill", "black_fill"]:
-			_material.set_shader_parameter(light, float(looks.get(light, _cfg(light, 0.0))))
-		_material.set_shader_parameter("own_even", float(looks.get("own_even", 0.0)))
-		_material.set_shader_parameter("own_white", float(looks.get("own_white", _cfg("own_white", 0.62))))
+		for key: String in OWN:
+			_material.set_shader_parameter(key, float(looks.get(key, _cfg(key, OWN[key]))))
+		if own:
+			_material.set_shader_parameter("own_black", maxf(darkest, float(looks.get("own_black", _cfg("own_black", 0.1)))))
 		for map: String in ["photo", "relief"] if own else ["photo", "kit", "relief"]:
 			_material.set_shader_parameter(map + "_map", load("%s_%s.png" % [body.get_basename(), map]))
 		var tone: Array = _cfg("photo_tone", [0.356, 0.253, 0.186])

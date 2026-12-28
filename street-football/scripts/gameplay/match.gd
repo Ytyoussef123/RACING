@@ -49,6 +49,7 @@ func _ready() -> void:
 	ctx.ball.apply_surface(ctx.court.ball_friction_mult, ctx.court.ball_bounce_mult)
 	_builder.build(ctx.court)
 	CourtLight.apply($Sun, $WorldEnvironment)
+	BodyDress.darkest = SnowMatch.number("own_black", 0.14) if SnowMatch.wanted(ctx.court) else 0.0
 	_build_teams()
 	if NightMatch.wanted(ctx.court):
 		_night = NightMatch.new()
