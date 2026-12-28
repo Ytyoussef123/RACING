@@ -19,7 +19,7 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
-### 2026-12-28 (3): the user's full model of his striker, in the match (waits for his yes; no APK until he asks)
+### 2026-12-28 (3): the user's full model of his striker, in the match (in the next version with the new colors: he said yes at 17:00; no APK until he asks)
 - He was offered a lighter version of the model he uses in Mixamo and refused: "why you will decrease the quality?... I want to use this player version also". So `man_0_real` is his file as it is: every point, every triangle, every pixel, on the bones of today's body. Today's body stays; he chooses in Settings ("Kanderé's model").
 - Three things are not as in his file, all needed in a match: the sleeves are cut free under the arms (they stretched like wings), the maker's sign on the shoes and stains on the shirt are plain, the picture has room around its pieces (white dots from afar). Details: `docs/features/player-body-and-animation.md`.
 - 68 situations on both bodies: 0.00 mm between the bones. All the shots (old, A, B, C, jogging), the curled shot, chip, volleys, passes, crosses, moves, tackles, falls and celebrations looked at from several sides.
@@ -28,12 +28,13 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 - After the film: the slope picture of his file goes the other way than the game reads it (measured: -0.99), so folds lying across him had light and shade the wrong way round. Turned; seen only very close, the film stays as it is.
 - The 31 suites: 0 failures, on this branch and on the joined one. New suite `tests/real_player_test`, new tools `tests/real_lab`, `tests/real_film`, `tools/players/real_player/`.
 - Branch `claude/detailed-player`, on top of `claude/jogging-shot` (d185597). `claude/detailed-player-look` is the same with `claude/player-look` joined: his curls, folds and shine only show with those colors, so the two belong together.
+- The user, after the film: "Put him in", to the question whether his real player goes in the next version with the new colors of the film. **The next version starts from this branch, `claude/detailed-player-look`** (it holds `claude/player-look`, `claude/jogging-shot` and `claude/bigger-pitch`).
 
 ### 2026-12-28 (2): the jogging shot no longer leans to the front (in the next version: he said yes at 14:03; no APK until he asks)
 - The user on the film: "that's good... only one thing... the back you make it a little bit inclined to the front... You should not."
 - Measured against his file, picture by picture, both legs. At the ball the back was right (0 degrees). While the leg goes up he tipped 13 to 15 degrees to the front, 5 in his file. Three causes, all ours: he runs on at 3.4 m/s over a foot that stands (his man slows down to 2.2), our limit of the waist held the hips back, and the look at the ball bowed the neck.
 - Now: his body stays back over the standing foot and catches up in the air (`hard_travel`), that foot leaves the ground when it does in the file (`hard_jump`), the back is not limited (`own_waist`), the neck and head never bow more than recorded. With the leg up he leans 3 degrees, back within 1 to 3 degrees of the file. Then, while the leg comes down: his landing is faster than the file's, so his upper back was rounded sooner than there. The chest opens up to 12 degrees more until he runs again (`kick_shapes` fold): hips to neck 7 degrees at most (file 11), chest to neck 43 (file 52), leg up 2. The other shots: 0.00 mm of difference. New check in `jog_shot_test`.
-- The user, after the film with the straight back: "Yes" to the shot in the next version. **The next version starts from this branch, `claude/jogging-shot`** (it holds `claude/bigger-pitch` with the pitch sizes, the calmer speeds, the snow pitch and My Team).
+- The user, after the film with the straight back: "Yes" to the shot in the next version. The next version started from this branch, `claude/jogging-shot`, until `claude/detailed-player-look` took it in (it holds `claude/bigger-pitch` with the pitch sizes, the calmer speeds, the snow pitch and My Team).
 - The 30 suites: 0 failures. The same 6 matches: 10 goals (13 before), 6.0 shots a match (6.8): his strides after the shot come a little differently, and a match then goes another way.
 
 ### 2026-12-28: the user's jogging shot, an extra hard shot (first version; no APK until he asks)
@@ -48,7 +49,7 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 - His colors as they are, his shine, black clothes that keep their folds, straight trims (`tools/players/sharp_pictures.py` lays his pictures flat again). Nothing in the body, the bones or the movements changed. Details: `docs/features/player-body-and-animation.md`.
 - Found on the way: the folds of all bodies are read with a wrong `TANGENT` in the Compatibility renderer. Corrected for his three men; the bodies in team kits still have it.
 - Seen while checking and corrected: white sparks in the hair at night, crumpled cloth under the arms, white shoes burned out in the sun, black clothes too dark on snow.
-- No cost measured on the computer. Waits for his yes to the pictures. Not tested on a phone.
+- No cost measured on the computer. In the next version: he said yes at 17:00. Not tested on a phone.
 - Branch `claude/player-look`, from `claude/bigger-pitch` (aa10abf).
 
 ### 2026-12-28: three pitch sizes in Settings, calmer speeds (no APK: the user has not asked for a new one)
