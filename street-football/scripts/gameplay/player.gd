@@ -260,10 +260,15 @@ func animate_kick(action: String, reach: float, lead: float = 0.0, way: Vector3 
 	var foot := KickStance.foot(self, action, way)
 	var movement := CrossKick.movement(self, action, way)
 	if not asked.is_empty() and SidePass.plays(self, asked["way"], asked["pace"], lead) and _animator.model != null:
-		way = asked["way"]
-		foot = _side_foot(way)
-		movement = SidePass.CLIP
-		_animator.across = SidePass.across(motion.facing, way, foot)
+		var side := _side_foot(asked["way"])
+		var across := SidePass.across(motion.facing, asked["way"], side)
+		if _animator.can_stand(asked["way"], across, side, lead, position, motion.velocity):
+			way = asked["way"]
+			foot = side
+			movement = SidePass.CLIP
+			_animator.across = across
+			# How he gets to a ball farther away: SidePassGround, he does not lean to it.
+			reach = 0.0
 	if action == HardShot.ACTION:
 		movement = _hard_shot(foot, lead)
 		if team != null:

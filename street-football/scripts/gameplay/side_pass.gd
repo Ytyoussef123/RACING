@@ -46,7 +46,7 @@ static func plays(player: Player, way: Vector3, pace: float, lead: float) -> boo
 	if way == Vector3.ZERO or pace < 0.0 or player.ball_in_hands or lead < _n("lead_min", 0.1) or not may(player):
 		return false
 	var aside := absf(rad_to_deg(_turn(player.motion.facing, way)))
-	if aside > _n("behind_most", 140.0) and Steering.flat(player.motion.velocity).length() > _n("goes_to", 1.6):
+	if aside > _n("behind_most", 140.0) and Steering.flat(player.motion.velocity).length() > _n("goes_all", 1.0):
 		return false
 	return pace >= _n("strong_from", 14.0) or aside >= _n("aside_from", 15.0)
 
@@ -123,12 +123,10 @@ static func joins(lead: float) -> float:
 
 
 ## How much of the movement shows `since` seconds after the ball, for his chest and arms, or for his `legs`: standing to its end;
-## when he goes, his legs walk or run on first.
-static func weight(since: float, speed: float, legs: bool) -> float:
-	var goes := smoothstep(_n("goes_from", 0.3), _n("goes_to", 1.6), speed)
-	var fast := smoothstep(_n("goes_to", 1.6), _n("runs_from", 3.0), speed)
+## when he goes, his legs walk or run on once his standing foot `leaves` the ground, his chest and arms a little later.
+static func weight(since: float, speed: float, leaves: float, legs: bool) -> float:
 	var ends: Array = (Config.get_value("animation", "side_pass", {}) as Dictionary)["legs_out" if legs else "chest_out"]
-	return 1.0 - goes * smoothstep(lerpf(float(ends[0][0]), float(ends[1][0]), fast), lerpf(float(ends[0][1]), float(ends[1][1]), fast), since)
+	return 1.0 - SidePassGround.moves(speed) * smoothstep(leaves + float(ends[0]), leaves + float(ends[1]), since)
 
 
 ## + to his left (radians).

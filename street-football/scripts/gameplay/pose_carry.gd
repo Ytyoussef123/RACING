@@ -59,6 +59,9 @@ var _body: Vector3 = Vector3.ZERO
 var away: Array[float] = [0.0, 0.0]
 ## One of the user's own passes (SidePass): the other foot goes to its place by the shortest way, over the ground until it is there.
 var steps_in: bool = false
+## The same as he walks or runs: where that ankle comes (world, INF: as asked), whatever its leg reaches meanwhile, his body is on its way too.
+var step_to: Vector3 = Vector3.INF
+var step_seconds: float = 0.1
 
 
 func reset() -> void:
@@ -97,6 +100,8 @@ func finish(delta: float, skeleton: Skeleton3D, bones: Array[int], hips: int, se
 	var feet: Array[Transform3D] = []
 	for leg: Array in legs:
 		feet.append(to_world * skeleton.get_bone_global_pose(leg[2]))
+	if step_to != Vector3.INF and kicking >= 0:
+		feet[1 - kicking].origin = step_to
 	starts = starts and _ready > 0
 	var goes := _one_by_one(starts and steps and (lead <= 0.0 or lead > _n("carry_wait_lead", 0.25)), starts, feet)
 	_read(skeleton, bones)
@@ -111,13 +116,15 @@ func finish(delta: float, skeleton: Skeleton3D, bones: Array[int], hips: int, se
 		var place := _places[i + 1]
 		var quick := _n("carry_kick_seconds", 0.05) if i == kicking and not starts else seconds
 		place.reach = _n("carry_step_reach", 0.03) if steps_in and i != kicking else -1.0
-		var gap := place.follow(delta, feet[i].origin, starts or goes == i or jumps.has(legs[i][2]), quick, 1.6)
+		if step_to != Vector3.INF and i != kicking:
+			quick = step_seconds
+		var gap := place.follow(delta, feet[i].origin, starts or goes == i or jumps.has(legs[i][2]), quick, 1.6 if step_to == Vector3.INF else 3.0)
 		away[i] = gap.length()
 		if place.just_started:
 			var turn := _foot_turns[i] * feet[i].basis.get_rotation_quaternion().inverse()
 			_foot_turn_gaps[i] = turn if turn.w >= 0.0 else -turn
 		var foot := feet[i]
-		if moved or place.playing() or _waits == i:
+		if moved or place.playing() or _waits == i or step_to != Vector3.INF:
 			moved = true
 			foot = _foot_between(to_world * skeleton.get_bone_global_pose(legs[i][2]), foot, gap, i, delta)
 			_stand(skeleton, legs[i], to_world.affine_inverse() * foot, hinges[i], knees_ahead)
@@ -178,16 +185,21 @@ func _foot_between(swung: Transform3D, asked: Transform3D, gap: Vector3, i: int,
 	at.y += pow(maxf(0.0, sin(part * PI)), 1.5) * (1.0 - smoothstep(0.12, 0.25, at.y)) \
 		* minf(_n("carry_step_lift", 0.07), Vector2(glide.gap.x, glide.gap.z).length() * 0.7)
 	if steps_in and i != kicking:
-		at.y = maxf(at.y, asked.origin.y + minf(_n("carry_step_lift", 0.07), Vector2(gap.x, gap.z).length() * _n("carry_step_over", 0.5)))
+		at.y = maxf(at.y, asked.origin.y + minf(_n("carry_step_lift", 0.07) if step_to == Vector3.INF else _n("carry_step_high", 0.06), Vector2(gap.x, gap.z).length() * _n("carry_step_over", 0.5)))
 	var turn := Quaternion.IDENTITY.slerp(_foot_turn_gaps[i], part) * asked.basis.get_rotation_quaternion()
 	var wanted := 0.0 if _swing_leaves(i) else 1.0 - smoothstep(_n("carry_low", 0.12), _n("carry_high", 0.32), minf(at.y, swung.origin.y))
 	# It does not change its mind at once.
 	_low[i] = wanted if _places[i + 1].just_started or part <= 0.0 else move_toward(_low[i], wanted, _n("carry_low_rate", 8.0) * delta)
+	if step_to != Vector3.INF and i != kicking:
+		_low[i] = 1.0
 	var low := _low[i]
 	var foot := Transform3D(Basis(swung.basis.get_rotation_quaternion().slerp(turn, low)), swung.origin.lerp(at, low))
 	# Whatever its way, not lower than both feet it goes between.
 	var under := minf(asked.origin.y + (asked.basis.orthonormalized() * toes[i]).y, floors) - (foot.origin.y + (foot.basis * toes[i]).y)
 	foot.origin.y += maxf(0.0, under)
+	if step_to != Vector3.INF and i != kicking:
+		# Its toes hang as it comes: they pass over the ground too.
+		foot.origin.y += maxf(0.0, minf(_n("carry_step_high", 0.06), Vector2(gap.x, gap.z).length() * _n("carry_step_over", 0.5)) - (foot.origin.y + (foot.basis * toes[i]).y - floors))
 	if i != kicking:
 		# Nor far above both: the speed it had does not throw it up in the air.
 		# Joined again before the first join is over, it counts from where it should have been.

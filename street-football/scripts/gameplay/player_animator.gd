@@ -196,6 +196,11 @@ func striking() -> bool:
 	return not action.is_empty() and not action in ["receive", "receive_air"] and lead > 0.0 and action_time < lead + 0.05
 
 
+## Whether he can stand upright over the foot beside the ball for one of the user's own passes, `seconds` from now (KickStance.can_stand).
+func can_stand(way: Vector3, degrees: float, foot: float, seconds: float, place: Vector3, velocity: Vector3) -> bool:
+	return _driver == null or _driver.can_stand(way, degrees, foot, seconds, place, velocity)
+
+
 ## `turning`: the ball is sent another way, with that foot whatever the stride.
 ## Dribble touch with the right (+1) or left (-1) foot, reaching the ball in `lead` seconds.
 func play_touch(foot: float, seconds: float, turning: bool = false) -> void:

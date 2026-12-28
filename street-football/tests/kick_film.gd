@@ -57,6 +57,7 @@ var _dump := ""
 var _rows: Array = []
 var _every := 2
 var _foot := 0.0
+var _apart := Vector3.ZERO
 ## His good foot (empty: his own); he chooses the leg himself, as in a match.
 var _good := ""
 var _trail: MultiMeshInstance3D = null
@@ -115,6 +116,9 @@ func _ready() -> void:
 				(Config.get_section("animation"))["hard_shots"] = {"kick_hard_" + parts[1]: shots["kick_hard_" + parts[1]]}
 			"press":
 				_press = int(parts[1])
+			"apart":
+				# apart=0.3:-0.4: the ball that much farther ahead and to his right as he lets the button go.
+				_apart = Vector3(float(parts[1].get_slice(":", 0)), 0.0, float(parts[1].get_slice(":", 1)))
 			"near":
 				_near = float(parts[1])
 			"ring":
@@ -274,6 +278,8 @@ func _play(name: String, contact: int) -> int:
 				a.intent.pass_lofted = setup.has("lofted")
 			"through":
 				a.intent.through_held = held
+		if _apart != Vector3.ZERO and i == _press + int(setup.get("hold", 0)) - 1:
+			ctx.ball.position += _apart
 		if setup.has("comes") and i == _press + 14:
 			# A teammate's pass comes to him while he asks for the shot.
 			ctx.possession.kicked(b, a, ctx.ball, "pass")
@@ -388,7 +394,7 @@ func _measure(p: Player, at: float, n: Dictionary) -> void:
 
 
 func _joints(name: String, p: Player, frame: int) -> Dictionary:
-	var row := {"case": name, "frame": frame, "place": [p.position.x, p.position.z], "ball": [_game.ctx.ball.position.x, _game.ctx.ball.position.y, _game.ctx.ball.position.z], "side": p._animator.side}
+	var row := {"case": name, "frame": frame, "place": [p.position.x, p.position.z], "ball": [_game.ctx.ball.position.x, _game.ctx.ball.position.y, _game.ctx.ball.position.z], "side": p._animator.side, "clip": p._animator.clip, "speed": Steering.flat(p.motion.velocity).length()}
 	DumpBones.write(row, p)
 	return row
 

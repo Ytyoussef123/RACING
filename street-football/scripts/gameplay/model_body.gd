@@ -103,6 +103,8 @@ var _guard_phase: float = 0.0
 var action_weight: float = 1.0
 ## One of the user's own passes: how much less of it his hips and legs play (0..1).
 var legs_weight: float = 1.0
+## Seconds after the ball at which his standing foot leaves the ground in it.
+var stand_leaves: float = 0.0
 ## He plays one of them, or waits for it: the ball is still to come.
 var _side_pass: bool = false
 
@@ -564,7 +566,7 @@ func apply(delta: float, p: RigPose, action: String, time: float, duration: floa
 			# the kick, goes there now.
 			_landed_for = started
 			_phase = fposmod(float(_anim_cfg("kick_stride_phase", 0.5)) + (0.0 if side >= 0.0 else 0.5) \
-				- _phase_rate * (float(_anim_cfg("kick_stride_at", 0.16)) - time + lead), 1.0)
+				- _phase_rate * ((stand_leaves + SidePass._n("stride_after", 0.06) if key == SidePass.CLIP else float(_anim_cfg("kick_stride_at", 0.16))) - time + lead), 1.0)
 		_side_pass = _side_pass or key == SidePass.CLIP and time < lead
 		if key == SidePass.CLIP:
 			at = float(setup["start"]) + SidePass.at(time, lead)
@@ -646,6 +648,8 @@ func _place_limbs(delta: float) -> void:
 	var loose := _falls or limbs.plant < 0.98
 	_carry.steps = not loose
 	_carry.steps_in = _side_pass
+	_carry.step_to = limbs.stand_ankle if _side_pass and kicking != 0.0 else Vector3.INF
+	_carry.step_seconds = maxf(0.03, limbs.stand_seconds * float(_anim_cfg("carry_step_share", 0.85)))
 	_carry.kicking = -1 if kicking == 0.0 else 0 if kicking < 0.0 else 1
 	_carry.knees_ahead = limbs.knee_ahead
 	_carry.hinges = limbs.hinges()

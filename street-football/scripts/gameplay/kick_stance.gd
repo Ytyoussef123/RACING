@@ -19,9 +19,12 @@ var _early: float = 0.0
 ## ball in time without a hop: it goes on running. For which movement (PlayerAnimator.started) that was decided.
 var in_stride: bool = false
 var _decided: int = -1
-## One of the user's own passes (SidePass): his size beside the skeleton of the movements, where the ball is at the strike (world, flat).
+## One of the user's own passes (SidePass): his size beside the skeleton of the movements, where he stands for it.
 var size: float = 1.0
-var _own_ball: Vector3 = Vector3.ZERO
+var ground: SidePassGround = SidePassGround.new()
+## His way over the ground at the last picture, and in which movement (PlayerAnimator.started).
+var _own_before: Vector3 = Vector3.ZERO
+var _own_started: int = -1
 ## Where both feet were at the last picture, and how fast they went.
 var _feet: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
 var _feet_speed: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
@@ -104,6 +107,7 @@ func update(delta: float, a: PlayerAnimator, limbs: LimbPlacer, place: Vector3, 
 	if not a.action in ["pass", "pass_long"]:
 		in_stride = false
 	limbs.stand_weight = 0.0
+	limbs.stand_steps = false
 	limbs.stand_lift = float(_step(a.action).get("lift", _n("hard_stand_lift", 0.35) if HardShot.is_one(a.action) else 1.0))
 	limbs.stand_turn = SidePass.stand_turn(a.across, a.side) if own else SidePass.stand_turn(a.held_across, a.windup_side) if own_ready else 0.0
 	if a.action in ["pass", "pass_long"] or ready > 0.0:
@@ -111,11 +115,14 @@ func update(delta: float, a: PlayerAnimator, limbs: LimbPlacer, place: Vector3, 
 	# The cross from the wing says it itself, by where its movement is (ModelBody.apply).
 	limbs.stand_comes = HardShot.is_one(a.action) and HardShot.stepping(a.action_time, a.lead)
 	limbs.stand_jumps = HardShot.is_one(a.action) and HardShot.jumping(a.clip, a.action_time - a.lead)
+	if own and a.action_time < a.lead or own_ready:
+		var wait := maxf(0.0, a.lead - a.action_time) if own else 0.0
+		ground.plan(_flat(a.ball_at + a.ball_speed * wait), _flat(place + velocity * wait), _flat(velocity), a.kick_way if own else a.held_way,
+			a.across if own else a.held_across, a.side if own else a.windup_side, size)
 	_carry_hips(delta, a, limbs, place, facing, velocity)
 	if ready > 0.0 and not kicking and a.ball_known:
 		if own_ready:
-			var faces := SidePass.yaw(a.held_way, a.held_across, a.windup_side)
-			_spot = Vector3(a.ball_at.x, 0.0, a.ball_at.z) + SidePass.place("stand", a.held_across, a.windup_side, faces, size) - SidePass.place("ball", a.held_across, a.windup_side, faces, size)
+			_spot = ground.stand(a.held_way, a.held_across, a.windup_side, size)
 			_set = true
 		elif not _set:
 			_spot = _beside(place, a.ball_at, a.next_way if a.next_way != Vector3.ZERO else facing, a.windup_side)
@@ -132,8 +139,7 @@ func update(delta: float, a: PlayerAnimator, limbs: LimbPlacer, place: Vector3, 
 		return
 	var hold := _n("stance_hold", 0.1)
 	if own:
-		var holds: Array = (Config.get_value("animation", "side_pass", {}) as Dictionary)["stand_hold"]
-		hold = lerpf(float(holds[0]), float(holds[1]), smoothstep(0.1, 0.8, a.move))
+		hold = ground.leaves
 	var after := a.action_time - a.lead
 	if after > (hold + _n("stance_out", 0.12) if a.action != WingCross.ACTION else 0.6):
 		_set = false
@@ -156,11 +162,13 @@ func update(delta: float, a: PlayerAnimator, limbs: LimbPlacer, place: Vector3, 
 			# That foot is down before he strikes: as far as his leg reaches then, not at the ball.
 			spot = Vector3(ball.x, 0.0, ball.z) - way * float(step["behind"]) + beside * float(step["beside"])
 			body = place + velocity * maxf(0.0, wait - float(step["down_before"]))
-		if own:
-			var faces := SidePass.yaw(way, a.across, a.side)
-			spot = Vector3(ball.x, 0.0, ball.z) + SidePass.place("stand", a.across, a.side, faces, size) - SidePass.place("ball", a.across, a.side, faces, size)
 		var from := Vector3(spot.x - body.x, 0.0, spot.z - body.z)
 		_spot = Vector3(body.x, 0.0, body.z) + from.limit_length(float(step.get("reach", _n("stance_reach", 0.42))))
+		if own:
+			# Standing, for a ball behind him, not farther than his leg reaches; going, all of him goes there (SidePassGround).
+			var there := ground.stand(way, a.across, a.side, size)
+			var near := _flat(body) + (there - _flat(body)).limit_length(_n("stance_reach", 0.42))
+			_spot = near.lerp(there, SidePassGround.moves(_flat(velocity).length()))
 		_set = true
 	if _decided != a.started:
 		_decided = a.started
@@ -169,7 +177,7 @@ func update(delta: float, a: PlayerAnimator, limbs: LimbPlacer, place: Vector3, 
 		var needs := Vector2(to.x, to.z) / a.lead
 		# How much faster than it already goes it would have to go.
 		var change := needs.distance_to(Vector2(_feet_speed[foot].x, _feet_speed[foot].z))
-		in_stride = a.action == "pass" and a.move > 0.5 and _early <= 0.0 \
+		in_stride = a.action == "pass" and not own and a.move > 0.5 and _early <= 0.0 \
 			and (needs.length() * a.lead > _n("stance_foot_keeps", 0.2) if limbs.foot_down[foot] else change > _n("stance_foot_change", 9.0))
 	if in_stride:
 		limbs.stand_weight = 0.0
@@ -183,7 +191,27 @@ func update(delta: float, a: PlayerAnimator, limbs: LimbPlacer, place: Vector3, 
 		w = smoothstep(-float(HardShot.value(a.clip, "hard_stand_from", 0.17)), -float(HardShot.value(a.clip, "hard_stand_down", 0.07)), after) if after < 0.0 else 1.0 - smoothstep(0.03, float(HardShot.value(a.clip, "hard_stand_out", 0.16)), after)
 	if a.action == WingCross.ACTION:
 		w = WingCross.stand(after, Vector2(velocity.x, velocity.z).length())
+	if own:
+		# Walking or running it is asked there at once: joining the movements brings it, by one way and not by two that meet late.
+		limbs.stand_steps = after < 0.0 and SidePassGround.moves(_flat(velocity).length()) > 0.0
+		limbs.stand_seconds = maxf(0.0, -after)
+		limbs.stand_weight = 1.0 if limbs.stand_steps else w
+		return
 	limbs.stand_weight = w * (1.0 - smoothstep(0.5, 0.7, far))
+
+
+## Whether one of the user's own passes can be played upright: his body over the standing foot (SidePassGround), and that foot there in
+## time. `ball` and `body`: where they will be at the strike, `seconds` from now.
+func can_stand(ball: Vector3, body: Vector3, speed: Vector3, way: Vector3, across: float, side: float, seconds: float) -> bool:
+	var pace := _flat(speed).length()
+	if SidePassGround.moves(pace) <= 0.0:
+		return true
+	var there := SidePassGround.new()
+	there.plan(_flat(ball), _flat(body), _flat(speed), way, across, side, size)
+	var foot := 0 if side > 0.0 else 1
+	# How fast that foot would have to go, and how much faster than it goes now: in the wrong part of his stride it is not there.
+	var step := _flat(there.stand(way, across, side, size) - _feet[foot]) / maxf(0.01, seconds)
+	return there.fits and step.length() <= SidePass._n("foot_most", 7.5) and step.distance_to(_flat(_feet_speed[foot])) <= SidePass._n("foot_change", 9.0)
 
 
 ## Where the standing foot goes for a pass along `way`: beside the ball, as far as his leg reaches from `body`.
@@ -241,18 +269,23 @@ func _carry_own(delta: float, a: PlayerAnimator, limbs: LimbPlacer, place: Vecto
 	var way := a.kick_way if kicks else a.held_way
 	var across := a.across if kicks else a.held_across
 	var side := a.side if kicks else a.windup_side
-	var faces := SidePass.yaw(way, across, side)
 	var since := SidePass.at(a.action_time, a.lead) if kicks else -SidePass._n("waits", 0.142)
 	var left := maxf(0.0, a.lead - a.action_time) if kicks else 0.0
-	if not kicks or left > 0.0 or _own_ball == Vector3.ZERO:
-		_own_ball = Vector3(a.ball_at.x, 0.0, a.ball_at.z) + a.ball_speed * left
-	# Where he started, for the ball to lie where his foot will meet it; he goes back there at the end.
-	var start := _own_ball - SidePass.place("ball", across, side, faces, size) - Vector3(place.x, 0.0, place.z) - Vector3(velocity.x, 0.0, velocity.z) * left
-	var goes := smoothstep(0.3, 1.2, Vector2(velocity.x, velocity.z).length())
-	var there := start * (1.0 - smoothstep(0.45, 0.9, since)) + SidePass.hips(across, since, side, faces, size)
-	var most: Array = (Config.get_value("animation", "side_pass", {}) as Dictionary)["carry_most"]
-	there = there.limit_length(lerpf(float(most[0]), float(most[1]), goes)) * (ready if not kicks else 1.0) * (1.0 - goes * smoothstep(0.1, 0.45, since))
+	var there := ground.shift(_flat(place), _flat(velocity), since, left, way, across, side, size) * (ready if not kicks else 1.0)
+	if left > 0.0:
+		# With time until the ball, he gets there as he goes, not at once to wait for it.
+		var comes := smoothstep(0.0, maxf(0.02, a.lead - SidePass._n("there_before", 0.1)), a.action_time)
+		there *= lerpf(1.0, comes, SidePassGround.moves(_flat(velocity).length()))
+	# What he goes on under a body that stays is taken off at once, or he would tip that much.
+	if kicks and _own_started == a.started:
+		limbs.shift += (there - _own_before) * SidePassGround.moves(_flat(velocity).length())
+	_own_before = there
+	_own_started = a.started if kicks else -1
 	limbs.shift = limbs.shift.lerp(there, 1.0 - exp(-SidePass._n("carry_rate", 30.0) * delta))
+
+
+static func _flat(at: Vector3) -> Vector3:
+	return Vector3(at.x, 0.0, at.z)
 
 
 static func _list(key: String) -> Array:

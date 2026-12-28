@@ -190,10 +190,9 @@ func update(delta: float, speed: float, forward: float, sideways: float, facing:
 			# In his stride: that foot plays the ball and comes down in front of him, his legs never stopped.
 			_model.action_weight = 1.0 - smoothstep(_n("stride_through", 0.02), _n("stride_out", 0.16), _a.action_time - _a.lead)
 		if _a.clip == SidePass.CLIP:
-			var legs := SidePass.weight(_a.action_time - _a.lead, speed, true)
-			if _stance.in_stride:
-				legs = minf(legs, _model.action_weight)
-			_model.action_weight = SidePass.weight(_a.action_time - _a.lead, speed, false)
+			var legs := SidePass.weight(_a.action_time - _a.lead, speed, _stance.ground.leaves, true)
+			_model.action_weight = SidePass.weight(_a.action_time - _a.lead, speed, _stance.ground.leaves, false)
+			_model.stand_leaves = _stance.ground.leaves
 			_model.legs_weight = legs / maxf(0.01, _model.action_weight)
 		if HardShot.is_one(_a.action):
 			_model.action_weight = HardShot.weight(_a.clip, _a.action_time - _a.lead, speed)
@@ -206,6 +205,11 @@ func update(delta: float, speed: float, forward: float, sideways: float, facing:
 	_model.ready_at = _ready.clock(_model.length_of(PassReady.CLIP))
 	_model.apply(delta, _a.pose, "" if _a.action.is_empty() else _a.clip, _a.action_time, _a.action_duration, _a.side if not _a.action.is_empty() else _a.windup_side,
 		_a.keeper, _a.windup, _a.windup_amount, _a.lead)
+
+
+func can_stand(way: Vector3, degrees: float, foot: float, seconds: float, place: Vector3, velocity: Vector3) -> bool:
+	_stance.size = _model.size_for(SidePass.CLIP)
+	return _stance.can_stand(_a.ball_at + _a.ball_speed * seconds, place + velocity * seconds, velocity, way, degrees, foot, seconds)
 
 
 ## Changing sides, a man stays low on his legs: the side steps go on through the moment when he stands still
