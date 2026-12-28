@@ -113,6 +113,9 @@ func update(delta: float, speed: float, forward: float, sideways: float, facing:
 		var own := RigPose.envelope(clampf(_a.action_time / _a.action_duration, 0.0, 1.0), 0.12, 0.6)
 		limbs.lean_forward *= 1.0 - own
 		limbs.lean_side *= 1.0 - own
+	elif HardShot.is_one(_a.action) and _model.keeps(_a.clip, "own_arms"):
+		limbs.lean_forward *= 1.0 - _model.action_weight
+		limbs.lean_side *= 1.0 - _model.action_weight
 	limbs.lean_forward = lerpf(limbs.lean_forward, deg_to_rad(_cut.lean_forward), _cut.amount)
 	limbs.lean_side = lerpf(limbs.lean_side, deg_to_rad(_cut.lean_side), _cut.amount)
 	_limp = move_toward(_limp, 1.0 if _a.hurt else 0.0, delta * 2.0)
@@ -135,7 +138,7 @@ func update(delta: float, speed: float, forward: float, sideways: float, facing:
 	_model.sliding = _a.action.begins_with("tackle") and _a.action != "tackle_stand"
 	_last_step = delta
 	_model.hands_under = _n("under_guard", 0.18) if _model.guard > 0.3 or side_steps != 0.0 and not _a.keeper and _a.action.is_empty() else -1.0
-	if HardShot.is_one(_a.action) and _a.action_time > _a.lead:
+	if HardShot.is_one(_a.action) and _a.action_time > _a.lead and not _model.keeps(_a.clip, "own_arms"):
 		_model.hands_under = _n("under_shot", 0.1)
 	if absf(sideways) > 0.3 and _model.guard < 0.05:
 		_model.guard_side = signf(sideways)
@@ -183,7 +186,7 @@ func update(delta: float, speed: float, forward: float, sideways: float, facing:
 			# In his stride: that foot plays the ball and comes down in front of him, his legs never stopped.
 			_model.action_weight = 1.0 - smoothstep(_n("stride_through", 0.02), _n("stride_out", 0.16), _a.action_time - _a.lead)
 		if HardShot.is_one(_a.action):
-			_model.action_weight = HardShot.weight(_a.action_time - _a.lead, speed)
+			_model.action_weight = HardShot.weight(_a.clip, _a.action_time - _a.lead, speed)
 		if _a.clip == "receive_front":
 			# Taken on the run (every player now, 0.9.19): his legs keep part of their stride until the ball.
 			_model.action_weight = minf(_model.action_weight, lerpf(1.0, _n("receive_front_run_weight", 0.6), smoothstep(1.2, 3.5, speed)))
@@ -404,7 +407,7 @@ func _reach_for_ball() -> void:
 			var late := float(HardShot.value(_a.clip, "hard_reach_from", 0.65)) if HardShot.is_one(_a.action) else _n("reach_kick_from", 0.5)
 			if HardShot.is_one(_a.action):
 				# First time, his foot still needs a moment to come to the ball.
-				late = clampf(1.0 - _n("hard_reach_seconds", 0.085) / contact, 0.0, late)
+				late = clampf(1.0 - float(HardShot.value(_a.clip, "hard_reach_seconds", 0.085)) / contact, 0.0, late)
 			w = pow(clampf((time / contact - late) / (1.0 - late), 0.0, 1.0), 2.0)
 		if not touch_again and (_a.action == "pass" or _a.action == "pass_long"):
 			# The foot swings back first, comes faster and faster, and goes on a little after the ball.
@@ -493,6 +496,8 @@ func _rest_on_a_leg(delta: float, limbs: LimbPlacer) -> Vector3:
 
 ## How fast the foot goes through the ball in this kick (m/s).
 func _strike_speed() -> float:
+	if HardShot.is_one(_a.action):
+		return float(HardShot.value(_a.clip, "hard_strike_speed", 0.0))
 	return float((_cfg.get("reach_strike_speeds", {}) as Dictionary).get(_a.action, 0.0))
 
 

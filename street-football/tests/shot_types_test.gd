@@ -397,7 +397,7 @@ func _test_hard_shot() -> void:
 	_check("above half of the bar, a hard shot", KickSwing.action_for("shot", false, 0.51, "") == "kick_hard")
 	_check("a slide on SHOOT keeps its own movement", KickSwing.action_for("shot", false, 0.9, "low") == "kick_placed"
 		and KickSwing.action_for("shot", false, 0.9, "chip") == "chip")
-	for action: String in ["kick_power", "kick_hard_b", "kick_hard_c"]:
+	for action: String in ["kick_power", "kick_hard_b", "kick_hard_c", "kick_hard_jog"]:
 		var setup: Dictionary = (Config.get_value("body", "model_clips", {}) as Dictionary)[action]
 		var clip := ModelLibrary.animation_named(str(setup["scene"]), str(setup["anim"]))
 		_check("%s has its own movement" % action, clip != null and clip.length > float(setup["start"]))
@@ -409,17 +409,26 @@ func _test_hard_shots_vary() -> void:
 	var clips: Dictionary = Config.get_value("body", "model_clips", {})
 	for which: String in Config.get_value("animation", "hard_shots", {}):
 		_check("%s is a recorded movement" % which, clips.has(which))
-	var recent: Array[String] = []
-	var seen := {}
-	var twice := 0
-	for i in range(30):
-		var which := HardShot.choose(fposmod(i * 0.37, 1.0), 1.0 if i % 3 else -1.0, 1.0, false, recent)
-		if not recent.is_empty() and recent[-1] == which:
-			twice += 1
-		recent.append(which)
-		seen[which] = true
-	_check("running, every hard shot is seen", seen.size() == (Config.get_value("animation", "hard_shots", {}) as Dictionary).size(), str(seen.keys()))
-	_check("running, never the same one twice in a row", twice == 0, str(recent))
+	var all := (Config.get_value("animation", "hard_shots", {}) as Dictionary).keys()
+	const JOG := "kick_hard_jog"
+	for speed: float in [3.7, 6.0]:
+		var jogs := speed < 5.0
+		var recent: Array[String] = []
+		var seen := {}
+		var twice := 0
+		for i in range(30):
+			var which := HardShot.choose(fposmod(i * 0.37, 1.0), 1.0 if i % 3 else -1.0, 1.0, false, recent, speed)
+			if not recent.is_empty() and recent[-1] == which:
+				twice += 1
+			recent.append(which)
+			seen[which] = true
+		_check("at %.1f m/s, every hard shot is seen, the one for a jog only at a jog" % speed,
+			all.all(func(which: String) -> bool: return seen.has(which) == (jogs or which != JOG)), str(seen.keys()))
+		_check("at %.1f m/s, never the same one twice in a row" % speed, twice == 0, str(recent))
+		if jogs:
+			_check("at a jog, his own shot every second time", recent[0] == JOG and recent.count(JOG) == 15, str(recent))
+	_check("the shot for a jog never first time, walking or standing", not JOG in [HardShot.choose(0.0, 1.0, 1.0, true, [] as Array[String], 3.7),
+		HardShot.choose(0.0, 1.0, 1.0, false, [] as Array[String], 1.6), HardShot.choose(0.0, 1.0, 0.0, false, [] as Array[String], 0.0)])
 	for first_time: bool in [true, false]:
 		var one := HardShot.choose(0.0, 1.0, 0.0, first_time, [] as Array[String])
 		var last: Array[String] = [one]

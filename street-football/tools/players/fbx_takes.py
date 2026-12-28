@@ -1,4 +1,4 @@
-"""Reads recorded movements from FBX files (Rokoko skeleton, T-pose, Blender's axes) and writes for
+"""Reads recorded movements from FBX files (Rokoko or Mixamo skeleton, T-pose, Blender's axes) and writes for
 each take the turn of every joint in the world (from the T-pose) and its place, in game axes
 (Y up, facing +Z, meters): <out>/<take>.npz, read by build_motions.py.
 
@@ -26,12 +26,14 @@ def read(path):
     first, last = (int(v) for v in body.animation_data.action.frame_range)
     scene = bpy.context.scene
     world = np.array(body.matrix_world)
-    rest = {b: world @ np.array(body.data.bones[n].matrix_local) for b, n in BONES.items()}
-    out = {b: [] for b in BONES}
+    # A Mixamo file has the names of our own bones.
+    bones = {b: "mixamorig:" + b for b in BONES} if "mixamorig:Hips" in body.data.bones else BONES
+    rest = {b: world @ np.array(body.data.bones[n].matrix_local) for b, n in bones.items()}
+    out = {b: [] for b in bones}
     for f in range(first, last + 1):
         scene.frame_set(f)
         world = np.array(body.matrix_world)
-        for b, n in BONES.items():
+        for b, n in bones.items():
             out[b].append(world @ np.array(body.pose.bones[n].matrix))
     data = {"fps": scene.render.fps / scene.render.fps_base}
     for b in BONES:

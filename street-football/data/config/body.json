@@ -98,6 +98,7 @@
 		"kick_hard_a": {"anim": "tir", "start": 0.382, "out": 0.95},
 		"kick_hard_b": {"scene": "res://assets/art/players/motions/motions.glb", "anim": "frappe_puissante", "start": 0.45, "out": 0.95},
 		"kick_hard_c": {"scene": "res://assets/art/players/motions/motions.glb", "anim": "frappe_longue", "start": 0.455, "out": 0.95},
+		"kick_hard_jog": {"scene": "res://assets/art/players/motions/motions.glb", "anim": "frappe_footing", "start": 0.4, "own_lean": true, "own_arms": true, "waist_degrees": 70, "out": 0.97},
 		"kick_curl": {"scene": "res://assets/art/players/motions/motions.glb", "anim": "frappe_longue", "start": 0.455, "out": 0.95},
 		"kick_long": {"scene": "res://assets/art/players/motions/motions.glb", "anim": "frappe_longue", "start": 0.45, "hips_up": 0.35},
 		"pass_long": {"scene": "res://assets/art/players/motions/motions.glb", "anim": "passe_longue_humaine", "start": 0.42, "own_lean": true, "in": 0.12, "out": 0.68},

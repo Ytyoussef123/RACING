@@ -265,6 +265,16 @@ jobs:
             exit 1
           fi
 
+      - name: Jogging shot tests (headless)
+        run: |
+          godot --headless --path "$PROJECT_DIR" res://tests/jog_shot_test.tscn --quit-after 6000 2>&1 | tee jog_shot.log
+          grep -E "JOG SHOT |TEST (PASS|FAIL)" jog_shot.log || true
+          if ! grep -q "JOG SHOT TESTS DONE: 0 failure" jog_shot.log; then
+            echo "::error::Jogging shot tests failed or did not finish (see above)."
+            awk '/SCRIPT ERROR|ERROR:/ && !seen[$0]++' jog_shot.log | head -30
+            exit 1
+          fi
+
       - name: Pass form tests (headless)
         run: |
           godot --headless --path "$PROJECT_DIR" res://tests/pass_form_test.tscn --quit-after 6000 2>&1 | tee pass_form.log

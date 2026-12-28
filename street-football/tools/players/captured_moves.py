@@ -3,7 +3,7 @@ assets/art/players/motions/motions.glb beside the others:
 
     python3 tools/players/captured_moves.py <file.bvh> <name>     (numpy; <name> from TAKES)
 
-The BVH itself stays out of the project. body.json model_clips chooses which movement the game plays.
+A movement made in Mixamo on one of our men (FBX) is read in the same way (needs bpy, see fbx_takes.py). The file itself stays out of the project. body.json model_clips chooses which movement the game plays.
 A body looks along +Z, his left is +X, the ground is y = 0 (as video_moves.py)."""
 import os
 import sys
@@ -20,6 +20,7 @@ FPS = 60
 # touch, instead of kick: when he takes a ball that comes to him, in the capture; +Z is then the way he looked before it.
 # way: the ball already goes to +Z in the file. mirror: he kicks with his left foot, our clips kick with the right one. hop: keep his jumps (the file knows the ground, see solved_capture/).
 # soft: made easy to join to a run: seconds each part is smoothed over; lean, legs_lean: share of the side lean kept by the chest and by the legs (in the run-up, at the ball);
+# lift: an arm held so many degrees higher than recorded, coming, there, there, gone (seconds of the capture).
 #   hips: (height he runs at, share kept of how far the hips go under or over it).
 # slowed: how many times slower than life the video is (here a step lasts 1.0 s and the knee 0.33 s to straighten, as at 24 pictures a second of a film of 60).
 TAKES = {"passe_longue_deepmotion": dict(kick="Right", after=.07, contact=.45, length=1.3, slowed=2.5),
@@ -28,7 +29,12 @@ TAKES = {"passe_longue_deepmotion": dict(kick="Right", after=.07, contact=.45, l
          "centre_aile_video": dict(kick="Right", hit=.6, way=True, hop=True, contact=.6, length=1.35, slowed=1.0),
          # The volley of the user's video (2026-12-27), re-timed to the video (football/volley/volley_retimed.bvh): the foot meets
          # the ball 0.09 s of the video after it is fastest; the video is 2.5 times slower than life.
-         "volee_deepmotion": dict(kick="Right", after=.09, contact=.45, length=1.3, slowed=2.5)}
+         "volee_deepmotion": dict(kick="Right", after=.09, contact=.45, length=1.3, slowed=2.5),
+         # The user's shot at a jog (2026-12-28, Mixamo "Strike Foward Jog", made on the striker): real speed, 60 pictures a second.
+         # The foot is lowest and fastest at picture 24.5. His two other files are this one mirrored, and mirrored on the spot.
+         "frappe_footing": dict(kick="Right", hit=24.5 / 60, way=True, hop=True, contact=.4, length=1.29, slowed=1.0,
+                                # His left hand went 2 cm into the thigh that comes up (pictures 30 to 36): that arm is a little higher there.
+                                lift=dict(arm="Left", degrees=5, at=(.42, .52, .6, .72)))}
 
 
 def read_bvh(path):
@@ -71,6 +77,10 @@ def about(axis, angle):
 
 
 def world(path):
+    if path.endswith(".fbx"):
+        import fbx_takes
+        take = fbx_takes.read(path)
+        return {b: take["turn_" + b].astype(float) for b in fbx_takes.BONES}, {b: take["at_" + b].astype(float) for b in fbx_takes.BONES}, 1 / take["fps"]
     names, parents, offsets, channels, rows, step = read_bvh(path)
     turn, place, k = [], [], 0
     for j, parent in enumerate(parents):
@@ -147,6 +157,16 @@ def movement(path, take):
         for b in [s + part for s in ("Left", "Right") for part in ("UpLeg", "Leg", "Foot", "ToeBase")]:
             if b in whole:
                 whole[b] = roll @ whole[b]
+    if "lift" in take:
+        arm, when = take["lift"]["arm"], np.arange(count) * step
+        much = np.interp(when, take["lift"]["at"], (0, 1, 1, 0)) ** 2
+        out = (place[arm + "Hand"] - place[arm + "Arm"]) @ straight.T
+        axis = np.cross(out, [0, 1., 0])
+        axis /= np.linalg.norm(axis, axis=1, keepdims=True)
+        half = np.radians(take["lift"]["degrees"]) * (much * (3 - 2 * np.sqrt(much)))[:, None] / 2
+        up = np.stack([glb_io.quat_matrix(q) for q in np.concatenate([axis * np.sin(half), np.cos(half)], 1)])
+        for b in (arm + "Arm", arm + "ForeArm", arm + "Hand"):
+            whole[b] = up @ whole[b]
     turns = {}
     for b in bones:
         if b in whole:

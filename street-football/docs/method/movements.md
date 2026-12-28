@@ -10,6 +10,7 @@ We tried five ways. From the best to the worst:
 1. **A video made with Google Flow, then DeepMotion** (file BVH). The way we use now: long pass, cross on the run, control, cross from the wing.
 2. **A recorded player** from a free collection (the football pack given by the user, CMU). Very good
    when the movement exists there: pass, shots, tackle, celebrations. Look there first: it is ready and free to sell.
+   Same rank: **a movement chosen in Mixamo on our own man** (`football/player-fbx/striker_player.fbx`, given to the user; jogging shot, 2026-12-28). Same bones as the game: nothing to guess, real speed, seen from every side.
 3. **MotionForge** (the user's app), one GLB with all the movements: some turns.
 4. **Following a video image by image on this computer** (`track_video.py`): guesses the depth, only a help.
 5. **Posing by hand** from pictures. The user: better, but not realistic. Last choice.
@@ -115,6 +116,14 @@ We tried five ways. From the best to the worst:
 | Good from the side of the video, bad in the game | Checked from one side | Film from the four sides and the match camera (`tests/cross_film.tscn`), at a run, a sprint and standing, before showing it |
 | Movements vanish from `motions.glb` | `build_motions.py` without `--add` writes the file again **without the DeepMotion clips** | Use `--add <name>`; after a full build, run `captured_moves.py` again for the three of them |
 | "... is already in motions.glb" | The tools never replace a clip | Take the `motions.glb` that does not have it |
+
+| The user's movement has a body that lives, ours is stiff (2026-12-28, jogging shot) | Our layers hold the body back: half of the recorded lean, lower hands, chest near the hips, lean of the run added | `own_lean`, `own_arms`, `waist_degrees` in `body.json`. Compare chest, arms and hips with the file at the back swing, the ball and the top of the leg, in degrees |
+| A Mixamo file on our man (FBX) | | `captured_moves.py <file.fbx> <name>` reads it (`pip bpy`). `slowed` 1.0; `hit`: the picture where the foot is lowest and fastest. The mirrored file adds nothing: the game mirrors |
+| His landing is too long for a match, but cutting it snaps the knee | The movement was left too soon | Keep all of it, play it a little faster after the top of the leg (`hard_after`: seconds in the game, seconds in the movement), with a smooth change of speed |
+| The foot meets the ball one picture late or early, by the stride | The last step does not last a whole number of pictures | `hard_on_step` |
+| The standing foot goes through the ball while it comes down | The hips go aside only at the contact | `hard_aside_from`, `hard_aside_by`: aside before that foot is down |
+| "Before and now" differ by 30 cm although nothing was changed | The standing pose is drawn from a number that changes with the code | `kick_film` always starts from the same pose; then unchanged movements give 0.00 mm |
+| His file and the game on film do not match although the numbers do | The player of the FBX goes on while a picture is drawn | `tests/file_film.gd`: moved by `seek` only |
 
 **Before the game is sold:** the DeepMotion clips (`pass_long`, `cross_run`, `cross_wing`, `receive_front`) come
 from the free plan, not for commercial use. Make them again with a paid plan, or go back to the older clips.

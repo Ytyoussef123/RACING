@@ -44,6 +44,8 @@ var _ground: GroundKeeper = GroundKeeper.new()
 var _hold: FootHold = FootHold.new()
 var _legs_apart: LegsApart = LegsApart.new()
 var _spine_most: Vector4 = Vector4.ONE
+## How far his chest may be turned from his hips in this picture (radians).
+var _waist: float = 1.0
 var _back: Array[Quaternion] = []
 ## How much the foot goes to the ball for this touch (0: it could not be there in time).
 var touch_share: float = 1.0
@@ -53,6 +55,8 @@ var _locals: Array[Quaternion] = []
 var _hips_at: Vector3 = Vector3.ZERO
 var _phase: float = 0.0
 var _run: float = 0.0
+## How fast he goes (m/s).
+var _speed: float = 0.0
 var _phase_rate: float = 0.0
 var _base_rate: float = 0.0
 ## How long his strides are beside those of the recording's body (model_gaits): as his legs.
@@ -272,6 +276,12 @@ func has_clip(action: String) -> bool:
 	return _clips.has(action)
 
 
+## The movement keeps something of its own that is held back in the others ("own_arms" in body.json: his arms as high as
+## recorded, and no lean of the run added to his own).
+func keeps(action: String, what: String) -> bool:
+	return _setups.has(action) and bool((_setups[action] as Dictionary).get(what, false))
+
+
 ## The entry of a recorded movement (body.json model_clips).
 func setup_of(action: String) -> Dictionary:
 	return _setups[action]
@@ -347,7 +357,7 @@ func meet_ball(seconds: float, foot: float) -> void:
 
 ## The hard shot that suits the stride he is in (HardShot).
 func hard_shot(foot: float, first_time: bool, recent: Array[String]) -> String:
-	return HardShot.choose(_phase, foot, _run, first_time, recent)
+	return HardShot.choose(_phase, foot, _run, first_time, recent, _speed)
 
 
 ## Seconds before the ball that a hard shot (`which` movement) needs from the stride he is in.
@@ -407,6 +417,7 @@ func set_kit(kit: Color) -> void:
 func advance(delta: float, speed: float, backward: bool, moving: float, side_steps: float = 0.0) -> void:
 	_backward = move_toward(_backward, 1.0 if backward else 0.0, delta / maxf(0.01, float(_cfg("model_backward_seconds", 0.25))))
 	_run = moving
+	_speed = speed
 	_clock += delta
 	# Changing sides, he stays low on his legs: the steps to one side become the steps to the other.
 	if side_steps != 0.0:
@@ -495,6 +506,7 @@ func apply(delta: float, p: RigPose, action: String, time: float, duration: floa
 		_hips_at.y = lerpf(before_y, _hips_at.y, ready)
 		own_lean = maxf(own_lean, ready)
 	limbs.kick_swings = false
+	var turn_most := _spine_most.z
 	_falls = action.begins_with("fall")
 	# The action's recorded movement.
 	var key := action + "_keeper" if keeper and _clips.has(action + "_keeper") else action
@@ -537,6 +549,9 @@ func apply(delta: float, p: RigPose, action: String, time: float, duration: floa
 		if clip_at >= 0.0:
 			at = clip_at
 		own_lean = lerpf(own_lean, 1.0 if bool(setup.get("own_lean", false)) else 0.0, w)
+		if setup.has("waist_degrees"):
+			# His hips go further through the ball than his chest: that is where this movement has its strength.
+			turn_most = lerpf(turn_most, deg_to_rad(float(setup["waist_degrees"])), w)
 		var hips_before := _hips_at.y
 		var runs := _locals.duplicate() if stride_leg > 0.0 else []
 		_mix(key, at, w, side < 0.0)
@@ -559,6 +574,7 @@ func apply(delta: float, p: RigPose, action: String, time: float, duration: floa
 			for part: String in ["Arm", "ForeArm"]:
 				var bone := int(_bones[("Left" if side < 0.0 else "Right") + part])
 				_locals[bone] = _locals[bone].slerp(coded[bone], w)
+	_waist = turn_most
 	if brace > 0.01:
 		for part: String in ["Arm", "ForeArm"]:
 			var bone := int(_bones[("Left" if brace_side < 0.0 else "Right") + part])
@@ -569,7 +585,7 @@ func apply(delta: float, p: RigPose, action: String, time: float, duration: floa
 	if open > 0.0:
 		for part: String in ["LeftArm", "LeftForeArm", "RightArm", "RightForeArm"]:
 			_locals[int(_bones[part])] = _locals[int(_bones[part])].slerp(coded[int(_bones[part])], open)
-	_blender.share_spine(_locals, deg_to_rad(float(_cfg("spine_uneven_degrees", 9.0))), _spine_most)
+	_blender.share_spine(_locals, deg_to_rad(float(_cfg("spine_uneven_degrees", 9.0))), Vector4(_spine_most.x, _spine_most.y, _waist, _spine_most.w))
 	if limbs.posture != null:
 		limbs.posture.own = own_lean
 		_blender.slope_shoulders(_locals, deg_to_rad(float(_cfg("photo_shoulder_slope_degrees", 0.0))), deg_to_rad(float(_cfg("photo_shoulder_back_degrees", 0.0))))
@@ -591,7 +607,7 @@ func _share_back() -> void:
 	_back.resize(_skeleton.get_bone_count())
 	for bone in back:
 		_back[bone] = _skeleton.get_bone_pose_rotation(bone)
-	_blender.share_spine(_back, deg_to_rad(float(_cfg("spine_uneven_degrees", 9.0))), Vector4(9.0, 9.0, deg_to_rad(float(_cfg("spine_late_turn_degrees", 50.0))), 9.0))
+	_blender.share_spine(_back, deg_to_rad(float(_cfg("spine_uneven_degrees", 9.0))), Vector4(9.0, 9.0, maxf(_waist, deg_to_rad(float(_cfg("spine_late_turn_degrees", 50.0)))), 9.0))
 	for bone in back:
 		_skeleton.set_bone_pose_rotation(bone, _back[bone])
 

@@ -19,6 +19,13 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
+### 2026-12-28: the user's jogging shot, an extra hard shot (no APK, waiting for his yes to the film)
+- He made three Mixamo files on our striker ("Strike Foward Jog": right leg, the same mirrored, the same mirrored on the spot) and said "Yes, add it" to: a new shot for when a player shoots while jogging, every other shot stays, a film first. Then: "You see the body is more jetter than you made": his body moves more than in our shots. So chest, shoulders and arms stay as in his file; only the start and the landing are shorter.
+- Clip `frappe_footing` in `motions.glb`, action `kick_hard_jog`, both legs. It plays above half of the power bar, on the run without SPRINT (2.2 to 4.9 m/s), first and then every second time; A, B and C share the others. Never standing, first time or sprinting. The old, low, curled and chip shots and the volley are untouched: measured, 0.00 mm of difference. Details: `docs/features/shooting.md`.
+- Balance over the same 6 matches: 13 goals before and now, shots 6.3 -> 6.8 a match (the moment of a shot moves by a few hundredths). The 30 suites: 0 failures.
+- Also: the warning of a debug build at every step of a hard shot is gone (`hard_ball_side` 0 in `animation.json`).
+- New suite `tests/jog_shot_test` (30 suites), new tool `tests/file_film` (his own FBX filmed in our court, beside the game). Branch `claude/jogging-shot`, from `claude/bigger-pitch` (`aa10abf`). Not tested on a phone.
+
 ### 2026-12-28: three pitch sizes in Settings, calmer speeds (no APK: the user has not asked for a new one)
 - The user wanted the pitch bigger and felt the game "so quick" at a sprint of 7.2 m/s. He saw 42 x 25, 50 x 28 and 58 x 30 on film, at both speeds, and answered: "Give me the 3 pitchs size as paramètres and speed is ok".
 - Settings, first row: 42 × 25, 50 × 28, 58 × 30 m; 50 × 28 until he picks (our choice, told to him). Every court follows it, City Night and Mountain Snow with their lamps, trees, rain and snow. Details and measures: `docs/features/pitch-size.md`.

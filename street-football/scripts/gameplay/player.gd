@@ -248,6 +248,8 @@ func animate_kick(action: String, reach: float, lead: float = 0.0, way: Vector3 
 			team.hard_shots.append(movement)
 			if team.hard_shots.size() > 6:
 				team.hard_shots.pop_front()
+		if lead > 0.0:
+			lead = HardShot.on_step(movement, lead)
 	_animator.play(action, foot, reach, lead, way)
 	_animator.use_clip(movement)
 

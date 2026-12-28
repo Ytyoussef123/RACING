@@ -52,6 +52,7 @@ const CASES := {
 
 var _out := ""
 var _view := "side"
+var _views: PackedStringArray = ["side"]
 var _dump := ""
 var _rows: Array = []
 var _every := 2
@@ -65,6 +66,9 @@ var _prefix := ""
 var _press := 70
 ## Nothing nearer than this is seen (m): near=3.3 looks through the fence of a cage from outside.
 var _near := 0.05
+var _ring := true
+var _man := ""
+var _away := 1.0
 var _from := -0.4
 var _to := 0.7
 var _game: Node
@@ -90,7 +94,9 @@ func _ready() -> void:
 			"only":
 				only = parts[1].split(",")
 			"view":
-				_view = parts[1]
+				# Several at once (side,front,game): each in its own folder of out.
+				_views = parts[1].split(",")
+				_view = "game" if _views.has("game") else _views[0]
 			"dump":
 				_dump = parts[1]
 			"foot":
@@ -104,13 +110,22 @@ func _ready() -> void:
 			"every":
 				_every = int(parts[1])
 			"style":
-				# Only that hard shot: a, b or c.
+				# Only that hard shot: a, b, c or jog.
 				var shots: Dictionary = Config.get_value("animation", "hard_shots", {})
 				(Config.get_section("animation"))["hard_shots"] = {"kick_hard_" + parts[1]: shots["kick_hard_" + parts[1]]}
 			"press":
 				_press = int(parts[1])
 			"near":
 				_near = float(parts[1])
+			"ring":
+				# ring=0: without the ring under him.
+				_ring = parts[1] != "0"
+			"away":
+				# away=1.3: the camera that much farther.
+				_away = float(parts[1])
+			"man":
+				# man=man_0: with that man's body.
+				_man = parts[1]
 			"from":
 				_from = float(parts[1])
 			"to":
@@ -148,7 +163,7 @@ func _open() -> void:
 	add_child(_camera)
 	_camera.fov = 30.0
 	_camera.near = _near
-	if _view == "game":
+	if _views[0] == "game":
 		_game._camera.current = true
 	else:
 		_camera.current = true
@@ -175,7 +190,8 @@ func _play(name: String, contact: int) -> int:
 		p.set_selected(false)
 	var a: Player = ctx.teams[0].outfield()[0]
 	for p in ctx.teams[0].outfield():
-		if BodyDress.is_photo(p.model_scene().get_file().get_basename()):
+		var body := p.model_scene().get_file().get_basename()
+		if BodyDress.is_photo(body) and (_man.is_empty() or body == _man):
 			a = p
 			break
 	DumpBones.dress(a)
@@ -191,9 +207,14 @@ func _play(name: String, contact: int) -> int:
 		# Alone in the picture: the teammate waits in his own half.
 		b.reset_to(Vector3(-8.0, 0.0, 0.0), Vector3.RIGHT)
 	a.set_selected(true)
+	a._ring.visible = _ring
+	# The match stands still: the trail of the ball would hang in the air.
+	(_game._ball.get_node("Trail") as Node3D).visible = false
 	# The same stride every time, so two versions can be compared.
 	a._animator.model._phase = 0.0
 	a._animator.model._clock = 1.0
+	# Which way he stands is drawn from an id that changes with every file of the game.
+	a._animator.model._idle = "idle"
 	a._animator._clock = 1.0
 	ctx.ball.place(a.position + a.motion.facing * 0.48 + Vector3.UP * ctx.ball.radius)
 	ctx.possession.take(a, ctx.ball)
@@ -260,15 +281,27 @@ func _play(name: String, contact: int) -> int:
 				numbers["miss"] = minf(numbers["miss"], _foot_to(a, last_ball))
 			var off := i - contact
 			if not _out.is_empty() and off * DT >= _from and off * DT <= _to and off % _every == 0:
-				var from := {"close": Vector3(0.3, 1.3, 4.3), "right": Vector3(0.3, 1.2, 4.6), "left": Vector3(0.3, 1.2, -4.6), "front": Vector3(4.6, 1.4, 0.9), "corner": Vector3(3.4, 1.4, 3.2), "back": Vector3(-4.6, 1.7, 0.9), "hips": Vector3(1.0, 1.25, 2.5), "path": Vector3(-6.5, 3.6, 0.0)}.get(_view, Vector3(0.6, 1.5, 6.4)) as Vector3
-				_camera.look_at_from_position(look + from, look + Vector3(0.3 if not _view in ["back", "front"] else 0.0, 0.85, 0.0), Vector3.UP)
-				await RenderingServer.frame_post_draw
-				get_viewport().get_texture().get_image().save_jpg(_out.path_join("%s%s_%03d.jpg" % [_prefix, name, 500 + off]), 0.9)
+				for view in _views:
+					await _picture(view, look, "%s%s_%03d.jpg" % [_prefix, name, 500 + off])
 	if contact >= 0:
 		print("KICK FILM %s: ball ahead %.2f to %.2f m (mean %.2f)%s" % [name, ahead.min(), ahead.max(), ahead.reduce(func(s: float, v: float) -> float: return s + v) / ahead.size(),
 			"" if str(setup["kind"]).is_empty() else ", leaves %d frames after the finger, arms open %.2f m (at the ball %.2f), foot %.2f m behind, %.2f m high %.2f s after, chest leans back %.0f degrees, foot %.2f m from the ball it plays" % [
 			contact - _press - int(setup["hold"]), numbers["span"], numbers["span_hit"], numbers["back"], numbers["high"], numbers["high_at"], numbers["lean"], numbers["miss"]]])
 	return kicked if kicked >= 0 else _press + 40
+
+
+## One picture of this moment, seen from there.
+func _picture(view: String, look: Vector3, file: String) -> void:
+	if view == "game":
+		_game._camera.current = true
+	else:
+		var from := {"close": Vector3(0.3, 1.3, 4.3), "right": Vector3(0.3, 1.2, 4.6), "left": Vector3(0.3, 1.2, -4.6), "far": Vector3(0.6, 1.5, -6.4), "front": Vector3(4.6, 1.4, 0.9), "corner": Vector3(3.4, 1.4, 3.2), "back": Vector3(-4.6, 1.7, 0.9), "hips": Vector3(1.0, 1.25, 2.5), "path": Vector3(-6.5, 3.6, 0.0)}.get(view, Vector3(0.6, 1.5, 6.4)) as Vector3
+		_camera.current = true
+		_camera.look_at_from_position(look + from * _away, look + Vector3(0.3 if not view in ["back", "front"] else 0.0, 0.85, 0.0), Vector3.UP)
+	await RenderingServer.frame_post_draw
+	var folder := _out if _views.size() == 1 else _out.path_join(view)
+	DirAccess.make_dir_recursive_absolute(folder)
+	get_viewport().get_texture().get_image().save_jpg(folder.path_join(file), 0.9)
 
 
 ## Small bright balls along the way of the ball, four to each frame.
