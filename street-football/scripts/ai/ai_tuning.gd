@@ -45,6 +45,11 @@ var steal_wait: float = 0.0
 var intercept_reach: float = 1.0
 ## How hard its players lean in a shoulder to shoulder duel (BodyDuel): x what the other one loses.
 var duel_force: float = 1.0
+## The defender sent to the ball (Containment): how far he stays from the carrier (m) and how long
+## before he goes in (s). Then up to how much later than the first one a player sees a change (s).
+var contain_room: float = 2.4
+var contain_seconds: float = 1.6
+var react_spread: float = 0.3
 
 
 static func for_difficulty(difficulty_name: String) -> AiTuning:
@@ -80,4 +85,7 @@ static func for_difficulty(difficulty_name: String) -> AiTuning:
 	t.steal_wait = float(d.get("steal_wait", t.steal_wait))
 	t.intercept_reach = float(d.get("intercept_reach", t.intercept_reach))
 	t.duel_force = float(d.get("duel_force", t.duel_force))
+	t.contain_room = float(d.get("contain_room", t.contain_room))
+	t.contain_seconds = float(d.get("contain_seconds", t.contain_seconds))
+	t.react_spread = float(d.get("react_spread", t.react_spread))
 	return t

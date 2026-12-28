@@ -15,6 +15,11 @@ var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var events: Array[Dictionary] = []
 ## The foul the referee has just seen (Fouls.commit), empty when none; the match stops for it.
 var foul: Dictionary = {}
+## The kick-off being taken (KickOffWait): the side that kicks off (null: it is over), the seconds left
+## of the other side's wait, and the kicks counted when it began.
+var kick_off_by: Team = null
+var kick_off_left: float = 0.0
+var kick_off_kicks: int = 0
 
 
 func emit_event(kind: String, at: Vector3, strength: float = 1.0, label: String = "") -> void:

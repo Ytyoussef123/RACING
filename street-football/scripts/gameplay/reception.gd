@@ -28,6 +28,9 @@ func expecting() -> bool:
 ## Every step, once the intent is known (after DribbleAssist) and before he moves.
 func guide(player: Player, ctx: MatchContext, delta: float) -> void:
 	player.motion.turn_factor = 1.0
+	# Going under a ball in the air he adjusts his steps quicker than he bends an ordinary run.
+	var under := ctx.possession.holder == null and ctx.possession.pass_target == player and ctx.ball.position.y > _n("reception_air_height", 0.5)
+	player.motion.bend_factor = _n("reception_air_bend", 1.45) if under else 1.0
 	if player.is_keeper or player.stun_timer > 0.0 or player.roulette.active:
 		reset()
 		return

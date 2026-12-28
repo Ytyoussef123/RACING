@@ -77,13 +77,17 @@ func _test_marker() -> void:
 	var marker := _home.players[3]
 	var man := _away.players[1]
 	var spot := Marking.point(marker, man, _ctx)
-	_check("marking: near his man, on our goal's side", spot.distance_to(Steering.flat(man.position)) < 1.7
+	# The ball is 12 m from that man: he may leave him some room (mark_far_mult), at the ball he is nearer.
+	_check("marking: near his man, on our goal's side", spot.distance_to(Steering.flat(man.position)) < 2.8
 		and spot.x < man.position.x, "%s" % spot)
 	var straight := Steering.flat(Vector3(_home.own_goal_x(_ctx.court), 0.0, 0.0) - man.position).normalized()
 	var to_ball := Steering.flat(_ctx.ball.position - man.position)
 	_check("marking: a little toward the ball", (spot - man.position).normalized().dot(to_ball.normalized()) > straight.dot(to_ball.normalized()))
 	marker.position = Vector3(-14, 0, 2)
-	_check("marking: he sprints when he is late", Marking.intent_for(marker, man, _ctx).sprint)
+	_check("marking: late, the ball far away: he runs", Marking.intent_for(marker, man, _ctx).move.length() > 0.9)
+	_ctx.possession.pass_target = man
+	_check("marking: late, the ball on its way to his man: he sprints", Marking.intent_for(marker, man, _ctx).sprint)
+	_ctx.possession.pass_target = null
 	marker.position = spot
 	_check("marking: he stands when his man stands", Marking.intent_for(marker, man, _ctx).move == Vector3.ZERO)
 	man.motion.velocity = Vector3(-5, 0, 0)

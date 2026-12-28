@@ -270,7 +270,8 @@ func _quick(delta: float) -> void:
 	if _eye == Vector3.INF:
 		_eye = target
 		_eye_speed = Vector3.ZERO
-	var next := _eye.lerp(target, 1.0 - exp(-float(Config.get_value("camera", "follow_speed", 4.0)) * delta))
+	var next: Vector3 = MatchCamera.glide(_eye, _eye_speed, target, float(_view["distance"]) * float(Config.get_value("camera", "free_room_share", 0.075)),
+		float(Config.get_value("camera", "follow_seconds", 0.45)), delta)[0]
 	var speed_now := (next - _eye) / delta
 	_add("quick camera speed", speed_now.length() * delta)
 	_add("quick camera push", (speed_now - _eye_speed).length())

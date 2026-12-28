@@ -21,6 +21,7 @@ static func kickoff(ctx: MatchContext, kicking: Team) -> void:
 	var taker := most_attacking(kicking)
 	var offset := float(Config.get_value("match", "kickoff_taker_offset", 0.6))
 	taker.reset_to(Vector3(-kicking.attack_sign * offset, 0.0, 0.0), Vector3(kicking.attack_sign, 0.0, 0.0))
+	KickOffWait.start(ctx, kicking)
 
 
 ## Decides the restart after the ball left an open court. Returns {key, team, spot, keeper}.

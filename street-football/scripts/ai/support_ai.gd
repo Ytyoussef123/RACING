@@ -7,6 +7,8 @@ extends RefCounted
 
 static func intent_for(player: Player, delta: float, ctx: MatchContext, brain: TeamBrain) -> PlayerIntent:
 	var possession := ctx.possession
+	if KickOffWait.holds(player.team, ctx):
+		return KickOffWait.intent_for(player, ctx)
 	if possession.holder == null and possession.pass_target == player:
 		if possession.last_through:
 			return ReceiveAssist.run_onto(player, ctx)
@@ -70,7 +72,7 @@ static func goal_side(player: Player, spot: Vector3, ctx: MatchContext) -> Vecto
 ## A defending spot kept defend_spacing_min from teammates: two defenders never stand on top of
 ## each other (the one pressing the ball is not moved).
 static func _apart(player: Player, target: Vector3, ctx: MatchContext) -> Vector3:
-	return AttackShape.spaced(player, target, ctx, Steering.num("defend_spacing_min", 3.0),
+	return AttackShape.spaced(player, target, ctx, Steering.spread("defend_spacing_min", 3.0, ctx.court),
 		Steering.num("defend_spacing_push", 1.0))
 
 
@@ -79,7 +81,7 @@ static func _apart(player: Player, target: Vector3, ctx: MatchContext) -> Vector
 ## us around the ball.
 static func keep_room(player: Player, spot: Vector3, ctx: MatchContext, key: String = "press_room") -> Vector3:
 	var ball := Steering.flat(ctx.ball.position)
-	var room := Steering.num(key, 4.5)
+	var room := Steering.spread(key, 4.5, ctx.court)
 	if KeeperRestart.other_keeper_restarts(player.team, ctx):
 		room = Steering.num("keeper_give_way_distance", 7.0)
 	var away := Steering.flat(spot) - ball
@@ -116,17 +118,21 @@ static func _chase(player: Player, delta: float, ctx: MatchContext) -> PlayerInt
 	var possession := ctx.possession
 	var carrier := possession.holder
 	if carrier == null:
-		return Steering.seek(player, ReceiveAssist.intercept_point(player, ctx))
+		var waits := Containment.waiting_for(player, ctx)
+		return waits if waits != null else Steering.seek(player, ReceiveAssist.intercept_point(player, ctx))
 	# Stay goal-side of the ball carrier and try a tackle when close enough.
 	var own_goal := Vector3(player.team.own_goal_x(ctx.court), 0.0, 0.0)
 	var goal_side := Steering.flat(own_goal - carrier.position).normalized()
 	var from_him := Steering.flat(player.position - carrier.position)
 	# In front of him he keeps chase_room, facing the ball, instead of running into him.
 	var in_front := smoothstep(0.2, 0.8, from_him.normalized().dot(goal_side))
-	var intent := Steering.seek(player, carrier.position + goal_side * lerpf(0.6, Steering.num("chase_room", 1.0), in_front))
-	if in_front > 0.5 and from_him.length() < Steering.num("chase_face_distance", 2.2):
-		intent.face = Steering.flat(ctx.ball.position - player.position)
-	var shoulder := BodyDuel.beside(player, carrier)
+	var kept := Containment.intent_for(player, carrier, delta, ctx)
+	var intent := kept
+	if intent == null:
+		intent = Steering.seek(player, carrier.position + goal_side * lerpf(0.6, Steering.num("chase_room", 1.0), in_front))
+		if in_front > 0.5 and from_him.length() < Steering.num("chase_face_distance", 2.2):
+			intent.face = Steering.flat(ctx.ball.position - player.position)
+	var shoulder := BodyDuel.beside(player, carrier) if kept == null or Containment.is_passed(player, carrier, ctx) else Vector3.ZERO
 	if shoulder != Vector3.ZERO:
 		# The carrier runs past him: he runs at his shoulder and leans on him.
 		intent = Steering.seek(player, shoulder)

@@ -215,7 +215,7 @@ static func _sheet_jobs(brain: TeamBrain, ctx: MatchContext, off: Array[Player],
 	var middle := sheet.middle_spot(team, ctx)
 	var carrier_lane := sheet.lane_of(carrier.position.z, court)
 	# A carrier deep in the middle leaves the middle lane up the court free.
-	if carrier_lane != 0 or carrier.flat_distance_to(middle) < Steering.num("support_distance", 7.5):
+	if carrier_lane != 0 or carrier.flat_distance_to(middle) < Steering.spread("support_distance", 7.5, court):
 		lanes.erase(carrier_lane)
 	if human != null and human != carrier and not brain.is_anchor(human) \
 			and team.to_frac(human.position.x, court) >= team.to_frac(ctx.ball.position.x, court) - 3.0 / court.length:

@@ -31,6 +31,9 @@ var _think_timer: float = 0.0
 ## Seconds left before the side reacts to a pass of the other one, and the last kick seen.
 var _surprise: float = 0.0
 var _pass_seen: int = -1
+## What the players have already been told of (_see_changes): the last kick, and the side with the ball.
+var _kick_noted: int = -1
+var _side_seen: int = -1
 ## Our side had the ball last frame: winning it gives the jobs at once (the shape forms sooner).
 var _had_ball: bool = false
 
@@ -61,6 +64,7 @@ func update(delta: float, ctx: MatchContext, human_player: Player) -> void:
 		AttackRoles.assign(self, ctx, human_player)
 	_had_ball = has_ball
 	var surprised := _is_surprised(delta, ctx)
+	_see_changes(ctx)
 	_think_timer -= delta
 	if _think_timer <= 0.0:
 		_think_timer = team.tuning.decision_interval
@@ -68,7 +72,9 @@ func update(delta: float, ctx: MatchContext, human_player: Player) -> void:
 	for p in team.players:
 		if p == human_player:
 			continue
-		p.intent = _keep_running(p) if surprised and not p.is_keeper else _intent_for(p, delta, ctx)
+		p.ai.react_left -= delta
+		var late := surprised or (p.ai.react_left > 0.0 and ctx.possession.holder != p)
+		p.intent = _keep_running(p) if late and not p.is_keeper else _intent_for(p, delta, ctx)
 		if not p.is_keeper:
 			AfterPass.adjust(p, p.intent, delta, ctx)
 			SteadyRun.apply(p, p.intent, delta)
@@ -84,6 +90,20 @@ func _is_surprised(delta: float, ctx: MatchContext) -> bool:
 		_surprise = team.tuning.pass_reaction if theirs else 0.0
 	_surprise = maxf(0.0, _surprise - delta)
 	return _surprise > 0.0 and possession.holder == null
+
+
+## A pass, or the ball won by the other side: each player sees it at his own moment (react_spread of the
+## difficulty), so that they do not all turn in the same picture. The one the ball goes to sees it at once,
+## and the one sent to the ball too.
+func _see_changes(ctx: MatchContext) -> void:
+	var possession := ctx.possession
+	var side := possession.holder.team.index if possession.holder != null else _side_seen
+	if possession.kick_count == _kick_noted and side == _side_seen:
+		return
+	_kick_noted = possession.kick_count
+	_side_seen = side
+	for p in team.outfield():
+		p.ai.react_left = 0.0 if p == possession.pass_target or p == chaser else ctx.rng.randf_range(0.0, team.tuning.react_spread)
 
 
 ## He has not seen the pass yet: he goes on as he was.
@@ -121,7 +141,9 @@ func _assign_roles(ctx: MatchContext, human_player: Player) -> void:
 	cover_man = null
 	presser2 = null
 	far_guard = null
+	var before := {}
 	for p in team.players:
+		before[p] = p.ai.mark
 		p.ai.mark = null
 	if AttackRoles.in_possession(team, ctx):
 		AttackRoles.assign(self, ctx, human_player)
@@ -142,7 +164,7 @@ func _assign_roles(ctx: MatchContext, human_player: Player) -> void:
 			presser2 = _second_presser(ctx, human_player)
 	if sheet != null and AttackRoles.in_possession(team.opponent, ctx):
 		far_guard = sheet.far_guard(team, ctx, human_player, [chaser, anchor, presser2])
-	_assign_marks(ctx, human_player)
+	_assign_marks(ctx, human_player, before)
 
 
 ## While the other side has the ball (or its pass is on the way) and the ball is far enough from
@@ -184,8 +206,9 @@ func _second_presser(ctx: MatchContext, human_player: Player) -> Player:
 
 ## Marking: of the free opponents in our part of the court (mark_zone_frac), the most advanced
 ## ones (as many as we have markers: outfield players not chasing or covering) are marked; the
-## closest marker-opponent pair is matched first, again and again, so markers do not cross.
-func _assign_marks(ctx: MatchContext, human_player: Player) -> void:
+## closest marker-opponent pair is matched first, again and again, so markers do not cross. `before`: the
+## man each one had, whom he keeps unless another is clearly nearer (mark_keep_bonus).
+func _assign_marks(ctx: MatchContext, human_player: Player, before: Dictionary) -> void:
 	var court := ctx.court
 	var zone := Steering.num("mark_zone_frac", 0.62) if plays.press_left <= 0.0 else 1.0
 	var free_opponents: Array[Player] = []
@@ -212,6 +235,8 @@ func _assign_marks(ctx: MatchContext, human_player: Player) -> void:
 		for i in range(markers.size()):
 			for j in range(free_opponents.size()):
 				var d := markers[i].flat_distance_to(free_opponents[j].position)
+				if before.get(markers[i]) == free_opponents[j]:
+					d -= Steering.num("mark_keep_bonus", 2.0)
 				if d < best_d:
 					best_d = d
 					best_i = i

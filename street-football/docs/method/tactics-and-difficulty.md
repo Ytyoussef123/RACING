@@ -45,6 +45,8 @@ Feature files: `../features/tactics.md`, `team-movement.md`, `ai.md`, `passing-a
 | Pressing after a loss works less than nothing | One man at the ball, one on the pass | Two at the ball: 148 balls won back of 200, against 112 |
 | Teammates hide behind the opponents, nobody to pass to | They kept their place | They come to offer a pass (`offer_run.gd`), marking is looser (`mark_late`) |
 | Wide players of a sheet left their wall (far wall held 7.5 %) | The runs to offer a pass pulled them off it, often backward | A sheet's wide player never offers: 16.5 % |
+| "The game is too quick", though the runs are slower than in the game he likes | An opponent on the ball at once, nobody ever walks, everybody turns in the same picture | Measure his model and our game **the same way** first (`feel_lab`, `turn_lab`). Then room, own reactions and pace, not the top speed (`Containment`, `react_spread`) |
+| The defender kept his distance, yet was still beside the man half the time | The run at the shoulder began whenever the man ran across | Only of a man who gets past him toward our goal (`is_passed`) |
 | Goals fall little by little (3.2 to about 2.2 per match) | Several small changes, each one fine alone | Measure after **joining** the branches, tell the user, retune only with a yes |
 
 ## Check before showing

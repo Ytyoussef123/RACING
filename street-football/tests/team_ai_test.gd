@@ -127,7 +127,7 @@ func _test_jobs() -> void:
 		and _home.players[0].ai.attack_role == AiPlayerState.AttackRole.NONE)
 	var support := AttackShape.support_spot(carrier, _ctx, _home.brain.support_angle)
 	var d := carrier.flat_distance_to(support)
-	_check("support: 5 to 8 m from the carrier with a clear lane", d >= 5.0 and d <= 8.0
+	_check("support: 7 to 10 m from the carrier with a clear lane", d >= 7.0 and d <= 10.0
 		and CarrierAI.lane_clear(carrier.position, support, _away), "spot=%s d=%.2f" % [support, d])
 	var forward := AttackShape.forward_spot(_home, _ctx, _home.brain.forward_side)
 	var line_x := _home.frac_to_x(AttackShape.last_defender_frac(_home, _ctx), _ctx.court)

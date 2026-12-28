@@ -22,6 +22,10 @@ var energy_mult: float = 1.0
 var duel_mult: float = 1.0
 ## Multiplies the turning speed: calmer while receiving a pass (Reception).
 var turn_factor: float = 1.0
+## Multiplies the grip that bends his run: more while he goes under a ball in the air (Reception).
+var bend_factor: float = 1.0
+## He slides for the ball or gets up from it: his body, not seen turning then, turns at turn_grip_slide at most (Player).
+var in_a_slide: bool = false
 ## Above 0: he slows down this hard (m/s2) instead of `deceleration` (RunOn), set by Player every frame.
 var soft_braking: float = 0.0
 
@@ -41,6 +45,8 @@ var _turn_ease: float
 var _walk_speed: float
 var _grip_walk: float
 var _grip_sprint: float
+var _grip_body: float
+var _grip_slide: float
 var _knock_on_factor: float
 # From the stat sheet (1.0 = average player).
 var _run_mult: float = 1.0
@@ -65,6 +71,8 @@ func _init() -> void:
 	_walk_speed = _cfg("walk_speed", 1.8)
 	_grip_walk = _cfg("turn_grip_walk", 1.3)
 	_grip_sprint = _cfg("turn_grip_sprint", 0.6)
+	_grip_body = _cfg("turn_grip_body", 1.3)
+	_grip_slide = _cfg("turn_grip_slide", 1.3)
 	_knock_on_factor = _cfg("knock_on_speed_factor", 1.0)
 
 
@@ -120,7 +128,7 @@ func step(delta: float, move: Vector3, sprint: bool, dribbling: bool, walk: bool
 	_accelerate(target, grip, delta)
 	# `face`: the body looks there instead of where he goes (jogging backward).
 	var look := Vector3(face.x, 0.0, face.z)
-	_turn(delta, look if look.length() > 0.1 else wanted, dribbling, grip)
+	_turn(delta, look if look.length() > 0.1 else wanted, dribbling, minf(grip, _grip_slide if in_a_slide else _grip_body))
 
 
 ## Moves the velocity toward the target. Along his run he speeds up at `acceleration` (less near his
@@ -141,7 +149,7 @@ func _accelerate(target: Vector3, grip: float, delta: float) -> void:
 		rate = _acceleration * _accel_mult * (1.0 - _fade * clampf(speed / maxf(0.1, target.length()), 0.0, 1.0))
 	# Both parts together never push harder than a straight change would.
 	var share := along.length() / maxf(0.0001, along.length() + across.length())
-	var wanted := along.normalized() * rate * share + across.normalized() * _turn_acceleration * grip * (1.0 - share)
+	var wanted := along.normalized() * rate * share + across.normalized() * _turn_acceleration * bend_factor * grip * (1.0 - share)
 	_push = wanted if _push_seconds <= 0.0 else _push.lerp(wanted, 1.0 - exp(-delta / _push_seconds))
 	var next := velocity + _push * delta
 	if (target - next).dot(diff) <= 0.0:
@@ -152,7 +160,7 @@ func _accelerate(target: Vector3, grip: float, delta: float) -> void:
 
 
 ## Turning grip at this speed: turn_grip_walk at walking pace, 1 at run speed, turn_grip_sprint
-## at full sprint, linear in between.
+## at full sprint, linear in between. The body itself never turns with more than turn_grip_body.
 func _grip(speed: float) -> float:
 	var walk := _walk_speed * _run_mult
 	var run := _run_speed * _run_mult

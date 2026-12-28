@@ -18,6 +18,11 @@ static func flat(v: Vector3) -> Vector3:
 	return Vector3(v.x, 0.0, v.z)
 
 
+## A distance between men, written for the pitch of 50 m (spread_court_length): shorter on a small one, longer on a big one.
+static func spread(key: String, fallback: float, court: CourtData) -> float:
+	return num(key, fallback) * clampf(court.length / num("spread_court_length", 50.0), 0.7, 1.3)
+
+
 ## Reads a number from data/config/ai.json.
 static func num(key: String, fallback: float) -> float:
 	return float(Config.get_value("ai", key, fallback))

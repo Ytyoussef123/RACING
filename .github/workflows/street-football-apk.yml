@@ -95,6 +95,16 @@ jobs:
             exit 1
           fi
 
+      - name: Calm play tests (headless)
+        run: |
+          godot --headless --path "$PROJECT_DIR" res://tests/calm_play_test.tscn --quit-after 3000 2>&1 | tee calm_play.log
+          grep -E "TEST (PASS|FAIL)" calm_play.log || true
+          if ! grep -q "CALM PLAY TESTS DONE: 0 failure" calm_play.log; then
+            echo "::error::Calm play tests failed or did not finish (see above)."
+            awk '/SCRIPT ERROR|ERROR:/ && !seen[$0]++' calm_play.log | head -30
+            exit 1
+          fi
+
       - name: Tactics tests (headless)
         run: |
           godot --headless --path "$PROJECT_DIR" res://tests/plays_test.tscn --quit-after 3000 2>&1 | tee plays.log

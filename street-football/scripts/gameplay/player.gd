@@ -551,6 +551,7 @@ func move(delta: float, court: CourtData, dribbling: bool) -> void:
 		face = _animator.kick_way
 	motion.duel_mult = footing.speed_mult()
 	motion.turn_factor *= roulette.turn_share(delta)
+	motion.in_a_slide = in_a_slide()
 	motion.soft_braking = RunOn.braking(self, dribbling)
 	motion.step(delta, dir, sprint, dribbling, walk, knock_on, face)
 	position += motion.velocity * delta

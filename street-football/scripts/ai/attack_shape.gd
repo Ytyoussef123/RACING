@@ -53,6 +53,8 @@ static func intent_for(player: Player, delta: float, ctx: MatchContext, brain: T
 		sprint = true
 	var intent := SteadyRun.seek(player, around_carrier(player, target, carrier))
 	if sprint and intent.move != Vector3.ZERO:
+		# A run is a run: only the last meters are slower, not the whole way (steady_pace_*).
+		intent.move = intent.move.normalized() * clampf(player.flat_distance_to(target) / Steering.num("run_slow_distance", 2.0), 0.4, 1.0)
 		intent.sprint = true
 	return intent
 
@@ -77,10 +79,11 @@ static func _sheet_target(player: Player, ctx: MatchContext, brain: TeamBrain) -
 ## Goes around the carrier instead of through him: when the straight way to the spot passes within
 ## detour_radius of the carrier (and the spot is not next to him), heads first for the point beside
 ## the carrier on the side he passes.
-static func around_carrier(player: Player, target: Vector3, carrier: Player) -> Vector3:
+static func around_carrier(player: Player, target: Vector3, carrier: Player, radius: float = -1.0) -> Vector3:
 	if carrier == null or carrier == player:
 		return target
-	var radius := Steering.num("detour_radius", 3.0)
+	if radius < 0.0:
+		radius = Steering.num("detour_radius", 3.0)
 	var from := Vector2(player.position.x, player.position.z)
 	var to := Vector2(target.x, target.z)
 	var c := Vector2(carrier.position.x, carrier.position.z)
@@ -99,7 +102,7 @@ static func around_carrier(player: Player, target: Vector3, carrier: Player) -> 
 ## Support: support_distance from where the carrier will be in support_lead_seconds, `angle`
 ## degrees from straight toward goal.
 static func support_spot(carrier: Player, ctx: MatchContext, angle: float) -> Vector3:
-	return clamp_to_court(_anchor(carrier) + _direction(carrier.team, angle) * Steering.num("support_distance", 6.5), ctx.court)
+	return clamp_to_court(_anchor(carrier) + _direction(carrier.team, angle) * Steering.spread("support_distance", 6.5, ctx.court), ctx.court)
 
 
 ## Decision tick: the support angle (support_angles, both sides) with the clearest lane from the
@@ -244,7 +247,7 @@ static func get_open(target: Vector3, team: Team) -> Vector3:
 static func spaced(player: Player, target: Vector3, ctx: MatchContext, min_gap: float = -1.0,
 		push: float = -1.0) -> Vector3:
 	if min_gap < 0.0:
-		min_gap = Steering.num("spacing_min", 5.0)
+		min_gap = Steering.spread("spacing_min", 5.0, ctx.court)
 	if push < 0.0:
 		push = Steering.num("spacing_push", 0.7)
 	var result := target
@@ -267,7 +270,7 @@ static func clamp_to_court(spot: Vector3, court: CourtData) -> Vector3:
 
 static func _support_score(carrier: Player, ctx: MatchContext, angle: float, avoid: Array) -> float:
 	var team := carrier.team
-	var raw := _anchor(carrier) + _direction(team, angle) * Steering.num("support_distance", 6.5)
+	var raw := _anchor(carrier) + _direction(team, angle) * Steering.spread("support_distance", 6.5, ctx.court)
 	var spot := clamp_to_court(raw, ctx.court)
 	var score := cos(deg_to_rad(angle)) * Steering.num("support_forward_weight", 0.8)
 	score -= Steering.flat(raw - spot).length() * Steering.num("support_wall_weight", 1.0)

@@ -128,13 +128,13 @@ static func _score(p: Player, at: Vector3, carrier: Player, off: Array[Player], 
 	var team := p.team
 	var d := p.flat_distance_to(at)
 	var from := Steering.flat(carrier.position) + Steering.flat(carrier.motion.velocity) * _n("offer_lead_seconds", 0.4)
-	if not is_free(carrier, at, team) or from.distance_to(at) < _n("offer_near", 4.0):
+	if not is_free(carrier, at, team) or from.distance_to(at) < Steering.spread("offer_near", 4.0, ctx.court):
 		return 0.0
 	if team.to_frac(at.x, ctx.court) > AttackShape.last_defender_frac(team, ctx) + _n("offer_past_line", 1.0) / ctx.court.length:
 		return 0.0
 	for mate in off:
 		var his := mate.ai.offer_spot if mate.ai.offer_left > 0.0 else mate.position
-		if mate != p and Steering.flat(his - at).length() < _n("offer_apart", 4.0):
+		if mate != p and Steering.flat(his - at).length() < Steering.spread("offer_apart", 4.0, ctx.court):
 			return 0.0
 	# Through the carrier's feet is no way to come.
 	if AttackShape.around_carrier(p, at, carrier) != at:

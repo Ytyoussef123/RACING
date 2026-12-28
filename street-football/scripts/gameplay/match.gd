@@ -122,9 +122,11 @@ func _physics_process(delta: float) -> void:
 			human_player = _human.controlled
 			human_player.intent = HumanAssists.apply(human_player, intent, attacking, delta, ctx, _human)
 		_touch.set_defense_layout(not attacking, clearing, human_player.ball_in_hands)
+	var playing := flow.state == MatchFlow.State.PLAYING
+	if playing:
+		KickOffWait.tick(ctx, delta)
 	for team in ctx.teams:
 		team.brain.update(delta, ctx, human_player)
-	var playing := flow.state == MatchFlow.State.PLAYING
 	if _celebration != null:
 		_celebrate(delta)
 	for p in ctx.all_players:

@@ -17,6 +17,13 @@ var shot_type: String = ""
 ## Opponent this player marks when defending, or null.
 var mark: Player = null
 var tackle_timer: float = 0.0
+## Keeping his distance from the man with the ball (Containment): who, seconds before he goes in, and
+## seconds left of going in.
+var contain_man: Player = null
+var contain_left: float = 0.0
+var contain_go: float = 0.0
+## Seconds before he sees what just changed (a pass, the ball won): each one at his own moment.
+var react_left: float = 0.0
 var attack_role: AttackRole = AttackRole.NONE
 ## Team sheet (TeamSheet): the wall of a WIDE player (+1 / -1 in z), and the seconds left of the
 ## striker's run to the corner (faux attaquant) and its wall.
@@ -70,6 +77,9 @@ func reset() -> void:
 	shot_type = ""
 	mark = null
 	tackle_timer = 0.0
+	contain_man = null
+	contain_go = 0.0
+	react_left = 0.0
 	attack_role = AttackRole.NONE
 	run_left = 0.0
 	run_cooldown = 0.0

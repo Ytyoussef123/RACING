@@ -1,7 +1,8 @@
 class_name MatchCamera
 extends Camera3D
-## TV-style camera, low angle above the near long side, following the ball smoothly, with a short shake
-## on big moments (goal, post). Three views (Close, Normal, Wide) picked in Settings.
+## TV-style camera, low angle above the near long side, with a short shake on big moments (goal, post).
+## It follows the ball calmly: the ball may move a little in the middle of the picture before the camera
+## goes with it, and the camera itself starts and stops softly (glide). Three views (Close, Normal, Wide) picked in Settings.
 ## Numbers: data/config/camera.json (presets) and animation.json.
 
 var _focus: Vector3 = Vector3.ZERO
@@ -10,7 +11,10 @@ var _shake_left: float = 0.0
 var _shake_duration: float = 0.0
 var _pitch: float
 var _distance: float
-var _follow_speed: float
+## How fast the followed point moves now, m/s.
+var _glide: Vector3 = Vector3.ZERO
+var _follow_seconds: float
+var _free_room: float
 var _look_ahead: float
 var _z_follow: float
 var _x_margin: float
@@ -20,7 +24,7 @@ var _near: float = 0.0
 
 
 func _ready() -> void:
-	_follow_speed = _cfg("follow_speed", 4.0)
+	_follow_seconds = _cfg("follow_seconds", 0.45)
 	_look_ahead = _cfg("look_ahead_seconds", 0.25)
 	_x_margin = _cfg("x_limit_margin", 6.0)
 	apply_preset(Settings.camera_view)
@@ -33,6 +37,7 @@ func apply_preset(preset_name: String) -> void:
 	_pitch = deg_to_rad(float(view.get("pitch_degrees", 29.0)))
 	_distance = float(view.get("distance", 27.0))
 	_z_follow = float(view.get("z_follow_factor", 0.45))
+	_free_room = _distance * _cfg("free_room_share", 0.075)
 
 
 ## The numbers of a view; an unknown name gives the default view.
@@ -45,6 +50,7 @@ static func preset(preset_name: String) -> Dictionary:
 
 func snap_to(ball_position: Vector3, court: CourtData) -> void:
 	_near = 0.0
+	_glide = Vector3.ZERO
 	_focus = _target_for(ball_position, Vector3.ZERO, court)
 	_place(0.0)
 
@@ -52,8 +58,24 @@ func snap_to(ball_position: Vector3, court: CourtData) -> void:
 func follow(delta: float, ball_position: Vector3, ball_velocity: Vector3, court: CourtData) -> void:
 	_near = move_toward(_near, 1.0 if close_up else 0.0, delta / maxf(0.05, _cfg("close_up_seconds", 1.3)))
 	var target := _target_for(ball_position, ball_velocity, court)
-	_focus = _focus.lerp(target, 1.0 - exp(-_follow_speed * delta))
+	# The scorer who is celebrated stays in the middle.
+	var moved := glide(_focus, _glide, target, _free_room * (1.0 - _near), _follow_seconds, delta)
+	_focus = moved[0]
+	_glide = moved[1]
 	_place(delta)
+
+
+## One step of the followed point toward `target`: [where it is, how fast it goes]. It does not move for
+## the first `room` meters, and it speeds up and slows down softly (about `seconds` to arrive).
+static func glide(from: Vector3, speed: Vector3, target: Vector3, room: float, seconds: float, delta: float) -> Array:
+	var gap := target - from
+	gap *= maxf(0.0, 1.0 - room / maxf(0.001, gap.length()))
+	# A spring that never swings past its goal, solved exactly: the same at 30 or 60 pictures a second.
+	var pull := 2.0 / maxf(0.01, seconds)
+	var fade := exp(-pull * delta)
+	var carry := speed - gap * pull
+	var left := (-gap + carry * delta) * fade
+	return [from + gap + left, (carry - (-gap + carry * delta) * pull) * fade]
 
 
 func _target_for(ball_position: Vector3, ball_velocity: Vector3, court: CourtData) -> Vector3:

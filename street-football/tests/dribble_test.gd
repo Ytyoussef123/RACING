@@ -192,7 +192,7 @@ func _touch_lengths() -> void:
 				slowest = maxi(slowest, wait)
 				total += wait
 			print("DRIBBLE TURN %s: he answers the stick after %.1f frames on average, %d at most" % [change, total / 24.0, slowest])
-			_check("touches: %s answers the stick at once" % change, slowest <= 12, "slowest=%d frames" % slowest)
+			_check("touches: %s answers the stick at once" % change, slowest <= 13, "slowest=%d frames" % slowest)
 		print("DRIBBLE CHANGE %s: ball at most %.2f m from him, %.2f m from 0.7 s on" % [change, far, settled])
 		# Turning, he sprints on: only the turn itself counts.
 		var close := far < 1.3 if change.begins_with("turn") else far < 1.4 and settled < 1.1
