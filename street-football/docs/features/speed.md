@@ -1,12 +1,27 @@
 # Speed of the game (pictures per second)
 
-Last change: 2026-12-28, the bodies' movements cost less (branch `claude/faster-game`)
+Last change: 2026-12-28, the bodies on several cores, the match overlay drawn once, the release engine (branch `claude/faster-game`)
 
 ## What it does now
 - What holds a match back on a phone is the work of the scripts, first of all the movements of the ten bodies, not the detail
   of the men: the user saw 32, 36 and 41 pictures a second with his detailed player, and the same with the lighter one.
 - Every saving below gives **the same picture**: the same match is played on both versions, every bone of every player at every
   picture is written, and not one number differs (`tests/speed_lab` with `dump=`, `tools/speed/same.py`).
+
+- Measures on the same computer, one after the other, a match with the person's buttons on the screen ("even" milliseconds of
+  `tests/speed_lab`, drawing on a graphics driver that does nothing: only what it costs the processor):
+
+| | bodies and the rest of a picture | one step of the game | drawing | together | drawing orders |
+|---|---|---|---|---|---|
+| 0.9.18 (53 to 61 on his phone) | 3.4 | 1.45 | 4.6 | 9.5 | 296 |
+| 0.9.20 with the calmer play (about 35 on his phone) | 7.2 | 1.95 | 4.6 | 13.8 | 287 |
+| this branch, engine as before | 3.2 | 1.4 | 3.2 | 7.9 | 71 |
+| this branch, release engine | 3.0 | 1.15 | 3.3 | 7.5 | 71 |
+
+- His phone takes about 1.85 times as long as that computer: this fits both what he read with 0.9.18 and with 0.9.20 (there a
+  picture often holds two steps of the game). It gives 14 to 15 ms for a picture now, under the 16.7 ms of 60 a second. An
+  estimate: how his phone shares the bodies between its cores, and what its graphics chip takes, only the phone can tell.
+- Under 54 a second the movements are read every other picture (FrameRate): over it, they are read at every picture again.
 
 ## Where it lives
 - Tools (not in CI): `tests/speed_lab.tscn` (what a step and a picture cost), `tools/speed/profile.py` (function by function),
