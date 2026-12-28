@@ -19,6 +19,14 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
+### 2026-12-28: the user's three men look as in his own files (no APK: the user has not asked for a new one)
+- The user played his own model in Mixamo and said the body there is better than ours, "also the quality of the body". Beside each other in the same light: the body was the same, its light and its pictures were not.
+- His colors as they are, his shine, black clothes that keep their folds, straight trims (`tools/players/sharp_pictures.py` lays his pictures flat again). Nothing in the body, the bones or the movements changed. Details: `docs/features/player-body-and-animation.md`.
+- Found on the way: the folds of all bodies are read with a wrong `TANGENT` in the Compatibility renderer. Corrected for his three men; the bodies in team kits still have it.
+- Seen while checking and corrected: white sparks in the hair at night, crumpled cloth under the arms, white shoes burned out in the sun, black clothes too dark on snow.
+- No cost measured on the computer. Waits for his yes to the pictures. Not tested on a phone.
+- Branch `claude/player-look`, from `claude/bigger-pitch` (aa10abf).
+
 ### 2026-12-28: three pitch sizes in Settings, calmer speeds (no APK: the user has not asked for a new one)
 - The user wanted the pitch bigger and felt the game "so quick" at a sprint of 7.2 m/s. He saw 42 x 25, 50 x 28 and 58 x 30 on film, at both speeds, and answered: "Give me the 3 pitchs size as paramètres and speed is ok".
 - Settings, first row: 42 × 25, 50 × 28, 58 × 30 m; 50 × 28 until he picks (our choice, told to him). Every court follows it, City Night and Mountain Snow with their lamps, trees, rain and snow. Details and measures: `docs/features/pitch-size.md`.

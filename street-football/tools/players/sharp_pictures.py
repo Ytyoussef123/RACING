@@ -5,11 +5,12 @@ match the phone reads a small copy of the picture, where the colors of neighbour
 a dark face, no folds. Here the pieces are big (about 60 hold 90 % of him). His points, his bones and his weights do not
 change; fewer points are doubled at the seams, so he costs the phone a little less.
 
-  python3 -m pip install xatlas numpy scipy pillow
+  python3 -m pip install xatlas trimesh embreex numpy scipy pillow
   python3 -B tools/players/sharp_pictures.py <original.glb> <N> [out folder]          (from street-football/, last tool of all)
 
 man_N_photo.png: the colors he had (the corrections of the other tools are in them), laid on the new pieces.
-man_N_relief.png: r, g the slope of the full model, b how rough it is there (his model file has it: cloth 0.6, hair 0.5,
+man_N_relief.png: r, g the slope of the full model (along the way his picture goes on each triangle: the same as in
+footballer_photo.gdshader, never from the tangents of the file), b how rough it is there (his model file has it: cloth 0.6, hair 0.5,
 skin 0.55, chain 0.2), which gives the folds and the curls their shine back.
 """
 import os
@@ -36,9 +37,11 @@ SIZE = 2048
 GAP = 8  # pixels between two pieces
 SOFT = 120  # rounds of smoothing of the shape that is laid flat (not of the body): fewer, bigger pieces
 FACE, HAIR, INSIDE = 1.7, 0.8, 0.4  # how much bigger than the rest of him these are on the pictures
-FACE_TILT = np.radians(9)  # the steepest slope on the picture of a face
+FACE_TILT = np.radians(40)  # the steepest slope on the picture of a face
 LINES = (1,)  # men whose shirt has thin lines of another color
 EYE, NEAR = .025, .014  # meters: from how far outside he is looked at, how far from the light body the full one may be
+COVER = .045  # meters: cloth closer than this to other cloth is under his arm
+LUMP_EDGE, LUMP_ROUGH = 7, 178  # how softly (pixels) the plain cloth under his arm begins, how rough it is (0..255)
 START = time.time()
 
 
@@ -301,6 +304,24 @@ def seen_from_outside(at, way, pos, tri, facing):
     return k, share
 
 
+def covered(at, way, pos, tri):
+    """0..1: how much of what he sees around him is another part of his clothes, close by. Under his arms sleeve and shirt
+    are one crumpled lump in the model file."""
+    from trimesh.ray.ray_pyembree import RayMeshIntersector
+    import trimesh
+    eye = RayMeshIntersector(trimesh.Trimesh(pos, tri, process=False), scale_to_box=False)
+    side = unit(np.cross(way, np.where(np.abs(way[:, 1:2]) < .9, [[0, 1, 0]], [[1, 0, 0]])))
+    other = np.cross(way, side)
+    seen = np.zeros(len(at))
+    looks = [(0, 0)] + [(np.radians(50), t) for t in np.arange(6) * np.pi / 3]
+    for tilt, turn in looks:
+        look = way * np.cos(tilt) + (side * np.cos(turn) + other * np.sin(turn)) * np.sin(tilt)
+        start = at + way * .004
+        hit, ray, spot = eye.intersects_id(start, look, multiple_hits=False, return_locations=True)
+        seen[ray[((spot - start[ray]) * look[ray]).sum(1) < COVER]] += 1
+    return seen / len(looks)
+
+
 def soft_ways(pos, nrm, tri, rounds=12):
     """The way out of the skin at each point, without the angles of its triangles."""
     _, first, same = np.unique(np.round(pos * 2e4), axis=0, return_index=True, return_inverse=True)
@@ -393,7 +414,6 @@ def main():
     for k in range(3):
         np.add.at(t, idx[:, k], unit(right) * np.abs(det)[:, None])
     tangent = unit(t - normal * (t * normal).sum(1)[:, None])
-    # One for the whole piece: taken point by point it went wrong under the nose and on the lips.
     hand = np.repeat(side_up, 3)[first]
     say("%d points, %d before" % (len(p), len(pos)))
 
@@ -456,8 +476,21 @@ def main():
         real[sign] = way[sign]
         rough[sign] = np.median(rough[sign])
         say("%d pixels of the sides of his shoes left plain" % sign.sum())
-    along = unit(mix(tangent))
-    side = unit(np.cross(facing, along) * hand[idx[f, 0]][:, None])
+    # Under his arms, seen only when he lifts them: plain cloth instead of the crumpled lump of the model file.
+    lump = shirt & (at[:, 1] > bottom + .1)
+    picture = np.zeros((SIZE, SIZE, 2), np.float32)
+    picture[rows, columns, 1] = 1
+    picture[rows[lump], columns[lump], 0] = covered(at[lump], way[lump], pos, tri)
+    picture = np.stack([ndimage.gaussian_filter(picture[..., j], LUMP_EDGE) for j in range(2)], 2)[rows, columns]
+    plain = np.where(lump, np.clip((picture[:, 0] / np.maximum(picture[:, 1], .01) - .04) / .22, 0, 1), 0)[:, None]
+    real = unit(real * (1 - plain) + way * plain)
+    rough = rough * (1 - plain) + max(LUMP_ROUGH, np.median(rough[shirt])) * plain
+    say("%d pixels under his arms made plain" % (plain > .5).sum())
+    # Which way the picture goes: taken on the triangle itself, as footballer_photo.gdshader does. Not from the tangents of the
+    # file: the Compatibility renderer gives one direction for a whole body with bones, and folds were turned inside out.
+    along = right[f]
+    along = unit(along - way * (along * way).sum(1)[:, None])
+    side = np.cross(way, along)
     slope = np.stack([(real * along).sum(1), (real * side).sum(1), np.maximum((real * way).sum(1), .3)], 1)
     slope = unit(slope)
     # On the light face an eyelid, a lip or a nostril is a few triangles: as steep as on the model it made hard spots.

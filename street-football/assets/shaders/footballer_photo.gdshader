@@ -61,7 +61,7 @@ uniform float photo_gain = 1.75;
 uniform bool own_outfit = false;
 uniform float own_light = 1.0;
 // His white clothes are not lighter than this: they keep their folds in the sun.
-uniform float own_white = 0.8;
+uniform float own_white = 0.72;
 // His black clothes and hair are never darker than this, or they are one flat black shape: the film curve of the match
 // (court_light.gd) crushes what is under it. (Of a team kit: what is added to black cloth.)
 uniform float own_black = 0.1;
@@ -69,6 +69,8 @@ uniform float own_black = 0.1;
 uniform float own_shine = 0.5;
 // How much of the soft shade between his limbs falls on his colors.
 uniform float own_shade = 0.25;
+// How much rougher he is where many curls or folds share a pixel (far from the camera).
+uniform float calm = 1.0;
 // From afar the phone reads a small copy of his pictures: how much bigger a copy he gets (-1: twice as big).
 uniform float sharp = -0.7;
 // The light on his shaded side: without it dark clothes and skin are one black shape there.
@@ -198,8 +200,12 @@ void fragment() {
 		float white = region >= 3 && region <= 8 ? own_white : mix(1.0, own_white, plain * step(0.02, UV2.y));
 		color *= min(1.0, white / max(0.001, max(color.r, max(color.g, color.b))));
 		// How rough he is there, from his model file: the light on the folds, the curls, the skin, the chain.
-		rough = bumps.b;
-		shine = own_shine;
+		// From afar many curls and folds share a pixel: rougher there, or each one is a white spark that blinks as he runs.
+		vec3 turn_x = dFdx(NORMAL) + vec3(dFdx(bumps.rg) * 2.0, 0.0);
+		vec3 turn_y = dFdy(NORMAL) + vec3(dFdy(bumps.rg) * 2.0, 0.0);
+		float turns = min(calm * (dot(turn_x, turn_x) + dot(turn_y, turn_y)), 0.7);
+		rough = sqrt(sqrt(pow(bumps.b, 4.0) + turns));
+		shine = own_shine * (1.0 - turns);
 		bumps.b = 1.0;
 	} else {
 		vec4 kit = texture(kit_map, UV);
@@ -262,9 +268,20 @@ void fragment() {
 		// In the shade of the shirt that hangs over them, more when the thigh comes up under it.
 		color *= 1.0 - mix(hem_shade, hem_shade_lifted, lifted) * (1.0 - smoothstep(0.0, hem_length * (1.0 + lifted), UV2.y - hem));
 	}
+	if (own_outfit) {
+		// Which way his picture goes on him, taken here on the triangle (as sharp_pictures.py does) and not from TANGENT: the
+		// Compatibility renderer gives one TANGENT for a whole body with bones, and his folds were turned inside out.
+		vec2 across = dFdx(UV);
+		vec2 down = dFdy(UV);
+		vec3 along = (dFdx(VERTEX) * down.y - dFdy(VERTEX) * across.y) * sign(across.x * down.y - across.y * down.x);
+		along -= NORMAL * dot(NORMAL, along);
+		along /= max(length(along), 1e-12);
+		vec2 slope = bumps.rg * 2.0 - 1.0;
+		NORMAL = normalize(along * slope.x + cross(NORMAL, along) * slope.y + NORMAL * sqrt(max(0.0, 1.0 - dot(slope, slope))));
+	}
 	// The third number of the slope is found again from the two others.
 	NORMAL_MAP = vec3(bumps.rg, 1.0);
-	NORMAL_MAP_DEPTH = own_outfit ? 1.0 : relief_depth;
+	NORMAL_MAP_DEPTH = own_outfit ? 0.0 : relief_depth;
 	ALBEDO = color * mix(own_outfit ? 1.0 - own_shade : 0.45, 1.0, COLOR.b);
 	ROUGHNESS = rough;
 	SPECULAR = shine;

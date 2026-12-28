@@ -3,9 +3,10 @@ extends Node
 ##   xvfb-run -a -s "-screen 0 1600x900x24" godot --path . --rendering-driver opengl3 --resolution 1600x900 \
 ##     res://tests/player_look.tscn -- out=/tmp/look court=cage_concrete [models=<folder>] [views=face,body] [tries=<file.json>]
 ## Writes <out>/<try>_<court>_<view>_<man>.png and <try>_<court>_match.png (the camera of a match).
+## views=cost: how long a picture takes (see _time).
 ## models: folder with first_player_original.glb, defender_original.glb and winger_original.glb (none: the men alone).
 ## tries: looks to compare without changing the game: {"name": {"shader": "<path>", "all": {uniform: value},
-##   "man_0": {uniform: value}, "env": {property: value}, "sun": {property: value}}}.
+##   "man_0": {uniform: value}, "env": {property: value}, "sun": {property: value}, "lod": 0 (no lighter copy of the bodies from afar)}}.
 
 const MATCH_SCENE := preload("res://scenes/match/match.tscn")
 const DT := 1.0 / 60.0
@@ -127,6 +128,7 @@ func _wear(look: Dictionary) -> void:
 					elif value is Array:
 						value = Vector3(value[0], value[1], value[2])
 					m.set_shader_parameter(key, value)
+	get_viewport().mesh_lod_threshold = float(look.get("lod", 1.0))
 	var env: Environment = _match.get_node("WorldEnvironment").environment
 	for key: String in look.get("env", {}):
 		env.set(key, look["env"][key])
@@ -145,7 +147,7 @@ func _photograph(name: String) -> void:
 			middle.x += float(_opt["gap"])
 		middle.y = 1.72
 		for view: String in str(_opt["views"]).split(",", false):
-			if view == "match":
+			if view in ["match", "cost"]:
 				continue
 			var v: Array = VIEWS[view]
 			_camera.fov = v[2]
@@ -156,6 +158,35 @@ func _photograph(name: String) -> void:
 		cam.snap_to(Vector3.ZERO, _match.ctx.court)
 		cam.current = true
 		await _shot("%s_match" % base)
+
+
+	if "cost" in str(_opt["views"]):
+		await _time(name)
+
+
+## How long this computer takes for a picture (milliseconds, the middle of 15): the camera of a match, then a man who
+## fills the picture. Only to compare two versions, on the same computer with nothing else running: not a phone.
+func _time(name: String) -> void:
+	var cam: MatchCamera = _match.get_node("Camera")
+	cam.snap_to(Vector3.ZERO, _match.ctx.court)
+	for near: String in ["match", "man_0", "man_1", "man_2"]:
+		cam.current = near == "match"
+		if near != "match":
+			_camera.current = true
+			_camera.fov = VIEWS["shirt"][2]
+			_camera.look_at_from_position((_men[near] as Player).position + Vector3(0.0, 1.5, 1.5),
+				(_men[near] as Player).position + Vector3(0.0, 1.25, 0.0), Vector3.UP)
+		for i in range(4):
+			await RenderingServer.frame_post_draw
+		var took: Array[float] = []
+		for i in range(15):
+			var from := Time.get_ticks_usec()
+			RenderingServer.force_draw(false)
+			# The picture is asked for, or the drawing is only queued.
+			get_viewport().get_texture().get_image()
+			took.append((Time.get_ticks_usec() - from) / 1000.0)
+		took.sort()
+		print("COST %s %s %.1f ms, %d triangles" % [name, near, took[7], RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)])
 
 
 func _shot(label: String) -> void:

@@ -57,7 +57,10 @@ jewels stay. Only the sign of a real brand and stains are removed.
    painted on free rows of his picture and must be built again to change it), then
    `shirt_shorter.py <original.glb> N` (that edge back to the length and the outline of his model) and
    `true_edges.py <original.glb> N` (a clean end of the sleeves, the cords of the shorts).
-   Compare him with his model file: `tools/players/body_parts.py` (each part within 1 cm) and
+   Last of all, `sharp_pictures.py <original.glb> N` (about 90 s; needs xatlas, trimesh, embreex): his
+   pictures in big pieces, his folds and his shine from the model file. Nothing after it.
+   Compare him with his model file: `tools/players/body_parts.py` (each part within 1 cm),
+   `tests/player_look.tscn` with `models=<folder>` (file and game side by side in the light of a court) and
    `tests/body_compare.tscn` (same light, front, back, side).
 8. Copy the `.png.import` files of another man for his pictures (compressed, mipmaps,
    `fix_alpha_border=false`), then import the project.
@@ -65,7 +68,7 @@ jewels stay. Only the sign of a real brand and stains are removed.
 ### 4. Put him in the team
 
 9. `data/config/body.json`: add `"<player id>": ".../man_N.glb"` to `home_men` and `man_N` to
-   `photo_own`. If he is too dark or too light in the match, give him his own values in `own_looks`.
+   `photo_own`. If he is too dark or too light in the match, give him his own `own_light` in `own_looks`.
    Always by **player id**, never by role.
 10. A new person also needs `data/players/<id>.json` (format: `../player-data.md`), his place in
     `data/config/progression.json`, and his name said by the commentator ([commentary.md](commentary.md)).
@@ -105,6 +108,10 @@ jewels stay. Only the sign of a real brand and stains are removed.
 | Skin with stains, hair like a helmet (older bodies) | Skin and hair drawn by code | Real photographs, free of rights |
 | "Like two parts held by screws", between belly and leg (2026-12-27) | The skin at a joint had only two bones: a corner | `flesh.py`: helper bones and weights fitted to flesh, all bodies |
 | "The thigh loses its volume when he shoots or passes" (2026-12-27) | The hips held 20 to 48 % of each thigh down to the knee (crotch hold and smoothing in `Rig.weigh`) | `thigh_weights.release` at the end of `Rig.weigh`: below the hip the trunk lets go of the thigh. For a GLB made before: `python3 -B tools/players/thigh_weights.py <glb>` |
+| "The body is better [in Mixamo] than you made... the quality of the body" (2026-12-28) | Same body, but his colors raised to a power, no shine at all (flat black hair and clothes), and pictures cut in thousands of tiny pieces that mix from afar | The colors of the file as they are, the shine of the file, `sharp_pictures.py` |
+| Crumpled shirts, hard spots of light on the lips and under the nose, although the relief picture is right (2026-12-28) | The Compatibility renderer gives one `TANGENT` for a whole body with bones: slopes turned inside out | The shader takes the way of the picture from the triangle itself (`along` in `footballer_photo.gdshader`), the bake too. To check: `tests/player_look.tscn`, view `nape`, by night, beside his file |
+| White sparks in black hair from the camera of the match, by night | Many curls in one pixel, each with its own point of light | `calm` in the shader: rougher from afar |
+| A crumpled patch under the arm when he runs (2026-12-28) | Sleeve and shirt are one lump in the model file; with shine it shows | `covered` in `sharp_pictures.py`: plain cloth there |
 
 ## Check before showing
 
@@ -114,7 +121,8 @@ jewels stay. Only the sign of a real brand and stains are removed.
 - [ ] Arms raised: no hole under the arm, the shirt doesn't follow the hand.
 - [ ] Standing: straight back, shoulders level, knees not bent, chin level.
 - [ ] Run, sprint, turn and kick seen in a **real match**, on a bright court and on a dark one.
-- [ ] Dark clothes: the shape of the body is still visible.
+- [ ] Dark clothes: the shape of the body is still visible, on snow too. White shoes keep their form in the sun.
+- [ ] Beside his model file in the light of every court (`tests/player_look.tscn`): skin, hair, folds, trims.
 - [ ] He keeps his body in all five formations, on the bench and after a replacement.
 - [ ] Menu face = match face. Power and position are right.
 - [ ] `progression_test`, `stats_test`, `feet_test`, `celebration_test`, `replacements_test`,

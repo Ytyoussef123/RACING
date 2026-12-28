@@ -31,7 +31,7 @@ const CLOTH := {"fold_slope": ["cloth_fold_slope", 0.9], "fold_shade": ["cloth_f
 	"blink_period": ["blink_period", 3.7], "blink_seconds": ["blink_seconds", 0.16]}
 
 ## Shader numbers of a photographed man in his own clothes: key in body.json (and in own_looks, for one man), fallback.
-const OWN := {"own_light": 1.0, "own_white": 0.8, "own_black": 0.1, "own_shine": 0.5, "own_shade": 0.25, "sharp": -0.7,
+const OWN := {"own_light": 1.0, "own_white": 0.72, "own_black": 0.1, "own_shine": 0.5, "own_shade": 0.25, "sharp": -0.7,
 	"shade_fill": 0.15, "black_fill": 0.0}
 
 ## On a court whose light swallows black clothes they are not darker than this (Match, snow.json own_black).
