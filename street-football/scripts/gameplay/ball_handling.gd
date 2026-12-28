@@ -18,6 +18,8 @@ var shot_charge: float = 0.0
 ## PASS, THROUGH or CLEAR held by the human, with its power bar.
 var held_kick: HeldKick = HeldKick.new()
 var dribbling: Dribbling = Dribbling.new()
+## A ball in the air taken on the chest.
+var chest: ChestTouch = ChestTouch.new()
 
 ## Seconds he has had the ball (0 without it): just taken, it cannot be stolen yet (Dribbling.can_steal).
 var time_on_ball: float = 0.0
@@ -73,6 +75,7 @@ func reset() -> void:
 	_first_touch.reset()
 	_air_touch.reset()
 	_volley.reset()
+	chest.reset()
 	stab_left = -1.0
 	time_on_ball = 0.0
 	dribbling.reset()
@@ -167,8 +170,11 @@ func update(delta: float, player: Player, ctx: MatchContext) -> void:
 	if _cooldown <= 0.0:
 		var movement := _movement()
 		if movement.is_empty():
-			_air_touch.watch(player, ctx)
-		if (not movement.is_empty() or not _air_touch.ready(ctx)) and not _volley.active(ctx):
+			if not ((chest.comes(ctx) or _air_kick != ctx.possession.kick_count) and chest.watch(player, ctx, delta)):
+				_air_touch.watch(player, ctx)
+		elif chest.comes(ctx):
+			chest.reset()
+		if (not movement.is_empty() or not _air_touch.ready(ctx)) and not _volley.active(ctx) and not chest.comes(ctx):
 			_first_touch.watch(player, ctx, movement, _kick_way(player, ctx))
 	_try_take(player, ctx)
 	var aim := aim_direction(player, intent)
@@ -233,9 +239,15 @@ func update(delta: float, player: Player, ctx: MatchContext) -> void:
 			player.roulette.carry(player, ctx, delta)
 		elif player.ball_in_hands:
 			_in_hands(player, ctx, delta)
+		elif chest.carries():
+			if not chest.carry(player, ctx, delta):
+				dribbling.on_take()
 		elif not dribbling.update(player, ctx, delta, not _queued.is_empty(), is_charging or bar_shown()):
 			possession.release(ball)
 			_cooldown = _cfg("kick_cooldown", 0.35)
+	elif chest.comes(ctx):
+		# It flies to his chest: it does not bounce off him before.
+		pass
 	elif possession.holder == null or possession.holder.team != player.team:
 		BodyBounce.apply(player, ctx)
 	next_way = Vector3.ZERO if player.roulette.active or player.ball_in_hands else waiting_kick_way(player, ctx)
@@ -290,6 +302,9 @@ func _try_take(player: Player, ctx: MatchContext) -> void:
 	# About to hit it first time: he does not control it before.
 	if not _queued.is_empty() and _queued != "skill" and (FirstTouch.on_its_way(player, ctx) or _volley.active(ctx)):
 		return
+	if chest.comes(ctx):
+		_take_on_chest(player, ctx)
+		return
 	if AirControl.reachable(player, ctx):
 		if _air_touch.waits(player, ctx):
 			return
@@ -321,6 +336,23 @@ func _try_take(player: Player, ctx: MatchContext) -> void:
 		KeeperHands.take(player, ctx)
 	elif received and not _air_touch.ready(ctx):
 		_first_touch.surprised(player, ctx)
+
+
+## A ball on its way to his chest is his when it is there; with an opponent close to it, as soon as it is in reach, as any
+## ball in the air. A heavy touch is as likely as with his foot.
+func _take_on_chest(player: Player, ctx: MatchContext) -> void:
+	if not chest.due() and (ChestBall.alone(player, ctx) or not AirControl.reachable(player, ctx)):
+		return
+	if _air_kick != ctx.possession.kick_count:
+		_air_kick = ctx.possession.kick_count
+		chest.clean = AirControl.is_clean(player, ctx)
+	if chest.clean:
+		ctx.possession.take(player, ctx.ball)
+		dribbling.on_take()
+	elif chest.due():
+		chest.loses(player)
+		AirControl.bounce_off(player, ctx, chest.way, chest.bounce_speed(player))
+		block_control(_cfg("air_heavy_touch_block", 0.4))
 
 
 ## The leg of a curled shot (ShotTypes.curl_foot); given back when the finger slides on to another shot.
@@ -445,7 +477,7 @@ func _can_kick(player: Player, ctx: MatchContext) -> bool:
 	if player.ball_in_hands:
 		return true
 	var ball := ctx.ball
-	if ball.position.y > _cfg("kick_max_ball_height", 1.0):
+	if ball.position.y > _cfg("kick_max_ball_height", 1.0) or chest.too_high(ball):
 		return false
 	return player.flat_distance_to(ball.position) <= _cfg("kick_reach", 1.1)
 

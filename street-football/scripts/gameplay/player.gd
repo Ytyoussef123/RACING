@@ -193,6 +193,7 @@ func update_look(delta: float, part: float = 1.0) -> void:
 	_animator.gesture = gesture
 	_animator.gesture_at = gesture_at
 	_animator.calm = _watching
+	_animator.chest = handling.chest
 	# A held kick winds the body up: the shot or clearance, or the pass.
 	_animator.windup = ""
 	_animator.windup_amount = 0.0
@@ -246,8 +247,8 @@ func _hold_under_chin(part: float) -> void:
 ## Plays a short animation: "kick", "tackle", "shoulder", "dive", "skill", "celebrate".
 ## side: +1 right / -1 left (dive and shoulder direction); kicks use the preferred foot.
 ## reach: for a kick, how far the ball is (the body lunges toward a far ball).
-func animate(action: String, side: float = 1.0, reach: float = 0.0, lead: float = 0.0, clip: String = "") -> void:
-	_animator.play(action, side, reach, lead)
+func animate(action: String, side: float = 1.0, reach: float = 0.0, lead: float = 0.0, clip: String = "", way: Vector3 = Vector3.ZERO) -> void:
+	_animator.play(action, side, reach, lead, way)
 	if not clip.is_empty():
 		_animator.use_clip(clip)
 
@@ -352,6 +353,12 @@ func animate_touch(side: float, lead: float, turning: bool = false) -> void:
 func animate_dive(toward: Vector3) -> void:
 	var right_dir := Vector3(-motion.facing.z, 0.0, motion.facing.x)
 	animate("dive", 1.0 if (toward - position).dot(right_dir) >= 0.0 else -1.0)
+
+
+## That movement ends here, if it is the one he plays: he goes on from the pose he is in.
+func drop_action(action: String) -> void:
+	if _animator.playing(action):
+		_animator.end_action()
 
 
 func is_diving() -> bool:

@@ -207,7 +207,18 @@ func _check_getting_up() -> void:
 		a.motion.velocity = Vector3.RIGHT * 3.0
 		_test("getting_up_%s_no_chip" % clip, ChipPass.movement(a, "pass_long", Vector3.RIGHT, 9.0).is_empty())
 		a.motion.velocity = Vector3.RIGHT * 1.0
+	# A cross that would come on his chest: not while he lies or gets up (ChestBall).
+	var ctx: MatchContext = _game.ctx
+	a.motion.velocity = Vector3.ZERO
+	for p in ctx.teams[1].outfield():
+		p.reset_to(Vector3(-15.0, 0.0, -11.0), Vector3.LEFT)
+	var b: Player = ctx.teams[0].outfield().filter(func(p: Player) -> bool: return p != a)[0]
+	ctx.ball.place(Vector3(12.0, ctx.ball.radius, 0.0))
+	ctx.possession.kicked(b, a, ctx.ball, "pass")
+	ctx.ball.kick(LoftedKick.velocity(ctx.ball.position, a.position - ctx.ball.position, 16.0), 0.0)
+	_test("getting_up_no_chest", ChestBall.spot(a, ctx).is_empty())
 	a._animator.end_action()
+	_test("on_his_feet_the_chest", not ChestBall.spot(a, ctx).is_empty())
 	a.motion.velocity = Vector3.RIGHT * 3.0
 	_test("on_his_feet_a_chip", ChipPass.movement(a, "pass_long", Vector3.RIGHT, 9.0) == ChipPass.AHEAD)
 

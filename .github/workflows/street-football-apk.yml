@@ -15,7 +15,7 @@ env:
 jobs:
   build-apk:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -282,6 +282,16 @@ jobs:
           if ! grep -q "SLIDE TACKLE TESTS DONE: 0 failure" slide_tackle.log; then
             echo "::error::Slide tackle tests failed or did not finish (see above)."
             awk '/SCRIPT ERROR|ERROR:/ && !seen[$0]++' slide_tackle.log | head -30
+            exit 1
+          fi
+
+      - name: Chest control tests (headless)
+        run: |
+          godot --headless --path "$PROJECT_DIR" res://tests/chest_test.tscn --quit-after 6000 2>&1 | tee chest.log
+          grep -E "^CHEST |TEST (PASS|FAIL)" chest.log || true
+          if ! grep -q "CHEST TESTS DONE: 0 failure" chest.log; then
+            echo "::error::Chest control tests failed or did not finish (see above)."
+            awk '/SCRIPT ERROR|ERROR:/ && !seen[$0]++' chest.log | head -30
             exit 1
           fi
 

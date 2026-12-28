@@ -129,6 +129,8 @@ var ready_across: float = 0.0
 var ready_side: bool = false
 ## How much the leg he does not kick with goes on running (KickStance.in_stride).
 var stride_leg: float = 0.0
+## How much of the action's hips and legs is played (0: they go on with his stride).
+var own_legs: float = 1.0
 
 
 ## Loads the model under `parent`, sized to `height` meters. `human`: the path of a human body
@@ -252,6 +254,11 @@ func hand(side: float) -> Vector3:
 ## How high the bottom of his neck is (world), as he was last drawn.
 func neck_height() -> float:
 	return (_skeleton.global_transform * _skeleton.get_bone_global_pose(_bones["Neck"])).origin.y
+
+
+## How tall he is, as his player's height (m).
+func tall() -> float:
+	return _model.global_basis.get_scale().y / _model.scale.y * float(_cfg("reference_height", 1.75))
 
 
 ## Where the body stands (world).
@@ -584,7 +591,7 @@ func apply(delta: float, p: RigPose, action: String, time: float, duration: floa
 		if key == SidePass.CLIP:
 			_mix_side(key, at, across, w, side < 0.0, legs_weight)
 		else:
-			_mix(key, at, w, side < 0.0)
+			_mix(key, at, w, side < 0.0, own_legs, own_legs < 1.0)
 		if stride_leg > 0.0:
 			for part: String in ["UpLeg", "Leg", "Foot", "ToeBase"]:
 				var bone := int(_bones[("Left" if side > 0.0 else "Right") + part])
@@ -772,10 +779,10 @@ static func _clock_at(clock: Array, time: float) -> float:
 
 
 ## Mixes the clip `key` at `at` seconds into the pose, with weight w.
-func _mix(key: String, at: float, w: float, mirror: bool, below: float = 1.0) -> void:
+func _mix(key: String, at: float, w: float, mirror: bool, below: float = 1.0, upright: bool = false) -> void:
 	var anim: Animation = _clips[key]
 	_hips_at.y = _blender.blend(_locals, anim, clampf(at, 0.0, anim.length), w, mirror, _hips_at.y,
-		float((_setups[key] as Dictionary)["hips_ratio"]), below)
+		float((_setups[key] as Dictionary)["hips_ratio"]), below, upright)
 
 
 ## The same for one of the user's own passes: between the two whose ways are nearest to `degrees`.

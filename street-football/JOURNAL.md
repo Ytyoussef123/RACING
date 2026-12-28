@@ -19,7 +19,7 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
-### 2026-12-28 (8): the next version, everything he said yes to in one (branch `claude/next-version`; no APK until he asks)
+### 2026-12-28 (9): the next version, everything he said yes to in one (branch `claude/next-version`; no APK until he asks)
 - The user, 17:55, to the small chips, the side passes and the curl to both posts: "Oui, les trois". Joined with his real player, the new colors, the jogging shot, the pitch sizes, the snow pitch and My Team (`claude/detailed-player-look` 34a1bc4). **New work starts from this branch.** Not in it: his slide tackle (waits for his yes) and his chest control.
 - Nothing changed from the films he saw: 68 situations, several strides, both legs, his three men and the detailed one, each against the branch it was filmed on: 0.00 mm between the joints, the same ball.
 - Who wins when two moves want the same button: 4,410 ways of asking for a kick, each plays what its own branch plays (new tool `tests/which_kick_lab`). On the ground his side passes and today's pass, in the air his small chips and the crosses: they never meet. 20 cases of one kick asked over another: as before.
@@ -27,6 +27,14 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 - `motions.glb` changed on two branches: joined number for number with the new `tools/players/join_moves.py`, without the user's files.
 - 33 suites: 0 failures. `balance_lab`, 24 matches: person 1.58 goals (1.25 before), computer 0.42 (0.46): no clear change. Scripts: 7.6 ms a picture on a computer (7.8 before).
 - Not tested on a phone.
+
+### 2026-12-28 (8): control with the chest, from the user's two "Receive" files (waits for his yes; no APK)
+- He made two Mixamo files on his own player and wrote: "Cette animation, c'est pour receiving the ball et une balle centree... un petit peu de devant ou un petit peu du cote... C'est avec le chest". The second file is the first one mirrored.
+- A crossed or long ball that comes from the front or from a side is taken on the chest and drops a step in front of him, where he goes on with it. One more control: the raised foot stays for short balls, balls from behind, a sprint, an opponent near the place; the ground controls stay.
+- Checked beside his file at every picture on his detailed player: back, chest, arms, head, both sides, standing, walking, running; ball on the skin of his chest on four bodies. Faults found and fixed before he saw it: the ball went through the front knee; on the run it went into his chest and his back leaned 15 degrees more to the front than in his file; his feet stayed closer together than in his file (they stood where his last step had put them); the ball rolled away from a player who stays; a heavy touch on the run ran along his body.
+- Balance: 288 lofted passes between computer players, the ball is still theirs a second later 144 times today and 156 with the chest, a clean touch 77 % and 81 %.
+- New suite `tests/chest_test`, new tools `tests/chest_film`, `tools/players/chest_control.py`. Details: `docs/features/passing-and-receiving.md`.
+- Branch `claude/chest-control`, from `claude/detailed-player-look` (34a1bc4).
 
 ### 2026-12-28 (7): the user's own slide tackle, on the run (in the next version: he said "Oui, mets-le" at 18:59; no APK until he asks)
 - He made two Mixamo files "Soccer Tackle" on his own man (right leg, left leg) and answered "Oui aux deux" to: his full player with the new colors in the next version, and his slide tackle in the game. The slide of today stays, as he always asks for new movements.

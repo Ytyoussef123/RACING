@@ -31,6 +31,13 @@ func guide(player: Player, ctx: MatchContext, delta: float) -> void:
 	if player.is_keeper or player.stun_timer > 0.0 or player.roulette.active:
 		reset()
 		return
+	if player.handling.chest.guide(player, ctx, delta):
+		# On his chest: the movement turns him to the ball and back.
+		_expecting = ctx.possession.holder == null
+		_facing_ball = false
+		_look = player.intent.face
+		_since = 99.0
+		return
 	var possession := ctx.possession
 	if possession.holder == player:
 		if _expecting:

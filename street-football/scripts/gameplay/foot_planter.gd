@@ -17,10 +17,13 @@ var lift: float = 0.0
 var planted: bool = false
 ## A step in progress: seconds left (0: none).
 var step_left: float = 0.0
+## Below 1: a foot steps sooner and quicker to its recorded place, the movement needs him to stand as recorded.
+var near: float = 1.0
 
 var _spot: Vector3 = Vector3.ZERO
 var _yaw: float = 0.0
 var _step_far: float = 0.0
+var _step_long: float = 0.2
 ## The landing, and the way back to the recorded place.
 var _land: Glide = Glide.new()
 var _back: Glide = Glide.new()
@@ -123,7 +126,7 @@ func _stand_or_swing(delta: float, there: Vector3, yaw: float, standing: float, 
 	if planted:
 		offset = _spot + _land.step(delta) - there
 		twist = wrapf(_yaw - yaw, -PI, PI)
-		var far := lerpf(_n("plant_drift_run", 0.42), _n("plant_drift_stand", 0.14), standing)
+		var far := lerpf(_n("plant_drift_run", 0.42), _n("plant_drift_stand", 0.14), standing) * near
 		var turned := deg_to_rad(lerpf(_n("plant_twist_run", 70.0), _n("plant_twist_stand", 32.0), standing))
 		var gone := Vector2(offset.x, offset.z).length()
 		if gone > _n("plant_drift_lost", 0.8):
@@ -166,14 +169,15 @@ func _leave(seconds: float) -> void:
 
 func _start_step() -> void:
 	planted = false
-	step_left = _n("plant_step_seconds", 0.2)
+	_step_long = _n("plant_step_seconds", 0.2) * maxf(near, _n("plant_step_quick", 0.7))
+	step_left = _step_long
 	_step_far = Vector2(offset.x, offset.z).length()
 	_leave(step_left)
 
 
 func _step(delta: float) -> void:
 	step_left = maxf(0.0, step_left - delta)
-	var t := 1.0 - step_left / _n("plant_step_seconds", 0.2)
+	var t := 1.0 - step_left / _step_long
 	offset = _back.step(delta)
 	twist = _twist_from * _back.left() if _back.playing() else 0.0
 	# Off the ground and down again without a knock.

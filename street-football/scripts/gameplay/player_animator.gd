@@ -70,6 +70,8 @@ var ball_known: bool = false
 var ball_speed: Vector3 = Vector3.ZERO
 ## How fast it goes up (+) or falls (-).
 var ball_rise: float = 0.0
+## How he goes (m/s, world).
+var moves: Vector3 = Vector3.ZERO
 ## The recorded movement the action plays: its own name, or a variant of it (CrossKick).
 var clip: String = ""
 ## Where the kick in progress sends the ball (flat), ZERO when unknown.
@@ -111,6 +113,8 @@ var cheer: float = 0.0
 var _raised: float = 0.0
 ## He looks at one thing without hurry (Player.watch).
 var calm: bool = false
+## The ball he takes on his chest (ChestTouch), set every frame by Player.
+var chest: ChestTouch = null
 ## Hurt: he limps.
 var hurt: bool = false
 
@@ -201,7 +205,7 @@ func playing(which: String) -> bool:
 
 ## True while a kick's movement has started and its foot has not met the ball yet.
 func striking() -> bool:
-	return not action.is_empty() and not action in ["receive", "receive_air"] and lead > 0.0 and action_time < lead + 0.05
+	return not action.is_empty() and not action in ["receive", "receive_air", "receive_chest"] and lead > 0.0 and action_time < lead + 0.05
 
 
 ## Whether he can stand upright over the foot beside the ball for one of the user's own passes, `seconds` from now (KickStance.can_stand).
@@ -230,6 +234,7 @@ func play_touch(foot: float, seconds: float, turning: bool = false) -> void:
 
 func update(delta: float, velocity: Vector3, facing: Vector3, turn_rate: float, top_speed: float) -> void:
 	_clock += delta
+	moves = velocity
 	var speed := Vector2(velocity.x, velocity.z).length()
 	var forward := velocity.x * facing.x + velocity.z * facing.z
 	var sideways := velocity.z * facing.x - velocity.x * facing.z
