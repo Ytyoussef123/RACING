@@ -26,7 +26,7 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 - Found and corrected before he saw it: hips too low while he lies, a knee in the ground, the foot chasing a ball that had passed, his legs in the legs of a man he comes at from behind, a spin on the knee when the stick goes back, standing up at once when he passes from the ground.
 - 52 other situations and 35 kicks: 0.00 mm of difference. The 32 suites: 0 failures. Details: `docs/features/defending.md`, `docs/features/player-body-and-animation.md`.
 - Own file `slide_tackle.glb`, so that it joins with the side passes and the chipped crosses, which add to `motions.glb`.
-- New: `tests/slide_film`, `tests/slide_match_film`, `tests/slide_tackle_test`. Branch `claude/slide-tackle`, from `claude/detailed-player-look` (0654a07). Not tested on a phone.
+- New: `tests/slide_film`, `tests/slide_match_film`, `tests/slide_tackle_test`. Branch `claude/slide-tackle`, from `claude/detailed-player-look` (34a1bc4). Not tested on a phone.
 
 ### 2026-12-28 (3): the user's full model of his striker, in the match (in the next version with the new colors: he said yes at 17:00; no APK until he asks)
 - He was offered a lighter version of the model he uses in Mixamo and refused: "why you will decrease the quality?... I want to use this player version also". So `man_0_real` is his file as it is: every point, every triangle, every pixel, on the bones of today's body. Today's body stays; he chooses in Settings ("Kanderé's model").
