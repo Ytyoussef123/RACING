@@ -1,8 +1,9 @@
 """Movements captured from a video by an outside program (DeepMotion: a BVH with Mixamo bone names), put in
 assets/art/players/motions/motions.glb beside the others:
 
-    python3 tools/players/captured_moves.py <file.bvh> <name>     (numpy; <name> from TAKES)
+    python3 tools/players/captured_moves.py <file.bvh> <name> [<own.glb>]     (numpy; <name> from TAKES)
 
+With <own.glb> the movement gets a file of its own there: branches that each add one to motions.glb cannot be joined.
 A movement made in Mixamo on one of our men (FBX) is read in the same way (needs bpy, see fbx_takes.py). The file itself stays out of the project. body.json model_clips chooses which movement the game plays.
 A body looks along +Z, his left is +X, the ground is y = 0 (as video_moves.py)."""
 import os
@@ -34,7 +35,11 @@ TAKES = {"passe_longue_deepmotion": dict(kick="Right", after=.07, contact=.45, l
          # The foot is lowest and fastest at picture 24.5. His two other files are this one mirrored, and mirrored on the spot.
          "frappe_footing": dict(kick="Right", hit=24.5 / 60, way=True, hop=True, contact=.4, length=1.29, slowed=1.0,
                                 # His left hand went 2 cm into the thigh that comes up (pictures 30 to 36): that arm is a little higher there.
-                                lift=dict(arm="Left", degrees=5, at=(.42, .52, .6, .72)))}
+                                lift=dict(arm="Left", degrees=5, at=(.42, .52, .6, .72))),
+         # The user's slide tackle (2026-12-28, Mixamo "Soccer Tackle", made on his full model): real speed, 60 pictures a second, whole.
+         # 0 is its first picture. ground: how high the ball of a foot that stands is in the file (m); he lies down, his feet do not tell.
+         # The file for the other leg is this one mirrored.
+         "tacle_glisse": dict(kick="Right", hit=0, way=True, ground=.03, contact=0, length=1.765, slowed=1.0)}
 
 
 def read_bvh(path):
@@ -195,25 +200,43 @@ def movement(path, take):
         low.append(min(here[s + b] for s in ("Left", "Right") for b in ("Foot", "ToeBase")))
     window = np.hanning(7) / np.hanning(7).sum()
     low = -np.array(low)
-    if take.get("hop"):
+    if take.get("hop") or "ground" in take:
         # The file knows the ground and how the hips go over it: their own path, in our man's size (the lower foot
         # alone would drop them 15 cm at each picture where both feet are in the air).
         chain = ("LeftUpLeg", "LeftLeg", "LeftFoot")
         size = np.linalg.norm(pack[chain[0]][3] - pack[chain[2]][3]) / sum(np.linalg.norm(place[a][0] - place[b][0]) for a, b in zip(chain, chain[1:]))
-        path = np.interp(at, np.arange(count), place["Hips"][:, 1]) * size
-        low = path + np.median(low - path)
+        path = (np.interp(at, np.arange(count), place["Hips"][:, 1]) - take.get("ground", 0)) * size
+        low = path if "ground" in take else path + np.median(low - path)
         if "hips" in soft:
             low = soft["hips"][0] + (low - soft["hips"][0]) * soft["hips"][1]
     height = np.convolve(np.pad(low, 3, mode="edge"), window, "valid")
     return times, turns, np.stack([0 * height, height, 0 * height], 1)
 
 
-def main(path, name):
+def own_file(path):
+    """An empty file for movements, with the skeleton of motions.glb."""
+    skeleton = glb_io.read_skeleton(OUT)
+    names, bones = list(skeleton), []
+    for b, (above, turn, world, at) in skeleton.items():
+        up, start = (skeleton[above][2], skeleton[above][3]) if above else (np.eye(3), np.zeros(3))
+        whole = np.eye(4)
+        whole[:3, :3], whole[:3, 3] = world, at
+        bones.append((b, names.index(above) if above else -1, turn, up.T @ (at - start), whole))
+    # Godot makes a skeleton only of bones that hold a skin: one tiny triangle wears it.
+    dot = dict(pos=np.array([[0, 0, 0], [.001, 0, 0], [0, .001, 0]]), nrm=np.tile([0, 0, 1.0], (3, 1)), uv=np.zeros((3, 2)),
+               col=np.ones((3, 4)), joints=np.zeros((3, 4)), weights=np.tile([1.0, 0, 0, 0], (3, 1)), idx=np.array([0, 1, 2]))
+    glb_io.write_glb(path, bones, {"point": dot})
+
+
+def main(path, name, out=OUT):
     times, turns, hips = movement(path, TAKES[name])
     print("hips from %.2f to %.2f m" % (hips[:, 1].min(), hips[:, 1].max()))
-    doc = [n["name"].split("_", 1)[-1] for n in glb_io.read_doc(OUT)["nodes"]]
-    glb_io.add_movement(OUT, name, times, {doc.index(b): q for b, q in turns.items() if b in doc}, hips)
+    if not os.path.exists(out):
+        own_file(out)
+    doc = glb_io.read_doc(out)
+    nodes = [n["name"].split("_", 1)[-1] for n in doc["nodes"]]
+    glb_io.add_movement(out, name, times, {nodes.index(b): q for b, q in turns.items() if b in nodes}, hips)
 
 
 if __name__ == "__main__":
-    main(sys.argv[1], sys.argv[2])
+    main(*sys.argv[1:4])

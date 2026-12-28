@@ -1,0 +1,108 @@
+class_name SlideTackle
+extends RefCounted
+## The user's own slide tackle (look only), from his Mixamo files "Soccer Tackle" on his own man: he throws an arm up, goes
+## down on one side with the other leg stretched to the ball, slides, and pushes himself up again. It plays when TACKLE is
+## pressed on the run (`plays`); the slide made before it (tacle_humain) stays for a tackle from slow or standing.
+## How far he slides, when the ball is won, the fouls and how long he is out of play are TackleRules' and Player's.
+## Numbers: data/config/animation.json (slide_tackle); moments are those of the recording (s).
+
+## The movement (body.json model_clips); the action in the game stays "tackle_run".
+const CLIP := "tackle_slide"
+
+## Where the recording is.
+var moment: float = 0.0
+var _time: float = INF
+var _way: Vector3 = Vector3.ZERO
+var _far: float = 0.0
+
+
+## Whether a slide begun at `speed` (m/s) is this one.
+static func plays(speed: float) -> bool:
+	return speed >= float(_n("from_speed", 2.5))
+
+
+static func playing(a: PlayerAnimator) -> bool:
+	return a.clip == CLIP and not a.action.is_empty()
+
+
+## The leg he stretches (+1 right, -1 left): he goes down on the side of the ball and reaches across with the leg that is
+## farther from it, as in the files; a ball straight ahead is for his good foot.
+static func leg(tackler: Player, ball: Vector3) -> float:
+	var good := -1.0 if tackler.preferred_foot == "left" else 1.0
+	var way := Steering.flat(tackler.motion.velocity)
+	way = way.normalized() if way.length() > 0.5 else tackler.motion.facing
+	var to := Steering.flat(ball - tackler.position)
+	if to.length() > float(_n("ball_near", 5.0)):
+		return good
+	var to_right := to.dot(Vector3(-way.z, 0.0, way.x))
+	return good if absf(to_right) < float(_n("ahead", 0.15)) else -signf(to_right)
+
+
+## Every picture while it plays, before the pose. `speed`: how fast he goes now.
+func update(delta: float, a: PlayerAnimator, model: ModelBody, velocity: Vector3) -> void:
+	if not playing(a):
+		_time = INF
+		return
+	var speed := Vector2(velocity.x, velocity.z).length()
+	if a.action_time < _time:
+		moment = at(a.action_time)
+		_way = Vector3(velocity.x, 0.0, velocity.z).normalized()
+		_far = clampf(speed / float(_n("full_speed", 7.8)), 0.0, 1.0)
+	elif a.sliding:
+		moment = maxf(moment, at(a.action_time))
+	else:
+		# The slide is over: he gets up as in the recording, sooner when he runs on.
+		moment += delta * lerpf(float(_n("up_rate", 1.15)), float(_n("up_rate_runs", 1.7)), smoothstep(0.5, float(_n("runs_on", 2.5)), speed))
+	_time = a.action_time
+	model.clip_at = moment
+	a.action_duration = 9.0
+	var runs := smoothstep(float(_n("stands_under", 0.6)), float(_n("runs_on", 2.5)), speed)
+	if moment >= lerpf(float(_n("ends", 1.72)), float(_n("ends_runs", 1.42)), runs):
+		# From the pose he is in to his stride, or to standing tall.
+		a.action = ""
+		a.joins(-lerpf(float(_n("ends_seconds", 0.4)), float(_n("ends_runs_seconds", 0.25)), runs))
+		if speed > 0.5:
+			model.meet_stride(velocity.normalized(), delta)
+
+
+## His feet are on the ground again.
+func stands() -> bool:
+	return moment > float(_n("feet_from", 1.15))
+
+
+## He is shown a little behind his place at the end of the slide and comes back to it as he gets up: his body goes on over
+## the foot that stands, as in the recording, while the player has stopped (world, flat).
+func behind() -> Vector3:
+	var goes: Array = _n("behind_from", [0.6, 1.05])
+	var comes: Array = _n("behind_to", [1.12, 1.5])
+	return -_way * _far * float(_n("behind", 0.3)) * smoothstep(float(goes[0]), float(goes[1]), moment) * (1.0 - smoothstep(float(comes[0]), float(comes[1]), moment))
+
+
+## The moment of the recording `time` seconds after the button while he slides: "clock" gives [seconds, moment]..., without a
+## corner between two parts.
+static func at(time: float) -> float:
+	var clock: Array = _n("clock", [[0.0, 0.0], [1.0, 1.0]])
+	for i in range(1, clock.size()):
+		if time < float(clock[i][0]):
+			var long := float(clock[i][0]) - float(clock[i - 1][0])
+			var t := maxf(0.0, time - float(clock[i - 1][0])) / long
+			var t2 := t * t
+			var t3 := t2 * t
+			return float(clock[i - 1][1]) * (2.0 * t3 - 3.0 * t2 + 1.0) + _pace(clock, i - 1) * long * (t3 - 2.0 * t2 + t) \
+				+ float(clock[i][1]) * (3.0 * t2 - 2.0 * t3) + _pace(clock, i) * long * (t3 - t2)
+	return float(clock[-1][1])
+
+
+## How fast the recording goes at that point of the clock: between the two parts it joins.
+static func _pace(clock: Array, i: int) -> float:
+	var before := _slope(clock, maxi(1, i))
+	var after := _slope(clock, mini(clock.size() - 1, i + 1))
+	return 2.0 * before * after / maxf(0.0001, before + after)
+
+
+static func _slope(clock: Array, i: int) -> float:
+	return (float(clock[i][1]) - float(clock[i - 1][1])) / maxf(0.0001, float(clock[i][0]) - float(clock[i - 1][0]))
+
+
+static func _n(key: String, fallback: Variant) -> Variant:
+	return (Config.get_value("animation", "slide_tackle", {}) as Dictionary).get(key, fallback)

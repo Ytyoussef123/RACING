@@ -165,6 +165,7 @@ def add_movement(path, name, times, turns, hips):
         doc["accessors"].append(acc)
         return len(doc["accessors"]) - 1
 
+    doc.setdefault("animations", [])
     if any(a["name"] == name for a in doc["animations"]):
         raise SystemExit("%s is already in %s: take the file of the last commit first" % (name, path))
     clock = add(times.reshape(-1, 1), "SCALAR")

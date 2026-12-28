@@ -22,6 +22,7 @@ var _cut: CutStance = CutStance.new()
 var _head: HeadLook = HeadLook.new()
 var _arms: CheerArms = CheerArms.new()
 var _shape: KickShape = KickShape.new()
+var _slide: SlideTackle = SlideTackle.new()
 var _ready: PassReady = PassReady.new()
 ## The way the body is shown (radians): see _steady.
 var _shown_way: float = 0.0
@@ -80,6 +81,10 @@ func update(delta: float, speed: float, forward: float, sideways: float, facing:
 	_stance.ready = _ready.amount
 	_stance.update(delta, _a, limbs, _model.place(), facing, velocity)
 	_cut.update(delta, _a, _model, facing, velocity)
+	_slide.update(delta, _a, _model, velocity)
+	limbs.drops = not SlideTackle.playing(_a) or _slide.stands()
+	if SlideTackle.playing(_a):
+		limbs.shift = _slide.behind()
 	var behind := _follow_way(delta, facing)
 	_model.turn(_stance.turn + _steady(delta, facing) + _cut.back.turn + behind + _chase_turn(delta, facing))
 	# His legs go where he runs, from the way his body is shown.
@@ -113,7 +118,7 @@ func update(delta: float, speed: float, forward: float, sideways: float, facing:
 		var own := RigPose.envelope(clampf(_a.action_time / _a.action_duration, 0.0, 1.0), 0.12, 0.6)
 		limbs.lean_forward *= 1.0 - own
 		limbs.lean_side *= 1.0 - own
-	elif HardShot.is_one(_a.action) and _model.keeps(_a.clip, "own_arms"):
+	elif (HardShot.is_one(_a.action) or SlideTackle.playing(_a)) and _model.keeps(_a.clip, "own_arms"):
 		limbs.lean_forward *= 1.0 - _model.action_weight
 		limbs.lean_side *= 1.0 - _model.action_weight
 	limbs.lean_forward = lerpf(limbs.lean_forward, deg_to_rad(_cut.lean_forward), _cut.amount)
@@ -156,7 +161,7 @@ func update(delta: float, speed: float, forward: float, sideways: float, facing:
 		var rate := _n("posture_down_rate", 9.0) if _ready.amount > 0.0 or _a.action in ["pass", "pass_long"] else _n("posture_tall_rate", 3.0)
 		limbs.posture.tall = move_toward(limbs.posture.tall, 1.0 if still else 0.0, delta * rate)
 	var loose: Array = _cfg.get("plant_free_actions", [])
-	limbs.plant = move_toward(limbs.plant, 0.0 if loose.has(_a.action) else 1.0, delta * _n("plant_weight_rate", 8.0))
+	limbs.plant = move_toward(limbs.plant, 0.0 if loose.has(_a.action) and not (SlideTackle.playing(_a) and _slide.stands()) else 1.0, delta * _n("plant_weight_rate", 8.0))
 	_reach_for_ball()
 	if _a.touch_time >= 0.0 and (_a.action.is_empty() or _a.action == "cut"):
 		# His foot goes to the ball in a turn: his body stays over it. Leaning away from it on one leg he sat in the air.
