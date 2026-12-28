@@ -101,10 +101,24 @@ jewels stay. Only the sign of a real brand and stains are removed.
 | Another player gets his body when the formation changes | Body given by role | Body given by player id (`home_men`) |
 | His face in the menu is not his face in the match | Old menu pictures | Make the menu pictures again (step 12) |
 | All the others look like the first man | `home_body` gives `man_0` to who has no man yet | Say it to the user; it ends when each one has his model |
-| The game becomes slow | A body with 49 000 triangles (first Mixamo body) | 18 000 triangles at most, compressed pictures |
+| The game becomes slow | A body with 49 000 triangles (first Mixamo body) | 18 000 triangles at most, compressed pictures; one full model in a match, with the light body for its shadow (below) |
+| "Why you will decrease the quality?" (2026-12-28) | He was offered a lighter version of his full model | Say yes first, then the figures. His full model plays beside the light one, he chooses in Settings |
+| With the full model, the shirt stretches like wings when an arm goes up | In the file, sleeve and shirt are one skin up to the armpit | `real_player/e_find_cut.py`, `f_cut_sleeves.py`: the least cut along the crease, a wall of cloth on both sides |
+| White dots along the seams of a full model, from the camera of the match | Its picture is thousands of small pieces side by side: the small copies the phone reads mix them | `real_player/l_pack.py`: the same pixels, 8 pixels of room around each piece, like colors together |
 | Skin with stains, hair like a helmet (older bodies) | Skin and hair drawn by code | Real photographs, free of rights |
 | "Like two parts held by screws", between belly and leg (2026-12-27) | The skin at a joint had only two bones: a corner | `flesh.py`: helper bones and weights fitted to flesh, all bodies |
 | "The thigh loses its volume when he shoots or passes" (2026-12-27) | The hips held 20 to 48 % of each thigh down to the knee (crotch hold and smoothing in `Rig.weigh`) | `thigh_weights.release` at the end of `Rig.weigh`: below the hip the trunk lets go of the thigh. For a GLB made before: `python3 -B tools/players/thigh_weights.py <glb>` |
+
+## His full model in the match
+
+When the user wants his file as it is, with nothing taken out (Kanderé, 2026-12-28): `tools/players/real_player/make.sh`
+(read its header), after steps 1 to 12, because the light body of the same man gives the weights and throws the shadow.
+
+1. The file must stand on the same bones as `man_N` (in the project files: `football/player-fbx/make_real_model_with_skeleton.py`).
+2. In the steps, give his own places: the heights of his armpits (`TOPS`), the signs and the stains (`j_pictures.py`).
+3. `.import` files: the pictures as `man_0_real_photo.png.import` (compressed, high quality), the body with `generate_lods=false`.
+4. `body.json`: `photo_own`, `cloth_hem`, `real_men`, `shadow_bodies`, his `own_looks` if `man_N` has one.
+5. Check: `tests/real_player_test.tscn`, every movement beside the light body, `tests/real_lab.tscn` for the cost.
 
 ## Check before showing
 
