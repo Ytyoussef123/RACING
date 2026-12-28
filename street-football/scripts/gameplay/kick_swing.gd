@@ -11,6 +11,8 @@ var _left: float = -1.0
 var _waited: float = 0.0
 ## The swing in progress is the cross from the wing (WingCross).
 var _wing: bool = false
+## The swing in progress is one of the user's chips on the run (ChipPass).
+var _chip: bool = false
 
 
 func cancel() -> void:
@@ -27,7 +29,7 @@ func ready(player: Player, ctx: MatchContext, action: String, way: Vector3, delt
 	if active():
 		_left -= delta
 		if _left > 0.0:
-			if HardShot.is_one(action) and RunOn.running(player) and ctx.possession.holder == player:
+			if (_chip or HardShot.is_one(action)) and RunOn.running(player) and ctx.possession.holder == player:
 				var rolls := HardShot.ball_speed(player.movement_shown(), Steering.flat(ctx.ball.position - player.position), Steering.flat(ctx.ball.velocity),
 					Steering.flat(player.motion.velocity), _left, delta, way)
 				ctx.ball.velocity.x = rolls.x
@@ -43,10 +45,15 @@ func ready(player: Player, ctx: MatchContext, action: String, way: Vector3, delt
 	if player.ball_in_hands:
 		# The arm goes back first, or he drops the ball in front of his foot.
 		_wing = false
+		_chip = false
 		_left = KeeperHands.release(player, ctx, action, way)
 		return false
 	var seconds := seconds_for(action)
-	_wing = WingCross.plays(player, action, way)
+	var chip := ChipPass.asked(player, ctx, action, way)
+	_chip = not chip.is_empty()
+	_wing = not _chip and WingCross.plays(player, action, way)
+	if _chip:
+		action = chip
 	if _wing:
 		# The end of his stride first, then the strike.
 		action = WingCross.ACTION
@@ -66,7 +73,8 @@ func ready(player: Player, ctx: MatchContext, action: String, way: Vector3, delt
 	if not _wing and RunOn.still_far(player, ctx, seconds, _waited):
 		_waited += delta
 		return false
-	_left = seconds
+	# A chip leaves on the very step his look is ready for (HardShot.on_step), not one later by a rounding.
+	_left = HardShot.on_step(action, seconds) - 0.001 if _chip else seconds
 	if _wing:
 		# The ball leaves on a whole step of the game, and his look is one step ahead: the foot is there at that very picture.
 		seconds = (ceilf(seconds / delta) + 1.0) * delta

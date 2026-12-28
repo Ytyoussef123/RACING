@@ -38,7 +38,12 @@ TAKES = {"passe_longue_deepmotion": dict(kick="Right", after=.07, contact=.45, l
                                 lift=dict(arm="Left", degrees=5, at=(.42, .52, .6, .72))),
          # The user's passes (2026-12-28, Mixamo "Soccer Pass", made on his detailed player): see side_passes.py.
          **{"passe_cote_%d" % way: dict(kick="Right", hit=hit / 60, way=True, hop=True, path=True, mirror=left, contact=.4, length=1.6, slowed=1.0)
-            for way, hit, left in ((0, 26.6, True), (20, 25, False), (40, 23.8, True), (55, 22.6, False))}}
+            for way, hit, left in ((0, 26.6, True), (20, 25, False), (40, 23.8, True), (55, 22.6, False))},
+         # The user's little chips on the run (2026-12-28, Mixamo "Chip" to "Chip 3", made on his detailed player): real speed. There is no ball
+         # in the files: it is where the toes get under it, low and still fast, just after the foot is fastest (pictures 28 and 23).
+         # Chip (1 is its mirror): the ball goes 40 degrees across him, to his left. Chip 3 (2 is its mirror): straight on.
+         "pique_aile": dict(kick="Right", hit=30.6 / 60, way=True, hop=True, contact=.45, length=1.4, slowed=1.0),
+         "pique_devant": dict(kick="Right", hit=24.6 / 60, way=True, hop=True, contact=.4, length=1.4, slowed=1.0)}
 
 
 def read_bvh(path):

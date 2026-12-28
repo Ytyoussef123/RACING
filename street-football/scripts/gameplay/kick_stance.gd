@@ -18,6 +18,8 @@ var _early: float = 0.0
 ## A pass taken in his stride: the other foot carries him now, or has just left the ground, and could not be beside the
 ## ball in time without a hop: it goes on running. For which movement (PlayerAnimator.started) that was decided.
 var in_stride: bool = false
+## The ball of his chip is this much too near for his foot (m): his body stays that much behind (ChipPass).
+var _short: float = 0.0
 var _decided: int = -1
 ## One of the user's own passes (SidePass): his size beside the skeleton of the movements, where he stands for it.
 var size: float = 1.0
@@ -36,13 +38,17 @@ static func foot(player: Player, action: String, way: Vector3) -> float:
 	var good := -1.0 if player.preferred_foot == "left" else 1.0
 	if action == WingCross.ACTION:
 		return WingCross.foot(player.motion.facing, way)
+	if action == ChipPass.WING:
+		return ChipPass.foot(player.motion.facing, way)
 	if action == Volley.ACTION:
 		# The side the ball comes from; a leg asked for is already counted there (Volley.meeting).
 		return player.volley_side
 	if player.handling.kick_foot != 0.0 and action != "tackle_stand":
 		return signf(player.handling.kick_foot)
-	if action == "pass_long" and CrossKick.wing_foot(player, way) != 0.0:
+	if action in ["pass_long", ChipPass.AHEAD] and CrossKick.wing_foot(player, way) != 0.0:
 		return CrossKick.wing_foot(player, way)
+	if action == ChipPass.AHEAD:
+		return player.stride_leg(action, good)
 	if action != "pass" or way == Vector3.ZERO:
 		return good
 	var facing := player.motion.facing
@@ -87,6 +93,8 @@ func update(delta: float, a: PlayerAnimator, limbs: LimbPlacer, place: Vector3, 
 			goal = clampf(goal, -deg_to_rad(float(HardShot.value(a.clip, "hard_turn_max", 95.0))), deg_to_rad(float(HardShot.value(a.clip, "hard_turn_max", 95.0))))
 		elif a.action == WingCross.ACTION:
 			goal = WingCross.turn(facing, a.kick_way, a.side)
+		elif ChipPass.is_one(a.action):
+			goal = ChipPass.turn(a.clip, facing, a.kick_way, a.side)
 		elif a.action == Volley.ACTION:
 			# The recording turns his chest toward the ball that comes: the body itself faces the shot.
 			# Shot nearly behind him, he comes round with the leg that strikes, not the other way.
@@ -136,6 +144,7 @@ func update(delta: float, a: PlayerAnimator, limbs: LimbPlacer, place: Vector3, 
 		_early = 0.0
 	if not kicking or not a.ball_known or _list("stance_free_foot").has(a.action):
 		_set = false
+		_short = 0.0 if a.action.is_empty() else _short
 		return
 	var hold := _n("stance_hold", 0.1)
 	if own:
@@ -150,6 +159,20 @@ func update(delta: float, a: PlayerAnimator, limbs: LimbPlacer, place: Vector3, 
 		var wait := maxf(0.0, -after)
 		var body := place + velocity * wait
 		var ball := a.ball_at + a.ball_speed * wait
+		var turned := Basis.IDENTITY
+		if ChipPass.is_one(a.action):
+			# He slows down from his sprint while he takes that step.
+			var runs := Vector3(velocity.x, 0.0, velocity.z) + velocity.normalized() * clampf(a.accel, -_n("chip_slows_most", 8.0), 0.0) * 0.5 * wait
+			var gap := Vector3(a.ball_at.x - place.x, 0.0, a.ball_at.z - place.z)
+			var then := HardShot.ball_then(a.clip, gap, Vector3(a.ball_speed.x, 0.0, a.ball_speed.z), runs, wait)
+			body = place + runs * wait
+			ball = body + then
+			_short = ChipPass.short(a.clip, then, velocity)
+			body -= velocity.normalized() * _short
+			# From his body it stands where it does in his file, turned with him: a ball sent further across does not pull it into the other leg's way.
+			var extra := ChipPass.turn(a.clip, facing, way, a.side) * _n("chip_stand_turns", 1.0)
+			way = way.rotated(Vector3.UP, -extra)
+			turned = Basis(Vector3.UP, extra)
 		var beside := Vector3(way.z, 0.0, -way.x) * a.side
 		var hard := HardShot.is_one(a.action)
 		var spot := Vector3(ball.x, 0.0, ball.z) - way * (float(HardShot.value(a.clip, "hard_stand_behind", 0.3)) if hard else _n("stance_behind", 0.12)) \
@@ -163,7 +186,7 @@ func update(delta: float, a: PlayerAnimator, limbs: LimbPlacer, place: Vector3, 
 			spot = Vector3(ball.x, 0.0, ball.z) - way * float(step["behind"]) + beside * float(step["beside"])
 			body = place + velocity * maxf(0.0, wait - float(step["down_before"]))
 		var from := Vector3(spot.x - body.x, 0.0, spot.z - body.z)
-		_spot = Vector3(body.x, 0.0, body.z) + from.limit_length(float(step.get("reach", _n("stance_reach", 0.42))))
+		_spot = Vector3(body.x, 0.0, body.z) + turned * from.limit_length(float(step.get("reach", _n("stance_reach", 0.42))))
 		if own:
 			# Standing, for a ball behind him, not farther than his leg reaches; going, all of him goes there (SidePassGround).
 			var there := ground.stand(way, a.across, a.side, size)
@@ -258,6 +281,9 @@ func _carry_hips(delta: float, a: PlayerAnimator, limbs: LimbPlacer, place: Vect
 	elif HardShot.is_one(a.action) and a.kick_way != Vector3.ZERO:
 		limbs.shift = Vector3(a.kick_way.z, 0.0, -a.kick_way.x) * a.side * HardShot.aside(a.clip, a.action_time, a.lead) \
 			+ HardShot.held_back(a.clip, a.action_time - a.lead, velocity)
+		if ChipPass.is_one(a.action):
+			limbs.shift -= velocity.normalized() * _short * ChipPass.waits(a.action_time, a.lead)
+			limbs.shift += ChipPass.over_foot(a.clip, a.action_time - a.lead, facing, a.kick_way, a.side)
 	elif a.action == WingCross.ACTION:
 		limbs.shift = Vector3(facing.z, 0.0, -facing.x) * a.side * WingCross.aside(a.action_time, a.lead)
 	else:

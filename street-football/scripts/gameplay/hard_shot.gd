@@ -93,6 +93,9 @@ func at(serial: int, time: float, lead: float, phase: float, side: float, run: f
 static func lead_for(which: String, phase: float, side: float, run: float) -> float:
 	var step := _enter(which, stride(phase, side))
 	var whip := _n("hard_whip", 0.1)
+	var own: Array = value(which, "hard_lead", [])
+	if not own.is_empty():
+		return _at(own, stride(phase, side))
 	var running := clampf(whip + (step - whip) / _n("hard_catch_up", 1.15), float(value(which, "hard_lead_min", 0.2)), float(value(which, "hard_lead_max", 0.38)))
 	return lerpf(float(value(which, "hard_lead_stand", 0.28)), running, run)
 
@@ -123,6 +126,17 @@ static func ball_speed(which: String, gap: Vector3, ball: Vector3, him: Vector3,
 		var wanted := (side * out.length() - gap.dot(beside)) / left
 		ball += beside * clampf(wanted - ball.dot(beside), -_n("hard_ball_brake", 14.0) * delta, _n("hard_ball_brake", 14.0) * delta)
 	return ball
+
+
+## Where the ball will be from him at the contact, flat, slowed as above (ball_speed): so his standing foot knows its place from the start.
+static func ball_then(which: String, gap: Vector3, ball: Vector3, him: Vector3, left: float) -> Vector3:
+	var way := him.normalized()
+	var free := gap + (ball - him) * left
+	if way == Vector3.ZERO or left <= 0.0 or gap.dot(way) < 0.0:
+		return free
+	var ahead := free.dot(way)
+	var reached := clampf(float(value(which, "hard_ball_ahead", 0.42)), ahead - 0.5 * _n("hard_ball_brake", 14.0) * left * left, ahead + 0.5 * _n("hard_ball_keep", 9.0) * left * left)
+	return free + way * (reached - ahead)
 
 
 ## His hips lean away over the standing foot while the leg swings wide, as in the video: how far (m) to that side now.
@@ -164,7 +178,7 @@ func landing(time: float, lead: float, side: float, rate: float) -> float:
 	if _landed or after < 0.1:
 		return -1.0
 	_landed = true
-	return fposmod(_n("hard_run_phase", 0.93) + (0.0 if side >= 0.0 else 0.5) - rate * (_n("hard_run_at", 0.5) - after), 1.0)
+	return fposmod(float(value(clip, "hard_land_phase", _n("hard_run_phase", 0.93))) + (0.0 if side >= 0.0 else 0.5) - rate * (_n("hard_run_at", 0.5) - after), 1.0)
 
 
 ## How much of the movement shows `since` seconds after the ball: running, he lands first; standing, he only puts his foot down.

@@ -48,6 +48,18 @@ const CASES := {
 	"cross_left": {"kind": "pass", "hold": 30, "run": 1.0, "lofted": true, "way": Vector3(0.4, 0.0, 0.9), "at": Vector3(9.0, 0.0, -8.5)},
 	"cross_right": {"kind": "pass", "hold": 30, "run": 1.0, "lofted": true, "way": Vector3(0.4, 0.0, -0.9), "at": Vector3(9.0, 0.0, 8.5)},
 	"cross_sprint": {"kind": "pass", "hold": 30, "run": 1.0, "sprint": true, "lofted": true, "way": Vector3(0.4, 0.0, 0.9), "at": Vector3(9.0, 0.0, -8.5)},
+	"chip_ahead": {"kind": "through", "hold": 10, "run": 1.0, "lofted": true, "way": Vector3(1.0, 0.0, -0.1)},
+	"chip_over": {"kind": "through", "hold": 10, "run": 1.0, "lofted": true, "way": Vector3(1.0, 0.0, -0.1), "mate": Vector3(11.4, 0.0, -1.5), "guard": Vector3(10.2, 0.0, -0.2)},
+	"chip_ahead_jog": {"kind": "through", "hold": 10, "run": 0.75, "lofted": true, "way": Vector3(1.0, 0.0, -0.1)},
+	"chip_ahead_sprint": {"kind": "through", "hold": 10, "run": 1.0, "sprint": true, "lofted": true, "way": Vector3(1.0, 0.0, -0.1)},
+	"chip_right": {"kind": "pass", "hold": 12, "run": 1.0, "lofted": true, "way": Vector3(0.5, 0.0, -0.87), "at": Vector3(4.0, 0.0, 8.5)},
+	"chip_right_jog": {"kind": "pass", "hold": 12, "run": 0.75, "lofted": true, "way": Vector3(0.5, 0.0, -0.87), "at": Vector3(4.0, 0.0, 8.5)},
+	"chip_right_sprint": {"kind": "pass", "hold": 12, "run": 1.0, "sprint": true, "lofted": true, "way": Vector3(0.5, 0.0, -0.87), "at": Vector3(1.0, 0.0, 8.5)},
+	"chip_right_wide": {"kind": "pass", "hold": 12, "run": 1.0, "lofted": true, "way": Vector3(0.0, 0.0, -1.0), "at": Vector3(4.0, 0.0, 8.5)},
+	"chip_right_far": {"kind": "pass", "hold": 12, "run": 1.0, "lofted": true, "way": Vector3(0.85, 0.0, -0.53), "at": Vector3(4.0, 0.0, 8.5)},
+	"chip_left": {"kind": "pass", "hold": 12, "run": 1.0, "lofted": true, "way": Vector3(0.5, 0.0, 0.87), "at": Vector3(4.0, 0.0, -8.5)},
+	"chip_left_jog": {"kind": "pass", "hold": 12, "run": 0.75, "lofted": true, "way": Vector3(0.5, 0.0, 0.87), "at": Vector3(4.0, 0.0, -8.5)},
+	"chip_left_sprint": {"kind": "pass", "hold": 12, "run": 1.0, "sprint": true, "lofted": true, "way": Vector3(0.5, 0.0, 0.87), "at": Vector3(1.0, 0.0, -8.5)},
 	"lofted": {"kind": "pass", "hold": 30, "run": 0.0, "lofted": true, "way": Vector3(1.0, 0.0, -0.2)},
 	"lofted_run": {"kind": "pass", "hold": 30, "run": 1.0, "lofted": true, "way": Vector3(1.0, 0.0, -0.35)},
 }
@@ -72,6 +84,8 @@ var _near := 0.05
 var _ring := true
 var _man := ""
 var _away := 1.0
+## What was played at the last contact: the movement, the foot, the speed of his run.
+var _shown_clip := ""
 var _from := -0.4
 var _to := 0.7
 var _game: Node
@@ -208,6 +222,8 @@ func _film(name: String) -> void:
 	var contact := await _play(name, -1)
 	team.hard_shots = shown
 	await _play(name, contact)
+	if name.begins_with("chip_"):
+		print("KICK FILM shown %s" % _shown_clip)
 	if not team.hard_shots.is_empty() and str(_case(name)["kind"]) == "shot":
 		print("KICK FILM last hard shot %s" % team.hard_shots[-1])
 
@@ -237,6 +253,10 @@ func _play(name: String, contact: int) -> int:
 		+ (Vector3(0.0, 0.0, -7.0) if shot else Vector3.ZERO), Vector3.LEFT)
 	if setup.has("far"):
 		b.reset_to(a.position + Vector3(4.5, 0.0, 0.0) * float(setup["run"]) + way * float(setup["far"]), Vector3.LEFT)
+	if setup.has("mate"):
+		# He runs behind an opponent who stands in the way of the ball (both from him, when he starts).
+		b.reset_to(a.position + (setup["mate"] as Vector3), Vector3.RIGHT)
+		(ctx.teams[1].outfield()[0] as Player).reset_to(a.position + (setup["guard"] as Vector3), Vector3.LEFT)
 	if setup.has("at") and shot:
 		# Alone in the picture: the teammate waits in his own half.
 		b.reset_to(Vector3(-8.0, 0.0, 0.0), Vector3.RIGHT)
@@ -257,6 +277,9 @@ func _play(name: String, contact: int) -> int:
 		ctx.possession.take(b, ctx.ball)
 	var kicks := ctx.possession.kick_count
 	var kicked := -1
+	## His stride (0..1) when the movement began.
+	var began := 0.0
+	var serial := -1
 	var ahead: Array[float] = []
 	var numbers := {"span": 0.0, "span_hit": 0.0, "back": 0.0, "high": 0.0, "high_at": 0.0, "lean": 0.0, "miss": 9.0}
 	var look := a.position
@@ -281,6 +304,7 @@ func _play(name: String, contact: int) -> int:
 				a.intent.pass_lofted = setup.has("lofted")
 			"through":
 				a.intent.through_held = held
+				a.intent.through_lofted = setup.has("lofted")
 		if _apart != Vector3.ZERO and i == _press + int(setup.get("hold", 0)) - 1:
 			ctx.ball.position += _apart
 		if setup.has("comes") and i == _press + 14:
@@ -290,6 +314,9 @@ func _play(name: String, contact: int) -> int:
 			kicks = ctx.possession.kick_count
 		b.intent = PlayerIntent.new()
 		b.intent.face = Steering.flat(ctx.ball.position - b.position)
+		if setup.has("mate") and i > _press - 20:
+			b.intent = PlayerIntent.new()
+			b.intent.move = Vector3.RIGHT
 		last_ball = ctx.ball.position
 		for p: Player in [a, b]:
 			DribbleAssist.adjust(p, ctx)
@@ -301,10 +328,14 @@ func _play(name: String, contact: int) -> int:
 		if _trail != null and ctx.possession.kick_count > kicks:
 			_draw_trail(last_ball, ctx.ball.position)
 		ctx.events.clear()
+		if kicked < 0 and a._animator.started != serial:
+			serial = a._animator.started
+			began = HardShot.stride(a._animator.model._phase, a._animator.side)
 		for p in ctx.all_players:
 			p.update_look(DT)
 		if kicked < 0 and ctx.possession.kick_count > kicks:
 			kicked = i
+			_shown_clip = "%s, %s foot, run %.1f m/s, stride %.2f" % [a.movement_shown(), "right" if a._animator.side > 0.0 else "left", a.motion.velocity.length(), began]
 		if kicked < 0 and i > 40:
 			ahead.append((ctx.ball.position - a.position).x)
 		look = look.lerp(a.position, 0.3)

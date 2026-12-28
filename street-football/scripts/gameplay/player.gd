@@ -275,8 +275,8 @@ func animate_kick(action: String, reach: float, lead: float = 0.0, way: Vector3 
 			team.hard_shots.append(movement)
 			if team.hard_shots.size() > 6:
 				team.hard_shots.pop_front()
-		if lead > 0.0:
-			lead = HardShot.on_step(movement, lead)
+	if lead > 0.0 and (action == HardShot.ACTION or ChipPass.is_one(action)):
+		lead = HardShot.on_step(movement, lead)
 	_animator.play(action, foot, reach, lead, way)
 	_animator.use_clip(movement)
 	if movement == SidePass.CLIP:
@@ -298,6 +298,13 @@ func last_step(action: String, way: Vector3, usual: float) -> float:
 	if action == WingCross.ACTION:
 		return _animator.model.wing_step(foot)
 	return _animator.model.hard_step(_hard_shot(foot, usual) if action == HardShot.ACTION else action, foot)
+
+
+## The leg his stride brings sooner for this movement, his `good` one when it does not matter much.
+func stride_leg(action: String, good: float) -> float:
+	if _animator.model == null:
+		return good
+	return good if _animator.model.hard_step(action, good) <= _animator.model.hard_step(action, -good) + float(Config.get_value("animation", "chip_good_leg_waits", 0.03)) else -good
 
 
 ## The recorded movement he is playing (body.json model_clips).
