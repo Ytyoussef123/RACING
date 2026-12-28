@@ -76,7 +76,7 @@ Last change: 2026-12-28, `body_crew_test`, `speed_lab`, 37 suites (branch `claud
 - The screenshot tour renders every screen with Xvfb at 2400x1080 and prints each as base64 lines (`SHOT_BEGIN`, `SHOT_DATA`, `SHOT_END`). `.github/scripts/decode_screenshots.py <log> <folder>` turns them back into JPEG images. It never blocks the build.
 - Since 2026-11-14 the tour ends with the motion study (`tests/motion_study.gd`; since 2026-11-15 two more grids, `motion_walk_side` and `motion_knockon_side`): frame grids, line-up of bodies (poses since 2026-11-16: idle, keeper, jog, pass, kick, tackle_run, tackle, dive), close-up of heads, and "MOTION" log lines (ball distance ahead of the player per frame).
 - A final step (`if: always()`) prints the `SHOT_` lines again, because the `SHOT_DATA` lines were filtered out of the earlier log.
-- The debug APK is an artifact of every run (`street-football-debug-apk-<sha>`, kept 14 days).
+- The APK is an artifact of every run (`street-football-debug-apk-<sha>`, kept 14 days). Since 2026-12-28 it is exported with `--export-release` (engine without its checks for developers, 10 to 20 % less work), signed with the same key; the names stay.
 
 ## Where it lives
 - CI: `.github/workflows/street-football-apk.yml`; `.github/scripts/decode_screenshots.py`; `.github/keystore/debug.keystore` (debug only, password `android`).

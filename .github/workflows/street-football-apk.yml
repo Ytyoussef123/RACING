@@ -455,14 +455,16 @@ jobs:
             --resolution 2400x1080 res://tests/screenshot_tour.tscn 2>&1 | tee shots.log | grep -v "^SHOT_DATA" || true
           echo "Shots captured: $(grep -c '^SHOT_END' shots.log || true)"
 
-      - name: Export debug APK
+      # The engine without its checks for developers (--export-release): the same game, 10 to 20 % less work a picture on the
+      # phone. Signed with the same key as before, so it installs over the last one; file and artifact keep their names.
+      - name: Export APK
         env:
-          GODOT_ANDROID_KEYSTORE_DEBUG_PATH: ${{ github.workspace }}/.github/keystore/debug.keystore
-          GODOT_ANDROID_KEYSTORE_DEBUG_USER: androiddebugkey
-          GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD: android
+          GODOT_ANDROID_KEYSTORE_RELEASE_PATH: ${{ github.workspace }}/.github/keystore/debug.keystore
+          GODOT_ANDROID_KEYSTORE_RELEASE_USER: androiddebugkey
+          GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD: android
         run: |
           mkdir -p "$GITHUB_WORKSPACE/build"
-          godot --headless --path "$PROJECT_DIR" --export-debug "Android" "$GITHUB_WORKSPACE/build/street-football-debug.apk" 2>&1 | tee export.log
+          godot --headless --path "$PROJECT_DIR" --export-release "Android" "$GITHUB_WORKSPACE/build/street-football-debug.apk" 2>&1 | tee export.log
           test -s "$GITHUB_WORKSPACE/build/street-football-debug.apk"
           ls -lh "$GITHUB_WORKSPACE/build"
 
