@@ -178,7 +178,7 @@ func landing(time: float, lead: float, side: float, rate: float) -> float:
 	if _landed or after < 0.1:
 		return -1.0
 	_landed = true
-	return fposmod(float(value(clip, "hard_land_phase", _n("hard_run_phase", 0.93))) + (0.0 if side >= 0.0 else 0.5) - rate * (_n("hard_run_at", 0.5) - after), 1.0)
+	return fposmod(float(value(clip, "hard_land_phase", 0.93)) + (0.0 if side >= 0.0 else 0.5) - rate * (_n("hard_run_at", 0.5) - after), 1.0)
 
 
 ## How much of the movement shows `since` seconds after the ball: running, he lands first; standing, he only puts his foot down.

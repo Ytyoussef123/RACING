@@ -19,7 +19,7 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
-### 2026-12-28 (3): the user's small chips, from the wings and straight on (first version; waiting for his yes, no APK until he asks)
+### 2026-12-28 (6): the user's small chips, from the wings and straight on (in the next version: he said yes at 17:55; no APK until he asks)
 - He made four Mixamo files on his detailed player ("Chip" to "Chip 3") and asked for "the chips from the wings" and "un petit centre en avant". Two movements, each also mirrored by him: one across the body, one straight on. Extra moves: today's crosses, lofted passes and chip shot stay.
 - No new button: a lofted pass with a short bar (at most 15 m), on the run. A longer bar gives today's crosses. Details and numbers: `docs/features/crossing.md`.
 - His body is the one of his files: he never leans more to the front than there (hips to neck at most 7 degrees straight on, 7 in the file; 17 from the wing, 24 in the file; chest and neck the same). Checked at 5 to 13 strides, jog, run, sprint, both legs, wide and far, on the three men and on his detailed one.
@@ -27,9 +27,9 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 - Balance over the same 6 matches: 12 goals (10 before), 6.0 shots a match (5.5), 72 % of the passes arrive (73 %).
 - Every other movement: 0.00 mm of difference. New suite `tests/chip_pass_test` (31 suites): 0 failures. Branch `claude/chipped-crosses`, from `claude/jogging-shot`. Not tested on a phone.
 - Corrected on the way: a leg thrown behind him at some strides, a standing foot that slid 10 to 30 cm at a sprint (6 cm at most now), a foot on top of the ball, calves that went through each other from the wing (`docs/method/movements.md`).
-- Seen on the way, not changed: `hard_run_phase` written in `hard_shots` and `hard_others` is not read, `HardShot.landing` takes the common one (0.93).
+- Seen on the way, not changed: `hard_run_phase` written in `hard_shots` and `hard_others` is not read, `HardShot.landing` takes the common one (0.93; since the join it is called `hard_land_phase`).
 
-### 2026-12-28 (3): the user's own side passes (a film for him first; no APK until he asks)
+### 2026-12-28 (5): the user's own side passes (in the next version: he said yes at 17:55; no APK until he asks)
 - He made six Mixamo files on his real player ("Soccer Pass" with several directions): passes to the left, straight and to the right **without turning first**. Read: four different movements (0, 20, 38 and 54 degrees), the others are the same mirrored.
 - An extra pass beside today's (his rule: new moves never replace the old ones). It plays for a strong ground pass (14 m/s, a teammate from about 6.5 m on) or one that goes 15 degrees or more to a side, standing, walking or jogging, both legs, every way in between; in our test matches 44 % of the ground passes. Today's pass stays for short soft passes straight on, at a sprint, first time, and back behind him on the run. Details: `docs/features/passing-and-receiving.md`.
 - His body as in his files (his earlier remarks: "the body is more jetter than you made", "the back you make it a little bit inclined to the front"): back within about 2 degrees of the file standing.
@@ -40,7 +40,7 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 - Film for him: project folder `football/videos-side-passes/side_passes.mp4` (his files, today's pass, the new ones; his files beside the walking and jogging parts too, slower with the leg up). `kick_film` has `apart=` (the ball farther from him) for this.
 - The 31 suites: 0 failures. New suite `tests/side_pass_test`. Branch `claude/side-passes`, from `claude/jogging-shot` (`d185597`). Not tested on a phone.
 
-### 2026-12-28 (4): the curled shot goes to the post on the side of the slide (branch `claude/curl-both-posts`, no APK until he asks)
+### 2026-12-28 (4): the curled shot goes to the post on the side of the slide, branch `claude/curl-both-posts` (in the next version: he said yes at 17:55; no APK until he asks)
 - User, asked whether a slide toward the near post should aim there: "Yes, near post too".
 - SHOOT and a slide to the left: the left post as he looks at the goal; to the right: the right post. So from the left wing, left is the near post and right the far one; from the right wing the other way round. `PlayerIntent.curl_to` (+1 right, -1 left, 0 the far post), kept by `BallHandling.curl_to` until the ball leaves; `ShotTypes.curl_side`.
 - Same movement and same leg for both posts (right leg from the left wing): to the far post the ball starts wide of it and bends back inside, to the near post it starts at the middle of the goal and bends out to it. The point aimed at stays `shot_curl_near_clear` 0.4 m beside the near post as the ball comes, so from a tight angle it is nearer to the middle.

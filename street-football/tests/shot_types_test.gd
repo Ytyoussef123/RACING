@@ -23,6 +23,7 @@ func _ready() -> void:
 	_test_held_shot_type()
 	_test_hard_shot()
 	_test_hard_shots_vary()
+	_test_shot_numbers()
 	_test_either_leg()
 	_test_volley()
 	_test_volley_beside_the_others()
@@ -39,6 +40,23 @@ func _check(test_name: String, ok: bool, detail: String = "") -> void:
 	else:
 		_failures += 1
 		print("TEST FAIL ", test_name, " ", detail)
+
+
+## Every number the scripts ask of a shot (HardShot.value) is written, for that shot or for all: a missing one writes a warning at
+## each kick in a debug build, and that costs time on a phone. Those of one movement only are asked of it alone.
+func _test_shot_numbers() -> void:
+	var numbers := Config.get_section("animation")
+	var shots: Dictionary = (numbers["hard_shots"] as Dictionary).merged(numbers["hard_others"])
+	var asked := RegEx.create_from_string("value\\([a-z_.]+, \"(hard_[a-z_]+)\"")
+	var only := ["hard_fit", "hard_fit_first", "hard_fit_stand", "hard_foot_open", "hard_travel_share", "hard_turn_share", "hard_turn_max"]
+	var missing := []
+	for file in DirAccess.get_files_at("res://scripts/gameplay"):
+		if file.ends_with(".gd"):
+			for found in asked.search_all(FileAccess.get_file_as_string("res://scripts/gameplay/" + file)):
+				var key := found.get_string(1)
+				if not numbers.has(key) and not only.has(key) and shots.values().any(func(shot: Dictionary) -> bool: return not shot.has(key)) and not missing.has(key):
+					missing.append(key)
+	_check("every number of a shot is written", missing.is_empty(), str(missing))
 
 
 ## [ctx, shooter, home, away, keeper]: the shooter holds the ball at `at` facing +x; the away

@@ -21,8 +21,15 @@ every pushed commit has `[skip ci]` in its message (the last commit of the push 
 4. List all the branches and ask: which finished work is **not** in the joined branch?
 5. Merge them one by one into the joined branch. `JOURNAL.md`, `testing-and-ci.md` and the workflow
    conflict most often: keep **both** sides.
-6. Import, then run **all** the suites of the workflow once (22 today, and the two scene runs), then `balance_lab` (24 matches). Each part
+6. Import, then run **all** the suites of the workflow once (33 today, and the two scene runs), then `balance_lab` (24 matches). Each part
    can be fine alone and wrong together: the goals went from 3.2 to about 2.2 like this.
+
+   Before that, compare the joined branch with each branch (all of it found nothing on 2026-12-28, and once a real fault):
+   - the joints, picture by picture: `kick_film -- dump=` on the same cases, several strides (`press=`), his three men and the
+     detailed one (`man=man_0_real`): 0.00 mm. Give both the same list of cases: what is left of the case before moves a foot by 0.3 mm.
+   - which movement plays, and the ball: `which_kick_lab` on both, `diff`.
+   - `motions.glb` changed on two branches: take one and add what the other has with `tools/players/join_moves.py` (number for
+     number, the user's files are not needed).
 
 ### 3. Build, after the user's yes
 
