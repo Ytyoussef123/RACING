@@ -29,7 +29,7 @@ static func asked(player: Player, ctx: MatchContext, action: String, way: Vector
 ## A short one (`distance`: where it comes down, m), on the run, in front of him or to a side. The leg is the one that sends the ball
 ## across him; from a wing it is the outside one, as for every cross: if that is another leg, the usual movement stays.
 static func movement(player: Player, action: String, way: Vector3, distance: float) -> String:
-	if action != "pass_long" or player.team == null or player.is_keeper or player.ball_in_hands or way == Vector3.ZERO:
+	if action != "pass_long" or player.team == null or player.is_keeper or player.ball_in_hands or player.in_a_slide() or way == Vector3.ZERO:
 		return ""
 	if distance > _n("chip_distance_most", 15.0) or Steering.flat(player.motion.velocity).length() < _n("chip_speed_least", 2.2):
 		return ""

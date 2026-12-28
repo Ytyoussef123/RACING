@@ -19,7 +19,7 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
-### 2026-12-28 (7): the next version, everything he said yes to in one (branch `claude/next-version`; no APK until he asks)
+### 2026-12-28 (8): the next version, everything he said yes to in one (branch `claude/next-version`; no APK until he asks)
 - The user, 17:55, to the small chips, the side passes and the curl to both posts: "Oui, les trois". Joined with his real player, the new colors, the jogging shot, the pitch sizes, the snow pitch and My Team (`claude/detailed-player-look` 34a1bc4). **New work starts from this branch.** Not in it: his slide tackle (waits for his yes) and his chest control.
 - Nothing changed from the films he saw: 68 situations, several strides, both legs, his three men and the detailed one, each against the branch it was filmed on: 0.00 mm between the joints, the same ball.
 - Who wins when two moves want the same button: 4,410 ways of asking for a kick, each plays what its own branch plays (new tool `tests/which_kick_lab`). On the ground his side passes and today's pass, in the air his small chips and the crosses: they never meet. 20 cases of one kick asked over another: as before.
@@ -27,6 +27,15 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 - `motions.glb` changed on two branches: joined number for number with the new `tools/players/join_moves.py`, without the user's files.
 - 33 suites: 0 failures. `balance_lab`, 24 matches: person 1.58 goals (1.25 before), computer 0.42 (0.46): no clear change. Scripts: 7.6 ms a picture on a computer (7.8 before).
 - Not tested on a phone.
+
+### 2026-12-28 (7): the user's own slide tackle, on the run (in the next version: he said "Oui, mets-le" at 18:59; no APK until he asks)
+- He made two Mixamo files "Soccer Tackle" on his own man (right leg, left leg) and answered "Oui aux deux" to: his full player with the new colors in the next version, and his slide tackle in the game. The slide of today stays, as he always asks for new movements.
+- TACKLE on the run (2.5 m/s and more): his movement, with the leg that is farther from the ball. Standing or walking: the slide of before. The computer's players do the same. Rules untouched: reach, chance, fouls, time out of play.
+- Against his file: chest and arms within 3 degrees, back never more to the front (30 degrees while he gets up, 34 in his file). Quicker than the file, so that he is free at 0.8 s as before: upright after 1.2 s instead of 1.5. Told to him.
+- Found and corrected before he saw it: hips too low while he lies, a knee in the ground, the foot chasing a ball that had passed, his legs in the legs of a man he comes at from behind, a spin on the knee when the stick goes back, standing up at once when he passes from the ground.
+- 52 other situations and 35 kicks: 0.00 mm of difference. The 32 suites: 0 failures. Details: `docs/features/defending.md`, `docs/features/player-body-and-animation.md`.
+- Own file `slide_tackle.glb`, so that it joins with the side passes and the chipped crosses, which add to `motions.glb`.
+- New: `tests/slide_film`, `tests/slide_match_film`, `tests/slide_tackle_test`. Branch `claude/slide-tackle`, from `claude/detailed-player-look` (34a1bc4). Not tested on a phone.
 
 ### 2026-12-28 (6): the user's small chips, from the wings and straight on (in the next version: he said yes at 17:55; no APK until he asks)
 - He made four Mixamo files on his detailed player ("Chip" to "Chip 3") and asked for "the chips from the wings" and "un petit centre en avant". Two movements, each also mirrored by him: one across the body, one straight on. Extra moves: today's crosses, lofted passes and chip shot stay.

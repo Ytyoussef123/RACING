@@ -51,10 +51,10 @@ var _wait_at: Transform3D = Transform3D.IDENTITY
 var _ready: int = 0
 var _last_delta: float = 1.0 / 60.0
 var _serial: int = 0
-## How the body is turned in the world, which bone its hips are, where they were.
+## How the body is turned in the world, which bone its hips are, where he was.
 var _way: Quaternion = Quaternion.IDENTITY
 var _hips_bone: int = 0
-var _body: Vector3 = Vector3.ZERO
+var _stood: Vector3 = Vector3.ZERO
 ## How far each foot still is from its place while it joins (m).
 var away: Array[float] = [0.0, 0.0]
 ## One of the user's own passes (SidePass): the other foot goes to its place by the shortest way, over the ground until it is there.
@@ -82,11 +82,11 @@ func finish(delta: float, skeleton: Skeleton3D, bones: Array[int], hips: int, se
 	var starts := serial != _serial
 	_serial = serial
 	var to_world := skeleton.global_transform
-	var body := to_world * skeleton.get_bone_global_pose(hips).origin
-	if body.distance_to(_body) > 1.0:
-		# Put somewhere else between two pictures: joined to nothing.
+	if to_world.origin.distance_to(_stood) > 1.0:
+		# Put somewhere else between two pictures: joined to nothing. His place tells, not his hips: after a chip or the shot at a
+		# jog they are up to 1 m behind it (hard_travel), and a slide tackle just then brings them back.
 		reset()
-	_body = body
+	_stood = to_world.origin
 	if _shown.size() != bones.size():
 		_setup(bones.size())
 	# The hips are turned in the world: if the player faces another way at once (Player.face_now), his body has not moved.

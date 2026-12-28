@@ -26,6 +26,8 @@ var _was: Array[Vector3] = [Vector3.INF, Vector3.INF]
 var _way: Array[float] = [0.0, 0.0]
 ## He has fallen and stays there: his legs rest on the ground (how much, 0..1).
 var fallen: bool = false
+## He gets up over a knee: it holds him up until it leaves the ground, however high his hips are by then.
+var kneels: bool = false
 ## The foot that comes to stand beside the ball he kicks (-1: none): it must be down in time, it stays low.
 var comes: int = -1
 var _rest: float = 0.0
@@ -72,7 +74,7 @@ func lie(delta: float, legs: Array, hinges: Array[Vector3], toe: float) -> void:
 	if delta <= 0.0:
 		return
 	if _height(_hips) > _n("ground_from", 0.45):
-		_rise = 0.0
+		_raise(maxf(_knees(legs), _rise - _n("ground_down_speed", 2.5) * delta) if kneels else 0.0)
 		_rest = 0.0
 		for i in range(2):
 			_lift[i] = _stand_on(legs[i], hinges[i], toe, _lift[i] + _n("ground_lift_speed", 1.2) * delta)
@@ -80,13 +82,7 @@ func lie(delta: float, legs: Array, hinges: Array[Vector3], toe: float) -> void:
 	var rise := 0.0
 	for bone: int in _trunk:
 		rise = maxf(rise, _lacks(_height(bone), _n(_trunk[bone], 0.1)))
-	# A knee that comes under him on its way (the last step before a slide) holds him up as long as it is there.
-	for leg: Array in legs:
-		rise = maxf(rise, _lacks(_height(leg[1]), _n("ground_knee", 0.055)))
-	rise = maxf(rise, _rise - _n("ground_down_speed", 2.5) * delta)
-	_rise = rise
-	if rise > 0.0:
-		_s.set_bone_pose_position(_hips, _s.get_bone_pose_position(_hips) + _s.global_basis.inverse() * Vector3.UP * rise)
+	_raise(maxf(maxf(rise, _knees(legs)), _rise - _n("ground_down_speed", 2.5) * delta))
 	var lies := fallen and _height(_hips) < _n("ground_rest_hips", 0.24)
 	_rest = move_toward(_rest, 1.0 if lies else 0.0, delta / _n("ground_rest_seconds", 0.3))
 	if _rest > 0.0:
@@ -103,6 +99,21 @@ func lie(delta: float, legs: Array, hinges: Array[Vector3], toe: float) -> void:
 		_lay(arm[0], arm[1], _n("ground_elbow", 0.045), out)
 		if int(arm[2]) >= 0:
 			_lay(arm[1], arm[2], _n("ground_hand", 0.03), out)
+
+
+## A knee that comes under him on its way (the last step before a slide) holds him up as long as it is there: by how much.
+func _knees(legs: Array) -> float:
+	var rise := 0.0
+	for leg: Array in legs:
+		rise = maxf(rise, _lacks(_height(leg[1]), _n("ground_knee", 0.055)))
+	return rise
+
+
+## All of him, by `rise` (m).
+func _raise(rise: float) -> void:
+	_rise = rise
+	if rise > 0.0:
+		_s.set_bone_pose_position(_hips, _s.get_bone_pose_position(_hips) + _s.global_basis.inverse() * Vector3.UP * rise)
 
 
 ## A foot he stands or lands on: put back on the ground, the leg bends.

@@ -173,6 +173,7 @@ func update_look(delta: float, part: float = 1.0) -> void:
 	_animator.guarding = intent.match_up_held and intent.face.length() > 0.1
 	_animator.sliding = slide_time > 0.0
 	_animator.slide_took = slide_took
+	_animator.slide_wins = slide_wins != null
 	_animator.ball_known = ball != null
 	_animator.team = team
 	_animator.rival = _contact_way if _contact_left > 0.0 and down_time <= 0.0 else Vector3.ZERO
@@ -307,9 +308,20 @@ func stride_leg(action: String, good: float) -> float:
 	return good if _animator.model.hard_step(action, good) <= _animator.model.hard_step(action, -good) + float(Config.get_value("animation", "chip_good_leg_waits", 0.03)) else -good
 
 
+## The leg (+1 right, -1 left) that will come forward in his stride `seconds` from now.
+func leg_coming(seconds: float) -> float:
+	return 1.0 if _animator.model == null else _animator.model.swinging_foot(seconds)
+
+
 ## The recorded movement he is playing (body.json model_clips).
 func movement_shown() -> String:
 	return _animator.clip
+
+
+## He slides for the ball (either slide), or gets up from it: what he plays now he plays from the ground (SlideTackle.lies) or as he
+## rises, not with a movement that starts from his feet (SidePass, ChipPass).
+func in_a_slide() -> bool:
+	return _animator.action in ["tackle", "tackle_run"]
 
 
 ## Which hard shot he plays now; with too little time for a last step, one that suits a first-time shot.

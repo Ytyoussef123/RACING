@@ -22,6 +22,7 @@ var _cut: CutStance = CutStance.new()
 var _head: HeadLook = HeadLook.new()
 var _arms: CheerArms = CheerArms.new()
 var _shape: KickShape = KickShape.new()
+var _slide: SlideTackle = SlideTackle.new()
 var _ready: PassReady = PassReady.new()
 ## The way the body is shown (radians): see _steady.
 var _shown_way: float = 0.0
@@ -84,7 +85,12 @@ func update(delta: float, speed: float, forward: float, sideways: float, facing:
 	_model.ready_across = _a.held_across
 	_stance.update(delta, _a, limbs, _model.place(), facing, velocity)
 	_cut.update(delta, _a, _model, facing, velocity)
+	_slide.update(delta, _a, _model, velocity)
+	limbs.drops = not SlideTackle.playing(_a)
+	if SlideTackle.playing(_a):
+		limbs.shift = _slide.shift()
 	var behind := _follow_way(delta, facing)
+	behind += _slide.turn(delta, _a, atan2(facing.x, facing.z) + behind)
 	_model.turn(_stance.turn + _steady(delta, facing) + _cut.back.turn + behind + _chase_turn(delta, facing))
 	# His legs go where he runs, from the way his body is shown.
 	_behind = lerpf(_behind, behind, 1.0 - exp(-_n("travel_smoothing", 12.0) * delta))
@@ -117,7 +123,7 @@ func update(delta: float, speed: float, forward: float, sideways: float, facing:
 		var own := RigPose.envelope(clampf(_a.action_time / _a.action_duration, 0.0, 1.0), 0.12, 0.6)
 		limbs.lean_forward *= 1.0 - own
 		limbs.lean_side *= 1.0 - own
-	if (HardShot.is_one(_a.action) or _a.clip == SidePass.CLIP and _a.action == "pass") and _model.keeps(_a.clip, "own_arms"):
+	if (HardShot.is_one(_a.action) or SlideTackle.playing(_a) or _a.clip == SidePass.CLIP and _a.action == "pass") and _model.keeps(_a.clip, "own_arms"):
 		limbs.lean_forward *= 1.0 - _model.action_weight
 		limbs.lean_side *= 1.0 - _model.action_weight
 	limbs.lean_forward = lerpf(limbs.lean_forward, deg_to_rad(_cut.lean_forward), _cut.amount)
@@ -160,7 +166,7 @@ func update(delta: float, speed: float, forward: float, sideways: float, facing:
 		var rate := _n("posture_down_rate", 9.0) if _ready.amount > 0.0 or _a.action in ["pass", "pass_long"] else _n("posture_tall_rate", 3.0)
 		limbs.posture.tall = move_toward(limbs.posture.tall, 1.0 if still else 0.0, delta * rate)
 	var loose: Array = _cfg.get("plant_free_actions", [])
-	limbs.plant = move_toward(limbs.plant, 0.0 if loose.has(_a.action) else 1.0, delta * _n("plant_weight_rate", 8.0))
+	limbs.plant = move_toward(limbs.plant, 0.0 if loose.has(_a.action) and not (SlideTackle.playing(_a) and _slide.stands()) else 1.0, delta * _n("plant_weight_rate", 8.0))
 	_reach_for_ball()
 	if _a.touch_time >= 0.0 and (_a.action.is_empty() or _a.action == "cut"):
 		# His foot goes to the ball in a turn: his body stays over it. Leaning away from it on one leg he sat in the air.
@@ -332,14 +338,16 @@ func _duel_lean() -> float:
 ## The leading foot of a slide goes to the ball when it is near, and on through the place where it took it.
 func _slide_to_ball(limbs: LimbPlacer) -> void:
 	limbs.foot_side = _a.side
-	var wanted := 0.0
-	if _a.slide_took < 0.0:
+	var wanted := 1.0 if _a.poke_left > 0.0 else 0.0
+	if _slide.aims(_a):
 		var away := Vector3(_a.ball_at.x - _model.place().x, 0.0, _a.ball_at.z - _model.place().z)
 		_contact_at = _a.ball_at
 		wanted = (1.0 - smoothstep(_n("slide_foot_near", 0.95), _n("slide_foot_far", 1.7), away.length())) * smoothstep(0.0, 0.18, _a.action_time)
-	limbs.foot_follows = _a.slide_took >= 0.0
+		if SlideTackle.playing(_a):
+			wanted = _slide.foot_goes(_a, away, wanted)
+	limbs.foot_follows = not _slide.aims(_a)
 	# It goes there and comes back as a leg does, not at once.
-	_slide_weight = move_toward(_slide_weight, wanted, _last_step * (_n("slide_foot_rate", 7.0) if wanted > _slide_weight else _n("slide_foot_out_rate", 3.5)))
+	_slide_weight = move_toward(_slide_weight, wanted, _last_step * (_slide.foot_rate(_a) if wanted > _slide_weight else _n("slide_foot_out_rate", 3.5)))
 	limbs.foot_weight = smoothstep(0.0, 1.0, _slide_weight)
 	limbs.foot_goal = _contact_at
 

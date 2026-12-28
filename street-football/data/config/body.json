@@ -147,6 +147,7 @@
 		"receive": {"scene": "res://assets/art/players/motions/motions.glb", "anim": "controle_sol", "start": 0.24, "in": 0.2, "out": 0.55, "weight": 0.9},
 		"tackle": {"scene": "res://assets/art/players/motions/motions.glb", "anim": "tacle_humain", "start": 0.0, "in": 0.06, "own_lean": true, "out": 0.88},
 		"tackle_run": {"scene": "res://assets/art/players/motions/motions.glb", "anim": "tacle_humain", "start": 0.0, "in": 0.06, "own_lean": true, "out": 0.88},
+		"tackle_slide": {"scene": "res://assets/art/players/motions/slide_tackle.glb", "anim": "tacle_glisse", "start": 0.0, "in": 0.06, "own_lean": true, "own_arms": true, "own_waist": true, "out": 1.0},
 		"dive": {"anim": "plongeon", "start": 0.8, "rate": 1.25, "out": 0.85},
 		"catch": {"anim": "arret_haut", "start": 1.2},
 		"scoop": {"scene": "res://assets/art/players/motions/motions.glb", "anim": "ramassage_pack", "start": 0.0, "rate": 1.4, "in": 0.12, "out": 0.75},

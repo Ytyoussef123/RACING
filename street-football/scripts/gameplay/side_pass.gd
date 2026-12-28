@@ -40,10 +40,10 @@ static func may(player: Player) -> bool:
 
 
 ## Whether a ground pass along `way` is one of these. `pace`: how fast the ball will leave (m/s, below 0: not known, a ball
-## played first time); `lead`: seconds until his foot meets it. Without time to swing, sprinting, or for a ball back behind him on the
-## run, today's pass stays.
+## played first time); `lead`: seconds until his foot meets it. Without time to swing, sprinting, getting up from a slide, or for a
+## ball back behind him on the run, today's pass stays.
 static func plays(player: Player, way: Vector3, pace: float, lead: float) -> bool:
-	if way == Vector3.ZERO or pace < 0.0 or player.ball_in_hands or lead < _n("lead_min", 0.1) or not may(player):
+	if way == Vector3.ZERO or pace < 0.0 or player.ball_in_hands or lead < _n("lead_min", 0.1) or not may(player) or player.in_a_slide():
 		return false
 	var aside := absf(rad_to_deg(_turn(player.motion.facing, way)))
 	if aside > _n("behind_most", 140.0) and Steering.flat(player.motion.velocity).length() > _n("goes_all", 1.0):

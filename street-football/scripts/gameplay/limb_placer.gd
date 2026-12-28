@@ -85,6 +85,8 @@ var rejoins: bool = false
 var crouch: float = 0.0
 ## How much higher the hips are than in the recording (skeleton units): he bends his knees less, his feet stay.
 var rise: float = 0.0
+## His hips go down for a foot that is out of reach. Not when he lies with a leg stretched along the ground.
+var drops: bool = true
 ## Hips carried this far over the standing foot (world, flat); a foot in the air goes with them.
 var shift: Vector3 = Vector3.ZERO
 ## The hips alone go there (world): back, to leave room for the ball he holds against him.
@@ -312,7 +314,7 @@ func place(delta: float, locals: Array[Quaternion], hips_at: Vector3) -> void:
 		goal.y += maxf(0.0, maxf(floor_height() + skims - toe_at, (to_world * Vector3(0.0, _ankle_rest * 0.7, 0.0)).y - goal.y)) * plant
 		var goal_here := to_skeleton * goal
 		var length := hip.distance_to(knee) + knee.distance_to(ankle)
-		if not (foot_rises and (foot_side < 0.0) == (i == 0)):
+		if drops and not (foot_rises and (foot_side < 0.0) == (i == 0)):
 			wanted_drop = maxf(wanted_drop, new_hip.distance_to(goal_here) - length * _n("plant_leg_stretch", 0.995))
 		# Left too far behind to stay on the ground: it lifts instead of being dragged.
 		# The same when his body comes down on it.

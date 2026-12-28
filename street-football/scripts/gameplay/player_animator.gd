@@ -53,6 +53,10 @@ var side: float = 1.0
 ## He slides for the ball, and how long ago his foot took it (< 0: not yet).
 var sliding: bool = false
 var slide_took: float = -1.0
+## The slide has won the ball, and his foot is on its way to it.
+var slide_wins: bool = false
+## He plays the ball with the foot of his slide, lying (SlideTackle.lies): how long that foot still goes to it (s).
+var poke_left: float = 0.0
 var _reach: float = 0.0
 ## Dribble touch: time since it started (< 0: none), time to the contact, foot (+1 right).
 var touch_time: float = -1.0
@@ -122,6 +126,10 @@ func _init(rig: PlayerRig) -> void:
 ## side: +1 right / -1 left. reach: ball distance for a kick (the body lunges toward a far ball).
 ## lead: seconds until the key moment of the movement (the foot meets the ball).
 func play(new_action: String, new_side: float = 1.0, reach: float = 0.0, contact: float = 0.0, way: Vector3 = Vector3.ZERO) -> void:
+	if SlideTackle.lies(self, new_action):
+		poke_left = contact + SlideTackle.poke_keeps()
+		return
+	poke_left = 0.0
 	action = new_action
 	clip = new_action
 	# A movement that goes down on the legs needs longer to get there (animation.json <action>_join_seconds).
@@ -166,7 +174,7 @@ func reset() -> void:
 
 ## Plays the action with another recorded movement, which has its own length.
 func use_clip(which: String) -> void:
-	if which != clip:
+	if which != clip and poke_left <= 0.0:
 		clip = which
 		action_duration = maxf(0.05, _n(clip + "_seconds", action_duration))
 
