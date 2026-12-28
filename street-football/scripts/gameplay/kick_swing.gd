@@ -56,10 +56,11 @@ func ready(player: Player, ctx: MatchContext, action: String, way: Vector3, delt
 		seconds = player.last_step(action, way, seconds)
 	elif player.selected:
 		# The person has already waited for his finger to lift: his kick leaves sooner.
-		seconds = minf(seconds, _n("kick_swing_button_max", 0.12))
+		# With the ball still falling from his chest he has more time.
+		seconds = minf(seconds, _n("chest_kick_lead", 0.2) if player.handling.chest.carries() else _n("kick_swing_button_max", 0.12))
 	var closing := Steering.flat(ctx.ball.velocity - player.motion.velocity).length()
 	if seconds <= 0.0 or player.ball_in_hands or closing > _n("kick_swing_max_ball_speed", 5.0) \
-			or ctx.ball.position.y > _n("kick_swing_max_height", 0.35):
+			or ctx.ball.position.y > _n("kick_swing_max_height", 0.35) and not player.handling.chest.carries():
 		# A fast ball is hit when it reaches the foot, which is already on its way (FirstTouch).
 		return player.ball_in_hands or not FirstTouch.on_its_way(player, ctx)
 	# A cross from the wing has its last step for that: the ball slows for his foot (WingCross.ball_speed).

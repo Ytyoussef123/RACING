@@ -60,6 +60,10 @@ static func meeting_point(player: Player, ctx: MatchContext) -> Vector3:
 
 ## [meeting_point, seconds until the ball is there].
 static func meeting(player: Player, ctx: MatchContext) -> Array:
+	var chest := ChestBall.spot(player, ctx)
+	if not chest.is_empty():
+		# There a little before the ball: the movement begins on the spot.
+		return [chest["at"], maxf(0.1, float(chest["t"]) - ChestBall.number("chest_lead", 0.37))]
 	var sim := ctx.ball.copy()
 	var step := 1.0 / maxf(1.0, _cfg("receive_prediction_rate", 20.0))
 	var speed := player.motion.top_speed(true) * _cfg("receive_speed_margin", 0.85)
@@ -106,6 +110,11 @@ static func apply(player: Player, intent: PlayerIntent, ctx: MatchContext) -> Pl
 	assisted.pass_lofted = intent.pass_lofted
 	assisted.through_lofted = intent.through_lofted
 	assisted.shot_type = intent.shot_type
+	var chest := ChestBall.in_stride(player, ctx, stick)
+	if chest != Vector3.ZERO:
+		assisted.sprint = chest.length() > player.motion.top_speed(false)
+		assisted.move = (chest / player.motion.top_speed(assisted.sprint)).limit_length(1.0)
+		return assisted
 	var stride := _in_stride(player, ctx, stick)
 	if stride != Vector3.ZERO:
 		assisted.move = stride

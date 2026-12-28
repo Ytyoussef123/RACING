@@ -51,8 +51,9 @@ func setup(new_skeleton: Skeleton3D) -> bool:
 
 ## Blends the clip's bone turns at `at` seconds into `locals` with weight w (mirrored left to
 ## right if asked). Returns the clip's hips height, times `ratio` (or `hips_y` when it has none).
-## `below`: how much of that the hips and the legs take (0: they keep the steps they have).
-func blend(locals: Array[Quaternion], anim: Animation, at: float, w: float, mirror: bool, hips_y: float, ratio: float, below: float = 1.0) -> float:
+## `below`: how much of that the hips and the legs take (0: they keep the steps they have). `upright`: then the
+## hips turn and lean as in the clip all the same, under them the legs keep the way they had.
+func blend(locals: Array[Quaternion], anim: Animation, at: float, w: float, mirror: bool, hips_y: float, ratio: float, below: float = 1.0, upright: bool = false) -> float:
 	var height := hips_y
 	var sampled := {}
 	for entry in _tracks_of(anim):
@@ -68,8 +69,14 @@ func blend(locals: Array[Quaternion], anim: Animation, at: float, w: float, mirr
 		for bone: int in sampled:
 			locals[bone] = sampled[bone]
 		return height
+	var hips := locals[_hips]
 	for bone: int in sampled:
 		locals[bone] = locals[bone].slerp(sampled[bone], w * below if _below.has(bone) else w)
+	if upright and sampled.has(_hips):
+		var legs := locals[_hips]
+		locals[_hips] = hips.slerp(sampled[_hips], w)
+		for key: String in ["LeftUpLeg", "RightUpLeg"]:
+			locals[bones[key]] = (locals[_hips].inverse() * legs * locals[bones[key]]).normalized()
 	return lerpf(hips_y, height, w * below)
 
 

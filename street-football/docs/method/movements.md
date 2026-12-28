@@ -71,6 +71,9 @@ We tried five ways. From the best to the worst:
 
 | What was seen | Cause | Fix |
 |---|---|---|
+| The ball goes through his front knee as it falls from his chest (2026-12-28, chest control) | In the recording he goes down on his legs: his knee is 25 cm in front of him, where the ball falls | Measure the ball against his skin at every picture (`chest_film`, `skin=1`), and let it leave a little slower and farther in front |
+| A movement made standing, played on the run: his back leans 15 degrees more to the front than in the file (2026-12-28) | Only his legs were given to the stride, but the hips of a run lean forward and carry the back | The hips lean as in the clip, the thighs keep their way in the world (`ClipBlender.blend`, `upright`) |
+| Two versions differ by 2 mm although nothing changed (2026-12-28) | `chest_film` dumps move a little from run to run | Compare the version before with itself first |
 | A skill move asked in a sprint did nothing (2026-12-26, side dodge on SPRINT) | Between two sprint touches the ball rolls ahead and nobody holds it (`possession.holder` null about half the time) | A move asked by a button waits (`kick_buffer_seconds`) and plays when the ball is at his foot. Film a move in a sprint, not only from a standstill: `tests/skill_film.tscn` |
 | "Only the big defender has the new reception" (2026-12-26) | `receive_front` played only below 2.5 m/s and within 50 degrees | Every speed, 80 degrees, `receive_front_run_weight` on the run. Check which clip each receiver plays: `tests/fix_film.tscn -- case=receive` prints them |
 | "It should be exactly the same" as his video (2026-12-27, volley) | DeepMotion's leg swing lagged the video by about 0.08 s around the kick | Compare stills of the video and `tests/clip_film.tscn` frame by frame (foot height, contact, follow-through); re-time the BVH (football/volley/tools/retime.py) before `captured_moves.py` |

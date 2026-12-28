@@ -275,6 +275,16 @@ jobs:
             exit 1
           fi
 
+      - name: Chest control tests (headless)
+        run: |
+          godot --headless --path "$PROJECT_DIR" res://tests/chest_test.tscn --quit-after 6000 2>&1 | tee chest.log
+          grep -E "^CHEST |TEST (PASS|FAIL)" chest.log || true
+          if ! grep -q "CHEST TESTS DONE: 0 failure" chest.log; then
+            echo "::error::Chest control tests failed or did not finish (see above)."
+            awk '/SCRIPT ERROR|ERROR:/ && !seen[$0]++' chest.log | head -30
+            exit 1
+          fi
+
       - name: Real player tests (headless)
         run: |
           godot --headless --path "$PROJECT_DIR" res://tests/real_player_test.tscn --quit-after 3000 2>&1 | tee real_player.log

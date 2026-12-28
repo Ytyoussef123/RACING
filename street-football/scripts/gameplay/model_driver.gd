@@ -53,6 +53,8 @@ var _chase: float = 0.0
 var _held_at: Vector3 = Vector3.UP
 ## How low he is on his legs in his guard, going back (0..1).
 var _guard_low: float = 0.0
+## How much of the recording's legs he keeps with a ball on his chest (0: his stride's).
+var _chest_legs: float = 1.0
 ## How much the foot of a slide goes to the ball.
 var _slide_weight: float = 0.0
 var _last_step: float = 0.0
@@ -80,6 +82,7 @@ func update(delta: float, speed: float, forward: float, sideways: float, facing:
 	_stance.ready = _ready.amount
 	_stance.update(delta, _a, limbs, _model.place(), facing, velocity)
 	_cut.update(delta, _a, _model, facing, velocity)
+	_on_his_chest(delta, limbs, facing)
 	var behind := _follow_way(delta, facing)
 	_model.turn(_stance.turn + _steady(delta, facing) + _cut.back.turn + behind + _chase_turn(delta, facing))
 	# His legs go where he runs, from the way his body is shown.
@@ -108,7 +111,7 @@ func update(delta: float, speed: float, forward: float, sideways: float, facing:
 	limbs.lean_forward = deg_to_rad(clampf(_a.accel * _n("accel_lean_per_ms2", 0.8), -_n("brake_lean_max_degrees", 9.0),
 		_n("accel_lean_max_degrees", 12.0)))
 	limbs.lean_side = deg_to_rad(_a.turn_lean) - deg_to_rad(_duel_lean()) * _a.side
-	if _a.action in ["pass", "pass_long", "cross_wing", "volley", "roulette", "tackle_stand", "tackled", "receive_air"] or _a.action.begins_with("celebrate"):
+	if _a.action in ["pass", "pass_long", "cross_wing", "volley", "roulette", "tackle_stand", "tackled", "receive_air", "receive_chest"] or _a.action.begins_with("celebrate"):
 		# These movements hold the body as they should.
 		var own := RigPose.envelope(clampf(_a.action_time / _a.action_duration, 0.0, 1.0), 0.12, 0.6)
 		limbs.lean_forward *= 1.0 - own
@@ -146,7 +149,10 @@ func update(delta: float, speed: float, forward: float, sideways: float, facing:
 	if _a.action == WingCross.ACTION or _a.action == Volley.ACTION:
 		# His hips and chest are where the movement puts them.
 		limbs.travel *= 1.0 - _model.action_weight * smoothstep(0.0, 0.08 if _a.action == WingCross.ACTION else maxf(0.08, _a.lead), _a.action_time)
-	limbs.standing = 1.0 - _a.move
+	# A ball comes on his chest: his feet go where they are in the recording, with small steps; after it he goes on.
+	var on_chest := _chest_legs * (1.0 - smoothstep(0.04, 0.12, _a.action_time - _a.lead)) if _a.action == ChestTouch.ACTION else 0.0
+	limbs.standing = maxf(1.0 - _a.move, on_chest)
+	limbs.feet_near = lerpf(1.0, _n("chest_feet_near", 0.5), on_chest)
 	# Only with the ball or in a movement: a plain run lands by itself.
 	limbs.supports = (_a.has_ball or not _a.action.is_empty()) and not (_cfg.get("support_free_actions", []) as Array).has(_a.action)
 	limbs.air_most = _n("support_air_cut", 0.07) if _a.action == "cut" and _a.has_ball else _n("support_air_seconds", 0.16)
@@ -168,7 +174,8 @@ func update(delta: float, speed: float, forward: float, sideways: float, facing:
 	_model.open = _shape.arms
 	_model.kicking = _a.side if _shape.swinging or _a.striking() else 0.0
 	_arms.update(delta, _a, limbs, _model.place(), _model.way())
-	_head.update(delta, _a, _model.place(), _model.way(), loose.has(_a.action))
+	# With a ball on his chest his head does what it does in the recording.
+	_head.update(delta, _a, _model.place(), _model.way(), loose.has(_a.action) or _a.action == ChestTouch.ACTION)
 	limbs.look_yaw = _head.yaw
 	limbs.look_pitch = _head.pitch
 	limbs.look_hold = _head.hold
@@ -190,12 +197,35 @@ func update(delta: float, speed: float, forward: float, sideways: float, facing:
 		if _a.clip == "receive_front":
 			# Taken on the run (every player now, 0.9.19): his legs keep part of their stride until the ball.
 			_model.action_weight = minf(_model.action_weight, lerpf(1.0, _n("receive_front_run_weight", 0.6), smoothstep(1.2, 3.5, speed)))
+	_model.own_legs = 1.0
+	if _a.action == ChestTouch.ACTION:
+		_model.own_legs = _chest_legs
+		# Running on with the ball he leaves the movement sooner.
+		_model.action_weight = 1.0 - (1.0 - _chest_legs) * smoothstep(_n("chest_run_through", 0.3), _n("chest_run_out", 0.6), _a.action_time - _a.lead)
 	_model.stride_leg = move_toward(_model.stride_leg, 1.0 if _stance.in_stride else 0.0, delta * _n("stride_leg_rate", 12.0)) if not _stance.in_stride else 1.0
 	_model.ready = smoothstep(0.0, 1.0, _ready.amount)
 	_model.ready_far = smoothstep(0.0, 1.0, _ready.far)
 	_model.ready_at = _ready.clock(_model.length_of(PassReady.CLIP))
 	_model.apply(delta, _a.pose, "" if _a.action.is_empty() else _a.clip, _a.action_time, _a.action_duration, _a.side if not _a.action.is_empty() else _a.windup_side,
 		_a.keeper, _a.windup, _a.windup_amount, _a.lead)
+
+
+## A ball on his chest: his feet stay where they are in the recording, so his hips go back and to the side over them as they
+## do there, and what the ball misses his chest by is made up by his body. Running, his legs run on.
+func _on_his_chest(delta: float, limbs: LimbPlacer, facing: Vector3) -> void:
+	if _a.action != ChestTouch.ACTION or _a.chest == null:
+		_chest_legs = 1.0
+		return
+	var speed := Vector2(_a.moves.x, _a.moves.z).length()
+	var wanted := ChestBall.legs_at(speed)
+	var since := _a.action_time - _a.lead
+	_chest_legs = wanted if _a.action_time <= delta * 1.5 else move_toward(_chest_legs, wanted, ChestBall.number("chest_legs_rate", 6.0) * delta)
+	var tall := _model.tall()
+	var goes := ChestBall.hips_way(since) * tall * _chest_legs
+	var to_ball := _a.kick_way if _a.kick_way != Vector3.ZERO else facing
+	var aside := Vector3(-to_ball.z, 0.0, to_ball.x) * _a.side
+	var meets := smoothstep(0.0, _a.lead, _a.action_time) if since < 0.0 else 1.0 - smoothstep(0.08, 0.4, since)
+	limbs.shift = to_ball * goes.x + aside * goes.y * maxf(0.0, _a.chest.turns) + _a.chest.off * meets
 
 
 ## Changing sides, a man stays low on his legs: the side steps go on through the moment when he stands still
@@ -367,7 +397,7 @@ func _reach_for_ball() -> void:
 	if touch_again:
 		limbs.foot_under = false
 		limbs.foot_inside = Vector3.ZERO
-	if not _a.action.is_empty() and not touch_again and (_a.lead > 0.0 or _a.action == "tackle_stand"):
+	if not _a.action.is_empty() and _a.action != ChestTouch.ACTION and not touch_again and (_a.lead > 0.0 or _a.action == "tackle_stand"):
 		contact = _a.lead if _a.lead > 0.0 else _a.action_duration * 0.4
 		time = _a.action_time
 		limbs.foot_side = _a.side

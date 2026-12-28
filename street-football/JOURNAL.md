@@ -19,6 +19,14 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
+### 2026-12-28 (4): control with the chest, from the user's two "Receive" files (waits for his yes; no APK)
+- He made two Mixamo files on his own player and wrote: "Cette animation, c'est pour receiving the ball et une balle centree... un petit peu de devant ou un petit peu du cote... C'est avec le chest". The second file is the first one mirrored.
+- A crossed or long ball that comes from the front or from a side is taken on the chest and drops a step in front of him, where he goes on with it. One more control: the raised foot stays for short balls, balls from behind, a sprint, an opponent near the place; the ground controls stay.
+- Checked beside his file at every picture on his detailed player: back, chest, arms, head, both sides, standing, walking, running; ball on the skin of his chest on four bodies. Faults found and fixed before he saw it: the ball went through the front knee; on the run it went into his chest and his back leaned 15 degrees more to the front than in his file; his feet stayed closer together than in his file (they stood where his last step had put them); the ball rolled away from a player who stays; a heavy touch on the run ran along his body.
+- Balance: 144 lofted passes between computer players, the ball is still theirs a second later 82 times today and 84 with the chest.
+- New suite `tests/chest_test`, new tools `tests/chest_film`, `tools/players/chest_control.py`. Details: `docs/features/passing-and-receiving.md`.
+- Branch `claude/chest-control`, from `claude/detailed-player-look` (34a1bc4).
+
 ### 2026-12-28 (3): the user's full model of his striker, in the match (in the next version with the new colors: he said yes at 17:00; no APK until he asks)
 - He was offered a lighter version of the model he uses in Mixamo and refused: "why you will decrease the quality?... I want to use this player version also". So `man_0_real` is his file as it is: every point, every triangle, every pixel, on the bones of today's body. Today's body stays; he chooses in Settings ("Kanderé's model").
 - Three things are not as in his file, all needed in a match: the sleeves are cut free under the arms (they stretched like wings), the maker's sign on the shoes and stains on the shirt are plain, the picture has room around its pieces (white dots from afar). Details: `docs/features/player-body-and-animation.md`.

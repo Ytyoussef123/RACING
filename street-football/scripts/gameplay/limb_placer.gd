@@ -16,6 +16,8 @@ var lean_side: float = 0.0
 var travel: float = 0.0
 ## 1 standing still, 0 running.
 var standing: float = 1.0
+## How near their recorded place his feet stay (FootPlanter.near).
+var feet_near: float = 1.0
 ## 0 lets the recorded feet go (slides, dives), 1 plants them.
 var plant: float = 1.0
 ## Foot on its way to the ball: +1 right / -1 left, where the ball is (world), how much (0..1).
@@ -230,6 +232,7 @@ func place(delta: float, locals: Array[Quaternion], hips_at: Vector3) -> void:
 		var toe := ankle + foot * _origin[leg[3]]
 		var sole := minf(toe.y - _toe_rest, ankle.y - _ankle_rest) * unit
 		var planter := _feet[i]
+		planter.near = feet_near
 		if plant > 0.01:
 			# The other foot is on its way beside the ball: it passes low over the ground, it does not stand there yet.
 			var on_way := (stand_comes or stand_jumps) and (foot_side < 0.0) != (i == 0) or kick_swings and (foot_side < 0.0) == (i == 0) \
