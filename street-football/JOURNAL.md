@@ -19,6 +19,12 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
+### 2026-12-28 (2): the jogging shot no longer leans to the front (no APK, waiting for his yes to the new film)
+- The user on the film: "that's good... only one thing... the back you make it a little bit inclined to the front... You should not."
+- Measured against his file, picture by picture, both legs. At the ball the back was right (0 degrees). While the leg goes up he tipped 13 to 15 degrees to the front, 5 in his file. Three causes, all ours: he runs on at 3.4 m/s over a foot that stands (his man slows down to 2.2), our limit of the waist held the hips back, and the look at the ball bowed the neck.
+- Now: his body stays back over the standing foot and catches up in the air (`hard_travel`), that foot leaves the ground when it does in the file (`hard_jump`), the back is not limited (`own_waist`), the neck and head never bow more than recorded. With the leg up he leans 3 degrees, back within 1 to 3 degrees of the file. The other shots: 0.00 mm of difference. New check in `jog_shot_test`.
+- The 30 suites: 0 failures. The same 6 matches: 10 goals (13 before), 6.0 shots a match (6.8): his strides after the shot come a little differently, and a match then goes another way.
+
 ### 2026-12-28: the user's jogging shot, an extra hard shot (no APK, waiting for his yes to the film)
 - He made three Mixamo files on our striker ("Strike Foward Jog": right leg, the same mirrored, the same mirrored on the spot) and said "Yes, add it" to: a new shot for when a player shoots while jogging, every other shot stays, a film first. Then: "You see the body is more jetter than you made": his body moves more than in our shots. So chest, shoulders and arms stay as in his file; only the start and the landing are shorter.
 - Clip `frappe_footing` in `motions.glb`, action `kick_hard_jog`, both legs. It plays above half of the power bar, on the run without SPRINT (2.2 to 4.9 m/s), first and then every second time; A, B and C share the others. Never standing, first time or sprinting. The old, low, curled and chip shots and the volley are untouched: measured, 0.00 mm of difference. Details: `docs/features/shooting.md`.

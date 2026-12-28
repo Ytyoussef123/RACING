@@ -12,9 +12,11 @@ const PRESSES: Array[int] = [62, 66, 70, 74, 78, 82, 86]
 const MISS_MOST := 0.05
 const JOLT_MOST := 11.0
 const WAIT_MOST := 23
-const AIR_MOST := 18
+const AIR_MOST := 20
 ## Degrees between his chest and upper arms and the recording at the strike, seen from the hips.
 const BODY_MOST := 6.0
+## In his file 6 (back 9) degrees at most until the leg is up; the first version tipped 15.
+const LEAN_MOST := 10.5
 const PARTS: Array[String] = ["Hips", "LeftHand", "RightHand", "LeftLeg", "RightLeg", "LeftFoot", "RightFoot"]
 
 var _failures := 0
@@ -76,7 +78,13 @@ func _check_shot(name: String) -> void:
 			air += 1
 	var wait := contact - _press - int(CASES["shot"]["hold"])
 	var off := _from_file(hit)
-	print("JOG SHOT %s: foot %.0f cm from the ball, standing foot down %s, jolt %.1f m/s, %d pictures after the finger, %d in the air, body %.0f degrees from the file" % [name, miss * 100.0, planted, jolt, wait, air, off])
+	# How far he leans to the front while the leg goes up: from the standing foot to the neck, and from the hips to the neck.
+	var lean := 0.0
+	var back := 0.0
+	for f in range(1, 15):
+		lean = maxf(lean, _forward(rows[f], stands + "Foot", "Neck"))
+		back = maxf(back, _forward(rows[f], "Hips", "Neck"))
+	print("JOG SHOT %s: foot %.0f cm from the ball, standing foot down %s, jolt %.1f m/s, %d pictures after the finger, %d in the air, body %.0f degrees from the file, leans %.0f degrees to the front (back %.0f)" % [name, miss * 100.0, planted, jolt, wait, air, off, lean, back])
 	_test(name + "_is_his_shot", shown == [SHOT])
 	_test(name + "_foot_on_the_ball", absf(miss) < MISS_MOST + 0.03)
 	_test(name + "_stands_beside_it", planted)
@@ -84,6 +92,7 @@ func _check_shot(name: String) -> void:
 	_test(name + "_leaves_in_time", wait <= WAIT_MOST)
 	_test(name + "_lands_soon", air <= AIR_MOST)
 	_test(name + "_body_of_the_file", off < BODY_MOST)
+	_test(name + "_not_tipped_to_the_front", lean < LEAN_MOST and back < LEAN_MOST)
 
 
 ## How far his chest and upper arms are turned from the recording at the strike, seen from the hips (degrees, the most).
@@ -109,6 +118,12 @@ func _from_file(row: Dictionary) -> float:
 		var here := _turn(row, "Hips").inverse() * _turn(row, part)
 		most = maxf(most, rad_to_deg(here.angle_to(turn)))
 	return most
+
+
+## Degrees from upright to the front (he runs along +X), from one joint to another.
+func _forward(row: Dictionary, low: String, high: String) -> float:
+	var line := _at(row, high) - _at(row, low)
+	return rad_to_deg(atan2(line.x, line.y))
 
 
 func _at(row: Dictionary, bone: String) -> Vector3:

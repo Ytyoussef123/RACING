@@ -54,6 +54,8 @@ var _to_ball: bool = false
 var _ball_was: float = 0.0
 ## That foot is in the air on its way there.
 var stand_comes: bool = false
+## He jumps off his standing foot: it leaves the ground with the recording, it does not carry him any longer.
+var stand_jumps: bool = false
 var _side_rest: Vector3 = Vector3.RIGHT
 ## Keeps a foot under him; not in the movements that leave the ground (support_free_actions).
 var support: FootSupport = FootSupport.new()
@@ -91,6 +93,9 @@ var touch_weight: float = 0.0
 ## Where the head is turned (HeadLook): radians to his left, down, and how much it is held there.
 var look_yaw: float = 0.0
 var look_pitch: float = 0.0
+## How much of its share the neck takes in that look (0: the head alone looks, his neck stays as recorded and he never bows
+## his head more than recorded).
+var look_neck: float = 1.0
 var look_hold: float = 0.0
 ## The most the head may be turned from the chest (radians), whatever the recorded movement does; 0: free.
 var neck_most: float = 0.0
@@ -227,7 +232,7 @@ func place(delta: float, locals: Array[Quaternion], hips_at: Vector3) -> void:
 		var planter := _feet[i]
 		if plant > 0.01:
 			# The other foot is on its way beside the ball: it passes low over the ground, it does not stand there yet.
-			var on_way := stand_comes and (foot_side < 0.0) != (i == 0) or kick_swings and (foot_side < 0.0) == (i == 0) \
+			var on_way := (stand_comes or stand_jumps) and (foot_side < 0.0) != (i == 0) or kick_swings and (foot_side < 0.0) == (i == 0) \
 				or _to_ball and not foot_on_top and (foot_side < 0.0) == (i == 0) and support.weight[i] <= 0.0
 			if rejoins:
 				planter.rejoin(to_world * toe + shift, sole, standing)
@@ -340,7 +345,7 @@ func _has_to_go(i: int) -> bool:
 	var plays := (foot_side < 0.0) == (i == 0)
 	# Low over the ground after a long time in the air, the foot that has played the ball may carry him.
 	var lands := _to_ball and not kick_swings and support.air > _n("support_ball_air", 0.13) and _soles[i] < _n("support_ball_height", 0.09)
-	return plays and (_to_ball and not lands or kick_swings) or not plays and stand_weight > 0.001
+	return plays and (_to_ball and not lands or kick_swings) or not plays and (stand_weight > 0.001 or stand_jumps)
 
 
 ## `foot` with its sole flat, by `share`, pointing the same way.
@@ -401,6 +406,8 @@ func _place_trunk(locals: Array[Quaternion], hips_turn: Basis, hips_basis: Basis
 		var turned := wrapf(atan2(ahead.x, ahead.z) + yaw - atan2(front.x, front.z), -PI, PI)
 		yaw += clampf(turned, -neck_most, neck_most) - turned
 	var pitch := look_pitch - atan2(-ahead.y, Vector2(ahead.x, ahead.z).length()) * keep
+	# A movement that keeps his neck: he does not bow his head more than in the recording, his eyes do the rest.
+	pitch = lerpf(minf(pitch, 0.0), pitch, look_neck)
 	var parent := hips_basis
 	var at := hips_pos
 	var chest := hips_basis
@@ -412,7 +419,7 @@ func _place_trunk(locals: Array[Quaternion], hips_turn: Basis, hips_basis: Basis
 		var wanted := lean * recorded
 		var is_head := k == _trunk.size() - 1
 		if k >= _trunk.size() - 2:
-			var share := 1.0 if is_head else _n("look_neck_share", 0.4)
+			var share := 1.0 if is_head else _n("look_neck_share", 0.4) * look_neck
 			wanted = Basis(Vector3.UP, yaw * share) * Basis(Basis(Vector3.UP, look_yaw * share) * Vector3.RIGHT, pitch * share) * recorded
 		elif k == 1:
 			# Half the turn between hips and chest here, the rest above.

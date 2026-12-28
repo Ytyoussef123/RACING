@@ -3,7 +3,7 @@ extends RefCounted
 ## For the films' dumps (kick_film, volley_film): bones=all writes every bone of his body (tools/motion_lab/shape.py
 ## needs them), man=man_1 plays the case with that body.
 
-const FEW: Array[String] = ["Hips", "Spine2", "Head", "LeftArm", "LeftForeArm", "LeftHand", "RightArm", "RightForeArm", "RightHand",
+const FEW: Array[String] = ["Hips", "Spine", "Spine1", "Spine2", "Neck", "Head", "LeftArm", "LeftForeArm", "LeftHand", "RightArm", "RightForeArm", "RightHand",
 	"LeftUpLeg", "LeftLeg", "LeftFoot", "LeftToeBase", "RightUpLeg", "RightLeg", "RightFoot", "RightToeBase"]
 
 

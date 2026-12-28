@@ -481,6 +481,7 @@ func apply(delta: float, p: RigPose, action: String, time: float, duration: floa
 		_coded_pose(p)
 	var coded := _locals.duplicate()
 	limbs.rise = 0.0
+	limbs.look_neck = 1.0
 	_moving_pose(keeper)
 	# Wind-up while a kick is being charged: the clip's backswing, before its contact.
 	var wind_key := windup + "_keeper" if keeper and _clips.has(windup + "_keeper") else windup
@@ -506,7 +507,7 @@ func apply(delta: float, p: RigPose, action: String, time: float, duration: floa
 		_hips_at.y = lerpf(before_y, _hips_at.y, ready)
 		own_lean = maxf(own_lean, ready)
 	limbs.kick_swings = false
-	var turn_most := _spine_most.z
+	var most := _spine_most
 	_falls = action.begins_with("fall")
 	# The action's recorded movement.
 	var key := action + "_keeper" if keeper and _clips.has(action + "_keeper") else action
@@ -549,9 +550,11 @@ func apply(delta: float, p: RigPose, action: String, time: float, duration: floa
 		if clip_at >= 0.0:
 			at = clip_at
 		own_lean = lerpf(own_lean, 1.0 if bool(setup.get("own_lean", false)) else 0.0, w)
-		if setup.has("waist_degrees"):
-			# His hips go further through the ball than his chest: that is where this movement has its strength.
-			turn_most = lerpf(turn_most, deg_to_rad(float(setup["waist_degrees"])), w)
+		if setup.get("own_waist", false):
+			# His hips go further through the ball than his chest, and further forward: that is where this movement has
+			# its strength. Held back, they take his back with them: he leans to the front.
+			most = most.lerp(Vector4.ONE * PI, w)
+			limbs.look_neck = 1.0 - w
 		var hips_before := _hips_at.y
 		var runs := _locals.duplicate() if stride_leg > 0.0 else []
 		_mix(key, at, w, side < 0.0)
@@ -574,7 +577,7 @@ func apply(delta: float, p: RigPose, action: String, time: float, duration: floa
 			for part: String in ["Arm", "ForeArm"]:
 				var bone := int(_bones[("Left" if side < 0.0 else "Right") + part])
 				_locals[bone] = _locals[bone].slerp(coded[bone], w)
-	_waist = turn_most
+	_waist = most.z
 	if brace > 0.01:
 		for part: String in ["Arm", "ForeArm"]:
 			var bone := int(_bones[("Left" if brace_side < 0.0 else "Right") + part])
@@ -585,7 +588,7 @@ func apply(delta: float, p: RigPose, action: String, time: float, duration: floa
 	if open > 0.0:
 		for part: String in ["LeftArm", "LeftForeArm", "RightArm", "RightForeArm"]:
 			_locals[int(_bones[part])] = _locals[int(_bones[part])].slerp(coded[int(_bones[part])], open)
-	_blender.share_spine(_locals, deg_to_rad(float(_cfg("spine_uneven_degrees", 9.0))), Vector4(_spine_most.x, _spine_most.y, _waist, _spine_most.w))
+	_blender.share_spine(_locals, deg_to_rad(float(_cfg("spine_uneven_degrees", 9.0))), most)
 	if limbs.posture != null:
 		limbs.posture.own = own_lean
 		_blender.slope_shoulders(_locals, deg_to_rad(float(_cfg("photo_shoulder_slope_degrees", 0.0))), deg_to_rad(float(_cfg("photo_shoulder_back_degrees", 0.0))))

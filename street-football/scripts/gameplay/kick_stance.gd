@@ -95,7 +95,8 @@ func update(delta: float, a: PlayerAnimator, limbs: LimbPlacer, place: Vector3, 
 		limbs.stand_lift = lerpf(limbs.stand_lift, _n("ready_step_lift", 0.4), 1.0 - a.move)
 	# The cross from the wing says it itself, by where its movement is (ModelBody.apply).
 	limbs.stand_comes = HardShot.is_one(a.action) and HardShot.stepping(a.action_time, a.lead)
-	_carry_hips(delta, a, limbs, place, facing)
+	limbs.stand_jumps = HardShot.is_one(a.action) and HardShot.jumping(a.clip, a.action_time - a.lead)
+	_carry_hips(delta, a, limbs, place, facing, velocity)
 	if ready > 0.0 and not kicking and a.ball_known:
 		if not _set:
 			_spot = _beside(place, a.ball_at, a.next_way if a.next_way != Vector3.ZERO else facing, a.windup_side)
@@ -183,7 +184,7 @@ static func _goal(way: Vector3, facing: Vector3, degrees: float) -> float:
 
 
 ## A ground pass: his weight goes over the standing foot, then back over both feet.
-func _carry_hips(delta: float, a: PlayerAnimator, limbs: LimbPlacer, place: Vector3, facing: Vector3) -> void:
+func _carry_hips(delta: float, a: PlayerAnimator, limbs: LimbPlacer, place: Vector3, facing: Vector3, velocity: Vector3) -> void:
 	if (a.action == "pass" or a.action == "pass_long") and _set and a.action_time < a.lead + _n("stance_carry_seconds", 0.2):
 		# The hips stay a little behind the standing foot, as a real player's do.
 		var to := (Vector3(_spot.x - place.x, 0.0, _spot.z - place.z) - a.kick_way * _n("stance_pass_back", 0.15)) * _n("stance_carry_share", 0.85)
@@ -199,7 +200,8 @@ func _carry_hips(delta: float, a: PlayerAnimator, limbs: LimbPlacer, place: Vect
 		# Half of his weight is there already.
 		limbs.shift = Vector3(_spot.x - place.x, 0.0, _spot.z - place.z).limit_length(_n("stance_carry_max", 0.36)) * _n("ready_weight", 0.45) * smoothstep(0.0, 1.0, ready)
 	elif HardShot.is_one(a.action) and a.kick_way != Vector3.ZERO:
-		limbs.shift = Vector3(a.kick_way.z, 0.0, -a.kick_way.x) * a.side * HardShot.aside(a.clip, a.action_time, a.lead)
+		limbs.shift = Vector3(a.kick_way.z, 0.0, -a.kick_way.x) * a.side * HardShot.aside(a.clip, a.action_time, a.lead) \
+			+ HardShot.held_back(a.clip, a.action_time - a.lead, velocity)
 	elif a.action == WingCross.ACTION:
 		limbs.shift = Vector3(facing.z, 0.0, -facing.x) * a.side * WingCross.aside(a.action_time, a.lead)
 	else:

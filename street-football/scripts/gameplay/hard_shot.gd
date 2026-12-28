@@ -134,9 +134,28 @@ static func aside(which: String, time: float, lead: float) -> float:
 	return float(value(which, "hard_aside", 0.12)) * clampf(lead / _n("hard_aside_full", 0.3), 0.0, 1.0) * (smoothstep(-minf(lead, float(value(which, "hard_aside_from", 0.27))), -float(value(which, "hard_aside_by", 0.05)), after) if after < 0.0 else 1.0 - smoothstep(0.08, _n("hard_aside_out", 0.55), after))
 
 
+## After the ball his body stays back over the standing foot, as in the recording (hard_travel: [seconds after the ball, how
+## far his hips have gone, m]...). In the game he runs on: without this his hips pass the foot that still stands, and his
+## whole body tips to the front. It catches up while he is in the air. `velocity`: how he runs. Look only.
+static func held_back(which: String, since: float, velocity: Vector3) -> Vector3:
+	var path: Array = value(which, "hard_travel", [])
+	if since <= 0.0 or path.size() < 2:
+		return Vector3.ZERO
+	var way := Vector3(velocity.x, 0.0, velocity.z)
+	var ahead := way.length() * since - _at(path, since)
+	var keeps := 1.0 - smoothstep(float(value(which, "hard_travel_from", 0.2)), float(value(which, "hard_travel_to", 0.55)), since)
+	return -way.normalized() * maxf(0.0, ahead) * keeps
+
+
 ## His last step is in the air: the foot that will stand beside the ball.
 static func stepping(time: float, lead: float) -> bool:
 	return lead > _n("hard_step_from", 0.27) and time > lead - _n("hard_step_from", 0.27) and time < lead - _n("hard_stand_down", 0.07)
+
+
+## He is off the ground after the ball (hard_jump: from and to how many seconds after it; empty: his foot stays as long as it carries him).
+static func jumping(which: String, since: float) -> bool:
+	var jump: Array = value(which, "hard_jump", [])
+	return jump.size() == 2 and since >= float(jump[0]) and since < float(jump[1])
 
 
 ## The phase his stride must have now to land into it, once per shot; -1: leave it.
