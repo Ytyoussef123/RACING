@@ -1,13 +1,19 @@
 # Menus, settings, translations
 
-Last change: 2026-12-26, app icon and loading picture (branch `claude/project-thread-80ye0n`). Before that: 2026-12-25, all menus rebuilt, "blue night court" (branch `claude/project-thread-fy6w51`). Before that: 2026-12-22, Shadows switch in Settings (branch `claude/project-thread-pg22pv`). Before that: 2026-11-14, camera view row in Settings (branch `feature/broadcast-camera`, commit `a66b096`)
+Last change: 2026-12-28, one My Team page for the crew and the formation (branch `claude/my-team-screen`). Before that: 2026-12-26, app icon and loading picture (branch `claude/project-thread-80ye0n`). Before that: 2026-12-25, all menus rebuilt, "blue night court" (branch `claude/project-thread-fy6w51`). Before that: 2026-12-22, Shadows switch in Settings (branch `claude/project-thread-pg22pv`). Before that: 2026-11-14, camera view row in Settings (branch `feature/broadcast-camera`, commit `a66b096`)
 
 ## What it does now
 - App icon: a street player, the ball and a graffiti 5. The same picture shows while the game loads (before, it was Godot's logo). On Android 13 and later with "themed icons" on, a one-color 5 with a ball.
 - Start scene: opening screen (`scenes/menus/opening.tscn`): the name of the game, two men on the court at night, TAP TO START. A tap anywhere opens the home page.
 - Home: crew badge and rating, coins, gear (settings), my crew's best man, three doors: QUICK MATCH (white), MY CREW, SHOP.
-- Quick match in 3 steps: crews (two panels face to face, arrows, tap a player for his statistics), formation (the men stand on the court with number, name and rating; 5 formations), court and rules (4 court pictures, locked ones with their price; difficulty; 3/4/5 minutes), then PLAY.
-- My Crew: starters and bench as tiles that scroll sideways. A tap selects (white frame), a tap on another player swaps. The bar below is about the last player tapped: STATISTICS, FORMATION, next level with its price. After a swap it is about the player who came in.
+- Quick match in 3 steps: crews (two panels face to face, arrows, tap a player for his statistics), formation (the My Team page below, with NEXT), court and rules (4 court pictures, locked ones with their price; difficulty; 3/4/5 minutes), then PLAY.
+- My Team (MY CREW on the home page, and step 2 of a quick match): one page. The five stand on the court seen from the side, with number, name and rating; the other players are cards on the right (two side by side, scrolls); the 5 formations at the bottom.
+  - The round button at the bottom right turns each man into his card at the same place, and back. Nothing else on the page changes. The page always opens on the standing men.
+  - Drag and drop: a move, or 0.19 s without moving, picks a player up. His whole body (or his card) follows the finger, his feet just above it; his place stays marked; above him his name and what he is worth at the place under him; the one under him fades and is lit. Dropped, the two change places; dropped elsewhere, or if the finger is lost (a call), he goes back. Also from and to the right.
+  - Touching two players changes their places too. One touch shows, in place of the formations, his name, STATISTICS and his next level.
+  - Red: a man out of his position, with what he is worth there; at the top, the crew's strength and, in red, its strength at these places.
+  - Free places on the right open the shop, whose arrow then comes back here.
+  - A street crew in a quick match: nobody on the right, places only looked at (SlotAssigner chooses them, as in the match).
 - Player statistics: full page, big picture, identity, attributes in groups with the group's average. For a signed player: SWAP and level buttons.
 - Shop: two pages, Players and Courts. A tap on a player opens his statistics.
 - Results: YOU WIN / DRAW / YOU LOSE, score with badges, goals, six comparison bars, coins earned, REMATCH and MAIN MENU. The man on the left is your best scorer.
@@ -22,7 +28,9 @@ Last change: 2026-12-26, app icon and loading picture (branch `claude/project-th
 - App icon: `tools/app_icon/make_icon.py` makes every size from the user's picture: `icon.png`, `assets/art/app_icon/` (named in `export_presets.cfg`, `launcher_icons/`; kept out of the game data), `assets/art/ui/boot_logo.png` (`boot_splash/image` in `project.godot`).
 - Code: `scripts/ui/menu_screen.gd` (MenuScreen): base class (`build_frame`, `add_footer_button`, `go_back`).
 - Code: `scripts/ui/ui_build.gd` (UiBuild): helpers that build layouts in code.
-- Code: one file per screen in `scripts/ui/` and a minimal .tscn in `scenes/menus/`. Pieces: `player_tile.gd`, `picture_tile.gd`, `team_card.gd`, `player_card.gd` (statistics page), `formation_preview.gd`, `formation_chip.gd`, `crew_badge.gd`, `coins_pill.gd`, `stat_bar.gd`, `hero_view.gd`, `screen_background.gd`.
+- Code: one file per screen in `scripts/ui/` and a minimal .tscn in `scenes/menus/`. Pieces: `player_tile.gd`, `picture_tile.gd`, `team_card.gd`, `player_card.gd` (statistics page), `formation_chip.gd`, `crew_badge.gd`, `coins_pill.gd`, `stat_bar.gd`, `hero_view.gd`, `screen_background.gd`.
+- Code, My Team: `team_screen.gd` (TeamScreen: the page; `squad.gd` and `formation_select.gd` only say which of the two it is), `crew_board.gd` (the court with everybody on it), `board_touch.gd` (what the finger does), `carried_player.gd` (the player in the hand), `crew_man.gd` and `crew_men.gd` (the five and how they are drawn), `mini_card.gd`, `card_flights.gd`, `bench_panel.gd`, `plate_places.gd` (finds a place for each name plate so that none covers a face), `pitch_camera.gd` (from the court to the picture), `pitch_backdrop.gd`, `crew_strength.gd`, `person_bar.gd`.
+- Numbers: `data/config/busts.json`: where the head is in each bust picture, so that all the faces have the same size on the small cards. Made by `tests/menu_pictures.gd` with `job=heads`: run it again after new busts.
 - Code: `player_pictures.gd` (which picture for which player, who stands on the home page), `ui_draw.gd` (rounded pictures and color fades without clipping).
 - Pictures: `assets/art/ui/`, made by `tests/menu_pictures.gd` (how to run it: top of the file). Their `.import` files are saved in git with lossy compression, to keep the APK small.
 - Code: `scripts/core/screens.gd` (Screens autoload): `go(screen_id)`; `scripts/core/ui_theme.gd` (UiTheme): builds the theme, merges it into `ThemeDB.get_default_theme()`, `color`, `font_size`; `scripts/core/settings.gd` (Settings): `set_language`, `set_show_fps`, `set_controls_size`, `set_sound_on`, `set_music_on`, `set_camera_view`, `save`, FPS overlay.
@@ -32,6 +40,7 @@ Last change: 2026-12-26, app icon and loading picture (branch `claude/project-th
 - Tests: `tests/ui_flow_test.gd`: navigation of every screen, choices stored, results, player card, settings (language, FPS, button size, sound, music, camera chips), every translation key has English and French. Look: `tests/screenshot_tour.gd`.
 
 ## History (newest first)
+- 2026-12-28: My Crew and Formation are one page, My Team. Why: the user wanted it like the squad page of eFootball (the five on the court, the others on the right), only the idea of the layout is taken. He corrected the design twice before the code: one layout only, the standing men, and the button changes only men to cards; then drag and drop with the whole body. Phone test pending. Branch `claude/my-team-screen`.
 - 2026-12-26: new app icon and loading picture. Why: the user wanted a great logo; of 3 drawn icons none was kept, he made a graffiti picture with Nano Banana ("it should be real") and chose the close version, B. Seen on the phone: not yet. Branch `claude/project-thread-80ye0n`.
 - 2026-12-26: REPLACEMENTS in the pause menu (see `match-flow.md`). Branch `claude/project-thread-vrxx3y`.
 - 2026-12-25: all menus rebuilt, new opening screen. Why: the user wanted a better entry and better pages; he refused orange and chose "Blue night court" from pictures, then approved every page. Phone test pending. Branch `claude/project-thread-fy6w51`.
@@ -47,6 +56,9 @@ Last change: 2026-12-26, app icon and loading picture (branch `claude/project-th
 - 2026-11-14: Phase 1: boot test screen with tap counter, EN/FR switch, FPS counter, device info; `locale/strings.csv`. Branch `main`, commit `3193378`.
 
 ## Do not undo
+- My Team: one layout. The button changes the men into cards at the same places and nothing else (user, 2026-12-27: "the same layout, the same everything").
+- My Team: a drag carries the whole body, not only a name or a shadow (user, 2026-12-27).
+- `CrewBoard.show_crew` frees the old cards after the new ones are made: the other way round every picture was read again and a change took 50 ms instead of 3.
 - The app icon is a real-looking player, not a drawing (user, 2026-12-26). It is a close view because the full picture is too small on a phone.
 - No orange in the menus and on the match buttons (user, 2026-12-25).
 - The menus use pictures, not 3D scenes. Reason: light on the phone, and the same look everywhere.
@@ -62,6 +74,7 @@ Last change: 2026-12-26, app icon and loading picture (branch `claude/project-th
 
 ## How to check after a change
 - After a change to the bodies, the kits or the courts: make the pictures again (`tests/menu_pictures.gd`).
+- CI: `tests/team_screen_test.gd` ("TEAM SCREEN TESTS DONE: 0 failure"): a finger on My Team, places kept. Pictures and film: `tests/team_screen_film.gd`.
 - CI: `tests/ui_flow_test.gd` passes ("UI TESTS DONE: 0 failure"); no script errors.
 - Screenshots: decode with `.github/scripts/decode_screenshots.py` and check every screen, in English and French, for text that does not fit.
 - Phone test: back button on each screen, settings kept after restarting the app.

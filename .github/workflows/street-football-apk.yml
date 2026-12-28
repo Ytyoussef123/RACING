@@ -305,6 +305,16 @@ jobs:
             exit 1
           fi
 
+      - name: My Team page tests (headless)
+        run: |
+          godot --headless --path "$PROJECT_DIR" res://tests/team_screen_test.tscn --quit-after 60000 2>&1 | tee team_screen.log
+          grep -E "TEST (PASS|FAIL)" team_screen.log || true
+          if ! grep -q "TEAM SCREEN TESTS DONE: 0 failure" team_screen.log; then
+            echo "::error::My Team page tests failed or did not finish (see above)."
+            awk '/SCRIPT ERROR|ERROR:/ && !seen[$0]++' team_screen.log | head -30
+            exit 1
+          fi
+
       - name: Rainy night court tests (headless)
         run: |
           godot --headless --fixed-fps 60 --path "$PROJECT_DIR" res://tests/night_test.tscn --quit-after 6000 2>&1 | tee night.log

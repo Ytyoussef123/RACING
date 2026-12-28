@@ -19,6 +19,13 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
+### 2026-12-28: My Team, one page for the crew and the formation (no APK: the user said to wait)
+- Asked by the user with a picture of eFootball's squad page; design validated by him ("Build it") after three versions. Only the idea of the layout is taken: our court, our players, our look.
+- `TeamScreen` replaces the two old pages. The five stand on the court, the others on the right; a round button turns each man into his card at the same place; drag and drop carries the whole body.
+- New rule: he chooses the places, saved (`save_version` 2, old saves load) and used in the match. Street crews keep the automatic places.
+- `tests/team_screen_test.gd`: touches, holds, drags, lost finger, long bench, 240 line-ups at 4 screen sizes, places in the match. All the other suites pass.
+- Not tested on a phone.
+
 ### 2026-12-27: 0.9.19 (code 28), APK built
 - User: "You can generate the APK now." `claude/joined-0919` moved forward to `claude/smooth-movements` (5aaf84b), which already held everything joined. All branches listed first: no finished work of the game is missing. Left out, not approved yet: the new team screen, the snow pitch.
 - In it since 0.9.18: the 4 problems of the 0.9.18 phone test, dodge and roulette on SPRINT, hard shots a, b, c, curled shot, either leg, volley, cross from both wings, 1-2-1 team sheet, every movement made smoother, the bodies of the defender and the winger as in the user's models.

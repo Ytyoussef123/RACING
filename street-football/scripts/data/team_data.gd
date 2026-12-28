@@ -16,6 +16,9 @@ var kit_pattern: String = "plain"
 var crest: String = "star"
 ## [{"id": player id, "number": shirt number}, ...]
 var players: Array = []
+## The formation for which `players` are in the order of its places, chosen by the person (My Crew).
+## "" = nobody chose: SlotAssigner puts each one where he is strongest.
+var placed_for: String = ""
 
 
 static func load_team(team_id: String) -> TeamData:

@@ -5,6 +5,7 @@ extends Node3D
 ##   xvfb-run -a godot --path . --rendering-driver opengl3 res://tests/menu_pictures.tscn -- job=players part=0/3
 ##   ... -- job=court court=cage_concrete      (cage_concrete also makes the two backgrounds and the ball)
 ##   ... -- job=model id=moussa_kandere file=/path/model.glb     (a player made outside the game)
+##   ... -- job=heads      (after new busts: where the head is in each, for the small cards; works without a display)
 ## Add out=/tmp/pictures to write somewhere else.
 
 const PLAYER_SCENE := preload("res://scenes/player/player.tscn")
@@ -48,6 +49,8 @@ func _ready() -> void:
 		"model":
 			_studio()
 			await _outside_model(str(_args["id"]), str(_args["file"]))
+		"heads":
+			_heads()
 		_:
 			_studio()
 			await _players()
@@ -120,6 +123,31 @@ func _players() -> void:
 		await _bust(id, KEEPER_DROP if player.is_keeper else 0.0)
 		await _figure(id)
 		player.free()
+
+
+## data/config/busts.json: {player id: [top of his head, height from there to the neck]}, as parts of the picture.
+func _heads() -> void:
+	var out := {"_note": "Where the head is in each bust picture: [top, height down to the neck], parts of the picture. Made by tests/menu_pictures.gd job=heads, read by MiniCard."}
+	var ids := Roster.player_ids()
+	ids.sort()
+	for id: String in ids:
+		var image := PlayerPictures.bust(id).get_image()
+		if image.is_compressed():
+			image.decompress()
+		var side := image.get_height()
+		var top := image.get_used_rect().position.y
+		var neck := top
+		var least := side
+		for y in range(top + int(side * 0.18), mini(side, top + int(side * 0.3))):
+			var width := 0
+			for x in range(side):
+				width += 1 if image.get_pixel(x, y).a > 0.5 else 0
+			if width < least:
+				least = width
+				neck = y
+		out[id] = [snappedf(float(top) / side, 0.001), snappedf(float(neck - top) / side, 0.001)]
+	var file := FileAccess.open("res://data/config/busts.json", FileAccess.WRITE)
+	file.store_string(JSON.stringify(out, "\t", false) + "\n")
 
 
 func _bust(id: String, drop: float) -> void:

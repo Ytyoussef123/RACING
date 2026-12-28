@@ -1,6 +1,6 @@
 {
 	"_note": "Progression: coins, rewards, prices, upgrades and the starting save. Coins are whole numbers.",
-	"save_version": 1,
+	"save_version": 2,
 	"starting_coins": 500,
 	"starting_players": [
 		"bruno_sallestra",

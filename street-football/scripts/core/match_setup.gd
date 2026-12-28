@@ -7,8 +7,8 @@ var formation_id: String = ""
 var difficulty: String = ""
 var home_team_id: String = ""
 var away_team_id: String = ""
-## The formation page was opened from My Crew, not on the way to a match.
-var formation_from_squad: bool = false
+## The page that opened the shop, where its arrow goes back ("" = the home page).
+var shop_from: String = ""
 ## Match length chosen on the court screen (0 = default from match.json).
 var match_minutes: int = 0
 ## Last finished match, for the results screen: scores, goals, stats.

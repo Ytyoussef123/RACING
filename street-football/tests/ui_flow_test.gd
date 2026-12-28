@@ -163,19 +163,21 @@ func _test_formation_select() -> void:
 	_press(screen, "BTN_NEXT")
 	_check("formation: NEXT opens the court", Screens.last_requested == "court_select")
 	_close(screen)
-	var squad := _open("squad")
-	_press(squad, "BTN_FORMATION")
-	_check("formation: opened from my crew", Screens.last_requested == "formation_select")
-	_close(squad)
-	screen = _open("formation_select")
+	screen = _open("squad")
 	_press(screen, "Formation_1-2-1")
 	_check("formation: my crew keeps it", SaveGame.formation_id == "1-2-1")
+	Screens.last_requested = ""
 	_press(screen, "BTN_DONE")
-	_check("formation: DONE goes back to my crew", Screens.last_requested == "squad")
+	_check("my crew: DONE goes back to the home page", Screens.last_requested == "main_menu")
 	_close(screen)
+	MatchSetup.home_team_id = SaveGame.MY_CREW_ID
+	MatchSetup.formation_id = "2-2"
 	screen = _open("formation_select")
-	_check("formation: the next quick match has NEXT again", _find_button(screen, "BTN_NEXT") != null)
+	_check("formation: a quick match with my crew starts from its own", MatchSetup.get_formation_id() == "1-2-1")
+	_press(screen, "Formation_1-1-2")
+	_check("formation: chosen on the way, my crew keeps it too", MatchSetup.get_formation_id() == "1-1-2" and SaveGame.formation_id == "1-1-2")
 	_close(screen)
+	MatchSetup.home_team_id = ""
 
 
 func _test_court_select() -> void:
@@ -215,11 +217,13 @@ func _test_results() -> void:
 func _test_squad_player_card() -> void:
 	var screen := _open("squad")
 	var card := _find_type(screen, "PlayerCard") as Control
-	_check("squad: player rows are listed", _find_button(screen, "Player_moussa_kandere") != null)
+	var board := screen.get("_board") as CrewBoard
+	_check("squad: the five stand on the court", board.man_of("moussa_kandere") != null)
+	board.touched.emit("moussa_kandere")
 	_press(screen, "BTN_INFO")
 	_check("squad: INFO opens the player card", card != null and card.visible)
 	_press(screen, "BTN_SWAP")
-	_check("squad: SWAP on the card closes it and waits for the other player", not card.visible and _is_selected(screen))
+	_check("squad: SWAP on the card closes it and waits for the other player", not card.visible and screen.get("_chosen") == "moussa_kandere")
 	Screens.last_requested = ""
 	_press(screen, "BTN_BACK")
 	_check("squad: BACK", Screens.last_requested == "main_menu")
@@ -256,11 +260,13 @@ func _test_settings() -> void:
 
 func _test_squad_swap_and_upgrade() -> void:
 	var screen := _open("squad")
-	_press(screen, "Player_moussa_kandere")
-	_press(screen, "Player_rayan_ouaddi")
+	var board := screen.get("_board") as CrewBoard
+	board.touched.emit("moussa_kandere")
+	board.touched.emit("rayan_ouaddi")
 	_check("squad: two taps swap a starter and a bench player",
 		SaveGame.starters.has("rayan_ouaddi") and not SaveGame.starters.has("moussa_kandere"))
 	SaveGame.coins = 1000
+	board.touched.emit("rayan_ouaddi")
 	_press(screen, "Upgrade_rayan_ouaddi")
 	_check("squad: upgrade raises the level and costs coins", SaveGame.level_of("rayan_ouaddi") == 2 and SaveGame.coins == 750,
 		"level=%d coins=%d" % [SaveGame.level_of("rayan_ouaddi"), SaveGame.coins])
@@ -297,15 +303,6 @@ func _find_type(node: Node, script_class: String) -> Node:
 		if found != null:
 			return found
 	return null
-
-
-func _is_selected(node: Node) -> bool:
-	if node is PlayerTile and (node as PlayerTile).button_pressed:
-		return true
-	for child in node.get_children():
-		if _is_selected(child):
-			return true
-	return false
 
 
 func _first_player_row(node: Node) -> Button:

@@ -15,8 +15,11 @@ var coins: int = 0
 var owned: Array[String] = []
 ## Player id -> level (1..max_level).
 var levels: Dictionary = {}
-## The 5 players who start; everyone else signed is on the bench.
+## The 5 players who start, in the order of the formation's places (0 = the goal): the person puts each
+## one where he wants. Everyone else signed is on the bench.
 var starters: Array[String] = []
+## Starter's id -> shirt number. A player who comes in takes the number of the one he replaces.
+var shirts: Dictionary = {}
 var formation_id: String = ""
 var courts: Array[String] = []
 var record: Dictionary = {}
@@ -32,6 +35,12 @@ func load_or_start() -> void:
 		var parsed: Variant = JSON.parse_string(text)
 		if typeof(parsed) == TYPE_DICTIONARY and _read(parsed):
 			_apply_levels()
+			# Saves older than version 2 don't say who plays where: everybody where he is strongest, as before.
+			if int((parsed as Dictionary).get("version", 1)) < 2:
+				_give_shirts()
+				arrange()
+			elif not shirts.has_all(starters):
+				_give_shirts()
 			return
 		push_warning("SaveGame: damaged save, starting a new one")
 		var bad := FileAccess.open(save_path.get_basename() + ".bad.json", FileAccess.WRITE)
@@ -55,6 +64,8 @@ func start_new() -> void:
 	courts = _strings(_cfg("starting_courts", []))
 	record = {"played": 0, "wins": 0, "draws": 0, "losses": 0, "goals_for": 0, "goals_against": 0}
 	_apply_levels()
+	_give_shirts()
+	arrange()
 	save()
 
 
@@ -63,7 +74,7 @@ func save() -> void:
 		return
 	var data := {
 		"version": int(_cfg("save_version", 1)), "coins": coins, "owned": owned, "levels": levels,
-		"starters": starters, "formation": formation_id, "courts": courts, "record": record,
+		"starters": starters, "shirts": shirts, "formation": formation_id, "courts": courts, "record": record,
 	}
 	var tmp_path := save_path + ".tmp"
 	var file := FileAccess.open(tmp_path, FileAccess.WRITE)
@@ -90,18 +101,41 @@ func bench() -> Array[String]:
 	return result
 
 
-## Swaps two signed players between the starters and the bench (or two starters' places).
+## Two signed players change places: on the court, or one on the court and one on the bench.
 func swap(a: String, b: String) -> void:
 	var ia := starters.find(a)
 	var ib := starters.find(b)
 	if ia >= 0 and ib < 0 and owned.has(b):
 		starters[ia] = b
+		_pass_shirt(a, b)
 	elif ib >= 0 and ia < 0 and owned.has(a):
 		starters[ib] = a
+		_pass_shirt(b, a)
 	elif ia >= 0 and ib >= 0:
 		starters[ia] = b
 		starters[ib] = a
 	save()
+
+
+## Another formation: its places are new, so everybody goes where he is strongest (SlotAssigner).
+func set_formation(new_id: String) -> void:
+	formation_id = new_id
+	arrange()
+	save()
+
+
+## Puts each starter in the place of the formation that suits him.
+func arrange() -> void:
+	var profiles: Array[PlayerProfile] = []
+	for player_id in starters:
+		profiles.append(Roster.player(player_id))
+	var order := SlotAssigner.assign(profiles, FormationData.load_formation(formation_id))
+	if order.size() != starters.size():
+		return
+	var placed: Array[String] = []
+	for index in order:
+		placed.append(starters[index])
+	starters = placed
 
 
 func has_keeper_starting() -> bool:
@@ -123,13 +157,9 @@ func my_crew_data() -> TeamData:
 	team.colors = crew.get("colors", {})
 	team.kit_pattern = str(crew.get("kit_pattern", "plain"))
 	team.crest = str(crew.get("crest", "crown"))
-	var number := 2
+	team.placed_for = formation_id
 	for player_id in starters:
-		var p: PlayerProfile = Roster.player(player_id)
-		var shirt := 1 if p != null and p.is_keeper() else number
-		if shirt != 1:
-			number += 1
-		team.players.append({"id": player_id, "number": shirt})
+		team.players.append({"id": player_id, "number": int(shirts.get(player_id, 0))})
 	return team
 
 
@@ -246,6 +276,7 @@ func _read(d: Dictionary) -> bool:
 	coins = maxi(0, int(d.get("coins", 0)))
 	owned = read_owned
 	starters = read_starters
+	shirts = d.get("shirts", {})
 	levels = d.get("levels", {})
 	formation_id = str(d.get("formation", Config.get_value("match", "default_formation", "2-1-1")))
 	courts = _strings(d.get("courts", _cfg("starting_courts", [])))
@@ -261,6 +292,24 @@ func _apply_levels() -> void:
 		var profile: PlayerProfile = Roster.player(player_id)
 		if profile != null:
 			profile.level_bonus = (level_of(player_id) - 1) * per_level
+
+
+## The numbers of a new crew: 1 for the keeper, then 2 to 5.
+func _give_shirts() -> void:
+	shirts = {}
+	var number := 2
+	for player_id in starters:
+		var p: PlayerProfile = Roster.player(player_id)
+		if p != null and p.is_keeper() and not shirts.values().has(1):
+			shirts[player_id] = 1
+		else:
+			shirts[player_id] = number
+			number += 1
+
+
+func _pass_shirt(from: String, to: String) -> void:
+	shirts[to] = int(shirts.get(from, 0))
+	shirts.erase(from)
 
 
 static func _strings(values: Variant) -> Array[String]:
