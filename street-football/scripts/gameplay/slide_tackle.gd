@@ -43,11 +43,28 @@ static func leg(tackler: Player, ball: Vector3, coming: float) -> float:
 	return coming if absf(to_right) < float(_n("ahead", 0.15)) or to.length() > float(_n("ball_near", 5.0)) else -signf(to_right)
 
 
+## He still lies and plays the ball (a pass, a shot, a ball that comes to him): with the foot he has stretched, on the ground.
+## He does not stand for it from one picture to the next.
+static func lies(a: PlayerAnimator, action: String) -> bool:
+	return playing(a) and a.model != null and a.model.clip_at < float(_n("lies_until", 1.2)) and (_n("lying_plays", []) as Array).has(action)
+
+
+## How long that foot stays where it met the ball (s).
+static func poke_keeps() -> float:
+	return float(_n("poke_keeps", 0.1))
+
+
+## The foot goes where the ball is now: until it has met it.
+func aims(a: PlayerAnimator) -> bool:
+	return a.slide_took < 0.0 or a.poke_left > poke_keeps()
+
+
 ## Every picture while it plays, before the pose. `speed`: how fast he goes now.
 func update(delta: float, a: PlayerAnimator, model: ModelBody, velocity: Vector3) -> void:
 	if not playing(a):
 		_time = INF
 		return
+	a.poke_left = maxf(0.0, a.poke_left - delta)
 	var speed := Vector2(velocity.x, velocity.z).length()
 	if a.action_time < _time:
 		_ahead = Vector3.ZERO
@@ -120,17 +137,17 @@ func _right() -> Vector3:
 	return Vector3(-_way.z, 0.0, _way.x)
 
 
-## How much the stretched foot goes to the ball `away` from him (flat): `usual` in reach, all the way once it is won, not at all
+## How much the stretched foot goes to the ball `away` from him (flat): `usual` in reach, all the way once it is won or when he plays it, not at all
 ## to a ball that is beside or behind him: the carrier has gone past him with it.
 func foot_goes(a: PlayerAnimator, away: Vector3, usual: float) -> float:
-	if a.slide_wins:
+	if a.slide_wins or a.poke_left > 0.0:
 		return 1.0
 	return usual * smoothstep(float(_n("foot_ahead_from", 0.35)), float(_n("foot_ahead_to", 0.6)), away.dot(_way))
 
 
 ## How fast it goes there (shares a second).
 func foot_rate(a: PlayerAnimator) -> float:
-	return float(_n("foot_rate_won", 10.0)) if a.slide_wins and playing(a) else float(Config.get_value("animation", "slide_foot_rate", 7.0))
+	return float(_n("foot_rate_won", 10.0)) if (a.slide_wins or a.poke_left > 0.0) and playing(a) else float(Config.get_value("animation", "slide_foot_rate", 7.0))
 
 
 ## His feet are on the ground again.

@@ -324,14 +324,14 @@ func _duel_lean() -> float:
 ## The leading foot of a slide goes to the ball when it is near, and on through the place where it took it.
 func _slide_to_ball(limbs: LimbPlacer) -> void:
 	limbs.foot_side = _a.side
-	var wanted := 0.0
-	if _a.slide_took < 0.0:
+	var wanted := 1.0 if _a.poke_left > 0.0 else 0.0
+	if _slide.aims(_a):
 		var away := Vector3(_a.ball_at.x - _model.place().x, 0.0, _a.ball_at.z - _model.place().z)
 		_contact_at = _a.ball_at
 		wanted = (1.0 - smoothstep(_n("slide_foot_near", 0.95), _n("slide_foot_far", 1.7), away.length())) * smoothstep(0.0, 0.18, _a.action_time)
 		if SlideTackle.playing(_a):
 			wanted = _slide.foot_goes(_a, away, wanted)
-	limbs.foot_follows = _a.slide_took >= 0.0
+	limbs.foot_follows = not _slide.aims(_a)
 	# It goes there and comes back as a leg does, not at once.
 	_slide_weight = move_toward(_slide_weight, wanted, _last_step * (_slide.foot_rate(_a) if wanted > _slide_weight else _n("slide_foot_out_rate", 3.5)))
 	limbs.foot_weight = smoothstep(0.0, 1.0, _slide_weight)
