@@ -40,6 +40,8 @@ var _touched: float = INF
 var _way: float = INF
 var _behind: float = 0.0
 var _turns: PoseCarryPlace = PoseCarryPlace.new()
+## Seconds left of the way out of a warm-up movement (WarmUp).
+var _warmed: float = 0.0
 ## How much he limps (0..1).
 var _limp: float = 0.0
 ## Seconds left low on his legs after his last side step, and to which side.
@@ -92,6 +94,13 @@ func update(delta: float, speed: float, forward: float, sideways: float, facing:
 	limbs.drops = not SlideTackle.playing(_a)
 	if SlideTackle.playing(_a):
 		limbs.shift = _slide.shift()
+	var warms := WarmUp.is_one(_a.action)
+	_warmed = _n("apart_wide_seconds", 0.5) if warms else maxf(0.0, _warmed - delta)
+	_model.hands_wide = _warmed > 0.0 and not warms
+	if warms:
+		# On the spot: his feet stay, his hips go over them as recorded.
+		limbs.shift = _model.hips_beside(_a.clip, _a.action_time, _a.side < 0.0) \
+			* RigPose.envelope(maxf(0.1, _a.action_time / _a.action_duration), 0.1, float(_model.setup_of(_a.clip).get("out", 0.92)))
 	var behind := _follow_way(delta, facing)
 	behind += _slide.turn(delta, _a, atan2(facing.x, facing.z) + behind)
 	_model.turn(_stance.turn + _steady(delta, facing) + _cut.back.turn + behind + _chase_turn(delta, facing))
@@ -163,6 +172,9 @@ func update(delta: float, speed: float, forward: float, sideways: float, facing:
 	var on_chest := _chest_legs * (1.0 - smoothstep(0.04, 0.12, _a.action_time - _a.lead)) if _a.action == ChestTouch.ACTION else 0.0
 	limbs.standing = maxf(1.0 - _a.move, on_chest)
 	limbs.feet_near = lerpf(1.0, _n("chest_feet_near", 0.5), on_chest)
+	limbs.feet_leave = warms and _a.action_time > _n("warm_feet_wait", 0.3)
+	if warms:
+		limbs.feet_near = _n("warm_feet_near", 0.9)
 	# Only with the ball or in a movement: a plain run lands by itself.
 	limbs.supports = (_a.has_ball or not _a.action.is_empty()) and not (_cfg.get("support_free_actions", []) as Array).has(_a.action)
 	limbs.air_most = _n("support_air_cut", 0.07) if _a.action == "cut" and _a.has_ball else _n("support_air_seconds", 0.16)
@@ -185,7 +197,7 @@ func update(delta: float, speed: float, forward: float, sideways: float, facing:
 	_model.kicking = _a.side if _shape.swinging or _a.striking() else 0.0
 	_arms.update(delta, _a, limbs, _model.place(), _model.way())
 	# With a ball on his chest his head does what it does in the recording.
-	_head.update(delta, _a, _model.place(), _model.way(), loose.has(_a.action) or _a.action == ChestTouch.ACTION)
+	_head.update(delta, _a, _model.place(), _model.way(), loose.has(_a.action) or _a.action == ChestTouch.ACTION or warms and not _a.calm)
 	limbs.look_yaw = _head.yaw
 	limbs.look_pitch = _head.pitch
 	limbs.look_hold = _head.hold

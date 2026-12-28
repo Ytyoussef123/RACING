@@ -145,6 +145,11 @@ We tried five ways. From the best to the worst:
 | Now and then the standing foot stands 20 cm beside its place, one film is right, the next is not | `FootHold` caught it on its way (low and slow enough) | Hold it only once its join is over (`PoseCarry.away`). Measure many cases in a row, on the three men: one case alone did not show it |
 | A person's kick has no time for the backswing | 8 pictures between the finger and the ball | Wait in the pose just before the whip while the button is held, start there, join fast |
 
+| A standing leg turns around itself by 40 degrees and back (2026-12-28, warm-up, CMU recordings) | A leg recorded quite straight does not say which way its knee points, and the marker data let the knee of a planted leg turn far inward | `knees_bend` and `knees_ahead` in `warm_ups.py`: a few degrees of bend at least, the knee within 16 degrees of where its foot points, only while he stands on it. Look for it with the `snap` of `joints.py` |
+| On the spot, a foot stays on the ground too long and then jumps to its place (2026-12-28, warm-up) | `FootPlanter` lets a standing foot go when it is high or far; on the spot the recorded foot passes low and slowly | `leaves`: it goes as soon as the recording moves it (`warm_foot_*`), but not in the first 0.3 s, while the movement is being joined |
+| Hands on his hips, then a run at once: the hand goes behind his back and through him in 2 pictures (2026-12-28) | The shortest way from there to the arms of a run crosses the body | `HandsApart.wide` for half a second. Film every movement cut in the middle, not only until its end |
+| A movement is good and nobody sees it (2026-12-28, warm-up) | From the match camera a man is 45 pixels high | Film it from the match camera first; bring the camera nearer when the moment is about the men |
+
 **Before the game is sold:** the DeepMotion clips (`pass_long`, `cross_run`, `cross_wing`, `receive_front`) come
 from the free plan, not for commercial use. Make them again with a paid plan, or go back to the older clips.
 

@@ -85,6 +85,16 @@ func blend(locals: Array[Quaternion], anim: Animation, at: float, w: float, mirr
 	return lerpf(hips_y, height, w * below)
 
 
+## Where the clip's hips are beside where they stand at rest (x, z: skeleton units, not sized to this body): the game
+## leaves it out, but for a movement on the spot his hips go over his feet (WarmUp).
+func hips_beside(anim: Animation, at: float) -> Vector2:
+	for entry in _tracks_of(anim):
+		if entry[2] and entry[1] == _hips:
+			var there := anim.position_track_interpolate(entry[0], at)
+			return Vector2(there.x, there.z)
+	return Vector2.ZERO
+
+
 ## Brings the collarbones down by `angle` (radians), the arms keeping their direction: the bodies are
 ## modelled with level arms, and hanging arms would leave square, padded shoulders.
 func slope_shoulders(locals: Array[Quaternion], angle: float, back: float = 0.0) -> void:

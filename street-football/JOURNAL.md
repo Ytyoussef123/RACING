@@ -19,6 +19,12 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
+### 2026-12-28 (11): warming up before the first kick-off (branch `claude/warm-up`, from `claude/next-version` 0083f6d; not in a version before his yes to the film)
+- From his video of another game: "Les gestes au début de match... ils font comme des étirements, donc tu sens que vraiment c'est vraiment réel". Asked whether to start with this and the celebration, a film first, he said "Yes".
+- Seven real warm-up movements (CMU recordings, free to use), one plan for each man, not two neighbours the same, not at the same moment; both sides, the keepers, the one who kicks off. 5.5 s, then the whistle. **Whatever he touches starts the match at once**, and it counts. The camera begins nearer and moves back.
+- Found and corrected before he saw it: knees that turned inward on a straight foot, a foot that left the ground late and jumped, backs that leaned 14 to 28 degrees to the front (7 now, 13 when landing from a hop), heads that looked at the floor, a hand that went through the body when the match starts in the middle of a movement.
+- New suite `tests/warm_up_test` (37 suites). Not tested on a phone.
+
 ### 2026-12-28 (10): the play calmer, after his video of another game (branch `claude/calmer-play`; he saw the film and said "Yes, put it in" at 22:10: now on `claude/next-version`, after 0.9.20)
 - He sent a match video of another mobile game: the men spread out and offer passes, "c'est comme la réalité", and "notre jeu il est rapide... trop rapide", "smooth et logique", "comment les joueurs ils tournent, comment ils réagissent". He asked to look at every picture of it. All 11,059 were read; the pitch lines gave the camera, the camera gave every man in meters, and the same measuring was done on whole matches of our game.
 - What it showed: their men run **faster** than ours (7.5 m/s at most, 6.7 here). Ours felt quicker because an opponent is on you at once (within 1.5 m 42 % of the time, 7 % there), nobody ever walks, all turn in the same picture and twice as sharply, passes go half as fast again, and the camera changes its way twice as often. So the sprint was not touched.

@@ -26,6 +26,8 @@ const MAIN_BUTTON := "shoot"
 var _joystick := FloatingStick.new()
 var _buttons: Dictionary = {}
 var _hit_scale: float = 1.45
+## A finger has come down anywhere on the screen.
+var _tapped: bool = false
 var _button_layer := Control.new()
 ## What the buttons looked like when they were last drawn.
 var _drawn_state: Array = []
@@ -77,6 +79,13 @@ func is_held(id: String) -> bool:
 func consume_press(id: String) -> bool:
 	var button: ActionButton = _buttons.get(id)
 	return button != null and button.consume_press()
+
+
+## True once after a finger has touched the screen, wherever it is.
+func consume_tap() -> bool:
+	var was := _tapped
+	_tapped = false
+	return was
 
 
 ## Direction the finger slid on button `id` (held, or at its release; screen axes, length 1), or
@@ -148,6 +157,7 @@ func _input(event: InputEvent) -> void:
 
 
 func _finger_down(index: int, pos: Vector2) -> void:
+	_tapped = true
 	if _joystick.finger < 0 and _joystick.zone.has_point(pos):
 		_joystick.begin(index, pos, _now())
 		return

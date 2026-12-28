@@ -4,6 +4,7 @@ extends Node
 ##   xvfb-run -a -s "-screen 0 1200x540x24" godot --path . --rendering-driver opengl3 --resolution 1200x540 \
 ##     --fixed-fps 60 res://tests/feel_film.tscn -- out=/tmp/film seed=1 from=10 to=20
 ## from, to: seconds since the start. every=2: one picture every 2 steps (30 a second). hud=0: without the score and buttons.
+## warm=1: from the warm-up on (WarmUp), the bot plays after the whistle. tap=2: the person taps 2 s after the match appears.
 ## formation=, difficulty=, court=50x28, place=<court id>, view=, try=...: as in feel_lab and pitch_film.
 
 const MATCH_SCENE := preload("res://scenes/match/match.tscn")
@@ -15,6 +16,7 @@ var _every := 2
 var _seed := 1
 var _view := "normal"
 var _hud := true
+var _tap := -1.0
 
 
 func _ready() -> void:
@@ -30,6 +32,8 @@ func _ready() -> void:
 			"every": _every = int(parts[1])
 			"view": _view = parts[1]
 			"hud": _hud = parts[1] == "1"
+			"tap": _tap = float(parts[1])
+			"warm": MatchSetup.test_warm_up = parts[1] == "1"
 			"place": MatchSetup.court_id = parts[1]
 			"formation": MatchSetup.formation_id = parts[1]
 			"difficulty": MatchSetup.difficulty = parts[1]
@@ -62,13 +66,18 @@ func _film() -> void:
 	bot.rng.seed = _seed
 	game._touch.visible = false
 	game.set("_input", bot)
-	game._human = human
+	if game._warm_up == null:
+		game._human = human
 	game._camera.apply_preset(_view)
 	if not _hud:
 		game._hud.visible = false
 	var shot := 0
 	for f in range(int(_to * 60.0)):
 		await get_tree().physics_frame
+		if game._warm_up != null and _tap >= 0.0 and f >= int(_tap * 60.0):
+			game._whistle()
+		if game._warm_up == null:
+			game._human = human
 		if f < int(_from * 60.0) or f % _every != 0:
 			continue
 		await get_tree().process_frame

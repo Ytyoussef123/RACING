@@ -19,6 +19,8 @@ var planted: bool = false
 var step_left: float = 0.0
 ## Below 1: a foot steps sooner and quicker to its recorded place, the movement needs him to stand as recorded.
 var near: float = 1.0
+## Standing, a foot leaves with the recording too, not when it is high (WarmUp).
+var leaves: bool = false
 
 var _spot: Vector3 = Vector3.ZERO
 var _yaw: float = 0.0
@@ -100,7 +102,9 @@ func _stand_or_swing(delta: float, there: Vector3, yaw: float, standing: float, 
 	var over := Vector2(_speed.x, _speed.z).length()
 	var down := height < (_n("plant_release_height", 0.075) if planted else _n("plant_height", 0.05))
 	# On its way up already: it leaves with the recording, not when it is high.
-	if _speed.y > _n("plant_rising", 0.5) and height > _n("plant_rising_height", 0.03) and standing < 0.5:
+	if _speed.y > _n("plant_rising", 0.5) and height > _n("plant_rising_height", 0.03) and standing < 0.5 \
+			or leaves and (_speed.y > _n("warm_foot_rises", 0.1) and height > _n("warm_foot_height", 0.012) \
+			or over > _n("warm_foot_goes", 0.35) * (1.0 if planted else 0.7)):
 		down = false
 	# Low over the ground but still swinging forward: it lands when it has come back under the body.
 	if free or over > _n("plant_land_speed", 3.5) and (not planted or height > 0.02):

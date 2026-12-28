@@ -1,0 +1,28 @@
+{
+	"_note": "Before the first kick-off of a match (WarmUp): the players warm up at their places for `seconds`, then the whistle goes and the match starts. The stick or a tap of the person starts it at once. seconds 0: no warm-up. `ready_seconds` before the whistle they finish, turn to the ball and stand ready.",
+	"seconds": 5.5,
+	"ready_seconds": 0.75,
+	"_camera": "It is near (camera.json opening_*), camera_aside m toward the person's own goal at first, comes to the ball between camera_goes[0] and [1] (s) and moves back camera_back_seconds before the whistle.",
+	"camera_aside": 5.0,
+	"camera_goes": [0.6, 4.2],
+	"camera_back_seconds": 1.3,
+	"_plans": "What a player does: [[movement, when it starts (s after the match appears; below 0: he is already in it), side (-1: seen in a mirror)], ...]; looks: how he is turned at first, degrees from the way he attacks toward the camera; mate: from when to when (s) he looks at a teammate. The movements: body.json model_clips, lengths in animation.json. Neighbours take plans that follow each other; one that has a movement of the neighbour is passed over.",
+	"plans": [
+		{"looks": 55, "mate": [4.0, 4.7], "parts": [["warm_hips", -0.5, 1]]},
+		{"looks": 10, "mate": [0.0, 0.0], "parts": [["warm_run", -0.3, 1]]},
+		{"looks": 70, "mate": [1.3, 1.7], "parts": [["warm_side", -1.6, 1], ["warm_side", 1.6, -1]]},
+		{"looks": 25, "mate": [3.2, 4.6], "parts": [["warm_hops", 0.45, 1]]},
+		{"looks": 40, "mate": [0.0, 0.3], "parts": [["warm_turn", 0.3, 1]]},
+		{"looks": 15, "mate": [0.0, 0.0], "parts": [["warm_calf", 0.05, 1]]},
+		{"looks": 60, "mate": [0.0, 1.6], "parts": [["warm_breath", -1.8, 1], ["warm_hops", 1.95, -1]]},
+		{"looks": -15, "mate": [3.4, 4.6], "parts": [["warm_run", -1.6, -1]]},
+		{"looks": 45, "mate": [3.7, 4.7], "parts": [["warm_calf", -1.1, -1]]}
+	],
+	"_taker": "The one who kicks off stands over the ball.",
+	"taker": {"looks": 0, "mate": [0.4, 1.7], "parts": [["warm_breath", -1.3, 1], ["warm_hops", 2.1, 1]]},
+	"_keepers": "Home, away.",
+	"keepers": [
+		{"looks": 0, "mate": [0.0, 0.0], "parts": [["warm_side", -1.3, -1], ["warm_hops", 1.95, 1]]},
+		{"looks": 0, "mate": [0.0, 0.0], "parts": [["warm_turn", 0.2, -1]]}
+	]
+}
