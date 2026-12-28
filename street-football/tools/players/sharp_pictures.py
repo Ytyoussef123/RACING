@@ -39,6 +39,8 @@ SOFT = 120  # rounds of smoothing of the shape that is laid flat (not of the bod
 FACE, HAIR, INSIDE = 1.7, 0.8, 0.4  # how much bigger than the rest of him these are on the pictures
 FACE_TILT = np.radians(40)  # the steepest slope on the picture of a face
 LINES = (1,)  # men whose shirt has thin lines of another color
+BLACK_SHIRTS = (0,)  # men with a plain black shirt and no tattoo: what is not black on it, or black on the arm, is a stain
+ARM = 1.02, 1.235, .17  # meters: his arms under the sleeves, above the bracelet: from, to, from the middle
 EYE, NEAR = .025, .014  # meters: from how far outside he is looked at, how far from the light body the full one may be
 COVER = .045  # meters: cloth closer than this to other cloth is under his arm
 LUMP_EDGE, LUMP_ROUGH = 7, 178  # how softly (pixels) the plain cloth under his arm begins, how rough it is (0..255)
@@ -437,7 +439,8 @@ def main():
     # What stands out is seen first, as with the eye: the inside of a nostril or of a fold is not on the skin around it.
     kinds = np.round(get["COLOR_0"][:, 0] / 255 * 15).astype(int)[tri[f]]
     region = np.where(kinds[:, 1] == kinds[:, 2], kinds[:, 1], kinds[:, 0])
-    eye = np.einsum("ij,ijk->ik", s, soft_ways(pos, nrm, tri)[tri[f]])
+    soft = soft_ways(pos, nrm, tri)
+    eye = np.einsum("ij,ijk->ik", s, soft[tri[f]])
     eye[region == 6] *= [1, .3, 1]
     outside = unit(eye)
     k2, w2 = seen_from_outside(at, outside, full, faces, face_out)
@@ -463,6 +466,17 @@ def main():
     again_here &= ~hung & (k2 >= 0)
     # From the painted part to the rest without a line.
     photo[again_here] = fresh[again_here]
+    if n in BLACK_SHIRTS:
+        # Skin on the inside of his sleeves and cloth on his arms, where they touched when the light body was cut.
+        level = photo.max(1)
+        arm = (region == 0) & (at[:, 1] < ARM[1]) & (at[:, 1] > ARM[0]) & (np.abs(at[:, 0]) > ARM[2])
+        sleeves = region == 5
+        # The stain, what may be its soft edge (within 4 mm), and the color it gets from around it.
+        for stain, edge, clean in ((arm & (level < 34), arm & (level < 52), arm & (level > 52)),
+                (sleeves & (level > 45), sleeves & (level > 30), sleeves & (level < 30))):
+            wrong = edge & (cKDTree(at[stain]).query(at, distance_upper_bound=.004, workers=-1)[0] < .004)
+            photo[wrong] = np.median(photo[clean][cKDTree(at[clean]).query(at[wrong], 25, workers=-1)[1]], 1)
+            say("%d pixels painted again on his arms or sleeves" % wrong.sum())
     # Where the light body is far from the model (the inside of the hanging edge of the shirt): its own shape, as rough as the shirt.
     shirt = np.isin(region, hem.SHIRT) & ~hung
     lost = far > np.where(hung, .009, .012)
@@ -477,13 +491,13 @@ def main():
         rough[sign] = np.median(rough[sign])
         say("%d pixels of the sides of his shoes left plain" % sign.sum())
     # Under his arms, seen only when he lifts them: plain cloth instead of the crumpled lump of the model file.
-    lump = shirt & (at[:, 1] > bottom + .1)
+    lump = (shirt | (region == 5)) & (at[:, 1] > bottom + .1)
     picture = np.zeros((SIZE, SIZE, 2), np.float32)
     picture[rows, columns, 1] = 1
     picture[rows[lump], columns[lump], 0] = covered(at[lump], way[lump], pos, tri)
     picture = np.stack([ndimage.gaussian_filter(picture[..., j], LUMP_EDGE) for j in range(2)], 2)[rows, columns]
     plain = np.where(lump, np.clip((picture[:, 0] / np.maximum(picture[:, 1], .01) - .04) / .22, 0, 1), 0)[:, None]
-    real = unit(real * (1 - plain) + way * plain)
+    real = unit(real * (1 - plain) + unit(np.einsum("ij,ijk->ik", s, soft[tri[f]])) * plain)
     rough = rough * (1 - plain) + max(LUMP_ROUGH, np.median(rough[shirt])) * plain
     say("%d pixels under his arms made plain" % (plain > .5).sum())
     # Which way the picture goes: taken on the triangle itself, as footballer_photo.gdshader does. Not from the tangents of the
