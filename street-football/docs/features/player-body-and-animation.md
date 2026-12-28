@@ -7,6 +7,7 @@ Last change: 2026-12-28, the user's own slide tackle (branch `claude/slide-tackl
 - **The user's slide tackle (2026-12-28, branch `claude/slide-tackle`; when it plays and why: `defending.md`).** `SlideTackle` (`scripts/gameplay/slide_tackle.gd`) moves the recording by itself (`ModelBody.clip_at`), like `HardShot`: a clock while he slides (`slide_tackle.clock`: seconds after the button, moment of the recording), then he gets up at his own pace. `body.json` `tackle_slide` keeps its own body (`own_lean`, `own_arms`, `own_waist`).
   - Against the file, chest and upper arms from the hips: 0 to 3 degrees. Hips to neck to the front while he gets up: 30 degrees at most (34 in the file). Hips within 2 to 4 cm (the man of the game is 5 % smaller).
   - The hips do not go down for a foot that cannot reach while he lies (`LimbPlacer.drops`): they went 8 cm lower than the file, then a knee into the ground.
+  - He gets up over a knee: `GroundKeeper.kneels` keeps that knee on the ground until it leaves it. The keeper stopped lifting him when his hips passed 0.45 m: he fell 3 cm and the knee went into the ground.
   - He goes on to his run, or to standing tall, from the pose he is in (`PlayerAnimator.joins`), 1.42 or 1.72 s into the recording.
   - Its own file `slide_tackle.glb` (51 kB), not `motions.glb`: two branches that both add to one binary file cannot be joined.
 

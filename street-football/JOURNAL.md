@@ -19,6 +19,15 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
+### 2026-12-28 (4): the user's own slide tackle, on the run (waits for his yes to the film; no APK until he asks)
+- He made two Mixamo files "Soccer Tackle" on his own man (right leg, left leg) and answered "Oui aux deux" to: his full player with the new colors in the next version, and his slide tackle in the game. The slide of today stays, as he always asks for new movements.
+- TACKLE on the run (2.5 m/s and more): his movement, with the leg that is farther from the ball. Standing or walking: the slide of before. The computer's players do the same. Rules untouched: reach, chance, fouls, time out of play.
+- Against his file: chest and arms within 3 degrees, back never more to the front (30 degrees while he gets up, 34 in his file). Quicker than the file, so that he is free at 0.8 s as before: upright after 1.2 s instead of 1.5. Told to him.
+- Found and corrected before he saw it: hips too low while he lies, a knee in the ground, the foot chasing a ball that had passed, his legs in the legs of a man he comes at from behind, a spin on the knee when the stick goes back, standing up at once when he passes from the ground.
+- 52 other situations and 35 kicks: 0.00 mm of difference. The 32 suites: 0 failures. Details: `docs/features/defending.md`, `docs/features/player-body-and-animation.md`.
+- Own file `slide_tackle.glb`, so that it joins with the side passes and the chipped crosses, which add to `motions.glb`.
+- New: `tests/slide_film`, `tests/slide_match_film`, `tests/slide_tackle_test`. Branch `claude/slide-tackle`, from `claude/detailed-player-look` (0654a07). Not tested on a phone.
+
 ### 2026-12-28 (3): the user's full model of his striker, in the match (in the next version with the new colors: he said yes at 17:00; no APK until he asks)
 - He was offered a lighter version of the model he uses in Mixamo and refused: "why you will decrease the quality?... I want to use this player version also". So `man_0_real` is his file as it is: every point, every triangle, every pixel, on the bones of today's body. Today's body stays; he chooses in Settings ("Kanderé's model").
 - Three things are not as in his file, all needed in a match: the sleeves are cut free under the arms (they stretched like wings), the maker's sign on the shoes and stains on the shirt are plain, the picture has room around its pieces (white dots from afar). Details: `docs/features/player-body-and-animation.md`.
