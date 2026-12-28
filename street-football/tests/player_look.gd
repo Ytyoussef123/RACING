@@ -3,7 +3,8 @@ extends Node
 ##   xvfb-run -a -s "-screen 0 1600x900x24" godot --path . --rendering-driver opengl3 --resolution 1600x900 \
 ##     res://tests/player_look.tscn -- out=/tmp/look court=cage_concrete [models=<folder>] [views=face,body] [tries=<file.json>]
 ## Writes <out>/<try>_<court>_<view>_<man>.png and <try>_<court>_match.png (the camera of a match).
-## views=cost: how long a picture takes (see _time).
+## views=turn: turn_pictures pictures around each man, <name>_<court>_turn_<man>_<n>.jpg.
+## views=cost: how long a picture takes (see _time). rivals=1: three men of the other team instead, in its kit (rivals_id=<team>).
 ## models: folder with first_player_original.glb, defender_original.glb and winger_original.glb (none: the men alone).
 ## tries: looks to compare without changing the game: {"name": {"shader": "<path>", "all": {uniform: value},
 ##   "man_0": {uniform: value}, "env": {property: value}, "sun": {property: value}, "lod": 0 (no lighter copy of the bodies from afar)}}.
@@ -26,7 +27,7 @@ const VIEWS := {
 	"side": [Vector3(3.6, -0.2, 3.6), Vector3(0.0, -0.82, 0.0), 24.0],
 }
 
-var _opt := {"out": "/tmp/look", "court": "cage_concrete", "models": "", "views": "face,hair,body,shirt,back", "tries": "", "men": "", "gap": "0.38"}
+var _opt := {"out": "/tmp/look", "court": "cage_concrete", "models": "", "views": "face,hair,body,shirt,back", "tries": "", "men": "", "gap": "0.38", "rivals": "", "rivals_id": "", "turn_pictures": "60"}
 var _match: Node
 var _camera := Camera3D.new()
 var _men := {}
@@ -41,6 +42,8 @@ func _ready() -> void:
 		_opt[parts[0]] = parts[1]
 	MatchSetup.home_team_id = SaveGame.MY_CREW_ID
 	MatchSetup.court_id = str(_opt["court"])
+	if not str(_opt["rivals_id"]).is_empty():
+		MatchSetup.away_team_id = str(_opt["rivals_id"])
 	DirAccess.make_dir_recursive_absolute(str(_opt["out"]))
 	_match = MATCH_SCENE.instantiate()
 	add_child(_match)
@@ -68,6 +71,8 @@ func _place() -> void:
 	var spare := 0
 	for p in people:
 		var man := str(WHO.get(p.profile.id, "")) if p.team.index == 0 and not p.is_keeper else ""
+		if not str(_opt["rivals"]).is_empty():
+			man = "man_%d" % _men.size() if p.team.index == 1 and _men.size() < MODELS.size() else ""
 		if man.is_empty() or _men.has(man):
 			p.reset_to(Vector3(-14.0 + spare * 1.2, 0.0, -9.0), Vector3.BACK)
 			spare += 1
@@ -149,6 +154,9 @@ func _photograph(name: String) -> void:
 		for view: String in str(_opt["views"]).split(",", false):
 			if view in ["match", "cost"]:
 				continue
+			if view == "turn":
+				await _turn("%s_turn_%s" % [base, man], Vector3((_men[man] as Player).position.x, 0.0, middle.z))
+				continue
 			var v: Array = VIEWS[view]
 			_camera.fov = v[2]
 			_camera.look_at_from_position(middle + v[0], middle + v[1], Vector3.UP)
@@ -162,6 +170,16 @@ func _photograph(name: String) -> void:
 
 	if "cost" in str(_opt["views"]):
 		await _time(name)
+
+
+func _turn(label: String, feet: Vector3) -> void:
+	var count := int(_opt["turn_pictures"])
+	_camera.fov = 24.0
+	for i in range(count):
+		var ahead := Vector3.BACK.rotated(Vector3.UP, TAU * i / count)
+		_camera.look_at_from_position(feet + ahead * 5.2 + Vector3(0.0, 1.35, 0.0), feet + Vector3(0.0, 0.93, 0.0), Vector3.UP)
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_jpg(str(_opt["out"]).path_join("%s_%03d.jpg" % [label, i]), 0.95)
 
 
 ## How long this computer takes for a picture (milliseconds, the middle of 15): the camera of a match, then a man who

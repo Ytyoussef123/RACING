@@ -47,8 +47,8 @@ uniform vec3 eye_tint = vec3(1.0);
 uniform float blink_period = 3.7;
 uniform float blink_seconds = 0.16;
 uniform sampler2D digits : filter_linear_mipmap, repeat_disable;
-// Slope and height of the folds (tools/players/cloth_map.py), of short curly hair (refine_bodies.py).
-uniform sampler2D cloth_map : filter_linear_mipmap, repeat_enable;
+// Slope and height of the folds of real shirts and shorts (tools/players/kit_folds.py), of short curly hair (refine_bodies.py).
+uniform sampler2D kit_folds : filter_linear_mipmap, repeat_enable;
 uniform sampler2D hair_map : filter_linear_mipmap, repeat_enable;
 // Tiles of hair per meter (long hair is stretched along its strands) and how steep the curls are.
 uniform float hair_tiles = 9.0;
@@ -66,8 +66,11 @@ uniform float hem = 0.622;
 uniform float hem_shade = 0.2;
 uniform float hem_shade_lifted = 0.5;
 uniform float hem_length = 0.09;
-// Black cloth keeps this much light, or his shorts are a flat black shape.
+// Black cloth keeps this much light, more on its folds than between them, or his shorts are a flat black shape.
 uniform float cloth_black = 0.05;
+// The light on his shaded side, as on the photographed men (footballer_photo.gdshader), and the same for black cloth.
+uniform float shade_fill = 0.0;
+uniform float black_fill = 0.0;
 // How strong he is: the clothes stand this far out (meters). Gloves are this thick.
 uniform float build = 0.0;
 uniform float glove_thick = 0.005;
@@ -77,6 +80,38 @@ uniform vec4 face_shape = vec4(0.0);
 varying flat int region;
 // The cloth on a thigh that is lifted looks up.
 varying float lifted;
+
+// Where he is in kit_folds.png (across for his front, across for his back, down): once around him the picture ends and
+// begins again, and no triangle may reach over that place.
+varying vec3 laid;
+
+// The rows of kit_folds.png (shirts, shorts: where the first one starts and how tall one is) and its size.
+const vec2 SHIRTS = vec2(0.0, 0.3125);
+const vec2 SHORTS = vec2(0.625, 0.1875);
+const vec2 FOLDS_SIZE = vec2(1024.0, 2048.0);
+
+// The cloth laid flat. `ahead`: meters in front of the middle of the body. Everybody has one of two shirts and shorts, as
+// they are or turned over.
+vec3 lay(vec2 uv, float ahead) {
+	float side = uv.x < 0.5 ? -1.0 : 1.0;
+	vec2 at = vec2(uv.x - 0.5, ahead - 0.015);
+	vec3 there = vec3(atan(at.x, at.y) / TAU + 0.5, atan(-at.x, -at.y) / TAU + 1.0, uv.y / hem);
+	vec2 row = SHIRTS;
+	if (region == 5) {
+		// A sleeve takes a piece of the front of the shirt, its end under the arm.
+		there.xy = vec2(0.5 + 0.055 * atan(ahead + 0.01, 0.085 - uv.y));
+		there.z = abs(at.x) / hem;
+	} else if (region == 6) {
+		// Half of the picture is the left leg, its outside in the middle.
+		float turned = fract(atan(at.x * side - 0.105, at.y) / TAU + 0.25) - 0.5;
+		there.xy = vec2(0.25 + 0.5 * side * turned) + (side < 0.0 ? vec2(-0.5, 0.5) : vec2(0.0));
+		there.z = (uv.y - 0.60) / 0.335;
+		row = SHORTS;
+	}
+	there.xy *= (number & 1) == 1 ? -1.0 : 1.0;
+	there.z = row.x + row.y * (float((number >> 1) & 1) + clamp(there.z, 0.004, 0.996));
+	return there;
+}
 
 // 1 in the middle of a spot, 0 far from it.
 float spot(vec2 at, vec2 middle, vec2 size) {
@@ -89,6 +124,7 @@ float spot(vec2 at, vec2 middle, vec2 size) {
 void vertex() {
 	region = int(COLOR.r * 15.0 + 0.5);
 	lifted = smoothstep(0.1, 0.8, NORMAL.y);
+	laid = region >= 3 && region <= 6 ? lay(UV, (COLOR.a - 0.5) * 0.5) : vec3(0.0);
 	float loose = 0.0;
 	if (region == 3 || region == 4) {
 		loose = smoothstep(0.22, 0.62, UV.y);
@@ -127,27 +163,15 @@ float cut(float d) {
 	return smoothstep(-w, w, d);
 }
 
-// The normal on cloth that goes up by `slope` along the UV axes (meters), without stored tangents.
-vec3 relief(vec3 normal, vec3 at, vec2 uv, vec2 slope) {
+// The normal on cloth that goes up by `slope` along two axes (meters), without stored tangents: a step of one pixel to
+// the right goes `ux` along them, a step down `uy`.
+vec3 relief(vec3 normal, vec3 at, vec2 ux, vec2 uy, vec2 slope) {
 	vec3 across = cross(dFdy(at), normal);
 	vec3 along = cross(normal, dFdx(at));
-	vec2 ux = dFdx(uv);
-	vec2 uy = dFdy(uv);
 	vec3 right = across * ux.x + along * uy.x;
 	vec3 down = across * ux.y + along * uy.y;
 	float size = sqrt(max(max(dot(right, right), dot(down, down)), 1e-20)) * sign(dot(dFdx(at), across));
 	return normalize(normal - (right * slope.x + down * slope.y) / size);
-}
-
-// Where this point is on the cloth laid flat, in meters (the UV of the kit is seen from the front:
-// it would stretch the folds on his sides).
-vec2 on_cloth(vec2 uv, float ahead) {
-	vec2 at = vec2(uv.x - 0.5, ahead - 0.015);
-	if (region <= 5 && abs(at.x) > sleeve_seam) {
-		return vec2(at.y * 1.5 + uv.y, abs(at.x));
-	}
-	float turned = at.y > 0.0 ? atan(at.x, at.y) : 3.1416 + atan(-at.x, -at.y);
-	return vec2(turned * 0.16, uv.y);
 }
 
 float digit(vec2 at, int value) {
@@ -194,8 +218,7 @@ void fragment() {
 	float rough = 0.82;
 	float shine = 0.3;
 	float edge = cut(COLOR.g - 0.72);
-	vec2 flat_at = on_cloth(UV, (COLOR.a - 0.5) * 0.5);
-	vec3 fold = vec3(0.5, 0.5, -1.0);
+	bool cloth = false;
 	if (region <= 1) {
 		vec3 hair = vec3(0.0);
 		vec3 photo;
@@ -265,12 +288,12 @@ void fragment() {
 			color = mix(color, min(inside, vec3(cloth_white)), here * cut(shield - 0.004));
 		}
 		color *= region == 5 ? 1.0 : 1.0 - 0.25 * cut(0.0015 - abs(seam)) * (1.0 - smoothstep(0.001, 0.003, fwidth(UV.x)));
-		fold = texture(cloth_map, flat_at * 1.7 + vec2(float(number) * 0.37 + (region == 4 && seam < 0.0 ? 0.5 : 0.0), 0.0) + sway.xz).rgb;
+		cloth = true;
 	} else if (region == 6) {
-		color = clamp(mix(shorts_color, shorts_color * 0.8, edge), vec3(cloth_black), vec3(cloth_white));
+		color = min(mix(shorts_color, shorts_color * 0.8, edge), vec3(cloth_white));
 		// In the shade of the shirt that hangs over them, more when the thigh comes up under it.
 		color *= 1.0 - mix(hem_shade, hem_shade_lifted, lifted) * (1.0 - smoothstep(0.0, hem_length * (1.0 + lifted), UV.y - hem));
-		fold = texture(cloth_map, flat_at * 2.1 + vec2(float(number) * 0.61, 0.3) + sway.xz).rgb;
+		cloth = true;
 	} else if (region == 7) {
 		color = min(mix(socks_color, trim_color, edge), vec3(cloth_white));
 		// Ribs, gone when they are thinner than a pixel.
@@ -302,21 +325,34 @@ void fragment() {
 			discard;
 		}
 		color = hair_color * (0.45 + 1.0 * curl.z);
-		NORMAL = relief(NORMAL, VERTEX, at, (curl.xy * 2.0 - 1.0) * hair_slope * (1.0 - skin));
+		NORMAL = relief(NORMAL, VERTEX, dFdx(at), dFdy(at), (curl.xy * 2.0 - 1.0) * hair_slope * (1.0 - skin));
 		rough = 0.62;
 		shine = 0.35;
 	}
 	if (region >= 3 && region <= 7) {
 		color *= cloth_light;
 	}
-	if (fold.z >= 0.0) {
+	float dark = 0.0;
+	if (cloth) {
+		// The folds here: slope around him and down, height.
+		bool front = COLOR.a > 0.5;
+		vec3 step_x = dFdx(laid);
+		vec3 step_y = dFdy(laid);
+		vec2 ux = vec2(front ? step_x.x : step_x.y, step_x.z) * FOLDS_SIZE;
+		vec2 uy = vec2(front ? step_y.x : step_y.y, step_y.z) * FOLDS_SIZE;
+		vec3 fold = textureLod(kit_folds, vec2(front ? laid.x : laid.y, laid.z), 0.5 * log2(max(dot(ux, ux), dot(uy, uy)))).rgb;
 		color *= 1.0 - fold_shade * (1.0 - fold.z);
-		NORMAL = relief(NORMAL, VERTEX, flat_at, (fold.xy * 2.0 - 1.0) * fold_slope * (region == 6 ? 0.6 : 1.0));
-		rough = 0.88;
-		shine = 0.2;
+		dark = (1.0 - smoothstep(0.02, 0.14, max(color.r, max(color.g, color.b)))) * mix(0.5, 1.3, fold.z);
+		color += cloth_black * dark;
+		NORMAL = relief(NORMAL, VERTEX, ux, uy, (fold.xy * 2.0 - 1.0) * fold_slope);
+		rough = 0.85;
+		shine = 0.25;
 		color *= 1.0 + sheen * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
 	}
 	ALBEDO = color * mix(0.45, 1.0, COLOR.b);
 	ROUGHNESS = rough;
 	SPECULAR = shine;
+	// The shaded side of him keeps his forms.
+	float up = 0.5 + 0.5 * (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y;
+	EMISSION = (ALBEDO * shade_fill + black_fill * dark * mix(0.3, 1.0, COLOR.b)) * mix(0.35, 1.4, up);
 }

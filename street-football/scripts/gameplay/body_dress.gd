@@ -11,7 +11,7 @@ const TEXTURES := {
 	"head_marks": preload("res://assets/art/players/bodies/head_marks.png"),
 	"eye_map": preload("res://assets/art/players/bodies/eye.png"),
 	"digits": preload("res://assets/art/players/bodies/digits.png"),
-	"cloth_map": preload("res://assets/art/players/bodies/cloth.png"),
+	"kit_folds": preload("res://assets/art/players/bodies/kit_folds.png"),
 	"hair_map": preload("res://assets/art/players/bodies/hair.png"),
 }
 
@@ -28,6 +28,7 @@ const SKINS: Array[Texture2D] = [
 const CLOTH := {"fold_slope": ["cloth_fold_slope", 0.9], "fold_shade": ["cloth_fold_shade", 0.3], "sheen": ["cloth_sheen", 0.5],
 	"cloth_white": ["cloth_white", 0.8], "hair_tiles": ["hair_tiles", 9.0], "hair_slope": ["hair_slope", 0.8],
 	"skin_glow": ["skin_glow", 0.35], "skin_light": ["skin_light", 0.6], "cloth_light": ["cloth_light", 0.85], "glove_thick": ["glove_thick", 0.005],
+	"shade_fill": ["shade_fill", 0.15], "black_fill": ["black_fill", 0.0],
 	"blink_period": ["blink_period", 3.7], "blink_seconds": ["blink_seconds", 0.16]}
 
 ## Shader numbers of a photographed man in his own clothes: key in body.json (and in own_looks, for one man), fallback.
@@ -158,6 +159,7 @@ func wear(meshes: Array[MeshInstance3D], body: String) -> void:
 	else:
 		_material.set_shader_parameter("head_skin", HEADS[which])
 		_material.set_shader_parameter("body_skin", SKINS[which / 2])
+		_material.set_shader_parameter("cloth_black", maxf(darkest, float(_cfg("cloth_black", 0.08))))
 	for mesh in meshes:
 		mesh.material_override = _material
 		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
