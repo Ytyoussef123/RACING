@@ -20,6 +20,9 @@ var standing: float = 1.0
 var feet_near: float = 1.0
 ## They leave the ground as soon as the recording lifts them (FootPlanter.leaves).
 var feet_leave: bool = false
+## His hips come up again only by what his legs have to spare (WarmUp): standing long on a stretched leg, they went up and
+## down by 1 cm several times a second.
+var hips_even: bool = false
 ## 0 lets the recorded feet go (slides, dives), 1 plants them.
 var plant: float = 1.0
 ## Foot on its way to the ball: +1 right / -1 left, where the ball is (world), how much (0..1).
@@ -210,7 +213,7 @@ func place(delta: float, locals: Array[Quaternion], hips_at: Vector3) -> void:
 		posture.begin(hips_basis)
 		hips_pos += _stand_tall(locals, hips_turn, hips_at.y)
 	var yaw := atan2(to_world.basis.z.x, to_world.basis.z.z) - travel
-	var wanted_drop := 0.0
+	var wanted_drop := -1.0 if hips_even else 0.0
 	if stand_weight <= 0.001:
 		_stand_was = 0.0
 	stand_ankle = Vector3.INF
@@ -352,7 +355,7 @@ func place(delta: float, locals: Array[Quaternion], hips_at: Vector3) -> void:
 		_pose(leg[1], thigh, shin)
 		_pose(leg[2], shin, foot)
 	var most := _n("plant_hips_drop", 0.1)
-	_hips_drop = lerpf(_hips_drop, clampf(_hips_drop + wanted_drop * unit, 0.0, most) if wanted_drop > 0.0 else 0.0,
+	_hips_drop = lerpf(_hips_drop, clampf(_hips_drop + wanted_drop * unit, 0.0, most) if wanted_drop > 0.0 or hips_even else 0.0,
 		1.0 - exp(-_n("plant_hips_rate", 18.0) * delta))
 	_s.set_bone_pose_position(hips_bone, hips_pos)
 	_s.set_bone_pose_rotation(hips_bone, hips_basis.get_rotation_quaternion())

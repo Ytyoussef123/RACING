@@ -172,6 +172,7 @@ func update(delta: float, speed: float, forward: float, sideways: float, facing:
 	var on_chest := _chest_legs * (1.0 - smoothstep(0.04, 0.12, _a.action_time - _a.lead)) if _a.action == ChestTouch.ACTION else 0.0
 	limbs.standing = maxf(1.0 - _a.move, on_chest)
 	limbs.feet_near = lerpf(1.0, _n("chest_feet_near", 0.5), on_chest)
+	limbs.hips_even = warms
 	limbs.feet_leave = warms and _a.action_time > _n("warm_feet_wait", 0.3)
 	if warms:
 		limbs.feet_near = _n("warm_feet_near", 0.9)
