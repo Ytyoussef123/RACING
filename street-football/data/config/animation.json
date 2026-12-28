@@ -260,6 +260,21 @@
 	"reach_long_lift": 0.2,
 	"reach_long_through": 0.42,
 	"reach_long_from": 0.45,
+	"_side_pass": "The user's own passes (SidePass, look only): straight on or across his body without turning first. ways: the four movements (body.json pass_side, pass_side_1...): degrees the ball goes across him, where the ball and the middle of the standing foot are at the strike and where that foot points (from where he started: m to his left, m ahead; degrees). They play for a ground pass that leaves at strong_from m/s or more, or that goes aside_from degrees or more to a side, at speed_most m/s at most (a jog, not a sprint) and with lead_min s to swing; behind_most: on the run, a ball farther round than that many degrees keeps today's pass. other_foot: a pass more degrees than that to his good foot's side is played with the other one; other_foot_keeps: the foot he waits with while PASS is held stays that much longer. contact: the strike in the movement (s); whip: the last part before the ball at its own speed, before it at most fastest times faster. waits: how long before the ball he waits (s). join_share, join_least: with little time his leg joins the movement in that share of it, in join_least s at least. reach_seconds: the foot goes to the ball in the last part, reach_out: back to its movement after it; strike_speed: how fast it goes through (m/s). stand_hold: the standing foot stays so long after the ball (s, standing and running). goes_from, goes_to: speeds (m/s) between which he goes on after the ball and does not play the movement to its end; legs_out, chest_out: from when to when after the ball (s) his legs, his chest and arms leave it, walking and from runs_from m/s on. turn_hold: his body keeps its way so long after the ball (s). carry_most, carry_rate: his hips go over the ground as in the file, at most so far from his place (m, standing and on the run), and how fast they join it (per s).",
+	"side_pass": {
+		"strong_from": 14.0, "aside_from": 15.0, "behind_most": 140.0, "speed_most": 4.2, "lead_min": 0.1,
+		"other_foot": 15.0, "other_foot_keeps": 10.0,
+		"contact": 0.4, "whip": 0.1, "fastest": 1.6, "waits": 0.142, "join_share": 0.65, "join_least": 0.085,
+		"reach_seconds": 0.08, "reach_out": 0.16, "strike_speed": 9.0,
+		"stand_hold": [0.5, 0.1], "turn_hold": 0.35, "carry_most": [0.5, 0.25], "carry_rate": 30.0,
+		"goes_from": 0.3, "goes_to": 1.6, "runs_from": 3.0, "legs_out": [[0.25, 0.5], [0.07, 0.26]], "chest_out": [[0.35, 0.7], [0.25, 0.55]],
+		"ways": [
+			{"degrees": 1.0, "ball": [0.032, 0.493], "stand": [0.210, 0.359], "stand_degrees": 5},
+			{"degrees": 19.7, "ball": [-0.003, 0.472], "stand": [0.165, 0.329], "stand_degrees": 21},
+			{"degrees": 37.8, "ball": [0.001, 0.503], "stand": [0.125, 0.304], "stand_degrees": 37},
+			{"degrees": 54.0, "ball": [0.018, 0.501], "stand": [0.098, 0.286], "stand_degrees": 50}
+		]
+	},
 	"hard_fit_margin": 0.15,
 	"hard_jog": [],
 	"hard_after": [],
@@ -380,6 +395,7 @@
 		"kick_hard_a": {"back": 0, "knee": 0, "high": -14, "hold": 0.24, "arms": 0.4, "lean": 0, "fold": [4, 20, 0.16, 0.46], "bend": 18},
 		"kick_hard_b": {"back": 22, "knee": 25, "high": 12, "hold": 0.16, "arms": 0.6, "lean": 3, "fold": [5, 18, 0.16, 0.45], "bend": 30},
 		"kick_hard_c": {"back": 0, "knee": 0, "high": 0, "out": 24, "out_other": 16, "hold": 0.3, "arms": 0.3, "lean": 0, "fold": [4, 16, 0.16, 0.46], "bend": 14},
+		"pass_side": {"back": 0, "knee": 0, "high": 0, "hold": 0.3, "arms": 0, "lean": 0},
 		"kick_hard_jog": {"back": 0, "knee": 0, "high": 0, "hold": 0.3, "arms": 0, "lean": 0, "fold": [0, -12, 0.2, 0.56]},
 		"kick_curl": {"back": 0, "knee": 0, "high": 8, "out": 8, "out_stand": 26, "out_other": 14, "hold": 0.3, "arms": 0.55, "lean": 3, "fold": [4, 14, 0.16, 0.46], "bend": 14},
 		"kick_placed": {"back": 12, "knee": 16, "high": -26, "hold": 0.16, "arms": 0.85, "lean": -6, "kick_run_through": 0.12, "kick_run_out": 0.38, "fold": [4, 14, 0.15, 0.42], "bend": 30},
@@ -607,6 +623,7 @@
 	"keeper_opens_seconds": 0.12,
 	"throw_far_seconds": 0.9,
 	"kick_seconds": 0.6,
+	"pass_side_seconds": 1.35,
 	"pass_seconds": 0.95,
 	"clip_blend_in": 0.08,
 	"catch_seconds": 0.6,

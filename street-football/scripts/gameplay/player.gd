@@ -199,10 +199,12 @@ func update_look(delta: float, part: float = 1.0) -> void:
 	_animator.pass_long = handling.held_kick.lofted
 	if _animator.pass_held:
 		_animator.windup_side = KickStance.foot(self, "pass_long" if _animator.pass_long else "pass", handling.next_way)
+	_hold_side_pass()
 	if handling.bar_shown():
 		_animator.windup = "kick" if handling.is_charging or handling.held_kick.kind == "clear" else "pass"
 		_animator.windup_amount = handling.bar_value()
-		_animator.windup_side = KickStance.foot(self, _animator.windup, Vector3.ZERO)
+		if _animator.held_way == Vector3.ZERO:
+			_animator.windup_side = KickStance.foot(self, _animator.windup, Vector3.ZERO)
 	# As he is drawn (_show_at): a move can turn him after that, the next picture shows it.
 	_animator.update(delta, motion.velocity, Vector3(sin(_body.rotation.y), 0.0, cos(_body.rotation.y)), motion.turn_rate, motion.top_speed(true))
 	if ball_in_hands and ball != null and _animator.model != null and _animator.throwing():
@@ -215,6 +217,20 @@ func update_look(delta: float, part: float = 1.0) -> void:
 	elif ball != null and ball_in_hands == false and _held_ball:
 		ball.in_hand = Vector3.INF
 	_held_ball = ball_in_hands
+
+
+## PASS is held and he stands: he waits for one of the user's own passes (SidePass), on the foot that will play it. Once he
+## waits so he does not change his mind while the bar fills.
+func _hold_side_pass() -> void:
+	var held := handling.held_pass
+	var had := _animator.held_way != Vector3.ZERO
+	if not _animator.pass_held or _animator.pass_long or held.is_empty() or not had and not SidePass.plays(self, held["way"], held["pace"], 1.0):
+		if not _animator.striking():
+			_animator.held_way = Vector3.ZERO
+		return
+	_animator.windup_side = _side_foot(held["way"])
+	_animator.held_way = held["way"]
+	_animator.held_across = SidePass.across(motion.facing, held["way"], _animator.windup_side)
 
 
 ## The keeper gathers the ball: it comes up to his chest as his back does, not in front of his face (look only).
@@ -237,11 +253,17 @@ func animate(action: String, side: float = 1.0, reach: float = 0.0, lead: float 
 
 ## A kick's movement ("pass", "kick", "chip"...) with the preferred foot, which meets the ball in
 ## `lead` seconds, and goes along `way`. When it has already started (BallHandling), it goes on.
-func animate_kick(action: String, reach: float, lead: float = 0.0, way: Vector3 = Vector3.ZERO) -> void:
+## `asked`: a ground pass as it will leave (SidePass.asked): it may be one of the user's own.
+func animate_kick(action: String, reach: float, lead: float = 0.0, way: Vector3 = Vector3.ZERO, asked: Dictionary = {}) -> void:
 	if lead <= 0.0 and _animator.striking():
 		return
 	var foot := KickStance.foot(self, action, way)
 	var movement := CrossKick.movement(self, action, way)
+	if not asked.is_empty() and SidePass.plays(self, asked["way"], asked["pace"], lead) and _animator.model != null:
+		way = asked["way"]
+		foot = _side_foot(way)
+		movement = SidePass.CLIP
+		_animator.across = SidePass.across(motion.facing, way, foot)
 	if action == HardShot.ACTION:
 		movement = _hard_shot(foot, lead)
 		if team != null:
@@ -252,6 +274,15 @@ func animate_kick(action: String, reach: float, lead: float = 0.0, way: Vector3 
 			lead = HardShot.on_step(movement, lead)
 	_animator.play(action, foot, reach, lead, way)
 	_animator.use_clip(movement)
+	if movement == SidePass.CLIP:
+		_animator.started_lead = SidePass.joins(lead)
+
+
+## The foot for one of the user's own passes: the leg asked for, or the one that sends it across him.
+func _side_foot(way: Vector3) -> float:
+	if handling.kick_foot != 0.0:
+		return signf(handling.kick_foot)
+	return SidePass.foot(motion.facing, way, -1.0 if preferred_foot == "left" else 1.0, _animator.windup_side if _animator.held_way != Vector3.ZERO else 0.0)
 
 
 ## Seconds his last step takes before a hard shot (HardShot) or a cross from the wing (WingCross), from the stride he is in.

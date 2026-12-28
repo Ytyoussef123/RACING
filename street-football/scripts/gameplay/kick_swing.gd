@@ -70,7 +70,7 @@ func ready(player: Player, ctx: MatchContext, action: String, way: Vector3, delt
 	if _wing:
 		# The ball leaves on a whole step of the game, and his look is one step ahead: the foot is there at that very picture.
 		seconds = (ceilf(seconds / delta) + 1.0) * delta
-	player.animate_kick(action, player.flat_distance_to(ctx.ball.position), seconds, way)
+	player.animate_kick(action, player.flat_distance_to(ctx.ball.position), seconds, way, SidePass.asked(player, ctx, true) if action == "pass" else {})
 	return false
 
 

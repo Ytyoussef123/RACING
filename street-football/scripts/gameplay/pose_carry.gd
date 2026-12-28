@@ -55,6 +55,10 @@ var _serial: int = 0
 var _way: Quaternion = Quaternion.IDENTITY
 var _hips_bone: int = 0
 var _body: Vector3 = Vector3.ZERO
+## How far each foot still is from its place while it joins (m).
+var away: Array[float] = [0.0, 0.0]
+## One of the user's own passes (SidePass): the other foot goes to its place by the shortest way, over the ground until it is there.
+var steps_in: bool = false
 
 
 func reset() -> void:
@@ -106,7 +110,9 @@ func finish(delta: float, skeleton: Skeleton3D, bones: Array[int], hips: int, se
 	for i in range(legs.size()):
 		var place := _places[i + 1]
 		var quick := _n("carry_kick_seconds", 0.05) if i == kicking and not starts else seconds
+		place.reach = _n("carry_step_reach", 0.03) if steps_in and i != kicking else -1.0
 		var gap := place.follow(delta, feet[i].origin, starts or goes == i or jumps.has(legs[i][2]), quick, 1.6)
+		away[i] = gap.length()
 		if place.just_started:
 			var turn := _foot_turns[i] * feet[i].basis.get_rotation_quaternion().inverse()
 			_foot_turn_gaps[i] = turn if turn.w >= 0.0 else -turn
@@ -171,6 +177,8 @@ func _foot_between(swung: Transform3D, asked: Transform3D, gap: Vector3, i: int,
 	# It steps over the ground, it does not slide on it.
 	at.y += pow(maxf(0.0, sin(part * PI)), 1.5) * (1.0 - smoothstep(0.12, 0.25, at.y)) \
 		* minf(_n("carry_step_lift", 0.07), Vector2(glide.gap.x, glide.gap.z).length() * 0.7)
+	if steps_in and i != kicking:
+		at.y = maxf(at.y, asked.origin.y + minf(_n("carry_step_lift", 0.07), Vector2(gap.x, gap.z).length() * _n("carry_step_over", 0.5)))
 	var turn := Quaternion.IDENTITY.slerp(_foot_turn_gaps[i], part) * asked.basis.get_rotation_quaternion()
 	var wanted := 0.0 if _swing_leaves(i) else 1.0 - smoothstep(_n("carry_low", 0.12), _n("carry_high", 0.32), minf(at.y, swung.origin.y))
 	# It does not change its mind at once.

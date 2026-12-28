@@ -47,6 +47,8 @@ var foot_under: bool = false
 ## The other foot, standing beside the ball (world, on the ground), how much (0..1).
 var stand_goal: Vector3 = Vector3.ZERO
 var stand_weight: float = 0.0
+## Where it points beside his body (radians, + to his left).
+var stand_turn: float = 0.0
 var _stand_was: float = 0.0
 var _stand_comes: bool = false
 ## The foot that plays the ball is on its way there; how much it was at the last picture.
@@ -256,7 +258,7 @@ func place(delta: float, locals: Array[Quaternion], hips_at: Vector3) -> void:
 		var hip_there := to_world * new_hip
 		if stand_weight > 0.001 and (foot_side < 0.0) != (i == 0):
 			# Flat on the ground, pointing the way he looks.
-			var flat := _s.get_bone_global_rest(leg[2]).basis.orthonormalized()
+			var flat := Basis(Vector3.UP, stand_turn) * _s.get_bone_global_rest(leg[2]).basis.orthonormalized()
 			foot = Basis(foot.get_rotation_quaternion().slerp(flat.get_rotation_quaternion(), stand_weight))
 			var spot := stand_goal - to_world.basis * (flat * _origin[leg[3]]) * 0.5
 			# On its way there it steps over the ground, it does not slide on it.

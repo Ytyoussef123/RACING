@@ -20,9 +20,7 @@ static func pass_ball(handling: BallHandling, player: Player, ctx: MatchContext,
 	elif target != null:
 		kick_velocity = PassTargeting.pass_velocity(player, target, pass_speed(power))
 	else:
-		var speed := by_power(power, _cfg("pass_speed", 13.0), _cfg("pass_power_speed_min", 8.0),
-			_cfg("pass_power_speed_max", 20.0))
-		kick_velocity = aim * speed + Vector3.UP * _cfg("pass_lift", 0.0)
+		kick_velocity = aim * pass_open(power) + Vector3.UP * _cfg("pass_lift", 0.0)
 	var error := player.stat("keeper_kick_error_degrees" if player.is_keeper else "pass_error_degrees", 0.0)
 	if player.ball_in_hands:
 		error *= _cfg("keeper_throw_error_mult", 0.6)
@@ -47,9 +45,7 @@ static func through_ball(handling: BallHandling, player: Player, ctx: MatchConte
 		kick(handling, player, ctx, KickAccuracy.with_error(long_kick, error, ctx), 0.0, target, "pass")
 		return
 	if target == null:
-		var speed := by_power(power, _cfg("through_space_speed", 10.0), _cfg("through_power_speed_min", 7.0),
-			_cfg("through_power_speed_max", 17.0))
-		kick(handling, player, ctx, KickAccuracy.with_error(aim * speed, error, ctx), 0.0, null, "pass")
+		kick(handling, player, ctx, KickAccuracy.with_error(aim * through_open(power), error, ctx), 0.0, null, "pass")
 		return
 	var lane := through_lane(player, target, ctx, power)
 	if lane.is_empty() and mate != null:
@@ -73,6 +69,15 @@ static func through_ball(handling: BallHandling, player: Player, ctx: MatchConte
 ## Speed of a pass to a teammate from the bar (AUTO: by the distance, PassTargeting).
 static func pass_speed(power: float) -> float:
 	return by_power(power, AUTO, _cfg("pass_power_speed_min", 8.0), _cfg("pass_power_speed_max", 20.0))
+
+
+## Speed of a pass and of a through pass to nobody.
+static func pass_open(power: float) -> float:
+	return by_power(power, _cfg("pass_speed", 13.0), _cfg("pass_power_speed_min", 8.0), _cfg("pass_power_speed_max", 20.0))
+
+
+static func through_open(power: float) -> float:
+	return by_power(power, _cfg("through_space_speed", 10.0), _cfg("through_power_speed_min", 7.0), _cfg("through_power_speed_max", 17.0))
 
 
 ## The way between the defenders for a tapped through pass, or {} (held, the bar sets the lead).
