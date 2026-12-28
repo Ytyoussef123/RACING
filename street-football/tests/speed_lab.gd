@@ -25,6 +25,9 @@ var _steps: PackedFloat32Array = []
 var _pictures: PackedFloat32Array = []
 var _began := 0
 var _sums := 0.0
+## What the graphics are asked for (0 without drawing).
+var _calls := 0.0
+var _triangles := 0.0
 ## dump=: every bone of every player at every picture.
 var _dump: FileAccess = null
 var _table: Dictionary = {"a": 1.0, "b": 0.5}
@@ -101,6 +104,8 @@ func _next() -> void:
 	bot.rng.seed = _seeds[_index]
 	_match.set("_input", bot)
 	_match._human = human
+	# As on the phone: the buttons are on the screen.
+	_match._touch.visible = true
 	if _began == 0:
 		_began = Time.get_ticks_usec()
 
@@ -127,6 +132,8 @@ func picture_done() -> void:
 		var from := Time.get_ticks_usec()
 		_sum_of_the_same()
 		_sums += (Time.get_ticks_usec() - from) / 1000.0
+		_calls += Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)
+		_triangles += Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)
 		if _dump != null:
 			var row := _bodies()
 			_dump.store_32(row.size())
@@ -170,7 +177,7 @@ func _report() -> void:
 	var picture: float = _sum(_pictures)["mean"]
 	var even := SUM_MS / one
 	print("SPEED ", JSON.stringify({"step": _sum(_steps), "picture": _sum(_pictures), "steps": _steps.size(),
-		"pictures": _pictures.size(), "sum": snappedf(one, 0.0001), "whole": snappedf(all, 0.001),
+		"pictures": _pictures.size(), "sum": snappedf(one, 0.0001), "whole": snappedf(all, 0.001), "draw calls": int(_calls / count), "triangles": int(_triangles / count),
 		"even": {"step": snappedf(step * even, 0.001), "picture": snappedf(picture * even, 0.001), "engine": snappedf((all - one - picture - step * _steps.size() / count) * even, 0.001)}}))
 	get_tree().quit()
 
