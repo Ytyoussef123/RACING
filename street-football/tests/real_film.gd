@@ -67,7 +67,7 @@ func _stand_file(game: Skeleton3D) -> void:
 	_man.transform = Transform3D.IDENTITY
 	var box := _box(_man)
 	var body := _box(game)
-	var size := body.size.y / box.size.y
+	var size := body.size.y * game.global_basis.get_scale().y / box.size.y
 	var foot := Vector3(box.get_center().x, box.position.y, box.get_center().z) * size
 	var ahead := Basis.looking_at(-Vector3(_way.x, 0.0, _way.z).normalized())
 	_man.global_transform = Transform3D(ahead.scaled(Vector3.ONE * size), Vector3(_look.x, game.global_position.y, _look.z) - ahead * foot)

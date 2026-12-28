@@ -122,11 +122,20 @@ jewels stay. Only the sign of a real brand and stains are removed.
 When the user wants his file as it is, with nothing taken out (Kanderé, 2026-12-28): `tools/players/real_player/make.sh`
 (read its header), after steps 1 to 12, because the light body of the same man gives the weights and throws the shadow.
 
-1. The file must stand on the same bones as `man_N` (in the project files: `football/player-fbx/make_real_model_with_skeleton.py`).
-2. In the steps, give his own places: the heights of his armpits (`TOPS`), the signs and the stains (`j_pictures.py`).
+1. The file must stand on the same bones as `man_N`. With his own Mixamo skeleton: `football/player-fbx/make_real_model_with_skeleton.py`
+   (project files). A file without bones: `football/player-fbx/make_original_fbx.py`, then `0_skeleton.py` (its header; the share of
+   triangles to keep brings him to about 209,000, like the first one).
+2. `REAL_MAN=N tools/players/real_player/make.sh`. His own places are in `men.py`: the heights of his armpits (`TOPS`), whether his
+   shirt has a pattern (`PLAIN`), crumbs of color on plain cloth (`CRUMBS`), where two clothes meet (`FOLDS`). The first man has a
+   maker's sign to take out: `j_pictures.py`; the others go through `j_stains.py`.
 3. `.import` files: the pictures as `man_0_real_photo.png.import` (compressed, high quality), the body with `generate_lods=false`.
-4. `body.json`: `photo_own`, `cloth_hem`, `real_men`, `shadow_bodies`, his `own_looks` if `man_N` has one.
-5. Check: `tests/real_player_test.tscn`, every movement beside the light body, `tests/real_lab.tscn` for the cost.
+4. `body.json`: `photo_own`, `cloth_hem`, `real_men`, `shadow_bodies`, `closed_bodies`, his `own_looks` if `man_N` has one.
+5. A file for Mixamo, if he wants one: `n_fbx.py` (T-pose, 23 bones, sleeves free).
+6. Look, from close: the back in a low light (dents: `a2_slivers.py`), the collar with the arms up, the edge of the shirt and the
+   legs of the shorts with a leg lifted (`tests/real_film.tscn`, `steps_side`, `near=4.4`), beside his file (`file=<his.fbx>`,
+   with or without bones).
+7. Check: `tests/real_player_test.tscn` (add his numbers to `FILES`), every movement beside the light body, `tests/real_lab.tscn`
+   for the cost.
 
 ## Check before showing
 

@@ -1,9 +1,9 @@
 extends Node
-## What the full model of a player (body.json real_men) costs in a match beside his light body: the
-## same match, the same pictures, one body at a time (rendered, not headless):
+## What the full models of the players (body.json real_men) cost in a match beside their light bodies: the
+## same match, the same pictures, one choice at a time (rendered, not headless):
 ##   xvfb-run -a -s "-screen 0 960x432x24" godot --path . --rendering-driver opengl3 --resolution 960x432 \
 ##     res://tests/real_lab.tscn -- body=real court=cage_concrete
-## body: "real" or "light". shadow=own: his shadow thrown by the full model too. out=/tmp/x: also saves pictures.
+## body: "real", "light" or "one" (only the first player's full model). shadow=own: his shadow thrown by the full model too. out=/tmp/x: also saves pictures.
 ## step=20: draws and measures one frame of 20. near=1: the camera stays 4 m beside him. Prints one "REAL LAB {...}" line (measures only: it checks nothing).
 
 const MATCH_SCENE := preload("res://scenes/match/match.tscn")
@@ -43,18 +43,20 @@ func _ready() -> void:
 				_every = int(parts[1])
 			"step":
 				_step = int(parts[1])
-	Settings.real_bodies = _body == "real"
+	Settings.real_bodies = _body != "light"
+	if _body == "one":
+		Config.get_section("body")["real_men"] = {"moussa_kandere": BodyDress.real_man("moussa_kandere")}
 	if _own_shadow:
 		Config.get_section("body")["shadow_bodies"] = {}
 	MatchSetup.test_mode = true
 	MatchSetup.test_seed = 3
 	MatchSetup.home_team_id = SaveGame.MY_CREW_ID
 	MatchSetup.court_id = _court
-	var body := BodyDress.crew_man("moussa_kandere").get_basename()
 	var kept: Array = []
 	var started := Time.get_ticks_usec()
-	for file: String in [".glb", "_photo.png", "_relief.png"]:
-		kept.append(load(body + file))
+	for id: String in ["moussa_kandere", "ilyes_benzerrak", "leon_achterbosch"]:
+		for file: String in [".glb", "_photo.png", "_relief.png"]:
+			kept.append(load(BodyDress.crew_man(id).get_basename() + file))
 	var loaded := Time.get_ticks_usec()
 	var game := MATCH_SCENE.instantiate()
 	add_child(game)
