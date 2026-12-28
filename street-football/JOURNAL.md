@@ -19,6 +19,14 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
+### 2026-12-28 (3): the user's own side passes (a film for him first; no APK until he asks)
+- He made six Mixamo files on his real player ("Soccer Pass" with several directions): passes to the left, straight and to the right **without turning first**. Read: four different movements (0, 20, 38 and 54 degrees), the others are the same mirrored.
+- An extra pass beside today's (his rule: new moves never replace the old ones). It plays for a strong ground pass (14 m/s, a teammate from about 6.5 m on) or one that goes 15 degrees or more to a side, standing, walking or jogging, both legs, every way in between; in our test matches about half of the ground passes. Today's pass stays for short soft passes straight on, at a sprint, first time, and back behind him on the run. Details: `docs/features/passing-and-receiving.md`.
+- His body as in his files (his earlier remarks: "the body is more jetter than you made", "the back you make it a little bit inclined to the front"): back within about 2 degrees of the file standing, at most 14 to 16 degrees on the go (his files: 12 to 16).
+- Look only: the ball leaves at the same picture, the same way, as fast; every shot, cross, lofted pass, volley, run and soft pass is the same to 0.00 mm.
+- Known, as with today's pass: on the run, at some moments of the stride he strikes just as the other foot leaves the ground; walking to a ball a meter ahead his standing foot comes down late and close to the ground.
+- The 31 suites: 0 failures. New suite `tests/side_pass_test`. Branch `claude/side-passes`, from `claude/jogging-shot` (`d185597`). Not tested on a phone.
+
 ### 2026-12-28 (2): the jogging shot no longer leans to the front (in the next version: he said yes at 14:03; no APK until he asks)
 - The user on the film: "that's good... only one thing... the back you make it a little bit inclined to the front... You should not."
 - Measured against his file, picture by picture, both legs. At the ball the back was right (0 degrees). While the leg goes up he tipped 13 to 15 degrees to the front, 5 in his file. Three causes, all ours: he runs on at 3.4 m/s over a foot that stands (his man slows down to 2.2), our limit of the waist held the hips back, and the look at the ball bowed the neck.

@@ -173,7 +173,7 @@ func _open() -> void:
 
 
 ## What is played. Besides CASES, a ground pass any way: to_<degrees to his left, below 0 to his right>, then what is wanted of
-## _run0.4 (how much of the stick, straight ahead), _held (a longer press), _soft (to somebody near), _pc (a computer's player).
+## _run0.4 (how much of the stick, straight ahead), _held (a longer press), _soft (to somebody near), _through (in front of him), _pc (a computer's player).
 func _case(name: String) -> Dictionary:
 	if CASES.has(name):
 		return CASES[name]
@@ -187,6 +187,8 @@ func _case(name: String) -> Dictionary:
 			setup["hold"] = 34
 		elif word == "soft":
 			setup["far"] = 4.0
+		elif word == "through":
+			setup["kind"] = "through"
 		elif word == "pc":
 			setup["pc"] = true
 			setup["hold"] = 1

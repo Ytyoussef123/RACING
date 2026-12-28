@@ -285,6 +285,16 @@ jobs:
             exit 1
           fi
 
+      - name: The user's own passes (headless)
+        run: |
+          godot --headless --path "$PROJECT_DIR" res://tests/side_pass_test.tscn --quit-after 60000 2>&1 | tee side_pass.log
+          grep -E "SIDE PASS |TEST (PASS|FAIL)" side_pass.log || true
+          if ! grep -q "SIDE PASS TESTS DONE: 0 failure" side_pass.log; then
+            echo "::error::The tests of his own passes failed or did not finish (see above)."
+            awk '/SCRIPT ERROR|ERROR:/ && !seen[$0]++' side_pass.log | head -30
+            exit 1
+          fi
+
       - name: Volley form tests (headless)
         run: |
           godot --headless --path "$PROJECT_DIR" res://tests/volley_form_test.tscn --quit-after 6000 2>&1 | tee volley_form.log

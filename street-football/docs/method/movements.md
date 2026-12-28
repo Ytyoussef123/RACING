@@ -125,6 +125,10 @@ We tried five ways. From the best to the worst:
 | The standing foot goes through the ball while it comes down | The hips go aside only at the contact | `hard_aside_from`, `hard_aside_by`: aside before that foot is down |
 | "Before and now" differ by 30 cm although nothing was changed | The standing pose is drawn from a number that changes with the code | `kick_film` always starts from the same pose; then unchanged movements give 0.00 mm |
 | His file and the game on film do not match although the numbers do | The player of the FBX goes on while a picture is drawn | `tests/file_film.gd`: moved by `seek` only |
+| Several files of the same movement in other directions (2026-12-28, side passes) | One clip for each would jump from one to the next | Line them up at the strike, measure where the ball and the standing foot are in each: when these places are close, mix the two neighbours for every way in between |
+| His legs run on while his chest finishes the movement, and he bows to the front | The spine turns with the hips under it | Keep the chest's own turn and the line hips to neck (`ModelBody._turn_back`) |
+| Now and then the standing foot stands 20 cm beside its place, one film is right, the next is not | `FootHold` caught it on its way (low and slow enough) | Hold it only once its join is over (`PoseCarry.away`). Measure many cases in a row, on the three men: one case alone did not show it |
+| A person's kick has no time for the backswing | 8 pictures between the finger and the ball | Wait in the pose just before the whip while the button is held, start there, join fast |
 
 **Before the game is sold:** the DeepMotion clips (`pass_long`, `cross_run`, `cross_wing`, `receive_front`) come
 from the free plan, not for commercial use. Make them again with a paid plan, or go back to the older clips.
