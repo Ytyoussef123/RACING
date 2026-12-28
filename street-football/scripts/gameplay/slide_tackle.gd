@@ -15,6 +15,9 @@ var _time: float = INF
 var _way: Vector3 = Vector3.ZERO
 var _far: float = 0.0
 var _ahead: Vector3 = Vector3.ZERO
+## How far he is shown to the side of the leg he stretches (m).
+var _aside: float = 0.0
+var _side: float = 1.0
 
 
 ## Whether a slide begun at `speed` (m/s) is this one.
@@ -44,6 +47,8 @@ func update(delta: float, a: PlayerAnimator, model: ModelBody, velocity: Vector3
 	var speed := Vector2(velocity.x, velocity.z).length()
 	if a.action_time < _time:
 		_ahead = Vector3.ZERO
+		_aside = 0.0
+		_side = a.side
 		moment = at(a.action_time)
 		_way = Vector3(velocity.x, 0.0, velocity.z).normalized()
 		_far = clampf(speed / float(_n("full_speed", 7.8)), 0.0, 1.0)
@@ -55,6 +60,7 @@ func update(delta: float, a: PlayerAnimator, model: ModelBody, velocity: Vector3
 	_time = a.action_time
 	model.clip_at = moment
 	_go_to_ball(delta, a, model.place())
+	_go_beside(delta, a, model.place())
 	a.action_duration = 9.0
 	var runs := smoothstep(float(_n("stands_under", 0.6)), float(_n("runs_on", 2.5)), speed)
 	if moment >= lerpf(float(_n("ends", 1.72)), float(_n("ends_runs", 1.42)), runs):
@@ -73,6 +79,25 @@ func _go_to_ball(delta: float, a: PlayerAnimator, place: Vector3) -> void:
 		var to := Vector3(a.ball_at.x - place.x, 0.0, a.ball_at.z - place.z)
 		wanted = to.normalized() * clampf(to.length() - float(_n("leg_reach", 1.1)), 0.0, float(_n("ahead_most", 0.3)))
 	_ahead = _ahead.lerp(wanted, 1.0 - exp(-delta * float(_n("ahead_rate", 16.0) if a.slide_wins else _n("ahead_back", 3.0))))
+
+
+## Behind a man who runs away with the ball he slides beside him, not into his legs: the ball is a little to the side he goes
+## down on, and his leg reaches across to it. Once it is beside or behind him he stays on his line, and comes back to his place as he gets up.
+func _go_beside(delta: float, a: PlayerAnimator, place: Vector3) -> void:
+	var to := Vector3(a.ball_at.x - place.x, 0.0, a.ball_at.z - place.z)
+	var rate := float(_n("beside_back", 3.0))
+	var wanted := 0.0
+	if a.sliding:
+		rate = float(_n("beside_rate", 8.0))
+		wanted = _aside
+		if a.ball_known and not a.slide_wins and to.length() < float(_n("ball_near", 5.0)) and to.dot(_way) > float(_n("foot_ahead_from", 0.35)):
+			wanted = clampf(to.dot(_right()) * _side + float(_n("beside", 0.3)), 0.0, float(_n("beside_most", 0.35)))
+			wanted *= smoothstep(0.0, float(_n("beside_from", 2.0)), a.ball_speed.dot(_way))
+	_aside = lerpf(_aside, wanted, 1.0 - exp(-delta * rate))
+
+
+func _right() -> Vector3:
+	return Vector3(-_way.z, 0.0, _way.x)
 
 
 ## How much the stretched foot goes to the ball `away` from him (flat): `usual` in reach, all the way once it is won, not at all
@@ -98,7 +123,7 @@ func stands() -> bool:
 func shift() -> Vector3:
 	var goes: Array = _n("behind_from", [0.6, 1.05])
 	var comes: Array = _n("behind_to", [1.12, 1.5])
-	return _ahead - _way * _far * float(_n("behind", 0.3)) * smoothstep(float(goes[0]), float(goes[1]), moment) * (1.0 - smoothstep(float(comes[0]), float(comes[1]), moment))
+	return _ahead + _right() * _aside * _side - _way * _far * float(_n("behind", 0.3)) * smoothstep(float(goes[0]), float(goes[1]), moment) * (1.0 - smoothstep(float(comes[0]), float(comes[1]), moment))
 
 
 ## The moment of the recording `time` seconds after the button while he slides: "clock" gives [seconds, moment]..., without a
