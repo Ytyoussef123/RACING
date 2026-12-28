@@ -82,9 +82,9 @@ func update(delta: float, speed: float, forward: float, sideways: float, facing:
 	_stance.update(delta, _a, limbs, _model.place(), facing, velocity)
 	_cut.update(delta, _a, _model, facing, velocity)
 	_slide.update(delta, _a, _model, velocity)
-	limbs.drops = not SlideTackle.playing(_a) or _slide.stands()
+	limbs.drops = not SlideTackle.playing(_a)
 	if SlideTackle.playing(_a):
-		limbs.shift = _slide.behind()
+		limbs.shift = _slide.shift()
 	var behind := _follow_way(delta, facing)
 	_model.turn(_stance.turn + _steady(delta, facing) + _cut.back.turn + behind + _chase_turn(delta, facing))
 	# His legs go where he runs, from the way his body is shown.
@@ -328,9 +328,11 @@ func _slide_to_ball(limbs: LimbPlacer) -> void:
 		var away := Vector3(_a.ball_at.x - _model.place().x, 0.0, _a.ball_at.z - _model.place().z)
 		_contact_at = _a.ball_at
 		wanted = (1.0 - smoothstep(_n("slide_foot_near", 0.95), _n("slide_foot_far", 1.7), away.length())) * smoothstep(0.0, 0.18, _a.action_time)
+		if SlideTackle.playing(_a):
+			wanted = _slide.foot_goes(_a, away, wanted)
 	limbs.foot_follows = _a.slide_took >= 0.0
 	# It goes there and comes back as a leg does, not at once.
-	_slide_weight = move_toward(_slide_weight, wanted, _last_step * (_n("slide_foot_rate", 7.0) if wanted > _slide_weight else _n("slide_foot_out_rate", 3.5)))
+	_slide_weight = move_toward(_slide_weight, wanted, _last_step * (_slide.foot_rate(_a) if wanted > _slide_weight else _n("slide_foot_out_rate", 3.5)))
 	limbs.foot_weight = smoothstep(0.0, 1.0, _slide_weight)
 	limbs.foot_goal = _contact_at
 

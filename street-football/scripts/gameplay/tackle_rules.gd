@@ -23,7 +23,7 @@ static func attempt(tackler: Player, ctx: MatchContext, slide: bool = true) -> b
 	var speed := Steering.flat(tackler.motion.velocity).length()
 	var running := speed >= _cfg("slide_run_speed", 2.5)
 	if SlideTackle.plays(speed):
-		tackler.animate("tackle_run", SlideTackle.leg(tackler, ball.position), 0.0, 0.0, SlideTackle.CLIP)
+		tackler.animate("tackle_run", SlideTackle.leg(tackler, ball.position, tackler.leg_coming(0.1)), 0.0, 0.0, SlideTackle.CLIP)
 	else:
 		tackler.animate("tackle_run" if running else "tackle")
 	tackler.start_slide(_cfg("slide_seconds", 0.8), maxf(speed * _cfg("slide_speed_mult", 1.2), _cfg("slide_min_speed", 4.5)))

@@ -14,6 +14,7 @@ var moment: float = 0.0
 var _time: float = INF
 var _way: Vector3 = Vector3.ZERO
 var _far: float = 0.0
+var _ahead: Vector3 = Vector3.ZERO
 
 
 ## Whether a slide begun at `speed` (m/s) is this one.
@@ -26,16 +27,13 @@ static func playing(a: PlayerAnimator) -> bool:
 
 
 ## The leg he stretches (+1 right, -1 left): he goes down on the side of the ball and reaches across with the leg that is
-## farther from it, as in the files; a ball straight ahead is for his good foot.
-static func leg(tackler: Player, ball: Vector3) -> float:
-	var good := -1.0 if tackler.preferred_foot == "left" else 1.0
+## farther from it, as in the files. For a ball straight ahead, or far away: the leg that comes forward in his stride (`coming`).
+static func leg(tackler: Player, ball: Vector3, coming: float) -> float:
 	var way := Steering.flat(tackler.motion.velocity)
 	way = way.normalized() if way.length() > 0.5 else tackler.motion.facing
 	var to := Steering.flat(ball - tackler.position)
-	if to.length() > float(_n("ball_near", 5.0)):
-		return good
 	var to_right := to.dot(Vector3(-way.z, 0.0, way.x))
-	return good if absf(to_right) < float(_n("ahead", 0.15)) else -signf(to_right)
+	return coming if absf(to_right) < float(_n("ahead", 0.15)) or to.length() > float(_n("ball_near", 5.0)) else -signf(to_right)
 
 
 ## Every picture while it plays, before the pose. `speed`: how fast he goes now.
@@ -45,6 +43,7 @@ func update(delta: float, a: PlayerAnimator, model: ModelBody, velocity: Vector3
 		return
 	var speed := Vector2(velocity.x, velocity.z).length()
 	if a.action_time < _time:
+		_ahead = Vector3.ZERO
 		moment = at(a.action_time)
 		_way = Vector3(velocity.x, 0.0, velocity.z).normalized()
 		_far = clampf(speed / float(_n("full_speed", 7.8)), 0.0, 1.0)
@@ -55,6 +54,7 @@ func update(delta: float, a: PlayerAnimator, model: ModelBody, velocity: Vector3
 		moment += delta * lerpf(float(_n("up_rate", 1.15)), float(_n("up_rate_runs", 1.7)), smoothstep(0.5, float(_n("runs_on", 2.5)), speed))
 	_time = a.action_time
 	model.clip_at = moment
+	_go_to_ball(delta, a, model.place())
 	a.action_duration = 9.0
 	var runs := smoothstep(float(_n("stands_under", 0.6)), float(_n("runs_on", 2.5)), speed)
 	if moment >= lerpf(float(_n("ends", 1.72)), float(_n("ends_runs", 1.42)), runs):
@@ -65,6 +65,29 @@ func update(delta: float, a: PlayerAnimator, model: ModelBody, velocity: Vector3
 			model.meet_stride(velocity.normalized(), delta)
 
 
+## The ball is won and still out of his foot's reach (the rule takes a ball farther than a leg is long): his body is shown a
+## little nearer to it until the foot has met it, then comes back to its place.
+func _go_to_ball(delta: float, a: PlayerAnimator, place: Vector3) -> void:
+	var wanted := Vector3.ZERO
+	if a.slide_wins and a.ball_known:
+		var to := Vector3(a.ball_at.x - place.x, 0.0, a.ball_at.z - place.z)
+		wanted = to.normalized() * clampf(to.length() - float(_n("leg_reach", 1.1)), 0.0, float(_n("ahead_most", 0.3)))
+	_ahead = _ahead.lerp(wanted, 1.0 - exp(-delta * float(_n("ahead_rate", 16.0) if a.slide_wins else _n("ahead_back", 3.0))))
+
+
+## How much the stretched foot goes to the ball `away` from him (flat): `usual` in reach, all the way once it is won, not at all
+## to a ball that is beside or behind him: the carrier has gone past him with it.
+func foot_goes(a: PlayerAnimator, away: Vector3, usual: float) -> float:
+	if a.slide_wins:
+		return 1.0
+	return usual * smoothstep(float(_n("foot_ahead_from", 0.35)), float(_n("foot_ahead_to", 0.6)), away.dot(_way))
+
+
+## How fast it goes there (shares a second).
+func foot_rate(a: PlayerAnimator) -> float:
+	return float(_n("foot_rate_won", 10.0)) if a.slide_wins and playing(a) else float(Config.get_value("animation", "slide_foot_rate", 7.0))
+
+
 ## His feet are on the ground again.
 func stands() -> bool:
 	return moment > float(_n("feet_from", 1.15))
@@ -72,10 +95,10 @@ func stands() -> bool:
 
 ## He is shown a little behind his place at the end of the slide and comes back to it as he gets up: his body goes on over
 ## the foot that stands, as in the recording, while the player has stopped (world, flat).
-func behind() -> Vector3:
+func shift() -> Vector3:
 	var goes: Array = _n("behind_from", [0.6, 1.05])
 	var comes: Array = _n("behind_to", [1.12, 1.5])
-	return -_way * _far * float(_n("behind", 0.3)) * smoothstep(float(goes[0]), float(goes[1]), moment) * (1.0 - smoothstep(float(comes[0]), float(comes[1]), moment))
+	return _ahead - _way * _far * float(_n("behind", 0.3)) * smoothstep(float(goes[0]), float(goes[1]), moment) * (1.0 - smoothstep(float(comes[0]), float(comes[1]), moment))
 
 
 ## The moment of the recording `time` seconds after the button while he slides: "clock" gives [seconds, moment]..., without a

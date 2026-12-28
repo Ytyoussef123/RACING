@@ -173,6 +173,7 @@ func update_look(delta: float, part: float = 1.0) -> void:
 	_animator.guarding = intent.match_up_held and intent.face.length() > 0.1
 	_animator.sliding = slide_time > 0.0
 	_animator.slide_took = slide_took
+	_animator.slide_wins = slide_wins != null
 	_animator.ball_known = ball != null
 	_animator.team = team
 	_animator.rival = _contact_way if _contact_left > 0.0 and down_time <= 0.0 else Vector3.ZERO
@@ -262,6 +263,11 @@ func last_step(action: String, way: Vector3, usual: float) -> float:
 	if action == WingCross.ACTION:
 		return _animator.model.wing_step(foot)
 	return _animator.model.hard_step(_hard_shot(foot, usual) if action == HardShot.ACTION else action, foot)
+
+
+## The leg (+1 right, -1 left) that will come forward in his stride `seconds` from now.
+func leg_coming(seconds: float) -> float:
+	return 1.0 if _animator.model == null else _animator.model.swinging_foot(seconds)
 
 
 ## The recorded movement he is playing (body.json model_clips).
