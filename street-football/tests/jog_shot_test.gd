@@ -15,8 +15,11 @@ const WAIT_MOST := 23
 const AIR_MOST := 20
 ## Degrees between his chest and upper arms and the recording at the strike, seen from the hips.
 const BODY_MOST := 6.0
-## In his file 6 (back 9) degrees at most until the leg is up; the first version tipped 15.
-const LEAN_MOST := 10.5
+## Degrees to the front at most. In his file: foot to neck 6 while the leg goes up (the first version tipped 15), and until he
+## runs again hips to neck 11, chest to neck 52.
+const LEAN_MOST := 8.0
+const BACK_MOST := 9.0
+const UPPER_MOST := 49.0
 const PARTS: Array[String] = ["Hips", "LeftHand", "RightHand", "LeftLeg", "RightLeg", "LeftFoot", "RightFoot"]
 
 var _failures := 0
@@ -81,10 +84,13 @@ func _check_shot(name: String) -> void:
 	# How far he leans to the front while the leg goes up: from the standing foot to the neck, and from the hips to the neck.
 	var lean := 0.0
 	var back := 0.0
-	for f in range(1, 15):
-		lean = maxf(lean, _forward(rows[f], stands + "Foot", "Neck"))
+	var upper := 0.0
+	for f in range(1, 36):
+		if f < 15:
+			lean = maxf(lean, _forward(rows[f], stands + "Foot", "Neck"))
 		back = maxf(back, _forward(rows[f], "Hips", "Neck"))
-	print("JOG SHOT %s: foot %.0f cm from the ball, standing foot down %s, jolt %.1f m/s, %d pictures after the finger, %d in the air, body %.0f degrees from the file, leans %.0f degrees to the front (back %.0f)" % [name, miss * 100.0, planted, jolt, wait, air, off, lean, back])
+		upper = maxf(upper, _forward(rows[f], "Spine2", "Neck"))
+	print("JOG SHOT %s: foot %.0f cm from the ball, standing foot down %s, jolt %.1f m/s, %d pictures after the finger, %d in the air, body %.0f degrees from the file, leans %.0f degrees to the front (back %.0f, upper back %.0f)" % [name, miss * 100.0, planted, jolt, wait, air, off, lean, back, upper])
 	_test(name + "_is_his_shot", shown == [SHOT])
 	_test(name + "_foot_on_the_ball", absf(miss) < MISS_MOST + 0.03)
 	_test(name + "_stands_beside_it", planted)
@@ -92,7 +98,7 @@ func _check_shot(name: String) -> void:
 	_test(name + "_leaves_in_time", wait <= WAIT_MOST)
 	_test(name + "_lands_soon", air <= AIR_MOST)
 	_test(name + "_body_of_the_file", off < BODY_MOST)
-	_test(name + "_not_tipped_to_the_front", lean < LEAN_MOST and back < LEAN_MOST)
+	_test(name + "_not_tipped_to_the_front", lean < LEAN_MOST and back < BACK_MOST and upper < UPPER_MOST)
 
 
 ## How far his chest and upper arms are turned from the recording at the strike, seen from the hips (degrees, the most).
