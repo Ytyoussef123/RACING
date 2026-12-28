@@ -75,5 +75,6 @@ func _shadow(real: ModelBody, light: ModelBody) -> void:
 		if one.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
 			shades.append(one)
 	_test("the lighter body throws his shadow", shades.size() == light._meshes.size() and shades[0].mesh == light._meshes[0].mesh)
+	_test("his inside is not drawn", (real._meshes[0].material_override as ShaderMaterial).shader.code.contains("cull_back"))
 	_test("he throws none himself", real._meshes.all(func(m: MeshInstance3D) -> bool: return m.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF))
 	_test("today's body still throws its own", light._meshes.all(func(m: MeshInstance3D) -> bool: return m.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_ON))

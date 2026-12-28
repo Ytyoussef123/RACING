@@ -132,7 +132,9 @@ func wear(meshes: Array[MeshInstance3D], body: String) -> void:
 	_photo = is_photo(body)
 	var which := clampi(body.get_basename().right(1).to_int(), 0, HEADS.size() - 1)
 	_material = ShaderMaterial.new()
-	_material.shader = PHOTO_SHADER if _photo else SHADER
+	_material.shader = SHADER
+	if _photo:
+		_material.shader = _closed_shader() if (_cfg("closed_bodies", []) as Array).has(body.get_file().get_basename()) else PHOTO_SHADER
 	for key: String in CLOTH:
 		_material.set_shader_parameter(key, float(_cfg(CLOTH[key][0], CLOTH[key][1])))
 	for key: String in TEXTURES:
@@ -161,6 +163,18 @@ func wear(meshes: Array[MeshInstance3D], body: String) -> void:
 		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		if mesh.name.begins_with("hair_"):
 			_hair_meshes.append(mesh)
+
+
+static var _closed: Shader = null
+
+
+## The shader of the photographed men without the triangles that look away from the camera: a full model is closed
+## everywhere, so nobody sees its inside, and half of its triangles need not be drawn (body.json closed_bodies).
+static func _closed_shader() -> Shader:
+	if _closed == null:
+		_closed = Shader.new()
+		_closed.code = PHOTO_SHADER.code.replace("cull_disabled", "cull_back")
+	return _closed
 
 
 func set_look(player_id: String, skin: Color, hair: Color, style: String, boots: Color) -> void:

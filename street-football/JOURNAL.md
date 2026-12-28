@@ -19,6 +19,14 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
+### 2026-12-28 (3): the user's full model of his striker, in the match (waits for his yes; no APK until he asks)
+- He was offered a lighter version of the model he uses in Mixamo and refused: "why you will decrease the quality?... I want to use this player version also". So `man_0_real` is his file as it is: every point, every triangle, every pixel, on the bones of today's body. Today's body stays; he chooses in Settings ("Kanderé's model").
+- Three things are not as in his file, all needed in a match: the sleeves are cut free under the arms (they stretched like wings), the maker's sign on the shoes and stains on the shirt are plain, the picture has room around its pieces (white dots from afar). Details: `docs/features/player-body-and-animation.md`.
+- 68 situations on both bodies: 0.00 mm between the bones. All the shots (old, A, B, C, jogging), the curled shot, chip, volleys, passes, crosses, moves, tackles, falls and celebrations looked at from several sides.
+- Cost: a picture of the match has 386,000 triangles instead of 194,000. It would have been 578,000: the light body now throws his shadow (`shadow_twin.gd`). Half of his triangles look away from the camera and are no longer colored (`closed_bodies`). 38 MB more on the graphics chip, about 21 MB more in the APK, same work in script. Measured on a computer, not on a phone: he has the "Show FPS" switch to compare both bodies.
+- The 31 suites: 0 failures. New suite `tests/real_player_test`, new tools `tests/real_lab`, `tests/real_film`, `tools/players/real_player/`.
+- Branch `claude/detailed-player`, on top of `claude/jogging-shot` (d185597). `claude/detailed-player-look` is the same with `claude/player-look` joined: his curls, folds and shine only show with those colors, so the two belong together.
+
 ### 2026-12-28 (2): the jogging shot no longer leans to the front (in the next version: he said yes at 14:03; no APK until he asks)
 - The user on the film: "that's good... only one thing... the back you make it a little bit inclined to the front... You should not."
 - Measured against his file, picture by picture, both legs. At the ball the back was right (0 degrees). While the leg goes up he tipped 13 to 15 degrees to the front, 5 in his file. Three causes, all ours: he runs on at 3.4 m/s over a foot that stands (his man slows down to 2.2), our limit of the waist held the hips back, and the look at the ball bowed the neck.
