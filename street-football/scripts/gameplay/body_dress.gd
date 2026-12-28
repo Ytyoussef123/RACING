@@ -30,6 +30,8 @@ const CLOTH := {"fold_slope": ["cloth_fold_slope", 0.9], "fold_shade": ["cloth_f
 	"skin_glow": ["skin_glow", 0.35], "skin_light": ["skin_light", 0.6], "cloth_light": ["cloth_light", 0.85], "glove_thick": ["glove_thick", 0.005],
 	"blink_period": ["blink_period", 3.7], "blink_seconds": ["blink_seconds", 0.16]}
 
+static var _closed: Shader = null
+
 var _material: ShaderMaterial
 var _photo: bool = false
 var _sway: ClothSway = ClothSway.new()
@@ -125,7 +127,9 @@ func wear(meshes: Array[MeshInstance3D], body: String) -> void:
 	_photo = is_photo(body)
 	var which := clampi(body.get_basename().right(1).to_int(), 0, HEADS.size() - 1)
 	_material = ShaderMaterial.new()
-	_material.shader = PHOTO_SHADER if _photo else SHADER
+	_material.shader = SHADER
+	if _photo:
+		_material.shader = _closed_shader() if (_cfg("closed_bodies", []) as Array).has(body.get_file().get_basename()) else PHOTO_SHADER
 	for key: String in CLOTH:
 		_material.set_shader_parameter(key, float(_cfg(CLOTH[key][0], CLOTH[key][1])))
 	for key: String in TEXTURES:
@@ -156,6 +160,15 @@ func wear(meshes: Array[MeshInstance3D], body: String) -> void:
 		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		if mesh.name.begins_with("hair_"):
 			_hair_meshes.append(mesh)
+
+
+## The shader of the photographed men without the triangles that look away from the camera: a full model is closed
+## everywhere, so nobody sees its inside, and half of its triangles need not be drawn (body.json closed_bodies).
+static func _closed_shader() -> Shader:
+	if _closed == null:
+		_closed = Shader.new()
+		_closed.code = PHOTO_SHADER.code.replace("cull_disabled", "cull_back")
+	return _closed
 
 
 func set_look(player_id: String, skin: Color, hair: Color, style: String, boots: Color) -> void:
