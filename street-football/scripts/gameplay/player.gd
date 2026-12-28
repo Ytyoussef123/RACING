@@ -76,6 +76,10 @@ var _contact_left: float = 0.0
 var _contact_way: Vector3 = Vector3.ZERO
 ## Led by GoalCelebration: he goes at this speed whatever his intent, his movement does the rest.
 var led: bool = false
+## The way he faces at the end of the step he is led (ZERO: as before).
+var _led_way: Vector3 = Vector3.ZERO
+## He and a teammate hold each other (CelebrationGroup): their bodies are not pushed apart.
+var held: bool = false
 ## What his arms do after a goal (CheerArms): "open" on the run, "up", "clap", "pat" (his hand on somebody),
 ## or "" for nothing special; and the point his hand goes to.
 var gesture: String = ""
@@ -481,6 +485,7 @@ func reset_to(ground_position: Vector3, facing: Vector3) -> void:
 	slide_wins = null
 	down_time = 0.0
 	led = false
+	held = false
 	gesture = ""
 	_watching = false
 	_animator.reset()
@@ -505,6 +510,10 @@ func move(delta: float, court: CourtData, dribbling: bool) -> void:
 		return
 	if led:
 		motion.turn_rate = 0.0
+		if _led_way != Vector3.ZERO:
+			# He leans into his curve, not into a movement he makes with others.
+			motion.turn_rate = 0.0 if held else motion.facing.signed_angle_to(_led_way, Vector3.UP) / maxf(0.001, delta)
+			motion.facing = _led_way
 		position += motion.velocity * delta
 		clamp_to_court(court)
 		_update_visual()
@@ -573,15 +582,17 @@ func start_slide(seconds: float, speed: float) -> void:
 	slide_took = -1.0
 
 
-## GoalCelebration moves him: `velocity` until the next call (reset_to ends it).
-func lead(velocity: Vector3) -> void:
+## GoalCelebration moves him: `velocity` until the next call (reset_to ends it). `way`: he turns to face it (ZERO: he does not turn).
+func lead(velocity: Vector3, way: Vector3 = Vector3.ZERO) -> void:
 	led = true
 	motion.velocity = velocity
+	_led_way = way
 
 
 ## He is his own again after lead(), and the movement he was playing ends: he goes on from the pose he is in.
 func release() -> void:
 	led = false
+	held = false
 	_animator.end_action()
 
 

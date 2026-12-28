@@ -185,7 +185,7 @@ func update(delta: float, speed: float, forward: float, sideways: float, facing:
 	_model.kicking = _a.side if _shape.swinging or _a.striking() else 0.0
 	_arms.update(delta, _a, limbs, _model.place(), _model.way())
 	# With a ball on his chest his head does what it does in the recording.
-	_head.update(delta, _a, _model.place(), _model.way(), loose.has(_a.action) or _a.action == ChestTouch.ACTION)
+	_head.update(delta, _a, _model.place(), _model.way(), loose.has(_a.action) or _a.action == ChestTouch.ACTION or _model.keeps(_a.clip, "own_head"))
 	limbs.look_yaw = _head.yaw
 	limbs.look_pitch = _head.pitch
 	limbs.look_hold = _head.hold

@@ -15,6 +15,8 @@ extends RefCounted
 ## body, and brings the foot or the hands to the ball.
 ## Files and numbers: data/config/body.json (model_*), data/config/animation.json (model_clip_*).
 
+## The name of the body he wears (its file, places.json).
+var worn: String = ""
 var _model: Node3D
 var _skeleton: Skeleton3D
 var _bones: Dictionary = {}
@@ -145,6 +147,7 @@ func build(parent: Node3D, height: float, human: String = "") -> bool:
 		return false
 	_model = scene.instantiate()
 	parent.add_child(_model)
+	worn = human.get_file().get_basename() if is_human else ""
 	# The ball exported with the movements is not part of the player.
 	var ball := _model.find_child("Ballon", true, false)
 	if ball != null:
@@ -249,6 +252,12 @@ func shoulder_toward(from: Vector3) -> Vector3:
 func hand(side: float) -> Vector3:
 	var pose := _skeleton.global_transform * _skeleton.get_bone_global_pose(_bones["RightHand" if side > 0.0 else "LeftHand"])
 	return pose.origin + pose.basis.orthonormalized().y * float(_cfg("model_hand_ball", 0.14))
+
+
+## His arms have been moved after apply() (TogetherHands): the helper bones follow.
+func rejoin() -> void:
+	if _joints != null:
+		_joints.finish()
 
 
 ## How high the bottom of his neck is (world), as he was last drawn.

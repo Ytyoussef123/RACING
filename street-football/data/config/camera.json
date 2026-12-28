@@ -6,10 +6,14 @@
 		"wide": {"pitch_degrees": 30.0, "distance": 33.0, "fov": 32.0, "z_follow_factor": 0.35}
 	},
 	"default_preset": "normal",
-	"_close_up": "While a goal is celebrated: distance x close_up_distance, the scorer is followed across the court as well (close_up_z_follow); close_up_seconds to go there.",
-	"close_up_distance": 0.62,
-	"close_up_z_follow": 0.85,
-	"close_up_seconds": 1.3,
+	"_party": "A goal is celebrated (CelebrationCamera): starts seconds after the goal the camera comes down in down_seconds to distance meters from the place where the scorer stops, height meters above the ground, beside_degrees beside where he looks and never more than side_most_degrees from the near side; there it turns by turn_degrees a second. With his teammates around him: group_distance. It looks at look_share of the height of his neck (look_lowest at least). When they leave it goes up again in up_seconds. wall_room: how far it stays from the walls.",
+	"party": {
+		"starts": 0.45, "down_seconds": 1.7, "up_seconds": 1.6,
+		"distance": 3.6, "group_distance": 4.4, "height": 1.05, "fov": 32.0,
+		"beside_degrees": 18.0, "side_most_degrees": 60.0, "turn_degrees": 5.0,
+		"look_share": 0.86, "look_lowest": 0.8, "look_seconds": 0.35, "follow_rate": 2.0, "distance_rate": 2.2,
+		"wall_room": 0.6, "wall_cost": 2.0
+	},
 	"_follow": "The camera follows the point where the ball will be in look_ahead_seconds. It stays still while that point is within free_room_share x distance of the middle of the picture (normal view: 2 m), then goes with it softly, in about follow_seconds.",
 	"follow_seconds": 0.45,
 	"free_room_share": 0.075,
