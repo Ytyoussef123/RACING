@@ -19,16 +19,21 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
-### 2026-12-28 (9): the next version, everything he said yes to in one (branch `claude/next-version`; no APK until he asks)
-- The user, 17:55, to the small chips, the side passes and the curl to both posts: "Oui, les trois". Joined with his real player, the new colors, the jogging shot, the pitch sizes, the snow pitch and My Team (`claude/detailed-player-look` 34a1bc4). **New work starts from this branch.** Not in it: his slide tackle (waits for his yes) and his chest control.
-- Nothing changed from the films he saw: 68 situations, several strides, both legs, his three men and the detailed one, each against the branch it was filmed on: 0.00 mm between the joints, the same ball.
-- Who wins when two moves want the same button: 4,410 ways of asking for a kick, each plays what its own branch plays (new tool `tests/which_kick_lab`). On the ground his side passes and today's pass, in the air his small chips and the crosses: they never meet. 20 cases of one kick asked over another: as before.
-- Corrected: since the small chips every shot asked for two numbers that were not written (`hard_lead`, `hard_land_phase`): a debug build, as the APK is, wrote a warning each time. New check in `shot_types_test`.
+### 2026-12-28 (9): version 0.9.20 (code 29), everything he said yes to in one, APK asked for at 19:39 (branch `claude/next-version`)
+- The user: "Oui, les trois" (17:55: small chips, side passes, curl to both posts), "Oui, mets-le" (18:59: his slide tackle), "Oui, ajoute-le" (19:31: his chest control), then "Once you finish generate the apk" (19:39). Joined with his real player, the new colors, the jogging shot, the pitch sizes, the calmer sprint, the snow pitch and My Team (`claude/detailed-player-look` 34a1bc4). **New work starts from this branch.** Not in it: what comes out of his UFL video (turning, calmer play).
+- Nothing changed from the films he saw: 68 situations of kicks and runs, several strides, both legs, his three men and the detailed one, each against the branch it was filmed on: 0.00 mm between the joints, the same ball; the 11 staged tackles and the balls on the chest: the same numbers as on their branches.
+- Who wins when two moves want the same button: 4,410 ways of asking for a kick, each plays what its own branch plays (new tool `tests/which_kick_lab`). On the ground his side passes and today's pass, in the air his small chips and the crosses: they never meet.
+- **Moves that meet for the first time**, one asked just before or after the other (about 700 cases; how far a joint changes its speed in one picture). Found and corrected:
+  - Getting up from a slide (either one), a side pass or a small chip began from his feet and a foot jumped: until he stands the pass is today's (`Player.in_a_slide`). No chest control there either.
+  - TACKLE 0.4 s after a small chip or the jogging shot: his body jumped 1 m in one picture (since the jogging shot). His hips are up to 1 m behind his place then, and `PoseCarry` took that for a restart: now his place tells, not his hips.
+  - Since the small chips every shot asked for two numbers that were not written (`hard_lead`, `hard_land_phase`): a debug build, as the APK is, wrote a warning each time.
+  - New checks for the three in `slide_tackle_test` and `shot_types_test`; they fail without the corrections.
 - `motions.glb` changed on two branches: joined number for number with the new `tools/players/join_moves.py`, without the user's files.
-- 33 suites: 0 failures. `balance_lab`, 24 matches: person 1.58 goals (1.25 before), computer 0.42 (0.46): no clear change. Scripts: 7.6 ms a picture on a computer (7.8 before).
+- 35 suites: 0 failures (six test matches: 1.8 goals and 6.0 shots a match). The build has 60 minutes now (30 before), the suites take longer.
+- `balance_lab`, 24 matches, before the tackle and the chest: person 1.58 goals (1.25 before), computer 0.42 (0.46): no clear change. Scripts: 7.6 ms a picture on a computer (7.8 before).
 - Not tested on a phone.
 
-### 2026-12-28 (8): control with the chest, from the user's two "Receive" files (waits for his yes; no APK)
+### 2026-12-28 (8): control with the chest, from the user's two "Receive" files (in 0.9.20: he said "Oui, ajoute-le" at 19:31)
 - He made two Mixamo files on his own player and wrote: "Cette animation, c'est pour receiving the ball et une balle centree... un petit peu de devant ou un petit peu du cote... C'est avec le chest". The second file is the first one mirrored.
 - A crossed or long ball that comes from the front or from a side is taken on the chest and drops a step in front of him, where he goes on with it. One more control: the raised foot stays for short balls, balls from behind, a sprint, an opponent near the place; the ground controls stay.
 - Checked beside his file at every picture on his detailed player: back, chest, arms, head, both sides, standing, walking, running; ball on the skin of his chest on four bodies. Faults found and fixed before he saw it: the ball went through the front knee; on the run it went into his chest and his back leaned 15 degrees more to the front than in his file; his feet stayed closer together than in his file (they stood where his last step had put them); the ball rolled away from a player who stays; a heavy touch on the run ran along his body.
@@ -36,7 +41,7 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 - New suite `tests/chest_test`, new tools `tests/chest_film`, `tools/players/chest_control.py`. Details: `docs/features/passing-and-receiving.md`.
 - Branch `claude/chest-control`, from `claude/detailed-player-look` (34a1bc4).
 
-### 2026-12-28 (7): the user's own slide tackle, on the run (in the next version: he said "Oui, mets-le" at 18:59; no APK until he asks)
+### 2026-12-28 (7): the user's own slide tackle, on the run (in 0.9.20: he said "Oui, mets-le" at 18:59)
 - He made two Mixamo files "Soccer Tackle" on his own man (right leg, left leg) and answered "Oui aux deux" to: his full player with the new colors in the next version, and his slide tackle in the game. The slide of today stays, as he always asks for new movements.
 - TACKLE on the run (2.5 m/s and more): his movement, with the leg that is farther from the ball. Standing or walking: the slide of before. The computer's players do the same. Rules untouched: reach, chance, fouls, time out of play.
 - Against his file: chest and arms within 3 degrees, back never more to the front (30 degrees while he gets up, 34 in his file). Quicker than the file, so that he is free at 0.8 s as before: upright after 1.2 s instead of 1.5. Told to him.
@@ -45,7 +50,7 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 - Own file `slide_tackle.glb`, so that it joins with the side passes and the chipped crosses, which add to `motions.glb`.
 - New: `tests/slide_film`, `tests/slide_match_film`, `tests/slide_tackle_test`. Branch `claude/slide-tackle`, from `claude/detailed-player-look` (34a1bc4). Not tested on a phone.
 
-### 2026-12-28 (6): the user's small chips, from the wings and straight on (in the next version: he said yes at 17:55; no APK until he asks)
+### 2026-12-28 (6): the user's small chips, from the wings and straight on (in 0.9.20: he said yes at 17:55)
 - He made four Mixamo files on his detailed player ("Chip" to "Chip 3") and asked for "the chips from the wings" and "un petit centre en avant". Two movements, each also mirrored by him: one across the body, one straight on. Extra moves: today's crosses, lofted passes and chip shot stay.
 - No new button: a lofted pass with a short bar (at most 15 m), on the run. A longer bar gives today's crosses. Details and numbers: `docs/features/crossing.md`.
 - His body is the one of his files: he never leans more to the front than there (hips to neck at most 7 degrees straight on, 7 in the file; 17 from the wing, 24 in the file; chest and neck the same). Checked at 5 to 13 strides, jog, run, sprint, both legs, wide and far, on the three men and on his detailed one.
@@ -55,7 +60,7 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 - Corrected on the way: a leg thrown behind him at some strides, a standing foot that slid 10 to 30 cm at a sprint (6 cm at most now), a foot on top of the ball, calves that went through each other from the wing (`docs/method/movements.md`).
 - Seen on the way, not changed: `hard_run_phase` written in `hard_shots` and `hard_others` is not read, `HardShot.landing` takes the common one (0.93; since the join it is called `hard_land_phase`).
 
-### 2026-12-28 (5): the user's own side passes (in the next version: he said yes at 17:55; no APK until he asks)
+### 2026-12-28 (5): the user's own side passes (in 0.9.20: he said yes at 17:55)
 - He made six Mixamo files on his real player ("Soccer Pass" with several directions): passes to the left, straight and to the right **without turning first**. Read: four different movements (0, 20, 38 and 54 degrees), the others are the same mirrored.
 - An extra pass beside today's (his rule: new moves never replace the old ones). It plays for a strong ground pass (14 m/s, a teammate from about 6.5 m on) or one that goes 15 degrees or more to a side, standing, walking or jogging, both legs, every way in between; in our test matches 44 % of the ground passes. Today's pass stays for short soft passes straight on, at a sprint, first time, and back behind him on the run. Details: `docs/features/passing-and-receiving.md`.
 - His body as in his files (his earlier remarks: "the body is more jetter than you made", "the back you make it a little bit inclined to the front"): back within about 2 degrees of the file standing.
@@ -66,7 +71,7 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 - Film for him: project folder `football/videos-side-passes/side_passes.mp4` (his files, today's pass, the new ones; his files beside the walking and jogging parts too, slower with the leg up). `kick_film` has `apart=` (the ball farther from him) for this.
 - The 31 suites: 0 failures. New suite `tests/side_pass_test`. Branch `claude/side-passes`, from `claude/jogging-shot` (`d185597`). Not tested on a phone.
 
-### 2026-12-28 (4): the curled shot goes to the post on the side of the slide, branch `claude/curl-both-posts` (in the next version: he said yes at 17:55; no APK until he asks)
+### 2026-12-28 (4): the curled shot goes to the post on the side of the slide, branch `claude/curl-both-posts` (in 0.9.20: he said yes at 17:55)
 - User, asked whether a slide toward the near post should aim there: "Yes, near post too".
 - SHOOT and a slide to the left: the left post as he looks at the goal; to the right: the right post. So from the left wing, left is the near post and right the far one; from the right wing the other way round. `PlayerIntent.curl_to` (+1 right, -1 left, 0 the far post), kept by `BallHandling.curl_to` until the ball leaves; `ShotTypes.curl_side`.
 - Same movement and same leg for both posts (right leg from the left wing): to the far post the ball starts wide of it and bends back inside, to the near post it starts at the middle of the goal and bends out to it. The point aimed at stays `shot_curl_near_clear` 0.4 m beside the near post as the ball comes, so from a tight angle it is nearer to the middle.
@@ -74,7 +79,7 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 - The computer's players keep the far post. Key B on a PC too.
 - Suites: 0 failures, new checks in `shot_types_test`. Films from four sides, behind him and the match camera (`kick_film` views `goal`). Not tested on a phone.
 
-### 2026-12-28 (3): the user's full model of his striker, in the match (in the next version with the new colors: he said yes at 17:00; no APK until he asks)
+### 2026-12-28 (3): the user's full model of his striker, in the match (in 0.9.20 with the new colors: he said yes at 17:00)
 - He was offered a lighter version of the model he uses in Mixamo and refused: "why you will decrease the quality?... I want to use this player version also". So `man_0_real` is his file as it is: every point, every triangle, every pixel, on the bones of today's body. Today's body stays; he chooses in Settings ("Kanderé's model").
 - Three things are not as in his file, all needed in a match: the sleeves are cut free under the arms (they stretched like wings), the maker's sign on the shoes and stains on the shirt are plain, the picture has room around its pieces (white dots from afar). Details: `docs/features/player-body-and-animation.md`.
 - 68 situations on both bodies: 0.00 mm between the bones. All the shots (old, A, B, C, jogging), the curled shot, chip, volleys, passes, crosses, moves, tackles, falls and celebrations looked at from several sides.
@@ -85,7 +90,7 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 - Branch `claude/detailed-player`, on top of `claude/jogging-shot` (d185597). `claude/detailed-player-look` is the same with `claude/player-look` joined: his curls, folds and shine only show with those colors, so the two belong together.
 - The user, after the film: "Put him in", to the question whether his real player goes in the next version with the new colors of the film. **The next version starts from this branch, `claude/detailed-player-look`** (it holds `claude/player-look`, `claude/jogging-shot` and `claude/bigger-pitch`).
 
-### 2026-12-28 (2): the jogging shot no longer leans to the front (in the next version: he said yes at 14:03; no APK until he asks)
+### 2026-12-28 (2): the jogging shot no longer leans to the front (in 0.9.20: he said yes at 14:03)
 - The user on the film: "that's good... only one thing... the back you make it a little bit inclined to the front... You should not."
 - Measured against his file, picture by picture, both legs. At the ball the back was right (0 degrees). While the leg goes up he tipped 13 to 15 degrees to the front, 5 in his file. Three causes, all ours: he runs on at 3.4 m/s over a foot that stands (his man slows down to 2.2), our limit of the waist held the hips back, and the look at the ball bowed the neck.
 - Now: his body stays back over the standing foot and catches up in the air (`hard_travel`), that foot leaves the ground when it does in the file (`hard_jump`), the back is not limited (`own_waist`), the neck and head never bow more than recorded. With the leg up he leans 3 degrees, back within 1 to 3 degrees of the file. Then, while the leg comes down: his landing is faster than the file's, so his upper back was rounded sooner than there. The chest opens up to 12 degrees more until he runs again (`kick_shapes` fold): hips to neck 7 degrees at most (file 11), chest to neck 43 (file 52), leg up 2. The other shots: 0.00 mm of difference. New check in `jog_shot_test`.

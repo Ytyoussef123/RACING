@@ -176,6 +176,7 @@ Last change: 2026-12-28, control with the chest (branch `claude/chest-control`).
 ## How to add a new clip
 (Coded-body clips only; movements of the Mixamo body now come from `mouvements.glb`, see `motionforge-pipeline.md`.) `python3 tools/mixamo_to_clip.py file.fbx data/animations/name.json [before] [after]` (binary FBX, needs numpy). It keeps joint angles only (RigPose's 22 channels), cuts from just before the contact frame (the fastest foot) to `after` seconds after it, and mirrors to right-footed. Then play it with `PoseClips` from `PlayerActions`. List the source in `README.md` (asset licenses).
 ## History (newest first)
+- 2026-12-28 (0.9.20): `PoseCarry` tells a restart by his place, not by his hips. Why: after the shot at a jog or a small chip his hips are up to 1 m behind his place, and a tackle just then was taken for a restart: his body jumped 1 m. All other movements: 0.00 mm of difference. Branch `claude/next-version`.
 - 2026-12-28: small chips on the run. Why: four movements of the user. Every other movement: 0.00 mm of difference (26 cases of `kick_film`).
 
 - 2026-12-28: control with the chest: `chest_control.glb`, `ModelBody.own_legs`, `ClipBlender.blend(upright)`, `ModelDriver._on_his_chest`. Why: the user's two "Receive" files. Every other movement is unchanged (0.2 mm between two runs, as the version before against itself).

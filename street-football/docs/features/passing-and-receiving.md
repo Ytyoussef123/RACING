@@ -4,6 +4,7 @@ Last change: 2026-12-28, control with the chest (branch `claude/chest-control`).
 
 ## What it does now
 - **Control with the chest (2026-12-28, every player but the keepers, `scripts/gameplay/chest_touch.gd` ChestTouch, `chest_ball.gd` ChestBall):** a pass or a clearance in the air that comes from in front of him or from a side, 4.5 to 14 m/s over the ground, is taken on the chest: he goes to meet it where it comes down to 0.68 of his height, turns to it, his chest goes back and down with it for 0.085 s, it drops 0.5 to 0.8 m in front of him, between where it came from and where he goes next, and he turns there with it. The user's words: a crossed ball, "un petit peu de devant ou un petit peu du cote".
+  - Not while he slides or gets up from it (`Player.in_a_slide`).
   - The raised foot (`AirTouch`) stays for: a short ball (steeper than 65 degrees), one from behind him, a sprint, a run across the ball's way (more than 55 degrees), an opponent within 1.6 m of the place, no time to get there. A ball that comes to his feet on the run keeps the ground control (`receive_front`).
   - He is there `chest_lead` 0.37 s before the ball when he can (`ReceiveAssist.meeting`), so the movement begins on the spot.
   - On the run (over 2.2 m/s, at most 4.4) his legs go on with his stride, chest, arms, back and head do the recording, the ball drops 0.75 m in front of his run. With the stick held he takes it on his way when it passes within 0.8 m (`ChestBall.in_stride`), a little faster or slower.
