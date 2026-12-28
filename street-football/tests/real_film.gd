@@ -1,7 +1,7 @@
 extends "res://tests/move_film.gd"
 ## move_film with two more things, to set a full model (body.json real_men) beside the file it was made from:
 ## file=<his.fbx>: the user's own file is seen instead of the body, in the same pose, place and light, with its own
-## skin weights and material; and the view "orbit" goes around him, from orbit_from to orbit_to degrees (0: his front).
+## skin weights and material (a file without bones stands there in its own pose, as tall as the body); and the view "orbit" goes around him, from orbit_from to orbit_to degrees (0: his front).
 ##   xvfb-run -a -s "-screen 0 424x720x24" godot --path . --rendering-driver opengl3 --resolution 424x720 \
 ##     res://tests/real_film.tscn -- out=/tmp/f case=stand body=man_0_real views=orbit from=0 to=180 every=2 file=/tmp/his.fbx
 
@@ -46,6 +46,9 @@ func _pose_file() -> void:
 		if shade is MeshInstance3D:
 			shade.visible = false
 	# Each bone turns from its rest as the game's bone of the same name: both rest in the same T, his file may lie on its back.
+	if _bones == null:
+		_stand_file(game)
+		return
 	var stood := (_man.get_child(0) as Node3D).basis.orthonormalized()
 	var tall := (stood * _bones.get_bone_global_rest(_bones.find_bone("mixamorig_Hips")).origin).y
 	var size := game.get_bone_global_rest(game.find_bone("mixamorig_Hips")).origin.y / tall
@@ -57,3 +60,22 @@ func _pose_file() -> void:
 		var pose := game.get_bone_global_pose(j)
 		var turn := Basis(pose.basis.get_rotation_quaternion() * game.get_bone_global_rest(j).basis.get_rotation_quaternion().inverse())
 		_bones.set_bone_global_pose(i, Transform3D(stood.inverse() * turn * stood * _bones.get_bone_global_rest(i).basis, stood.inverse() * pose.origin / size))
+
+
+## A file without bones: on his feet at the player's place, as tall as the body.
+func _stand_file(game: Skeleton3D) -> void:
+	_man.transform = Transform3D.IDENTITY
+	var box := _box(_man)
+	var body := _box(game)
+	var size := body.size.y / box.size.y
+	var foot := Vector3(box.get_center().x, box.position.y, box.get_center().z) * size
+	var ahead := Basis.looking_at(-Vector3(_way.x, 0.0, _way.z).normalized())
+	_man.global_transform = Transform3D(ahead.scaled(Vector3.ONE * size), Vector3(_look.x, game.global_position.y, _look.z) - ahead * foot)
+
+
+func _box(root: Node3D) -> AABB:
+	var all := AABB()
+	for one in root.find_children("*", "MeshInstance3D", true, false):
+		var part: AABB = root.global_transform.affine_inverse() * (one as Node3D).global_transform * (one as MeshInstance3D).mesh.get_aabb()
+		all = part if all.size == Vector3.ZERO else all.merge(part)
+	return all
