@@ -47,6 +47,14 @@ var foot_under: bool = false
 ## The other foot, standing beside the ball (world, on the ground), how much (0..1).
 var stand_goal: Vector3 = Vector3.ZERO
 var stand_weight: float = 0.0
+## One of the user's own passes as he walks or runs: that foot goes there in one step from the start (PoseCarry.step_to); where its ankle
+## comes (world, INF: no such step).
+var stand_steps: bool = false
+var stand_ankle: Vector3 = Vector3.INF
+## Seconds left until the ball.
+var stand_seconds: float = 0.1
+## Where it points beside his body (radians, + to his left).
+var stand_turn: float = 0.0
 var _stand_was: float = 0.0
 var _stand_comes: bool = false
 ## The foot that plays the ball is on its way there; how much it was at the last picture.
@@ -199,6 +207,7 @@ func place(delta: float, locals: Array[Quaternion], hips_at: Vector3) -> void:
 	var wanted_drop := 0.0
 	if stand_weight <= 0.001:
 		_stand_was = 0.0
+	stand_ankle = Vector3.INF
 	# Once it has played the ball that foot comes down under him and carries him.
 	_to_ball = foot_weight > 0.02 and (foot_weight >= _ball_was or foot_weight > _n("plant_ball_share", 0.85))
 	_ball_was = foot_weight
@@ -256,12 +265,14 @@ func place(delta: float, locals: Array[Quaternion], hips_at: Vector3) -> void:
 		var hip_there := to_world * new_hip
 		if stand_weight > 0.001 and (foot_side < 0.0) != (i == 0):
 			# Flat on the ground, pointing the way he looks.
-			var flat := _s.get_bone_global_rest(leg[2]).basis.orthonormalized()
+			var flat := Basis(Vector3.UP, stand_turn) * _s.get_bone_global_rest(leg[2]).basis.orthonormalized()
 			foot = Basis(foot.get_rotation_quaternion().slerp(flat.get_rotation_quaternion(), stand_weight))
 			var spot := stand_goal - to_world.basis * (flat * _origin[leg[3]]) * 0.5
 			# On its way there it steps over the ground, it does not slide on it.
 			var far := Vector2(spot.x - goal.x, spot.z - goal.z).length()
 			spot.y = _ankle_rest * unit
+			if stand_steps:
+				stand_ankle = spot
 			# Still too far for his leg: it waits low in front of him until his body has come, it is not thrown up there.
 			var ahead := Vector3(spot.x - hip_there.x, 0.0, spot.z - hip_there.z)
 			var most_far := sqrt(maxf(0.0, pow((hip.distance_to(knee) + knee.distance_to(ankle)) * unit * _n("stance_leg_reach", 0.97), 2.0) - pow(hip_there.y - spot.y, 2.0)))

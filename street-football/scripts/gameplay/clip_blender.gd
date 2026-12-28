@@ -49,6 +49,11 @@ func setup(new_skeleton: Skeleton3D) -> bool:
 	return true
 
 
+## The hips or a bone of the legs.
+func is_below(bone: int) -> bool:
+	return _below.has(bone)
+
+
 ## Blends the clip's bone turns at `at` seconds into `locals` with weight w (mirrored left to
 ## right if asked). Returns the clip's hips height, times `ratio` (or `hips_y` when it has none).
 ## `below`: how much of that the hips and the legs take (0: they keep the steps they have).

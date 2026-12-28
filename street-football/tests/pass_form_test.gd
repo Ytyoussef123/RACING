@@ -23,6 +23,8 @@ var _failures := 0
 
 func _ready() -> void:
 	_dump = "none"
+	# The pass of the game itself; the user's own passes have their test (side_pass_test).
+	(Config.get_section("animation")["side_pass"] as Dictionary)["speed_most"] = -1.0
 	await _open()
 	for foot: float in [1.0, -1.0]:
 		_foot = foot

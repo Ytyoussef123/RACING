@@ -70,6 +70,11 @@ var ball_rise: float = 0.0
 var clip: String = ""
 ## Where the kick in progress sends the ball (flat), ZERO when unknown.
 var kick_way: Vector3 = Vector3.ZERO
+## One of the user's own passes (SidePass): how far across his body it goes (degrees).
+var across: float = 0.0
+## The same for the one he waits for while PASS is held: where it would go (ZERO: today's pass), and how far across.
+var held_way: Vector3 = Vector3.ZERO
+var held_across: float = 0.0
 ## Where the kick that waits for the ball will send it, ZERO when none.
 var next_way: Vector3 = Vector3.ZERO
 ## Going to his ball for a step or two, where he takes it (flat, ZERO: he is not).
@@ -189,6 +194,11 @@ func playing(which: String) -> bool:
 ## True while a kick's movement has started and its foot has not met the ball yet.
 func striking() -> bool:
 	return not action.is_empty() and not action in ["receive", "receive_air"] and lead > 0.0 and action_time < lead + 0.05
+
+
+## Whether he can stand upright over the foot beside the ball for one of the user's own passes, `seconds` from now (KickStance.can_stand).
+func can_stand(way: Vector3, degrees: float, foot: float, seconds: float, place: Vector3, velocity: Vector3) -> bool:
+	return _driver == null or _driver.can_stand(way, degrees, foot, seconds, place, velocity)
 
 
 ## `turning`: the ball is sent another way, with that foot whatever the stride.

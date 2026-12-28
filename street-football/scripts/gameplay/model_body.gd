@@ -101,6 +101,12 @@ var _guard_phase: float = 0.0
 
 ## How much of the action's recorded movement is played (0..1).
 var action_weight: float = 1.0
+## One of the user's own passes: how much less of it his hips and legs play (0..1).
+var legs_weight: float = 1.0
+## Seconds after the ball at which his standing foot leaves the ground in it.
+var stand_leaves: float = 0.0
+## He plays one of them, or waits for it: the ball is still to come.
+var _side_pass: bool = false
 
 ## The moment of the action's recording, when the game decides it (TurnBack); below 0: its own clock.
 var clip_at: float = -1.0
@@ -116,6 +122,11 @@ var ready_at: float = 0.0
 ## How much of it is for a long ball.
 var ready_far: float = 0.0
 var _apart: float = INF
+## The user's own passes (SidePass): how far across his body the one in progress goes, and the one he waits for (degrees;
+## ready_side: he waits for one of them).
+var across: float = 0.0
+var ready_across: float = 0.0
+var ready_side: bool = false
 ## How much the leg he does not kick with goes on running (KickStance.in_stride).
 var stride_leg: float = 0.0
 
@@ -281,6 +292,11 @@ func has_clip(action: String) -> bool:
 ## recorded, and no lean of the run added to his own).
 func keeps(action: String, what: String) -> bool:
 	return _setups.has(action) and bool((_setups[action] as Dictionary).get(what, false))
+
+
+## His size beside the skeleton of `action`'s movement (m of the world for one of the movement).
+func size_for(action: String) -> float:
+	return float((_setups[action] as Dictionary)["hips_ratio"]) * _unit if _setups.has(action) else 1.0
 
 
 ## The entry of a recorded movement (body.json model_clips).
@@ -500,7 +516,10 @@ func apply(delta: float, p: RigPose, action: String, time: float, duration: floa
 	if ready > 0.0 and _clips.has(PassReady.CLIP):
 		var before := _locals.duplicate()
 		var before_y := _hips_at.y
-		_mix(PassReady.CLIP, ready_at, 1.0, side < 0.0)
+		if ready_side:
+			_mix_side(SidePass.READY, ready_at, ready_across, 1.0, side < 0.0)
+		else:
+			_mix(PassReady.CLIP, ready_at, 1.0, side < 0.0)
 		if ready_far > 0.0:
 			_mix(PassReady.LONG, ready_at, ready_far, side < 0.0)
 		for bone in _blender.active:
@@ -509,6 +528,7 @@ func apply(delta: float, p: RigPose, action: String, time: float, duration: floa
 		own_lean = maxf(own_lean, ready)
 	limbs.kick_swings = false
 	var most := _spine_most
+	_side_pass = ready > 0.0 and ready_side
 	_falls = action.begins_with("fall")
 	# The action's recorded movement.
 	var key := action + "_keeper" if keeper and _clips.has(action + "_keeper") else action
@@ -542,12 +562,15 @@ func apply(delta: float, p: RigPose, action: String, time: float, duration: floa
 			var step := _wing.landing(time, lead, side, _phase_rate)
 			if step >= 0.0:
 				_phase = step
-		if lead > 0.0 and _run > 0.5 and stride_leg <= 0.0 and _landed_for != started and time - lead >= 0.0 and key in KICKS_ON:
+		if lead > 0.0 and _run > 0.5 and stride_leg <= 0.0 and _landed_for != started and time - lead >= 0.0 and (key in KICKS_ON or key == SidePass.CLIP):
 			# The foot that stood is the one that leaves the ground when his legs run again: his stride, still hidden by
 			# the kick, goes there now.
 			_landed_for = started
 			_phase = fposmod(float(_anim_cfg("kick_stride_phase", 0.5)) + (0.0 if side >= 0.0 else 0.5) \
-				- _phase_rate * (float(_anim_cfg("kick_stride_at", 0.16)) - time + lead), 1.0)
+				- _phase_rate * ((stand_leaves + SidePass._n("stride_after", 0.06) if key == SidePass.CLIP else float(_anim_cfg("kick_stride_at", 0.16))) - time + lead), 1.0)
+		_side_pass = _side_pass or key == SidePass.CLIP and time < lead
+		if key == SidePass.CLIP:
+			at = float(setup["start"]) + SidePass.at(time, lead)
 		if clip_at >= 0.0:
 			at = clip_at
 		own_lean = lerpf(own_lean, 1.0 if bool(setup.get("own_lean", false)) else 0.0, w)
@@ -558,7 +581,10 @@ func apply(delta: float, p: RigPose, action: String, time: float, duration: floa
 			limbs.look_neck = 1.0 - w
 		var hips_before := _hips_at.y
 		var runs := _locals.duplicate() if stride_leg > 0.0 else []
-		_mix(key, at, w, side < 0.0)
+		if key == SidePass.CLIP:
+			_mix_side(key, at, across, w, side < 0.0, legs_weight)
+		else:
+			_mix(key, at, w, side < 0.0)
 		if stride_leg > 0.0:
 			for part: String in ["UpLeg", "Leg", "Foot", "ToeBase"]:
 				var bone := int(_bones[("Left" if side > 0.0 else "Right") + part])
@@ -622,6 +648,9 @@ func _place_limbs(delta: float) -> void:
 	limbs.place(delta, _locals, _hips_at)
 	var loose := _falls or limbs.plant < 0.98
 	_carry.steps = not loose
+	_carry.steps_in = _side_pass
+	_carry.step_to = limbs.stand_ankle if _side_pass and kicking != 0.0 else Vector3.INF
+	_carry.step_seconds = maxf(0.03, limbs.stand_seconds * float(_anim_cfg("carry_step_share", 0.85)))
 	_carry.kicking = -1 if kicking == 0.0 else 0 if kicking < 0.0 else 1
 	_carry.knees_ahead = limbs.knee_ahead
 	_carry.hinges = limbs.hinges()
@@ -638,6 +667,8 @@ func _place_limbs(delta: float) -> void:
 		# While he kicks, the standing foot has its own place beside the ball (KickStance): held once it is there.
 		var side := -1.0 if i == 0 else 1.0
 		free[i] = loose or kicking == side or kicking != 0.0 and not limbs.foot_down[i] or on_ball and limbs.foot_side == side
+		# One of the user's own passes: held where it lands, not a step before, still on its way there.
+		free[i] = free[i] or _side_pass and _carry.away[i] > 0.01
 	_hold.finish(delta, limbs.floor_height(), limbs.legs(), limbs.hinges(), free)
 	if not loose and not sliding:
 		_legs_apart.finish(delta, limbs.legs(), [free[0] and on_ball or limbs.foot_down[0], free[1] and on_ball or limbs.foot_down[1]])
@@ -744,6 +775,59 @@ func _mix(key: String, at: float, w: float, mirror: bool, below: float = 1.0) ->
 	var anim: Animation = _clips[key]
 	_hips_at.y = _blender.blend(_locals, anim, clampf(at, 0.0, anim.length), w, mirror, _hips_at.y,
 		float((_setups[key] as Dictionary)["hips_ratio"]), below)
+
+
+## The same for one of the user's own passes: between the two whose ways are nearest to `degrees`.
+## `legs`: the share of it the hips and the legs take.
+func _mix_side(kind: String, at: float, degrees: float, w: float, mirror: bool, legs: float = 1.0) -> void:
+	var before := _locals.duplicate()
+	var before_y := _hips_at.y
+	var two := SidePass.between(degrees)
+	_mix(SidePass.clip(kind, two[0]), at, 1.0, mirror)
+	if float(two[2]) > 0.01:
+		_mix(SidePass.clip(kind, two[1]), at, two[2], mirror)
+	if w < 1.0 or legs < 1.0:
+		var chest := _chest_turn(before).slerp(_chest_turn(_locals), w)
+		var line := _back_line(before).slerp(_back_line(_locals), w)
+		for bone in _blender.active:
+			_locals[bone] = (before[bone] as Quaternion).slerp(_locals[bone], w * legs if _blender.is_below(bone) else w)
+		_hips_at.y = lerpf(before_y, _hips_at.y, w * legs)
+		# His hips run on before his chest has done: the chest keeps its own way, and his back the line it has in the movement.
+		# Going with the hips, he bowed to the front.
+		_turn_back(chest * _chest_turn(_locals).inverse(), 1.0 / 3.0)
+		for again in range(3):
+			_turn_back(Quaternion(_back_line(_locals), line), 0.5)
+
+
+## Turns his back and all above it (in the skeleton's space): each of its joints by that share of `turn`.
+func _turn_back(turn: Quaternion, share: float) -> void:
+	var part := Quaternion.IDENTITY.slerp(turn if turn.w >= 0.0 else -turn, share)
+	var above: Quaternion = _locals[int(_bones["Hips"])]
+	for key: String in ["Spine", "Spine1", "Spine2"]:
+		if _bones.has(key):
+			var bone := int(_bones[key])
+			_locals[bone] = (above.inverse() * part * above * _locals[bone]).normalized()
+			above = above * _locals[bone]
+
+
+## From his hips to his neck in the pose `locals` (skeleton's space, length 1).
+func _back_line(locals: Array[Quaternion]) -> Vector3:
+	var turn := locals[int(_bones["Hips"])]
+	var line := Vector3.ZERO
+	for key: String in ["Spine", "Spine1", "Spine2", "Neck"]:
+		if _bones.has(key):
+			line += turn * _skeleton.get_bone_rest(int(_bones[key])).origin
+			turn = turn * locals[int(_bones[key])]
+	return line.normalized()
+
+
+## How his chest is turned in the pose `locals`, in the skeleton's space.
+func _chest_turn(locals: Array[Quaternion]) -> Quaternion:
+	var turn := locals[int(_bones["Hips"])]
+	for key: String in ["Spine", "Spine1", "Spine2"]:
+		if _bones.has(key):
+			turn = turn * locals[int(_bones[key])]
+	return turn
 
 
 func _collect_meshes(node: Node) -> void:

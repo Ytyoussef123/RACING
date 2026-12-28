@@ -59,6 +59,7 @@ var _dump := ""
 var _rows: Array = []
 var _every := 2
 var _foot := 0.0
+var _apart := Vector3.ZERO
 ## His good foot (empty: his own); he chooses the leg himself, as in a match.
 var _good := ""
 var _trail: MultiMeshInstance3D = null
@@ -117,6 +118,9 @@ func _ready() -> void:
 				(Config.get_section("animation"))["hard_shots"] = {"kick_hard_" + parts[1]: shots["kick_hard_" + parts[1]]}
 			"press":
 				_press = int(parts[1])
+			"apart":
+				# apart=0.3:-0.4: the ball that much farther ahead and to his right as he lets the button go.
+				_apart = Vector3(float(parts[1].get_slice(":", 0)), 0.0, float(parts[1].get_slice(":", 1)))
 			"near":
 				_near = float(parts[1])
 			"ring":
@@ -142,6 +146,9 @@ func _ready() -> void:
 	if _series.is_empty():
 		for name: String in CASES:
 			if only.is_empty() or only.has(name):
+				await _film(name)
+		for name in only:
+			if name.begins_with("to_"):
 				await _film(name)
 	if not _dump.is_empty():
 		FileAccess.open(_dump, FileAccess.WRITE).store_string(JSON.stringify(_rows))
@@ -171,6 +178,29 @@ func _open() -> void:
 		_camera.current = true
 
 
+## What is played. Besides CASES, a ground pass any way: to_<degrees to his left, below 0 to his right>, then what is wanted of
+## _run0.4 (how much of the stick, straight ahead), _held (a longer press), _soft (to somebody near), _through (in front of him), _pc (a computer's player).
+func _case(name: String) -> Dictionary:
+	if CASES.has(name):
+		return CASES[name]
+	var words := name.split("_")
+	var way := Vector3(1.0, 0.0, 0.0).rotated(Vector3.UP, deg_to_rad(float(words[1])))
+	var setup := {"kind": "pass", "hold": 6, "run": 0.0, "way": way, "far": 8.0}
+	for word in words.slice(2):
+		if word.begins_with("run"):
+			setup["run"] = float(word.trim_prefix("run"))
+		elif word == "held":
+			setup["hold"] = 34
+		elif word == "soft":
+			setup["far"] = 4.0
+		elif word == "through":
+			setup["kind"] = "through"
+		elif word == "pc":
+			setup["pc"] = true
+			setup["hold"] = 1
+	return setup
+
+
 ## Played twice: the first time finds the moment the foot meets the ball.
 func _film(name: String) -> void:
 	var team: Team = _game.ctx.teams[0]
@@ -178,13 +208,13 @@ func _film(name: String) -> void:
 	var contact := await _play(name, -1)
 	team.hard_shots = shown
 	await _play(name, contact)
-	if not team.hard_shots.is_empty() and str(CASES[name]["kind"]) == "shot":
+	if not team.hard_shots.is_empty() and str(_case(name)["kind"]) == "shot":
 		print("KICK FILM last hard shot %s" % team.hard_shots[-1])
 
 
 ## Plays a case; returns the frame the ball left (the middle of the run when there is no kick).
 func _play(name: String, contact: int) -> int:
-	var setup: Dictionary = CASES[name]
+	var setup: Dictionary = _case(name)
 	var ctx: MatchContext = _game.ctx
 	ctx.rng.seed = 5
 	for p in ctx.all_players:
@@ -205,11 +235,13 @@ func _play(name: String, contact: int) -> int:
 	a.reset_to(setup.get("at", Vector3(4.0 if shot else -9.0, 0.0, 0.0)), (setup.get("move", Vector3.RIGHT) as Vector3).normalized() if setup.has("at") else Vector3.RIGHT)
 	b.reset_to(a.position + Vector3(4.5, 0.0, 0.0) * float(setup["run"]) + way * (13.0 if setup.has("lofted") else 7.0)
 		+ (Vector3(0.0, 0.0, -7.0) if shot else Vector3.ZERO), Vector3.LEFT)
+	if setup.has("far"):
+		b.reset_to(a.position + Vector3(4.5, 0.0, 0.0) * float(setup["run"]) + way * float(setup["far"]), Vector3.LEFT)
 	if setup.has("at") and shot:
 		# Alone in the picture: the teammate waits in his own half.
 		b.reset_to(Vector3(-8.0, 0.0, 0.0), Vector3.RIGHT)
-	a.set_selected(true)
-	a._ring.visible = _ring
+	a.set_selected(not setup.has("pc"))
+	a._ring.visible = _ring and not setup.has("pc")
 	# The match stands still: the trail of the ball would hang in the air.
 	(_game._ball.get_node("Trail") as Node3D).visible = false
 	# The same stride every time, so two versions can be compared.
@@ -244,10 +276,13 @@ func _play(name: String, contact: int) -> int:
 				a.intent.shot_type = str(setup.get("type", ""))
 				a.intent.curl_to = float(setup.get("to", 0.0))
 			"pass":
-				a.intent.pass_held = held
+				a.intent.pass_held = held and not setup.has("pc")
+				a.intent.pass_pressed = held and setup.has("pc")
 				a.intent.pass_lofted = setup.has("lofted")
 			"through":
 				a.intent.through_held = held
+		if _apart != Vector3.ZERO and i == _press + int(setup.get("hold", 0)) - 1:
+			ctx.ball.position += _apart
 		if setup.has("comes") and i == _press + 14:
 			# A teammate's pass comes to him while he asks for the shot.
 			ctx.possession.kicked(b, a, ctx.ball, "pass")
@@ -368,7 +403,7 @@ func _measure(p: Player, at: float, n: Dictionary) -> void:
 
 
 func _joints(name: String, p: Player, frame: int) -> Dictionary:
-	var row := {"case": name, "frame": frame, "place": [p.position.x, p.position.z], "ball": [_game.ctx.ball.position.x, _game.ctx.ball.position.y, _game.ctx.ball.position.z], "side": p._animator.side}
+	var row := {"case": name, "frame": frame, "place": [p.position.x, p.position.z], "ball": [_game.ctx.ball.position.x, _game.ctx.ball.position.y, _game.ctx.ball.position.z], "side": p._animator.side, "clip": p._animator.clip, "speed": Steering.flat(p.motion.velocity).length()}
 	DumpBones.write(row, p)
 	return row
 

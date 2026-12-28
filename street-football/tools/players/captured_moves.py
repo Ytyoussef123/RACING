@@ -19,6 +19,7 @@ FPS = 60
 # kick: the foot that meets the ball, "after" seconds later than it is fastest. contact: when, in the movement of the game (seconds). length: of the movement.
 # touch, instead of kick: when he takes a ball that comes to him, in the capture; +Z is then the way he looked before it.
 # way: the ball already goes to +Z in the file. mirror: he kicks with his left foot, our clips kick with the right one. hop: keep his jumps (the file knows the ground, see solved_capture/).
+# path: the way of the hips over the ground is kept too (from where he starts), for a movement whose feet go where the file has them (SidePass).
 # soft: made easy to join to a run: seconds each part is smoothed over; lean, legs_lean: share of the side lean kept by the chest and by the legs (in the run-up, at the ball);
 # lift: an arm held so many degrees higher than recorded, coming, there, there, gone (seconds of the capture).
 #   hips: (height he runs at, share kept of how far the hips go under or over it).
@@ -34,7 +35,10 @@ TAKES = {"passe_longue_deepmotion": dict(kick="Right", after=.07, contact=.45, l
          # The foot is lowest and fastest at picture 24.5. His two other files are this one mirrored, and mirrored on the spot.
          "frappe_footing": dict(kick="Right", hit=24.5 / 60, way=True, hop=True, contact=.4, length=1.29, slowed=1.0,
                                 # His left hand went 2 cm into the thigh that comes up (pictures 30 to 36): that arm is a little higher there.
-                                lift=dict(arm="Left", degrees=5, at=(.42, .52, .6, .72)))}
+                                lift=dict(arm="Left", degrees=5, at=(.42, .52, .6, .72))),
+         # The user's passes (2026-12-28, Mixamo "Soccer Pass", made on his detailed player): see side_passes.py.
+         **{"passe_cote_%d" % way: dict(kick="Right", hit=hit / 60, way=True, hop=True, path=True, mirror=left, contact=.4, length=1.6, slowed=1.0)
+            for way, hit, left in ((0, 26.6, True), (20, 25, False), (40, 23.8, True), (55, 22.6, False))}}
 
 
 def read_bvh(path):
@@ -205,7 +209,11 @@ def movement(path, take):
         if "hips" in soft:
             low = soft["hips"][0] + (low - soft["hips"][0]) * soft["hips"][1]
     height = np.convolve(np.pad(low, 3, mode="edge"), window, "valid")
-    return times, turns, np.stack([0 * height, height, 0 * height], 1)
+    flat = np.zeros((2, len(times)))
+    if take.get("path"):
+        there = (place["Hips"] - place["Hips"][0]) @ straight.T * size
+        flat = [np.interp(at, np.arange(count), there[:, c]) for c in (0, 2)]
+    return times, turns, np.stack([flat[0], height, flat[1]], 1)
 
 
 def main(path, name):
