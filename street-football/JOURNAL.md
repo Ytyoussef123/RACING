@@ -19,6 +19,12 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
+### 2026-12-28 (11): the same match goes the same way on every computer (branch `claude/next-version`)
+- `commentary_test` ("commentary does not change the match") failed on 0083f6d in a new copy on another computer, and passed here every time. On a computer without the files of earlier runs it failed each time here too.
+- The commentary is not the cause, nor the calmer play: two silent matches with the same seed parted as well, and in 0.9.20 in 2 of 8 seeds (the seed of the check was not one of them; the calmer play changed that match, and at 65 s a kick now waits for his stride).
+- Cause: a man's first step in his stride came from the number Godot gives to the object, another one each time. Since the hard shots and the wing crosses wait for his stride, it changed when some balls left. Now it comes from his side and his place (`Player._first_step`): each man still has his own, nobody runs in step with another. Nothing changes to see.
+- The check is stricter: two matches (one was not enough), compared at every step and not only at the end. It fails without the correction.
+
 ### 2026-12-28 (10): the play calmer, after his video of another game (branch `claude/calmer-play`; he saw the film and said "Yes, put it in" at 22:10: now on `claude/next-version`, after 0.9.20)
 - He sent a match video of another mobile game: the men spread out and offer passes, "c'est comme la réalité", and "notre jeu il est rapide... trop rapide", "smooth et logique", "comment les joueurs ils tournent, comment ils réagissent". He asked to look at every picture of it. All 11,059 were read; the pitch lines gave the camera, the camera gave every man in meters, and the same measuring was done on whole matches of our game.
 - What it showed: their men run **faster** than ours (7.5 m/s at most, 6.7 here). Ours felt quicker because an opponent is on you at once (within 1.5 m 42 % of the time, 7 % there), nobody ever walks, all turn in the same picture and twice as sharply, passes go half as fast again, and the camera changes its way twice as often. So the sprint was not touched.
