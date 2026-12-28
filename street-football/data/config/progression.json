@@ -46,7 +46,8 @@
 	],
 	"attribute_bonus_per_level": 2,
 	"free_courts": [
-		"city_night"
+		"city_night",
+		"snow_peak"
 	],
 	"court_prices": {
 		"rooftop_cage": 600,

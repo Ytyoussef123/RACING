@@ -160,8 +160,8 @@ func _courts(court_id: String) -> void:
 	stage.get_node("Players").visible = false
 	stage.get_node("Effects").visible = false
 	_camera.make_current()
-	# A court with its own night keeps it.
-	if stage._night == null:
+	# A court with its own light keeps it.
+	if stage._night == null and not SnowMatch.wanted(stage.ctx.court):
 		_night(stage)
 	var ball: Node3D = stage.get_node("Ball")
 	ball.position = Vector3(0.0, 0.11, 0.0)

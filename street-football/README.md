@@ -156,6 +156,7 @@ More detail and the project rules are in [CLAUDE.md](CLAUDE.md).
 | `assets/art/players/motions/motions.glb`: extra movements (standing, stop, side steps, long shot, keeper throws, shoulder charge, stumble, feint, roulette, guard), built by `tools/players/build_motions.py` and `mocap.py` | CMU Graphics Lab Motion Capture Database, mocap.cs.cmu.edu (BVH conversion by B. Hahne, github.com/una-dinosauria/cmu-mocap) | Free for any use, including in sold products; the data itself may not be resold. Credit: "The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217." |
 | `assets/art/players/motions/motions.glb`: cross from the wing (`centre_aile_video`) | Movement only, solved from three videos given by the user, starting from their DeepMotion files (`tools/players/captured_moves.py`) | DeepMotion free plan: not for commercial use, to make again before selling, like the other DeepMotion clips |
 | `assets/art/courts/puddles.png`, `signs.png` | Drawn by `tools/generate_textures.py` (`night`; original) | Same as the project (original work) |
+| `assets/art/courts/snow_court.png`, `snow_field.png`, `fir.png`, `chalet.png`, `planks.png` | Drawn by `tools/generate_snow.py` (original, no photos) | Same as the project (original work) |
 | `assets/art/courts/court_wear.png`, `paint_wear.png` | Drawn by `tools/generate_textures.py` (`court_wear`; original) | Same as the project (original work) |
 
 All future assets must be free or original and listed in this table before they are committed.

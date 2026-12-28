@@ -1,0 +1,31 @@
+{
+	"name_key": "COURT_SNOW_PEAK",
+	"length": 42.0,
+	"width": 25.0,
+	"goal_width": 3.0,
+	"goal_height": 2.0,
+	"goal_depth": 1.0,
+	"post_radius": 0.06,
+	"walls": true,
+	"wall_height": 0.9,
+	"fence_height": 4.2,
+	"center_circle_radius": 3.0,
+	"goal_area_depth": 3.5,
+	"goal_area_width": 8.0,
+	"line_width": 0.12,
+	"apron": 40.0,
+	"worn": 0,
+	"wall_texture": "",
+	"scenery": "",
+	"look": "snow",
+	"colors": {
+		"ground": "#ffffff",
+		"surround": "#fffffe",
+		"lines": "#1f3fd0",
+		"walls": "#fffffd",
+		"accent": "#6b5145",
+		"goal": "#f5f5f5",
+		"area": "#c3ccff",
+		"fence": "#3a2c28"
+	}
+}

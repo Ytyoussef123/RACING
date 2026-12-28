@@ -3,6 +3,7 @@ TITLE,STREET FOOTBALL 5v5,STREET FOOTBALL 5v5
 FPS_LABEL,FPS: %d,IPS : %d
 COURT_CAGE,Concrete Cage,Cage en béton
 COURT_NIGHT,City Night,Nuit en ville
+COURT_SNOW_PEAK,Mountain Snow,Neige en montagne
 COURT_OPEN,Open Lot,Terrain ouvert
 BTN_SHOOT,SHOOT,TIR
 BTN_CLEAR,CLEAR,DÉGAGER
