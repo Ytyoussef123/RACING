@@ -11,10 +11,12 @@ Last change: 2026-12-28, the bodies' movements cost less (branch `claude/faster-
 ## Where it lives
 - Tools (not in CI): `tests/speed_lab.tscn` (what a step and a picture cost), `tools/speed/profile.py` (function by function),
   `tools/speed/same.py` (two versions, number for number).
+- `scripts/gameplay/body_crew.gd` (BodyCrew): the bodies of a picture on several cores.
 - Numbers: `data/config/performance.json`.
 - `scripts/core/frame_rate.gd` (FrameRate): on a phone that shows less than 54, movements are read every other picture.
 
 ## History (newest first)
+- 2026-12-28: the bodies of a picture on several cores (`scripts/gameplay/body_crew.gd`, `body_helpers` in performance.json, suite `tests/body_crew_test`). Branch `claude/faster-game`.
 - 2026-12-28: `ClipBlender.blend` and `share_spine` without tables built at every call. Branch `claude/faster-game`.
 - 2026-12-28: the way of the ball worked out once a step for all who look (`scripts/physics/ball_forecast.gd`); no look at the posts and the net between the goals (`CourtBounds.resolve`). Branch `claude/faster-game`.
 - 2026-12-28: the hidden coded body no longer moved under the 3D one. Branch `claude/faster-game`.
@@ -22,6 +24,7 @@ Last change: 2026-12-28, the bodies' movements cost less (branch `claude/faster-
 - 2026-12-28: tools to measure a picture and to prove that two versions give the same one. Why: 35 pictures a second on his phone with 0.9.20, the same with the lighter body. Branch `claude/faster-game`.
 
 ## Do not undo
+- A body, while it is worked out, writes only what is his: no static table filled on the way (fill it in `BodyCrew._fill_tables`), no other man changed. If two depend on each other in a picture, `BodyCrew.takes(..., in_turn)`. `body_helpers` 0 puts everything back on one core.
 - In the scripts of the bodies, `_n("key", x)` in a method is turned into a member by `tools/speed/numbers_once.py`. After a merge that brings new ones: run it again on the scripts that carry its mark.
 
 ## How to check after a change

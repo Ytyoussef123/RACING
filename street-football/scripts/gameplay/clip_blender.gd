@@ -243,6 +243,11 @@ func _mirrored() -> void:
 		_moved.append(i)
 
 
+## Finds the tracks of a movement when the body is built, not in the picture where it first plays.
+func know(anim: Animation) -> void:
+	_tracks_of(anim)
+
+
 ## The tracks of an animation that move a posed bone (found once per animation).
 func _tracks_of(anim: Animation) -> PackedInt32Array:
 	var known: Variant = _tracks.get(anim)

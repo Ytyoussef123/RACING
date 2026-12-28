@@ -46,7 +46,7 @@ static func leg(tackler: Player, ball: Vector3, coming: float) -> float:
 ## He still lies and plays the ball (a pass, a shot, a ball that comes to him): with the foot he has stretched, on the ground.
 ## He does not stand for it from one picture to the next.
 static func lies(a: PlayerAnimator, action: String) -> bool:
-	return playing(a) and a.model != null and a.model.clip_at < float(_n("lies_until", 1.2)) and (_n("lying_plays", []) as Array).has(action)
+	return playing(a) and is_instance_valid(a.model) and a.model.clip_at < float(_n("lies_until", 1.2)) and (_n("lying_plays", []) as Array).has(action)
 
 
 ## How long that foot stays where it met the ball (s).

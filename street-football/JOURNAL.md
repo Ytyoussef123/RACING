@@ -26,6 +26,7 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 - The coded body that nobody sees under the 3D one is no longer moved at every picture.
 - Where the ball will be is worked out once a step for everybody who looks (`BallForecast`), and between the goals the posts and the net are not asked for it.
 - Mixing two recorded movements (17 times a picture) no longer builds tables: same turns, same order.
+- The ten bodies of a picture are worked out side by side on several cores (`BodyCrew`, `body_helpers` in performance.json: 3 beside the main one). The game itself stays on one core. Eight matches of 30 s on all the courts, with the light body, on a slow phone, with goals and new men: every bone equal to the version before. Found on the way: a man who comes on builds what all share, so that picture is worked out one after the other. Watched with an engine built to report two cores on the same memory (ThreadSanitizer): only two counters of the engine itself. New suite `tests/body_crew_test`.
 <!-- faster -->
 
 ### 2026-12-28 (10): the play calmer, after his video of another game (branch `claude/calmer-play`; he saw the film and said "Yes, put it in" at 22:10: now on `claude/next-version`, after 0.9.20)

@@ -115,7 +115,7 @@ func _target(delta: float, a: PlayerAnimator, place: Vector3, way: Basis) -> Vec
 		target = across.lerp(a.ball_at, down)
 	else:
 		var mate := _glancing(delta, a, place, ahead)
-		if mate != null:
+		if is_instance_valid(mate):
 			target = mate.global_position + head
 		elif a.has_ball:
 			# Eyes up, down for each touch.
@@ -150,7 +150,7 @@ func _glancing(delta: float, a: PlayerAnimator, place: Vector3, ahead: Vector3) 
 		return null
 	_wait = -1.0
 	_at_whom = _someone(a, place, ahead)
-	_glance = _look_glance_seconds if _at_whom != null else 0.0
+	_glance = _look_glance_seconds if is_instance_valid(_at_whom) else 0.0
 	return _at_whom
 
 
@@ -168,10 +168,10 @@ func _pause(a: PlayerAnimator) -> float:
 
 ## With the ball: a teammate in front of him. Without: anyone he does not see while watching the ball.
 func _someone(a: PlayerAnimator, place: Vector3, ahead: Vector3) -> Player:
-	if a.team == null:
+	if not is_instance_valid(a.team):
 		return null
 	var list: Array = a.team.players.duplicate()
-	if not a.has_ball and a.team.opponent != null and _count % 2 == 0:
+	if not a.has_ball and is_instance_valid(a.team.opponent) and _count & 1 == 0:
 		list = a.team.opponent.players
 	var to_ball := Vector3(a.ball_at.x - place.x, 0.0, a.ball_at.z - place.z).normalized()
 	var best: Player = null

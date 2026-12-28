@@ -62,7 +62,7 @@ func _ready() -> void:
 	add_child(last)
 	process_priority = -1000
 	process_physics_priority = -1000
-	_next()
+	_next.call_deferred()
 
 
 func _next() -> void:
@@ -74,6 +74,7 @@ func _next() -> void:
 		Settings.shadows_on = false
 	MatchSetup.test_seed = _seeds[_index]
 	seed(_seeds[_index])
+	ModelDriver._men = 0
 	_match = MATCH_SCENE.instantiate()
 	add_child(_match)
 	var place := 0
@@ -127,10 +128,13 @@ func picture_done() -> void:
 		_sum_of_the_same()
 		_sums += (Time.get_ticks_usec() - from) / 1000.0
 		if _dump != null:
-			_write_bodies()
+			var row := _bodies()
+			_dump.store_32(row.size())
+			_dump.store_buffer(row.to_byte_array())
 
 
-func _write_bodies() -> void:
+## The ball, and every man: his place, where he looks, every bone.
+func _bodies() -> PackedFloat32Array:
 	var ctx: MatchContext = _match.ctx
 	var row: PackedFloat32Array = [ctx.ball.position.x, ctx.ball.position.y, ctx.ball.position.z]
 	for p in ctx.all_players:
@@ -140,8 +144,7 @@ func _write_bodies() -> void:
 			var q := s.get_bone_pose_rotation(i)
 			var at := s.get_bone_pose_position(i)
 			row.append_array([q.x, q.y, q.z, q.w, at.x, at.y, at.z])
-	_dump.store_32(row.size())
-	_dump.store_buffer(row.to_byte_array())
+	return row
 
 
 func _sum_of_the_same() -> float:

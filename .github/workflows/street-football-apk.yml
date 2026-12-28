@@ -105,6 +105,16 @@ jobs:
             exit 1
           fi
 
+      - name: Bodies on several cores tests (headless)
+        run: |
+          godot --headless --fixed-fps 60 --path "$PROJECT_DIR" res://tests/body_crew_test.tscn --quit-after 8000 2>&1 | tee body_crew.log
+          grep -E "TEST (PASS|FAIL)" body_crew.log || true
+          if ! grep -q "BODY CREW TESTS DONE: 0 failure" body_crew.log; then
+            echo "::error::Tests of the bodies on several cores failed or did not finish (see above)."
+            awk '/SCRIPT ERROR|ERROR:/ && !seen[$0]++' body_crew.log | head -30
+            exit 1
+          fi
+
       - name: Tactics tests (headless)
         run: |
           godot --headless --path "$PROJECT_DIR" res://tests/plays_test.tscn --quit-after 3000 2>&1 | tee plays.log
