@@ -18,7 +18,7 @@
 	"home_body": "res://assets/art/players/bodies/man_0.glb",
 	"photo_own": ["man_0", "man_0_real", "man_1", "man_2"],
 	"own_light": 1.0,
-	"own_looks": {"man_1": {"own_light": 0.92}, "man_2": {"own_light": 0.9}},
+	"own_looks": {"man_0_real": {"own_black": 0.08}, "man_1": {"own_light": 0.92}, "man_2": {"own_light": 0.9}},
 	"own_white": 0.72,
 	"own_black": 0.1,
 	"own_shine": 0.5,

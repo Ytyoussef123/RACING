@@ -8,6 +8,9 @@ from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
 from scipy.signal import fftconvolve
 
+# How much of the shine of his Meshy file is kept: the file he uses in Mixamo has none, and with all of it his hair and
+# his shirt looked like plastic in the sun of a match.
+SHINE = 0.5
 W, H, B = int(sys.argv[1]), int(sys.argv[2]), int(sys.argv[3])
 S = 2048
 C = 4
@@ -112,5 +115,6 @@ j = ndimage.distance_transform_edt(~have, return_distances=False, return_indices
 out = out[j[0], j[1]]
 np.savez("uvp.npz", uv=uv)
 Image.fromarray(out[..., :3]).save("photo.png")
-Image.fromarray(np.dstack([out[..., 4], out[..., 5], out[..., 3]])).save("relief.png")
+rough = np.round(255 - (255.0 - out[..., 3]) * SHINE).astype(np.uint8)
+Image.fromarray(np.dstack([out[..., 4], out[..., 5], rough])).save("relief.png")
 print("%.0f s" % (time.time() - t0))
