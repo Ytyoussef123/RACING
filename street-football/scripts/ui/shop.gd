@@ -9,9 +9,12 @@ const GAP := 28
 var _player_card: PlayerCard
 var _players_box: HBoxContainer
 var _courts_box: HBoxContainer
+var _from := ""
 
 
 func _ready() -> void:
+	_from = MatchSetup.shop_from
+	MatchSetup.shop_from = ""
 	build_frame("MENU_SHOP")
 	top_bar.add_child(UiBuild.segments("Page", [["players", "SHOP_PLAYERS"], ["courts", "SHOP_COURTS"]], "players", _show_page))
 	add_coins()
@@ -27,7 +30,7 @@ func go_back() -> void:
 	if _player_card.visible:
 		_player_card.hide()
 		return
-	Screens.go("main_menu")
+	Screens.go(_from if not _from.is_empty() else "main_menu")
 
 
 ## A row of goods that scrolls sideways.

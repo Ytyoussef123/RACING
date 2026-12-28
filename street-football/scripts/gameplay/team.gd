@@ -71,7 +71,8 @@ func set_formation(new_formation: FormationData) -> void:
 	assign_slots()
 
 
-## Places players in the formation slots (SlotAssigner) and gives them their roles and stats.
+## Places players in the formation slots and gives them their roles and stats: where the person put them
+## (My Crew in the formation it was arranged for), otherwise where each is strongest (SlotAssigner).
 ## Players without a profile keep their order.
 func assign_slots() -> void:
 	var profiles: Array[PlayerProfile] = []
@@ -81,7 +82,7 @@ func assign_slots() -> void:
 			break
 		profiles.append(p.profile)
 	var order: Array[int] = []
-	if profiles.size() == players.size():
+	if profiles.size() == players.size() and not _chosen_places():
 		order = SlotAssigner.assign(profiles, formation, players.find(keeper))
 	else:
 		for i in range(players.size()):
@@ -97,6 +98,12 @@ func assign_slots() -> void:
 			p.set_role(formation.role(slot))
 		if p.is_keeper:
 			keeper = p
+
+
+## Their order in the team is then the order of the places, also after replacements; not if somebody
+## else is in goal by now, because who is in goal stays there.
+func _chosen_places() -> bool:
+	return data != null and data.placed_for == formation.id and (keeper == null or players.find(keeper) == 0)
 
 
 func display_name() -> String:

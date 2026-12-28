@@ -37,6 +37,10 @@ Feature files: `../features/menus-and-settings.md`, `touch-controls-and-hud.md`,
 | Night trial: lamps, rain and signs all piled up in the middle of the court | Nodes added while the match is paused, drawn before the tree placed them | Wait 3 pictures of the tree (`process_frame`) before drawing |
 | Night: signs and light cones missing, only the halos seen | A shader that writes `POSITION` in one branch must write it for every point | Always write `POSITION` |
 
+| My Team (2026-12-27): two different layouts, "not like you do in the left image" | The button changed the view of the court too | One layout; the button changes only what he asked for. Check it by comparing the pixels of the two pictures |
+| My Team: "the feeling should be like a drag and drop, I should move all the body" | The first design swapped with two touches | The whole body follows the finger, above it so that the thumb hides nothing; test it with a real finger's path (`tests/team_screen_test.gd`) |
+| A change of places took 50 ms | Old pictures freed before the new ones were made: all read from the disk again | Make the new ones first, then free the old ones |
+
 ## Check before showing
 
 - [ ] Every page seen in both languages and both sizes: nothing cut, nothing on top of something else.

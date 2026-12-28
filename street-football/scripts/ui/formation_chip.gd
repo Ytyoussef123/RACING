@@ -1,41 +1,35 @@
 class_name FormationChip
 extends Button
-## A formation to choose: its five places as dots and its name.
+## A formation to choose: its five places as dots and its name. The chips share the width of the page.
 
-const DOTS_HEIGHT := 72.0
+const HEIGHT := 112.0
+const DOTS := Vector2(66.0, 56.0)
+const EDGE := 30.0
+const LETTERS := 46
 
-## Smaller on a narrow screen, so that all of them fit.
-var _dots_width := 124.0
-var _edge := 32.0
-
+var _id := ""
 var _slots: Array = []
 
 
-func _init(formation_id: String, group: ButtonGroup, narrow: bool = false) -> void:
-	if narrow:
-		_dots_width = 88.0
-		_edge = 20.0
+func _init(formation_id: String, group: ButtonGroup) -> void:
 	name = "Formation_" + formation_id
-	text = formation_id
-	auto_translate_mode = AUTO_TRANSLATE_MODE_DISABLED
+	_id = formation_id
 	theme_type_variation = "ChipButton"
 	focus_mode = FOCUS_NONE
 	toggle_mode = true
 	button_group = group
-	alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	var letters := UiTheme.font_strong.get_string_size(formation_id, HORIZONTAL_ALIGNMENT_LEFT, -1, UiTheme.font_size("button")).x
-	custom_minimum_size = Vector2(_edge * 2.0 + _dots_width + 24.0 + letters, 120.0)
+	custom_minimum_size.y = HEIGHT
+	size_flags_horizontal = SIZE_EXPAND_FILL
+	size_flags_vertical = SIZE_SHRINK_CENTER
 	_slots = FormationData.load_formation(formation_id).slots
-	for state: String in ["normal", "hover", "pressed", "hover_pressed"]:
-		var box: StyleBox = get_theme_stylebox(state, "ChipButton").duplicate()
-		box.content_margin_left = _edge
-		box.content_margin_right = _edge
-		add_theme_stylebox_override(state, box)
 	pressed.connect(func() -> void: Sfx.play("ui_click"))
 
 
 func _draw() -> void:
 	var middle := size.y * 0.5
+	var ink := UiTheme.color("text")
 	for place: Dictionary in _slots:
-		var at := Vector2(_edge + 7.0 + float(place.get("x", 0.5)) * (_dots_width - 14.0), middle + float(place.get("z", 0.0)) * DOTS_HEIGHT * 0.5)
-		HudDraw.disc(self, at, 7.0, UiTheme.color("text"))
+		HudDraw.disc(self, Vector2(EDGE + float(place.get("x", 0.5)) * DOTS.x, middle + float(place.get("z", 0.0)) * DOTS.y * 0.5), 6.0, ink)
+	var room := size.x - EDGE * 2.0 - DOTS.x
+	var width := minf(room, UiTheme.font_strong.get_string_size(_id, HORIZONTAL_ALIGNMENT_LEFT, -1, LETTERS).x)
+	UiDraw.text_left(self, UiTheme.font_strong, _id, Vector2(size.x - 26.0 - width, middle), LETTERS, ink, room)

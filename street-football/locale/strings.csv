@@ -150,7 +150,7 @@ BTN_INFO,INFO,INFO
 SHOP_PLAYERS,Players,Joueurs
 SHOP_COURTS,Courts,Terrains
 SHOP_EMPTY,Nothing left to buy!,Plus rien à acheter !
-SQUAD_NO_KEEPER,No keeper among the starters!,Pas de gardien parmi les titulaires !
+SQUAD_NO_KEEPER,No keeper in goal!,Pas de gardien !
 COURT_ROOFTOP,Rooftop Cage,Cage sur le toit
 COURT_BEACH,Beach Court,Terrain de plage
 COURT_SAND,Sand: the ball rolls slower,Sable : le ballon roule moins
@@ -178,3 +178,12 @@ BTN_CONFIRM_PLAY,CONFIRM AND PLAY,VALIDER ET JOUER
 TAG_IN,IN,ENTRE
 TAG_OUT,OUT,SORT
 MSG_REPLACEMENT,%s comes on for %s,%s remplace %s
+SQUAD_STRENGTH,Strength,Force
+SQUAD_THERE,%d at these places,%d à ces postes
+SQUAD_SHOP,Shop,Boutique
+SQUAD_TO_BENCH,BENCH,BANC
+SQUAD_PLACE_GK,In goal: %d,Au poste de gardien : %d
+SQUAD_PLACE_DEF,As a defender: %d,Au poste de défenseur : %d
+SQUAD_PLACE_MID,As a midfielder: %d,Au poste de milieu : %d
+SQUAD_PLACE_WING,As a winger: %d,Au poste d’ailier : %d
+SQUAD_PLACE_ATT,As a striker: %d,Au poste d’attaquant : %d

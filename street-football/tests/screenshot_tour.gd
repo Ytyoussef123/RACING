@@ -48,9 +48,12 @@ func _tour() -> void:
 	await _shot_screen("main_menu", "main_menu_fr")
 	await _shot_screen("team_select", "team_select_fr")
 	await _shot_screen("court_select", "court_select_fr")
+	await _shot_screen("squad", "squad_fr")
 	TranslationServer.set_locale("en")
 	var squad := _open("squad")
-	await _settle(SETTLE_FRAMES)
+	squad._turn()
+	await _settle(SETTLE_FRAMES * 5)
+	await _shot("squad_cards")
 	var card := _find_card(squad)
 	if card != null:
 		var profile: PlayerProfile = Roster.player("teo_varmanetti")

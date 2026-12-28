@@ -20,6 +20,8 @@ func _ready() -> void:
 	_test_squad()
 	_test_courts()
 	_test_save_and_load()
+	_test_places()
+	_test_old_save()
 	_test_damaged_save()
 	_test_surfaces()
 	_test_my_crew_team()
@@ -122,6 +124,48 @@ func _test_save_and_load() -> void:
 		and SaveGame.owned.has("seun_adegboro") and SaveGame.level_of("ilyes_benzerrak") == 2
 		and SaveGame.court_unlocked("rooftop_cage"), "coins=%d" % SaveGame.coins)
 	_check("save: level bonus applied after loading", Roster.player("ilyes_benzerrak").level_bonus == 2.0)
+
+
+## He puts each player where he wants: the save keeps the places and the numbers.
+func _test_places() -> void:
+	SaveGame.start_new()
+	SaveGame.set_formation("2-1-1")
+	_check("places: a new formation puts the keeper in goal and the striker in front",
+		SaveGame.starters[0] == "bruno_sallestra" and SaveGame.starters[4] == "moussa_kandere", str(SaveGame.starters))
+	SaveGame.swap("ilyes_benzerrak", "moussa_kandere")
+	SaveGame.swap("arjun_malhovar", "rayan_ouaddi")
+	var places := SaveGame.starters.duplicate()
+	var shirts := SaveGame.shirts.duplicate()
+	_check("places: the defender is the striker", places[4] == "ilyes_benzerrak")
+	SaveGame.starters.clear()
+	SaveGame.shirts = {}
+	SaveGame.load_or_start()
+	var same := SaveGame.shirts.size() == 5
+	for id: String in shirts:
+		same = same and int(SaveGame.shirts.get(id, 0)) == int(shirts[id])
+	_check("places: they come back after closing the game", SaveGame.starters == places and SaveGame.formation_id == "2-1-1")
+	_check("places: the shirt numbers too", same, str(SaveGame.shirts))
+
+
+## A save of version 0.9.19 and before: no places, no numbers. Nothing he has is lost.
+func _test_old_save() -> void:
+	var old := {"version": 1, "coins": 1234, "owned": ["bruno_sallestra", "ilyes_benzerrak", "arjun_malhovar", "leon_achterbosch",
+			"moussa_kandere", "tomas_velarrubia", "rayan_ouaddi"], "levels": {"leon_achterbosch": 4, "ilyes_benzerrak": 3},
+		"starters": ["rayan_ouaddi", "ilyes_benzerrak", "bruno_sallestra", "leon_achterbosch", "moussa_kandere"], "formation": "2-1-1",
+		"courts": ["cage_concrete"], "record": {"played": 3}}
+	var file := FileAccess.open(TEST_SAVE, FileAccess.WRITE)
+	file.store_string(JSON.stringify(old))
+	file.close()
+	SaveGame.load_or_start()
+	var kept := SaveGame.starters.duplicate()
+	kept.sort()
+	var wanted: Array = old["starters"].duplicate()
+	wanted.sort()
+	_check("old save: coins, levels, players and formation stay", SaveGame.coins == 1234 and SaveGame.level_of("leon_achterbosch") == 4
+		and kept == wanted and SaveGame.formation_id == "2-1-1" and int(SaveGame.record["played"]) == 3)
+	_check("old save: everybody where the match put him", SaveGame.starters[0] == "bruno_sallestra" and SaveGame.starters[4] == "moussa_kandere", str(SaveGame.starters))
+	_check("old save: the numbers they had", int(SaveGame.shirts["bruno_sallestra"]) == 1 and int(SaveGame.shirts["rayan_ouaddi"]) == 2
+		and int(SaveGame.shirts["moussa_kandere"]) == 5, str(SaveGame.shirts))
 
 
 func _test_damaged_save() -> void:
