@@ -124,6 +124,10 @@ We tried five ways. From the best to the worst:
 | The foot meets the ball one picture late or early, by the stride | The last step does not last a whole number of pictures | `hard_on_step` |
 | The standing foot goes through the ball while it comes down | The hips go aside only at the contact | `hard_aside_from`, `hard_aside_by`: aside before that foot is down |
 | "Before and now" differ by 30 cm although nothing was changed | The standing pose is drawn from a number that changes with the code | `kick_film` always starts from the same pose; then unchanged movements give 0.00 mm |
+| A movement on the ground (slide) lies too low, then a knee goes into the ground when he gets up (2026-12-28) | The hips go down for a foot that cannot reach its place | `LimbPlacer.drops` false for the whole movement |
+| He slides well alone, badly beside a man: his foot goes back for a ball that has passed, his legs go into the other's | Checked alone only | Film and measure it on a man from the side, in front, behind and beside, at 4 strides each (`tests/slide_film`, bones of both men in the dump), and with the movement before on the same tackle |
+| His file lasts longer than the rule gives him | | Do not change the rule. Play the recording a little faster, more while he gets up, and say how much. Measure with the old movement on the same tackle: same way, same picture for the ball |
+| Two branches both add a clip to `motions.glb` and cannot be joined | It is one binary file | A big new movement gets its own GLB (`captured_moves.py <fbx> <name> <new.glb>`) |
 | His file and the game on film do not match although the numbers do | The player of the FBX goes on while a picture is drawn | `tests/file_film.gd`: moved by `seek` only |
 
 **Before the game is sold:** the DeepMotion clips (`pass_long`, `cross_run`, `cross_wing`, `receive_front`) come

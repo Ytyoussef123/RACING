@@ -18,6 +18,10 @@ var _ahead: Vector3 = Vector3.ZERO
 ## How far he is shown to the side of the leg he stretches (m).
 var _aside: float = 0.0
 var _side: float = 1.0
+## The way his body is shown (radians) while he is down, how far that is from the way he faces, and how fast he turns to it.
+var _held: float = 0.0
+var _turned: float = 0.0
+var _turning: float = 0.0
 
 
 ## Whether a slide begun at `speed` (m/s) is this one.
@@ -63,12 +67,28 @@ func update(delta: float, a: PlayerAnimator, model: ModelBody, velocity: Vector3
 	_go_beside(delta, a, model.place())
 	a.action_duration = 9.0
 	var runs := smoothstep(float(_n("stands_under", 0.6)), float(_n("runs_on", 2.5)), speed)
+	runs = maxf(runs, smoothstep(0.3, 1.0, absf(_turned)))
 	if moment >= lerpf(float(_n("ends", 1.72)), float(_n("ends_runs", 1.42)), runs):
 		# From the pose he is in to his stride, or to standing tall.
 		a.action = ""
 		a.joins(-lerpf(float(_n("ends_seconds", 0.4)), float(_n("ends_runs_seconds", 0.25)), runs))
 		if speed > 0.5:
 			model.meet_stride(velocity.normalized(), delta)
+
+
+## He goes another way than he slid: he does not spin on his knee. He pushes himself up first, then turns on his feet.
+## `now`: the way his body would be shown. Returns how far it is still turned from it (radians). Every picture, after `update`.
+func turn(delta: float, a: PlayerAnimator, now: float) -> float:
+	if playing(a) and a.sliding:
+		_held = now
+	if playing(a) and moment < float(_n("turn_from", 1.36)):
+		_turned = wrapf(_held - now, -PI, PI)
+		_turning = 0.0
+	elif _turned != 0.0:
+		var push := deg_to_rad(float(_n("turn_push", 3600.0)))
+		_turning = minf(minf(_turning + push * delta, deg_to_rad(float(_n("turn_speed", 480.0)))), sqrt(2.0 * push * absf(_turned)))
+		_turned = move_toward(_turned, 0.0, _turning * delta)
+	return _turned
 
 
 ## The ball is won and still out of his foot's reach (the rule takes a ball farther than a leg is long): his body is shown a

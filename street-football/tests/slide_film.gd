@@ -5,7 +5,7 @@ extends "res://tests/kick_film.gd"
 ## Headless with dump=<file.json>: every bone of the tackler (and of the carrier, "c_" before the name), the ball, his speed.
 ## cases: situations below. pace: how he runs (m/s; 0: he stands). reach: how far the ball is when TACKLE is pressed (m).
 ## want: won, missed, foul or none (any): the first seed that ends so. foot: his good foot. leg: the leg he stretches whatever the rule.
-## old=1: the slide made before, for the same tackle. stick=1: he runs on after it. press: another moment of his stride (frames). pace and press may be lists.
+## old=1: the slide made before, for the same tackle. stick=1: he runs on after it, stick=-1: he turns back. press: another moment of his stride (frames). pace and press may be lists.
 ## Picture 500 is the press of TACKLE.
 
 ## Where the carrier runs, and where he is when TACKLE is pressed: from the tackler, who runs along +X (m: ahead, to his right).
@@ -56,7 +56,8 @@ func _film(name: String) -> void:
 				await _slide_film(one, "%s_%s_%s" % [one, pace, press])
 
 
-func _slide_film(name: String, called: String = "") -> void:
+## Returns the seed that ended as wanted.
+func _slide_film(name: String, called: String = "") -> int:
 	_called = called if not called.is_empty() else name
 	var seed_found := 5
 	if not SLIDES[name].is_empty() and _slide["want"] != "none":
@@ -65,6 +66,7 @@ func _slide_film(name: String, called: String = "") -> void:
 			if await _run(name, number, false) == _slide["want"]:
 				break
 	print("SLIDE FILM %s: seed %d, %s" % [_called, seed_found, await _run(name, seed_found, true)])
+	return seed_found
 
 
 ## Plays it once; what became of it.
@@ -121,7 +123,7 @@ func _run(name: String, number: int, shows: bool) -> String:
 		a.intent.sprint = pace > 4.5
 		a.intent.walk = pace < 2.0
 		if pressed >= 0 and _slide["stick"] < 0.5:
-			a.intent.move = Vector3.ZERO
+			a.intent.move = Vector3.LEFT * -float(_slide["stick"])
 		if not alone:
 			c.intent.move = runs * (fast / 4.0)
 		# TACKLE as soon as the ball is that near (alone: at the frame of press).

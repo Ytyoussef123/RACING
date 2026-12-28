@@ -86,6 +86,7 @@ func update(delta: float, speed: float, forward: float, sideways: float, facing:
 	if SlideTackle.playing(_a):
 		limbs.shift = _slide.shift()
 	var behind := _follow_way(delta, facing)
+	behind += _slide.turn(delta, _a, atan2(facing.x, facing.z) + behind)
 	_model.turn(_stance.turn + _steady(delta, facing) + _cut.back.turn + behind + _chase_turn(delta, facing))
 	# His legs go where he runs, from the way his body is shown.
 	_behind = lerpf(_behind, behind, 1.0 - exp(-_n("travel_smoothing", 12.0) * delta))

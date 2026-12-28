@@ -646,6 +646,7 @@ func _place_limbs(delta: float) -> void:
 	if _limits != null:
 		_limits.finish(delta, limbs.foot_down)
 	_ground.fallen = _falls
+	_ground.kneels = not limbs.drops
 	_ground.lie(delta, limbs.legs(), limbs.hinges(), toe)
 	if _around != null:
 		_around.finish(delta, limbs.hands_weight, hands_under)

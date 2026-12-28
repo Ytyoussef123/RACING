@@ -275,6 +275,16 @@ jobs:
             exit 1
           fi
 
+      - name: Slide tackle tests (headless)
+        run: |
+          godot --headless --path "$PROJECT_DIR" res://tests/slide_tackle_test.tscn --quit-after 60000 2>&1 | tee slide_tackle.log
+          grep -E "SLIDE TACKLE |TEST (PASS|FAIL)" slide_tackle.log || true
+          if ! grep -q "SLIDE TACKLE TESTS DONE: 0 failure" slide_tackle.log; then
+            echo "::error::Slide tackle tests failed or did not finish (see above)."
+            awk '/SCRIPT ERROR|ERROR:/ && !seen[$0]++' slide_tackle.log | head -30
+            exit 1
+          fi
+
       - name: Real player tests (headless)
         run: |
           godot --headless --path "$PROJECT_DIR" res://tests/real_player_test.tscn --quit-after 3000 2>&1 | tee real_player.log
