@@ -22,6 +22,7 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 ### 2026-12-28 (11): the game faster on the phone, nothing changed on the screen (branch `claude/faster-game`, waits for his yes)
 - He read 32, 36 and 41 pictures a second on his phone with 0.9.20, the same with the lighter body, and answered "Oui, lance-la" to: find what holds the game at 35 and bring it closer to 60 without touching the quality. One cause at a time, each in its own commit. Not in a version yet, no build.
 - New tools: `tests/speed_lab` (what a step of the game and a picture cost in a whole match), `tools/speed/profile.py` (function by function), `tools/speed/same.py` (the same match on two versions: every bone of every player at every picture, number for number).
+- The numbers of `data/config` are read once for each body instead of at every use (933 readings a picture before): `tools/speed/numbers_once.py` writes them as members at the end of the script; new code goes on using `_n("key", fallback)`, run the tool again after a merge.
 <!-- faster -->
 
 ### 2026-12-28 (10): the play calmer, after his video of another game (branch `claude/calmer-play`; he saw the film and said "Yes, put it in" at 22:10: now on `claude/next-version`, after 0.9.20)

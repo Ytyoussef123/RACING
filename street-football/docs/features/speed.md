@@ -15,9 +15,11 @@ Last change: 2026-12-28, the bodies' movements cost less (branch `claude/faster-
 - `scripts/core/frame_rate.gd` (FrameRate): on a phone that shows less than 54, movements are read every other picture.
 
 ## History (newest first)
+- 2026-12-28: the numbers of `data/config` read once for each body instead of 900 times a picture (`tools/speed/numbers_once.py`, 22 scripts). Branch `claude/faster-game`.
 - 2026-12-28: tools to measure a picture and to prove that two versions give the same one. Why: 35 pictures a second on his phone with 0.9.20, the same with the lighter body. Branch `claude/faster-game`.
 
 ## Do not undo
+- In the scripts of the bodies, `_n("key", x)` in a method is turned into a member by `tools/speed/numbers_once.py`. After a merge that brings new ones: run it again on the scripts that carry its mark.
 
 ## How to check after a change
 - `tests/speed_lab` with `dump=` on both versions, then `tools/speed/same.py`: "different 0" when nothing should be seen.

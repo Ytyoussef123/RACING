@@ -28,7 +28,7 @@ func update(delta: float, a: PlayerAnimator, model: ModelBody, facing: Vector3, 
 		return
 	var limbs := model.limbs
 	var place := model.place()
-	_push = _push.lerp((velocity - _last) / delta, 1.0 - exp(-_n("cut_push_smoothing", 14.0) * delta))
+	_push = _push.lerp((velocity - _last) / delta, 1.0 - exp(-_cut_push_smoothing * delta))
 	_last = velocity
 	_rest = maxf(0.0, _rest - delta)
 	if _rest <= 0.0 and a.action.is_empty() and _turning_hard(a.wanted, velocity):
@@ -48,9 +48,9 @@ func update(delta: float, a: PlayerAnimator, model: ModelBody, facing: Vector3, 
 		lean_forward = 0.0
 		lean_side = 0.0
 		return
-	limbs.crouch = _n("cut_crouch", 0.09) * amount * (1.0 - _back)
-	var most := lerpf(_n("cut_lean_max", 16.0), _n("cut_lean_max_back", 20.0), _back)
-	var lean := minf(rad_to_deg(atan(_push.length() / 9.81)) * lerpf(_n("cut_lean_share", 0.35), _n("cut_lean_share_back", 0.4), _back), most)
+	limbs.crouch = _cut_crouch * amount * (1.0 - _back)
+	var most := lerpf(_cut_lean_max, _cut_lean_max_back, _back)
+	var lean := minf(rad_to_deg(atan(_push.length() / 9.81)) * lerpf(_cut_lean_share, _cut_lean_share_back, _back), most)
 	var way := _push.normalized()
 	lean_forward = lean * way.dot(facing)
 	lean_side = lean * way.dot(Vector3(facing.z, 0.0, -facing.x))
@@ -58,12 +58,12 @@ func update(delta: float, a: PlayerAnimator, model: ModelBody, facing: Vector3, 
 
 
 func _turning_hard(wanted: Vector3, velocity: Vector3) -> bool:
-	return wanted.length() > 0.3 and velocity.length() > _n("cut_min_speed", 3.0) \
-		and rad_to_deg(velocity.angle_to(wanted)) > _n("cut_min_degrees", 50.0)
+	return wanted.length() > 0.3 and velocity.length() > _cut_min_speed \
+		and rad_to_deg(velocity.angle_to(wanted)) > _cut_min_degrees
 
 
 func _start(a: PlayerAnimator, limbs: LimbPlacer, place: Vector3, velocity: Vector3) -> void:
-	_rest = _n("cut_rest_seconds", 0.7)
+	_rest = _cut_rest_seconds
 	var way := velocity.normalized()
 	var right := Vector3(-way.z, 0.0, way.x)
 	var side := 1.0 if a.wanted.dot(right) >= 0.0 else -1.0
@@ -72,20 +72,20 @@ func _start(a: PlayerAnimator, limbs: LimbPlacer, place: Vector3, velocity: Vect
 	a.touch_side = side
 	# Turning back, that foot lands later and farther ahead: he is still stopping, and pushes off it.
 	_back = clampf(-a.wanted.normalized().dot(way), 0.0, 1.0)
-	_lands = lerpf(_n("cut_plant_seconds", 0.1), _n("cut_plant_seconds_back", 0.17), _back)
+	_lands = lerpf(_cut_plant_seconds, _cut_plant_seconds_back, _back)
 	# From where that foot is: high behind him, it needs a moment more to come down in front of him.
 	var outside := 0 if side > 0.0 else 1
-	var to_go := limbs.foot_at[outside].distance_to(place + way * (velocity.length() * _lands + _n("cut_plant_ahead", 0.4)))
-	_lands = clampf(to_go / _n("cut_foot_speed", 5.5), _lands, maxf(_lands, _n("cut_plant_seconds_most", 0.19)))
+	var to_go := limbs.foot_at[outside].distance_to(place + way * (velocity.length() * _lands + _cut_plant_ahead))
+	_lands = clampf(to_go / _cut_foot_speed, _lands, maxf(_lands, _cut_plant_seconds_most))
 	a.joins(-_lands)
-	var braked := minf(velocity.length() * 0.5, _n("cut_braking", 20.0) * _lands * 0.5) * _back
+	var braked := minf(velocity.length() * 0.5, _cut_braking * _lands * 0.5) * _back
 	var body := place + way * (velocity.length() - braked) * _lands
-	_spot = body + (way * lerpf(_n("cut_plant_ahead", 0.4), _n("cut_plant_ahead_back", 0.6), _back)
-		- right * side * _n("cut_plant_out", 0.24) * (1.0 - _back * 0.5)).limit_length(_reach())
+	_spot = body + (way * lerpf(_cut_plant_ahead, _cut_plant_ahead_back, _back)
+		- right * side * _cut_plant_out * (1.0 - _back * 0.5)).limit_length(_reach())
 	# That foot already stands near there: it stays where it is.
 	_kept = false
 	var gap := Vector2(limbs.foot_at[outside].x - _spot.x, limbs.foot_at[outside].z - _spot.z).length()
-	if limbs.foot_down[outside] and gap < _n("cut_plant_keep", 0.4):
+	if limbs.foot_down[outside] and gap < _cut_plant_keep:
 		_kept = true
 		_spot = Vector3(limbs.foot_at[outside].x, 0.0, limbs.foot_at[outside].z)
 	_holding = true
@@ -99,18 +99,18 @@ func _stand(a: PlayerAnimator, limbs: LimbPlacer, place: Vector3) -> void:
 	var landed := a.action_time >= _lands
 	var w := 1.0 if _kept or landed else smoothstep(0.0, _lands, a.action_time)
 	# Then FootPlanter lifts it when the body has gone too far.
-	if landed and (away > _reach() + 0.1 or a.action_time > a.action_duration * _n("cut_plant_until", 0.5)):
+	if landed and (away > _reach() + 0.1 or a.action_time > a.action_duration * _cut_plant_until):
 		w = 0.0
 	limbs.foot_side = a.side
 	limbs.stand_goal = _spot
 	limbs.stand_weight = w
-	limbs.stand_leaves = _n("cut_leaves", 0.2)
+	limbs.stand_leaves = _cut_leaves
 	if landed and w <= 0.01:
 		_holding = false
 
 
 func _reach() -> float:
-	return lerpf(_n("cut_plant_reach", 0.46), _n("cut_plant_reach_back", 0.62), _back)
+	return lerpf(_cut_plant_reach, _cut_plant_reach_back, _back)
 
 
 ## animation.json, asked for many times a picture.
@@ -121,3 +121,28 @@ static func _n(key: String, fallback: float) -> float:
 	if _numbers.is_empty():
 		_numbers = Config.get_section("animation")
 	return _numbers.get(key, fallback)
+
+
+## The numbers of data/config above, read once for each body (tools/speed/numbers_once.py).
+var _cut_braking: float = _n("cut_braking", 20.0)
+var _cut_crouch: float = _n("cut_crouch", 0.09)
+var _cut_foot_speed: float = _n("cut_foot_speed", 5.5)
+var _cut_lean_max: float = _n("cut_lean_max", 16.0)
+var _cut_lean_max_back: float = _n("cut_lean_max_back", 20.0)
+var _cut_lean_share: float = _n("cut_lean_share", 0.35)
+var _cut_lean_share_back: float = _n("cut_lean_share_back", 0.4)
+var _cut_leaves: float = _n("cut_leaves", 0.2)
+var _cut_min_degrees: float = _n("cut_min_degrees", 50.0)
+var _cut_min_speed: float = _n("cut_min_speed", 3.0)
+var _cut_plant_ahead: float = _n("cut_plant_ahead", 0.4)
+var _cut_plant_ahead_back: float = _n("cut_plant_ahead_back", 0.6)
+var _cut_plant_keep: float = _n("cut_plant_keep", 0.4)
+var _cut_plant_out: float = _n("cut_plant_out", 0.24)
+var _cut_plant_reach: float = _n("cut_plant_reach", 0.46)
+var _cut_plant_reach_back: float = _n("cut_plant_reach_back", 0.62)
+var _cut_plant_seconds: float = _n("cut_plant_seconds", 0.1)
+var _cut_plant_seconds_back: float = _n("cut_plant_seconds_back", 0.17)
+var _cut_plant_seconds_most: float = _n("cut_plant_seconds_most", 0.19)
+var _cut_plant_until: float = _n("cut_plant_until", 0.5)
+var _cut_push_smoothing: float = _n("cut_push_smoothing", 14.0)
+var _cut_rest_seconds: float = _n("cut_rest_seconds", 0.7)

@@ -35,9 +35,9 @@ func reset() -> void:
 func finish(delta: float, holds: float, under: float = -1.0) -> void:
 	if delta <= 0.0:
 		return
-	var low := _at(_b["Hips"]).y - _s.global_position.y < _n("ground_from", 0.45)
+	var low := _at(_b["Hips"]).y - _s.global_position.y < _ground_from
 	_under = under if _under < 0.0 or under < 0.0 and _free >= 1.0 else _under
-	_free = clampf(_free + delta / _n("under_seconds", 0.25) * (1.0 if under < 0.0 else -1.0), 0.0, 1.0)
+	_free = clampf(_free + delta / _under_seconds * (1.0 if under < 0.0 else -1.0), 0.0, 1.0)
 	var across := (_at(_b["LeftArm"]) - _at(_b["RightArm"])).slide(Vector3.UP).normalized()
 	for i in range(2):
 		var side := "Left" if i == 0 else "Right"
@@ -54,7 +54,7 @@ func finish(delta: float, holds: float, under: float = -1.0) -> void:
 					var out := near[0] - near[1]
 					var push := _soft(_n(part[2], 0.16) - out.length())
 					if push > deepest.length():
-						deepest = (out.slide(Vector3.UP).normalized() + own * _n("apart_side", 0.7)).normalized() * push
+						deepest = (out.slide(Vector3.UP).normalized() + own * _apart_side).normalized() * push
 				if deepest.length() < 0.003:
 					break
 				wanted += deepest
@@ -63,8 +63,8 @@ func finish(delta: float, holds: float, under: float = -1.0) -> void:
 			var shoulder := _at(_b[side + "Arm"])
 			var ahead := (hand - shoulder).dot(across.cross(Vector3.UP))
 			var high := _soft(maxf(hand.y, tip.y) + wanted.y - shoulder.y + _under)
-			wanted += Vector3.DOWN * high * _n("under_share", 0.8) * smoothstep(0.05, 0.25, ahead) * (1.0 - smoothstep(0.0, 1.0, _free))
-		_hand_off[i] = _hand_off[i].lerp(wanted, 1.0 - exp(-_n("apart_rate", 30.0) * delta))
+			wanted += Vector3.DOWN * high * _under_share * smoothstep(0.05, 0.25, ahead) * (1.0 - smoothstep(0.0, 1.0, _free))
+		_hand_off[i] = _hand_off[i].lerp(wanted, 1.0 - exp(-_apart_rate * delta))
 		if _hand_off[i].length() < 0.002:
 			continue
 		var arm: int = _b[side + "Arm"]
@@ -78,7 +78,7 @@ func finish(delta: float, holds: float, under: float = -1.0) -> void:
 
 ## How far to go for a `lack` (m): it begins a little before they touch, so that nothing starts at once.
 func _soft(lack: float) -> float:
-	var early := _n("apart_early", 0.04)
+	var early := _apart_early
 	if lack <= -early:
 		return 0.0
 	return lack if lack >= early else (lack + early) * (lack + early) / (4.0 * early)
@@ -95,3 +95,12 @@ static func _n(key: String, fallback: float) -> float:
 	if _numbers.is_empty():
 		_numbers = Config.get_section("animation")
 	return float(_numbers.get(key, fallback))
+
+
+## The numbers of data/config above, read once for each body (tools/speed/numbers_once.py).
+var _apart_early: float = _n("apart_early", 0.04)
+var _apart_rate: float = _n("apart_rate", 30.0)
+var _apart_side: float = _n("apart_side", 0.7)
+var _ground_from: float = _n("ground_from", 0.45)
+var _under_seconds: float = _n("under_seconds", 0.25)
+var _under_share: float = _n("under_share", 0.8)

@@ -21,7 +21,7 @@ var holding: bool = false
 
 var _rig: PlayerRig
 var pose: RigPose = RigPose.new()
-var _cfg: Dictionary
+var _cfg: Dictionary = Config.get_section("animation")
 var _phase: float = 0.0
 var move: float = 0.0
 var accel: float = 0.0
@@ -121,7 +121,6 @@ var hurt: bool = false
 
 func _init(rig: PlayerRig) -> void:
 	_rig = rig
-	_cfg = Config.get_section("animation")
 	# Different breathing / sway timing per player (look only, no random numbers used).
 	_clock = fposmod(float(get_instance_id()) * 0.618, 10.0)
 
@@ -151,7 +150,7 @@ func play(new_action: String, new_side: float = 1.0, reach: float = 0.0, contact
 func end_action() -> void:
 	if not action.is_empty():
 		action = ""
-		joins(-_n("end_action_seconds", 0.4))
+		joins(-_end_action_seconds)
 
 
 ## Put in place for a restart: nothing of what he was doing is left.
@@ -223,7 +222,7 @@ func play_touch(foot: float, seconds: float, turning: bool = false) -> void:
 	# Running, the foot that is swinging forward anyway takes the ball.
 	if model != null and move > 0.5 and not turning:
 		touch_side = model.touch_foot(touch_lead, not action.is_empty())
-	if action == "cut" and action_time < action_duration * _n("cut_plant_until", 0.5):
+	if action == "cut" and action_time < action_duration * _cut_plant_until:
 		# The other foot stands and pushes.
 		touch_side = side
 	elif model != null:
@@ -238,29 +237,29 @@ func update(delta: float, velocity: Vector3, facing: Vector3, turn_rate: float, 
 	var speed := Vector2(velocity.x, velocity.z).length()
 	var forward := velocity.x * facing.x + velocity.z * facing.z
 	var sideways := velocity.z * facing.x - velocity.x * facing.z
-	var target_move := smoothstep(_n("move_blend_min_speed", 0.15), _n("move_blend_full_speed", 1.1), speed)
-	move = move_toward(move, target_move, delta * _n("move_blend_rate", 6.0))
+	var target_move := smoothstep(_move_blend_min_speed, _move_blend_full_speed, speed)
+	move = move_toward(move, target_move, delta * _move_blend_rate)
 	_advance_phase(delta, speed, forward)
 	_update_leans(delta, speed, forward, turn_rate)
 	_update_travel(delta, speed, forward, sideways)
 	var sprint := clampf(speed / maxf(1.0, top_speed), 0.0, 1.0)
-	_walk = 1.0 - smoothstep(_n("walk_gait_full_speed", 1.7), _n("run_gait_speed", 2.4), speed)
+	_walk = 1.0 - smoothstep(_walk_gait_full_speed, _run_gait_speed, speed)
 	pose.clear()
 	_running_pose(sprint)
 	_idle_pose()
 	_touch_layer(delta)
 	if not action.is_empty():
-		if hold_left > 0.0 and action_time >= _n("fall_hold_at", 1.0):
+		if hold_left > 0.0 and action_time >= _fall_hold_at:
 			# In pain, he moves a little where he lies.
 			hold_left -= delta
-			action_time += sin(hold_left * _n("fall_hold_rate", 5.0)) * _n("fall_hold_sway", 0.5) * delta
+			action_time += sin(hold_left * _fall_hold_rate) * _fall_hold_sway * delta
 		else:
 			action_time += delta
 		# Up from a dive and already running: the end of the movement is cut short.
-		if action == "dive" and action_time > _n("dive_down_seconds", 1.1) and speed > _n("dive_cancel_speed", 1.3) \
+		if action == "dive" and action_time > _dive_down_seconds and speed > _dive_cancel_speed \
 				and action_time < action_duration * 0.88:
 			action_time = action_duration * 0.88
-			joins(-_n("carry_up_seconds", 0.35))
+			joins(-_carry_up_seconds)
 		var t := clampf(action_time / action_duration, 0.0, 1.0)
 		PlayerActions.apply(pose, action, t, side, _reach, _cfg)
 		if t >= 1.0:
@@ -272,9 +271,9 @@ func update(delta: float, velocity: Vector3, facing: Vector3, turn_rate: float, 
 	_open_arms(delta)
 	if holding:
 		for arm: float in [-1.0, 1.0]:
-			pose.blend_arm(arm, _n("hold_arm_forward", 55.0), _n("hold_arm_out", 14.0), _n("hold_elbow", 70.0), 1.0)
+			pose.blend_arm(arm, _hold_arm_forward, _hold_arm_out, _hold_elbow, 1.0)
 	# The head stays level when the body leans.
-	pose.v[RigPose.NECK_X] = -(pose.v[RigPose.ROOT_X] + pose.v[RigPose.SPINE_X]) * _n("head_stabilize", 0.7)
+	pose.v[RigPose.NECK_X] = -(pose.v[RigPose.ROOT_X] + pose.v[RigPose.SPINE_X]) * _head_stabilize
 	_rig.apply(pose)
 	if model != null:
 		if _driver == null:
@@ -292,42 +291,42 @@ func _brace(delta: float, facing: Vector3) -> void:
 			# The other arm only comes up once this one is down.
 			if wanted_side == brace_side or brace < 0.1:
 				brace_side = wanted_side
-	brace = move_toward(brace, 1.0 if rival != Vector3.ZERO and free else 0.0, delta * _n("brace_rate", 5.0))
+	brace = move_toward(brace, 1.0 if rival != Vector3.ZERO and free else 0.0, delta * _brace_rate)
 	if brace <= 0.0:
 		return
-	pose.blend_arm(brace_side, _n("brace_arm_forward", 38.0), _n("brace_arm_out", 42.0), _n("brace_elbow", 95.0), 1.0)
+	pose.blend_arm(brace_side, _brace_arm_forward, _brace_arm_out, _brace_elbow, 1.0)
 
 
 ## After a goal: both arms wide open on the run, moving with his strides, or up and shaking.
 func _open_arms(delta: float) -> void:
-	cheer = move_toward(cheer, 1.0 if gesture in ["open", "up"] and action.is_empty() else 0.0, delta * _n("cheer_arms_rate", 4.0))
+	cheer = move_toward(cheer, 1.0 if gesture in ["open", "up"] and action.is_empty() else 0.0, delta * _cheer_arms_rate)
 	if cheer <= 0.0:
 		_raised = 1.0 if gesture == "up" else 0.0
 		return
 	if not gesture.is_empty():
-		_raised = move_toward(_raised, 1.0 if gesture == "up" else 0.0, delta * _n("cheer_arms_rate", 4.0))
+		_raised = move_toward(_raised, 1.0 if gesture == "up" else 0.0, delta * _cheer_arms_rate)
 	var up := smoothstep(0.0, 1.0, _raised)
 	for arm: float in [-1.0, 1.0]:
 		# Up, the two arms do not shake together.
-		var shake := sin(_clock * TAU * _n("cheer_up_rate", 1.7) + arm * 0.5)
-		var out := lerpf(_n("cheer_arm_out", 82.0) + _n("cheer_arm_sway", 7.0) * sin(_phase) * arm, _n("cheer_up_out", 146.0) + _n("cheer_up_shake", 9.0) * shake, up)
-		pose.blend_arm(arm, lerpf(_n("cheer_arm_forward", 8.0), _n("cheer_up_forward", 16.0), up), out,
-			lerpf(_n("cheer_elbow", 14.0), _n("cheer_up_elbow", 30.0) - _n("cheer_up_shake", 9.0) * shake, up), smoothstep(0.0, 1.0, cheer))
+		var shake := sin(_clock * TAU * _cheer_up_rate + arm * 0.5)
+		var out := lerpf(_cheer_arm_out + _cheer_arm_sway * sin(_phase) * arm, _cheer_up_out + _cheer_up_shake * shake, up)
+		pose.blend_arm(arm, lerpf(_cheer_arm_forward, _cheer_up_forward, up), out,
+			lerpf(_cheer_elbow, _cheer_up_elbow - _cheer_up_shake * shake, up), smoothstep(0.0, 1.0, cheer))
 
 
 ## The running cycle advances with the distance covered (longer strides when faster), backward
 ## when back-pedalling. During a dribble touch it is steered so the touching leg swings forward
 ## exactly when the foot meets the ball.
 func _advance_phase(delta: float, speed: float, forward: float) -> void:
-	var cycle := _n("gait_cycle_min", 1.2) + _n("gait_cycle_per_speed", 0.3) * speed
-	var direction := -1.0 if forward < _n("backpedal_threshold", -0.4) * speed else 1.0
+	var cycle := _gait_cycle_min + _gait_cycle_per_speed * speed
+	var direction := -1.0 if forward < _backpedal_threshold * speed else 1.0
 	var rate := speed / maxf(0.1, cycle) * TAU * direction
 	if touch_time >= 0.0 and touch_time < touch_lead:
 		var left := touch_lead - touch_time
 		# Left leg forward at phase PI/2, right leg at -PI/2.
 		var wanted := PI * 0.5 * (-touch_side)
 		var error := wrapf(wanted - (_phase + rate * left), -PI, PI)
-		var limit := deg_to_rad(_n("touch_phase_steer_max_degrees", 110.0))
+		var limit := deg_to_rad(_touch_phase_steer_max_degrees)
 		rate += clampf(error, -limit, limit) / maxf(0.02, left)
 	_phase = fposmod(_phase + rate * delta, TAU)
 
@@ -337,12 +336,12 @@ func _update_leans(delta: float, speed: float, forward: float, turn_rate: float)
 		return
 	var now := (forward - _prev_forward) / delta
 	_prev_forward = forward
-	accel = lerpf(accel, now, 1.0 - exp(-_n("accel_smoothing", 8.0) * delta))
+	accel = lerpf(accel, now, 1.0 - exp(-_accel_smoothing * delta))
 	# Centripetal lean: tan(angle) = speed * turn rate / g, toned down.
-	var lean := rad_to_deg(atan(speed * turn_rate / 9.81)) * _n("turn_lean_factor", 0.5)
-	var max_lean := _n("turn_lean_max_degrees", 18.0)
+	var lean := rad_to_deg(atan(speed * turn_rate / 9.81)) * _turn_lean_factor
+	var max_lean := _turn_lean_max_degrees
 	lean = clampf(lean, -max_lean, max_lean)
-	turn_lean = lerpf(turn_lean, lean, 1.0 - exp(-_n("turn_lean_smoothing", 8.0) * delta))
+	turn_lean = lerpf(turn_lean, lean, 1.0 - exp(-_turn_lean_smoothing * delta))
 
 
 ## Direction of travel against the facing, measured from the running direction (forward, or
@@ -350,28 +349,28 @@ func _update_leans(delta: float, speed: float, forward: float, turn_rate: float)
 func _update_travel(delta: float, speed: float, forward: float, sideways: float) -> void:
 	var angle := 0.0
 	if speed > 0.3 and action != "roulette" and not action.begins_with("celebrate"):
-		var backward := forward < _n("backpedal_threshold", -0.4) * speed
+		var backward := forward < _backpedal_threshold * speed
 		angle = atan2(-sideways, -forward) if backward else atan2(sideways, forward)
 		angle = clampf(angle, -PI * 0.5, PI * 0.5)
-	travel = lerpf(travel, angle, 1.0 - exp(-_n("travel_smoothing", 12.0) * delta))
+	travel = lerpf(travel, angle, 1.0 - exp(-_travel_smoothing * delta))
 
 
 func _running_pose(sprint: float) -> void:
 	var m := move
 	var w := _walk
 	var s := sin(_phase)
-	var hip := lerpf(lerpf(_n("hip_swing_jog", 24.0), _n("hip_swing_sprint", 46.0), sprint), _n("walk_hip_degrees", 20.0), w) * m
-	var bias := _n("hip_forward_bias", 6.0) * sprint * m * (1.0 - w)
-	var knee_stance := lerpf(_n("knee_stance", 14.0), _n("walk_knee_stance", 4.0), w) * m
-	var knee_swing := lerpf(lerpf(_n("knee_swing_jog", 60.0), _n("knee_swing_sprint", 105.0), sprint), _n("walk_knee_swing", 50.0), w) * m
-	var knee_offset := deg_to_rad(_n("knee_phase_offset_degrees", 23.0))
-	var arm := lerpf(lerpf(_n("arm_swing_jog", 20.0), _n("arm_swing_sprint", 50.0), sprint), _n("walk_arm_degrees", 14.0), w) * m
-	var arm_bias := _n("arm_forward_bias", 6.0) * m * (1.0 - w)
-	var elbow_run := lerpf(_n("elbow_run", 88.0), _n("walk_elbow", 16.0), w) * m
-	var elbow_swing := _n("elbow_swing", 18.0) * m * (1.0 - w * 0.6)
-	var arm_out := _n("arm_out_degrees", 7.0)
+	var hip := lerpf(lerpf(_hip_swing_jog, _hip_swing_sprint, sprint), _walk_hip_degrees, w) * m
+	var bias := _hip_forward_bias * sprint * m * (1.0 - w)
+	var knee_stance := lerpf(_knee_stance, _walk_knee_stance, w) * m
+	var knee_swing := lerpf(lerpf(_knee_swing_jog, _knee_swing_sprint, sprint), _walk_knee_swing, w) * m
+	var knee_offset := deg_to_rad(_knee_phase_offset_degrees)
+	var arm := lerpf(lerpf(_arm_swing_jog, _arm_swing_sprint, sprint), _walk_arm_degrees, w) * m
+	var arm_bias := _arm_forward_bias * m * (1.0 - w)
+	var elbow_run := lerpf(_elbow_run, _walk_elbow, w) * m
+	var elbow_swing := _elbow_swing * m * (1.0 - w * 0.6)
+	var arm_out := _arm_out_degrees
 	# Part of the travel angle turns the hips, the rest swings the legs sideways.
-	var hips_turn := travel * _n("travel_hips_share", 0.5) * m
+	var hips_turn := travel * _travel_hips_share * m
 	var leg_angle := travel * m - hips_turn
 	for leg in [-1.0, 1.0]:
 		# Left leg (-1) follows the phase, the right leg is half a cycle later.
@@ -382,20 +381,20 @@ func _running_pose(sprint: float) -> void:
 		# Each arm swings with the opposite leg; the elbow bends more when it comes forward.
 		var arm_swing := -sin(phase)
 		pose.blend_arm(leg, arm * arm_swing + arm_bias, arm_out, elbow_run + elbow_swing * maxf(0.0, arm_swing), 1.0)
-	var twist := deg_to_rad(_n("torso_twist_degrees", 8.0)) * s * m * (1.0 - w * 0.5)
-	var hips_twist := deg_to_rad(_n("hips_twist_degrees", 7.0)) * s * m * (1.0 - w * 0.5)
+	var twist := deg_to_rad(_torso_twist_degrees) * s * m * (1.0 - w * 0.5)
+	var hips_twist := deg_to_rad(_hips_twist_degrees) * s * m * (1.0 - w * 0.5)
 	# The chest keeps facing ahead while the hips turn toward the way he goes.
 	pose.v[RigPose.HIPS_Y] = -hips_twist - hips_turn
 	pose.v[RigPose.SPINE_Y] = twist + hips_twist + hips_turn
 	# Running: highest in flight. Walking: highest in mid-step, lowest with both feet down.
-	var run_bob := _n("run_bob", 0.045) * (0.4 + 0.6 * sprint) * s * s - _n("run_crouch", 0.035) * sprint
-	var walk_bob := _n("walk_bob", 0.025) * (1.0 - s * s)
+	var run_bob := _run_bob * (0.4 + 0.6 * sprint) * s * s - _run_crouch * sprint
+	var walk_bob := _walk_bob * (1.0 - s * s)
 	pose.v[RigPose.ROOT_Y] = lerpf(run_bob, walk_bob, w) * m
-	var accel_lean := clampf(accel * _n("accel_lean_per_ms2", 0.8), -_n("brake_lean_max_degrees", 9.0),
-		_n("accel_lean_max_degrees", 12.0))
+	var accel_lean := clampf(accel * _accel_lean_per_ms2, -_brake_lean_max_degrees,
+		_accel_lean_max_degrees)
 	# The 3D body leans over its planted feet instead (LimbPlacer).
 	pose.v[RigPose.ROOT_X] = deg_to_rad(accel_lean) * m * (1.0 if model == null else 0.0)
-	pose.v[RigPose.SPINE_X] = deg_to_rad(lerpf(_n("run_lean_degrees", 10.0) * sprint, _n("walk_lean_degrees", 3.0), w)) * m
+	pose.v[RigPose.SPINE_X] = deg_to_rad(lerpf(_run_lean_degrees * sprint, _walk_lean_degrees, w)) * m
 	pose.v[RigPose.ROOT_Z] = -deg_to_rad(turn_lean) * (1.0 if model == null else 0.0)
 
 
@@ -405,27 +404,27 @@ func _idle_pose() -> void:
 	var w := 1.0 - move
 	if w <= 0.001:
 		return
-	var stance := _n("idle_stance_degrees", 4.0)
-	var knee := _n("idle_knee_degrees", 9.0)
+	var stance := _idle_stance_degrees
+	var knee := _idle_knee_degrees
 	var thigh := 0.0
 	var lean := 0.0
 	var arm_forward := 0.0
-	var arm_out := _n("arm_out_degrees", 7.0)
-	var elbow := _n("elbow_idle", 14.0)
+	var arm_out := _arm_out_degrees
+	var elbow := _elbow_idle
 	if keeper:
-		knee = _n("keeper_ready_knee", 30.0)
-		thigh = _n("keeper_ready_thigh", 14.0)
-		lean = _n("keeper_ready_lean", 12.0)
-		arm_forward = _n("keeper_ready_arm_forward", 30.0)
-		arm_out = _n("keeper_ready_arm_out", 22.0)
-		elbow = _n("keeper_ready_elbow", 50.0)
+		knee = _keeper_ready_knee
+		thigh = _keeper_ready_thigh
+		lean = _keeper_ready_lean
+		arm_forward = _keeper_ready_arm_forward
+		arm_out = _keeper_ready_arm_out
+		elbow = _keeper_ready_elbow
 	for limb: float in [-1.0, 1.0]:
 		pose.blend_leg(limb, thigh, knee, stance, w)
 		pose.blend_arm(limb, arm_forward, arm_out, elbow, w)
-	var breath := sin(_clock * TAU * _n("idle_breath_hz", 0.3))
-	var sway := sin(_clock * TAU * _n("idle_sway_hz", 0.22))
-	pose.blend(RigPose.SPINE_X, deg_to_rad(lean + _n("idle_breath_degrees", 1.2) * breath), w)
-	pose.blend(RigPose.HIPS_Z, deg_to_rad(_n("idle_sway_degrees", 1.5)) * sway, w)
+	var breath := sin(_clock * TAU * _idle_breath_hz)
+	var sway := sin(_clock * TAU * _idle_sway_hz)
+	pose.blend(RigPose.SPINE_X, deg_to_rad(lean + _idle_breath_degrees * breath), w)
+	pose.blend(RigPose.HIPS_Z, deg_to_rad(_idle_sway_degrees) * sway, w)
 	# Bent knees lower the hips so the feet stay on the ground.
 	pose.blend(RigPose.ROOT_Y, -PlayerRig.leg_drop(thigh, knee), w)
 
@@ -437,7 +436,7 @@ func _touch_layer(delta: float) -> void:
 		return
 	touch_time += delta
 	var lead := touch_lead
-	var follow := _n("touch_follow_seconds", 0.16)
+	var follow := _touch_follow_seconds
 	var total := lead + follow
 	if touch_time >= total:
 		touch_time = -1.0
@@ -449,10 +448,100 @@ func _touch_layer(delta: float) -> void:
 		w = 1.0 - smoothstep(lead + follow * 0.3, total, touch_time)
 	var through := smoothstep(lead, lead + follow * 0.4, touch_time)
 	# Walking touches are small pushes with the inside of the foot.
-	var reach_thigh := lerpf(_n("touch_thigh_degrees", 40.0), _n("touch_walk_thigh_degrees", 24.0), _walk)
-	var thigh := reach_thigh + _n("touch_follow_degrees", 10.0) * through * (1.0 - _walk * 0.5)
-	pose.blend_leg(touch_side, thigh, _n("touch_knee_degrees", 14.0), 0.0, w)
+	var reach_thigh := lerpf(_touch_thigh_degrees, _touch_walk_thigh_degrees, _walk)
+	var thigh := reach_thigh + _touch_follow_degrees * through * (1.0 - _walk * 0.5)
+	pose.blend_leg(touch_side, thigh, _touch_knee_degrees, 0.0, w)
 
 
 func _n(key: String, fallback: float) -> float:
 	return float(_cfg.get(key, fallback))
+
+
+## The numbers of data/config above, read once for each body (tools/speed/numbers_once.py).
+var _accel_lean_max_degrees: float = _n("accel_lean_max_degrees", 12.0)
+var _accel_lean_per_ms2: float = _n("accel_lean_per_ms2", 0.8)
+var _accel_smoothing: float = _n("accel_smoothing", 8.0)
+var _arm_forward_bias: float = _n("arm_forward_bias", 6.0)
+var _arm_out_degrees: float = _n("arm_out_degrees", 7.0)
+var _arm_swing_jog: float = _n("arm_swing_jog", 20.0)
+var _arm_swing_sprint: float = _n("arm_swing_sprint", 50.0)
+var _backpedal_threshold: float = _n("backpedal_threshold", -0.4)
+var _brace_arm_forward: float = _n("brace_arm_forward", 38.0)
+var _brace_arm_out: float = _n("brace_arm_out", 42.0)
+var _brace_elbow: float = _n("brace_elbow", 95.0)
+var _brace_rate: float = _n("brace_rate", 5.0)
+var _brake_lean_max_degrees: float = _n("brake_lean_max_degrees", 9.0)
+var _carry_up_seconds: float = _n("carry_up_seconds", 0.35)
+var _cheer_arm_forward: float = _n("cheer_arm_forward", 8.0)
+var _cheer_arm_out: float = _n("cheer_arm_out", 82.0)
+var _cheer_arm_sway: float = _n("cheer_arm_sway", 7.0)
+var _cheer_arms_rate: float = _n("cheer_arms_rate", 4.0)
+var _cheer_elbow: float = _n("cheer_elbow", 14.0)
+var _cheer_up_elbow: float = _n("cheer_up_elbow", 30.0)
+var _cheer_up_forward: float = _n("cheer_up_forward", 16.0)
+var _cheer_up_out: float = _n("cheer_up_out", 146.0)
+var _cheer_up_rate: float = _n("cheer_up_rate", 1.7)
+var _cheer_up_shake: float = _n("cheer_up_shake", 9.0)
+var _cut_plant_until: float = _n("cut_plant_until", 0.5)
+var _dive_cancel_speed: float = _n("dive_cancel_speed", 1.3)
+var _dive_down_seconds: float = _n("dive_down_seconds", 1.1)
+var _elbow_idle: float = _n("elbow_idle", 14.0)
+var _elbow_run: float = _n("elbow_run", 88.0)
+var _elbow_swing: float = _n("elbow_swing", 18.0)
+var _end_action_seconds: float = _n("end_action_seconds", 0.4)
+var _fall_hold_at: float = _n("fall_hold_at", 1.0)
+var _fall_hold_rate: float = _n("fall_hold_rate", 5.0)
+var _fall_hold_sway: float = _n("fall_hold_sway", 0.5)
+var _gait_cycle_min: float = _n("gait_cycle_min", 1.2)
+var _gait_cycle_per_speed: float = _n("gait_cycle_per_speed", 0.3)
+var _head_stabilize: float = _n("head_stabilize", 0.7)
+var _hip_forward_bias: float = _n("hip_forward_bias", 6.0)
+var _hip_swing_jog: float = _n("hip_swing_jog", 24.0)
+var _hip_swing_sprint: float = _n("hip_swing_sprint", 46.0)
+var _hips_twist_degrees: float = _n("hips_twist_degrees", 7.0)
+var _hold_arm_forward: float = _n("hold_arm_forward", 55.0)
+var _hold_arm_out: float = _n("hold_arm_out", 14.0)
+var _hold_elbow: float = _n("hold_elbow", 70.0)
+var _idle_breath_degrees: float = _n("idle_breath_degrees", 1.2)
+var _idle_breath_hz: float = _n("idle_breath_hz", 0.3)
+var _idle_knee_degrees: float = _n("idle_knee_degrees", 9.0)
+var _idle_stance_degrees: float = _n("idle_stance_degrees", 4.0)
+var _idle_sway_degrees: float = _n("idle_sway_degrees", 1.5)
+var _idle_sway_hz: float = _n("idle_sway_hz", 0.22)
+var _keeper_ready_arm_forward: float = _n("keeper_ready_arm_forward", 30.0)
+var _keeper_ready_arm_out: float = _n("keeper_ready_arm_out", 22.0)
+var _keeper_ready_elbow: float = _n("keeper_ready_elbow", 50.0)
+var _keeper_ready_knee: float = _n("keeper_ready_knee", 30.0)
+var _keeper_ready_lean: float = _n("keeper_ready_lean", 12.0)
+var _keeper_ready_thigh: float = _n("keeper_ready_thigh", 14.0)
+var _knee_phase_offset_degrees: float = _n("knee_phase_offset_degrees", 23.0)
+var _knee_stance: float = _n("knee_stance", 14.0)
+var _knee_swing_jog: float = _n("knee_swing_jog", 60.0)
+var _knee_swing_sprint: float = _n("knee_swing_sprint", 105.0)
+var _move_blend_full_speed: float = _n("move_blend_full_speed", 1.1)
+var _move_blend_min_speed: float = _n("move_blend_min_speed", 0.15)
+var _move_blend_rate: float = _n("move_blend_rate", 6.0)
+var _run_bob: float = _n("run_bob", 0.045)
+var _run_crouch: float = _n("run_crouch", 0.035)
+var _run_gait_speed: float = _n("run_gait_speed", 2.4)
+var _run_lean_degrees: float = _n("run_lean_degrees", 10.0)
+var _torso_twist_degrees: float = _n("torso_twist_degrees", 8.0)
+var _touch_follow_degrees: float = _n("touch_follow_degrees", 10.0)
+var _touch_follow_seconds: float = _n("touch_follow_seconds", 0.16)
+var _touch_knee_degrees: float = _n("touch_knee_degrees", 14.0)
+var _touch_phase_steer_max_degrees: float = _n("touch_phase_steer_max_degrees", 110.0)
+var _touch_thigh_degrees: float = _n("touch_thigh_degrees", 40.0)
+var _touch_walk_thigh_degrees: float = _n("touch_walk_thigh_degrees", 24.0)
+var _travel_hips_share: float = _n("travel_hips_share", 0.5)
+var _travel_smoothing: float = _n("travel_smoothing", 12.0)
+var _turn_lean_factor: float = _n("turn_lean_factor", 0.5)
+var _turn_lean_max_degrees: float = _n("turn_lean_max_degrees", 18.0)
+var _turn_lean_smoothing: float = _n("turn_lean_smoothing", 8.0)
+var _walk_arm_degrees: float = _n("walk_arm_degrees", 14.0)
+var _walk_bob: float = _n("walk_bob", 0.025)
+var _walk_elbow: float = _n("walk_elbow", 16.0)
+var _walk_gait_full_speed: float = _n("walk_gait_full_speed", 1.7)
+var _walk_hip_degrees: float = _n("walk_hip_degrees", 20.0)
+var _walk_knee_stance: float = _n("walk_knee_stance", 4.0)
+var _walk_knee_swing: float = _n("walk_knee_swing", 50.0)
+var _walk_lean_degrees: float = _n("walk_lean_degrees", 3.0)

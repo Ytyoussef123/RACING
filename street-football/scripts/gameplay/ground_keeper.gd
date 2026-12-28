@@ -51,7 +51,7 @@ func stand(delta: float, ground: float, legs: Array, hinges: Array[Vector3], toe
 	_floor = ground
 	for i in range(2):
 		_clear(delta, i, legs[i])
-	if _height(_hips) > _n("ground_from", 0.45):
+	if _height(_hips) > _ground_from:
 		for i in range(2):
 			_stand_on(legs[i], hinges[i], toe + _way[i], 1.0)
 
@@ -63,9 +63,9 @@ func _clear(delta: float, i: int, leg: Array) -> void:
 	var at := (_s.global_transform * _s.get_bone_global_pose(leg[2]).origin).slide(Vector3.UP)
 	var speed := 0.0 if _was[i] == Vector3.INF else _was[i].distance_to(at) / delta
 	_was[i] = at
-	var from := _n("ground_way_from", 2.0)
-	var asked := _n("ground_way", 0.05) * clampf((speed - from) / (_n("ground_way_comes" if i == comes else "ground_way_full", 8.0) - from), 0.0, 1.0)
-	_way[i] = move_toward(_way[i], asked, delta * (_n("ground_way_rate", 1.5) if asked > _way[i] else _n("ground_way_falls", 4.0)))
+	var from := _ground_way_from
+	var asked := _ground_way * clampf((speed - from) / (_n("ground_way_comes" if i == comes else "ground_way_full", 8.0) - from), 0.0, 1.0)
+	_way[i] = move_toward(_way[i], asked, delta * (_ground_way_rate if asked > _way[i] else _ground_way_falls))
 
 
 ## After JointLimits: what turning the foot has put back in the ground, not more than a little at a picture; low or lying,
@@ -73,18 +73,18 @@ func _clear(delta: float, i: int, leg: Array) -> void:
 func lie(delta: float, legs: Array, hinges: Array[Vector3], toe: float) -> void:
 	if delta <= 0.0:
 		return
-	if _height(_hips) > _n("ground_from", 0.45):
-		_raise(maxf(_knees(legs), _rise - _n("ground_down_speed", 2.5) * delta) if kneels else 0.0)
+	if _height(_hips) > _ground_from:
+		_raise(maxf(_knees(legs), _rise - _ground_down_speed * delta) if kneels else 0.0)
 		_rest = 0.0
 		for i in range(2):
-			_lift[i] = _stand_on(legs[i], hinges[i], toe, _lift[i] + _n("ground_lift_speed", 1.2) * delta)
+			_lift[i] = _stand_on(legs[i], hinges[i], toe, _lift[i] + _ground_lift_speed * delta)
 		return
 	var rise := 0.0
 	for bone: int in _trunk:
 		rise = maxf(rise, _lacks(_height(bone), _n(_trunk[bone], 0.1)))
-	_raise(maxf(maxf(rise, _knees(legs)), _rise - _n("ground_down_speed", 2.5) * delta))
-	var lies := fallen and _height(_hips) < _n("ground_rest_hips", 0.24)
-	_rest = move_toward(_rest, 1.0 if lies else 0.0, delta / _n("ground_rest_seconds", 0.3))
+	_raise(maxf(maxf(rise, _knees(legs)), _rise - _ground_down_speed * delta))
+	var lies := fallen and _height(_hips) < _ground_rest_hips
+	_rest = move_toward(_rest, 1.0 if lies else 0.0, delta / _ground_rest_seconds)
 	if _rest > 0.0:
 		for leg: Array in legs:
 			_let_down(leg, smoothstep(0.0, 1.0, _rest))
@@ -92,20 +92,20 @@ func lie(delta: float, legs: Array, hinges: Array[Vector3], toe: float) -> void:
 	for i in range(2):
 		var leg: Array = legs[i]
 		# The shin comes up until the toes are clear too, so that the ankle keeps its shape.
-		_lay(leg[1], leg[2], clampf(_height(leg[2]) - _height(leg[3]) + toe, _n("ground_ankle", 0.05), 0.22), Vector3.ZERO)
+		_lay(leg[1], leg[2], clampf(_height(leg[2]) - _height(leg[3]) + toe, _ground_ankle, 0.22), Vector3.ZERO)
 		_lay(leg[2], leg[3], toe, Vector3.ZERO)
 		var arm: Array = _arms[i]
 		var out := left if i == 0 else -left
-		_lay(arm[0], arm[1], _n("ground_elbow", 0.045), out)
+		_lay(arm[0], arm[1], _ground_elbow, out)
 		if int(arm[2]) >= 0:
-			_lay(arm[1], arm[2], _n("ground_hand", 0.03), out)
+			_lay(arm[1], arm[2], _ground_hand, out)
 
 
 ## A knee that comes under him on its way (the last step before a slide) holds him up as long as it is there: by how much.
 func _knees(legs: Array) -> float:
 	var rise := 0.0
 	for leg: Array in legs:
-		rise = maxf(rise, _lacks(_height(leg[1]), _n("ground_knee", 0.055)))
+		rise = maxf(rise, _lacks(_height(leg[1]), _ground_knee))
 	return rise
 
 
@@ -120,7 +120,7 @@ func _raise(rise: float) -> void:
 func _stand_on(leg: Array, hinge: Vector3, toe: float, most: float) -> float:
 	var foot := _s.get_bone_global_pose(leg[2])
 	var ball := _height(leg[3])
-	var lift := clampf(maxf(toe - ball, _n("ground_ankle", 0.05) - _height(leg[2])), 0.0, most)
+	var lift := clampf(maxf(toe - ball, _ground_ankle - _height(leg[2])), 0.0, most)
 	if lift > 0.0005:
 		foot.origin += _s.global_basis.inverse() * Vector3.UP * lift
 		PoseCarry._stand(_s, leg, foot, hinge)
@@ -131,10 +131,10 @@ func _stand_on(leg: Array, hinge: Vector3, toe: float, most: float) -> float:
 ## is down first.
 func _let_down(leg: Array, share: float) -> void:
 	for bone: int in [leg[0], leg[1]]:
-		var high := _height(leg[2]) - _n("ground_rest_ankle", 0.075)
+		var high := _height(leg[2]) - _ground_rest_ankle
 		if high <= 0.0:
 			return
-		var room := high if bone == int(leg[1]) else minf(high, maxf(0.0, _height(leg[1]) - _n("ground_rest_knee", 0.085)) * 2.0)
+		var room := high if bone == int(leg[1]) else minf(high, maxf(0.0, _height(leg[1]) - _ground_rest_knee) * 2.0)
 		_lay(bone, leg[2], _height(leg[2]) - room * share, Vector3.ZERO, true)
 
 
@@ -148,7 +148,7 @@ func _lay(bone: int, end: int, least: float, out: Vector3, down: bool = false) -
 	var long := way.length()
 	var flat := way.slide(Vector3.UP)
 	# An arm under him or across him has no way: to its own side.
-	flat += out * long * maxf(0.0, _n("ground_out", 0.35) - flat.dot(out) / long) * clampf(lack / 0.05, 0.0, 1.0)
+	flat += out * long * maxf(0.0, _ground_out - flat.dot(out) / long) * clampf(lack / 0.05, 0.0, 1.0)
 	if flat.length() < 0.001:
 		return
 	var up := clampf((way.y + lack) / long, -1.0, 1.0)
@@ -174,3 +174,22 @@ func _height(bone: int) -> float:
 
 static func _n(key: String, fallback: float) -> float:
 	return float(Config.get_value("animation", key, fallback))
+
+
+## The numbers of data/config above, read once for each body (tools/speed/numbers_once.py).
+var _ground_ankle: float = _n("ground_ankle", 0.05)
+var _ground_down_speed: float = _n("ground_down_speed", 2.5)
+var _ground_elbow: float = _n("ground_elbow", 0.045)
+var _ground_from: float = _n("ground_from", 0.45)
+var _ground_hand: float = _n("ground_hand", 0.03)
+var _ground_knee: float = _n("ground_knee", 0.055)
+var _ground_lift_speed: float = _n("ground_lift_speed", 1.2)
+var _ground_out: float = _n("ground_out", 0.35)
+var _ground_rest_ankle: float = _n("ground_rest_ankle", 0.075)
+var _ground_rest_hips: float = _n("ground_rest_hips", 0.24)
+var _ground_rest_knee: float = _n("ground_rest_knee", 0.085)
+var _ground_rest_seconds: float = _n("ground_rest_seconds", 0.3)
+var _ground_way: float = _n("ground_way", 0.05)
+var _ground_way_falls: float = _n("ground_way_falls", 4.0)
+var _ground_way_from: float = _n("ground_way_from", 2.0)
+var _ground_way_rate: float = _n("ground_way_rate", 1.5)

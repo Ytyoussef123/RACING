@@ -46,10 +46,10 @@ func follow(delta: float, asked: Vector3, starts: bool, seconds: float, far: flo
 	var goes := (asked - _asked) / delta if _known > 0 else Vector3.ZERO
 	var out := Vector3.ZERO
 	if _seconds > 0.0:
-		glide.start(glide.gap, _from_speed - goes, _seconds, _slow(), reach if reach > 0.0 else _n("carry_far_foot", 0.1))
+		glide.start(glide.gap, _from_speed - goes, _seconds, _slow(), reach if reach > 0.0 else _carry_far_foot)
 		_seconds = 0.0
 	if _known > 1 and starts:
-		_from_speed = _shown_speed.limit_length(fastest if fastest > 0.0 else _n("carry_fastest_foot", 24.0))
+		_from_speed = _shown_speed.limit_length(fastest if fastest > 0.0 else _carry_fastest_foot)
 		var gap := _shown + _from_speed * delta - asked
 		if gap.length() < far:
 			glide.start(gap, Vector3.ZERO, seconds, _slow())
@@ -77,7 +77,7 @@ func jumps(delta: float, asked: Vector3, most: float) -> bool:
 
 
 func _slow() -> float:
-	return slow if slow > 0.0 else _n("carry_slow_foot", 200.0)
+	return slow if slow > 0.0 else _carry_slow_foot
 
 
 ## animation.json, asked for many times a picture.
@@ -88,3 +88,9 @@ static func _n(key: String, fallback: float) -> float:
 	if _numbers.is_empty():
 		_numbers = Config.get_section("animation")
 	return _numbers.get(key, fallback)
+
+
+## The numbers of data/config above, read once for each body (tools/speed/numbers_once.py).
+var _carry_far_foot: float = _n("carry_far_foot", 0.1)
+var _carry_fastest_foot: float = _n("carry_fastest_foot", 24.0)
+var _carry_slow_foot: float = _n("carry_slow_foot", 200.0)

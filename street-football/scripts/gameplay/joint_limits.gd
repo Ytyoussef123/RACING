@@ -62,7 +62,7 @@ func finish(delta: float, stands: Array[bool]) -> void:
 		_leg(i, delta, stands[i])
 		_arm(i)
 	for bone in _neck:
-		_put(bone, _held(_own(bone), _r("limit_neck_down", 38.0), _r("limit_neck_turn", 45.0), _r("limit_neck_side", 28.0)))
+		_put(bone, _held(_own(bone), _limit_neck_down, _limit_neck_turn, _limit_neck_side))
 	var pictures := delta * 60.0
 	for list: Array in [_legs[0], _legs[1], _arms[0], _arms[1], _neck]:
 		for bone: int in list:
@@ -72,7 +72,7 @@ func finish(delta: float, stands: Array[bool]) -> void:
 			if _known:
 				var was: Quaternion = _last[bone]
 				var by := was.angle_to(turn)
-				var most := _r("limit_turn_a_picture", 34.0) * maxf(1.0, pictures)
+				var most := _limit_turn_a_picture * maxf(1.0, pictures)
 				if by > most:
 					turn = was.slerp(turn, most / by).normalized()
 					_s.set_bone_pose_rotation(bone, turn)
@@ -105,18 +105,18 @@ func _leg(i: int, delta: float, stands: bool) -> void:
 			away += TAU * signf(_away[i])
 	_away[i] = clampf(away, -PI * 1.2, PI * 1.2)
 	away = _away[i]
-	var ankle_most := _r("limit_ankle_turn", 26.0)
-	var knee_most := _r("limit_knee_turn", 12.0)
+	var ankle_most := _limit_ankle_turn
+	var knee_most := _limit_knee_turn
 	# What the ankle and the knee cannot give, the hip gives: the whole leg turns around the line from hip to ankle.
 	var over := away - clampf(away, -(ankle_most + knee_most) * 0.8, (ankle_most + knee_most) * 0.8)
 	var line := (ankle - hip).normalized()
 	var kneecap := (hips.inverse() * axis.cross(-line)).slide(Vector3.UP)
 	var now := atan2(kneecap.x, kneecap.z) * side if kneecap.length() > 0.2 else 0.0
 	# + out, on both sides.
-	var out := clampf(now + over * side, -_r("limit_hip_in", 25.0), _r("limit_hip_out", 48.0)) - now
+	var out := clampf(now + over * side, -_limit_hip_in, _limit_hip_out) - now
 	if signf(out) != signf(over * side):
 		out = 0.0
-	_swivel[i] = move_toward(_swivel[i], out * side, _r("limit_hip_rate", 900.0) * delta) if _known else out * side
+	_swivel[i] = move_toward(_swivel[i], out * side, _limit_hip_rate * delta) if _known else out * side
 	if absf(_swivel[i]) > 0.001:
 		var by := Quaternion(-line, _swivel[i])
 		knee = hip + by * (knee - hip)
@@ -137,12 +137,12 @@ func _leg(i: int, delta: float, stands: bool) -> void:
 	var own := shin.inverse() * foot
 	var point := own * AHEAD
 	var pitch := -asin(clampf(point.y, -1.0, 1.0))
-	var pitched := clampf(pitch, -_r("limit_ankle_up", 28.0), _r("limit_ankle_down", 55.0))
+	var pitched := clampf(pitch, -_limit_ankle_up, _limit_ankle_down)
 	var yaw := atan2(point.x, point.z) if Vector2(point.x, point.z).length() > 0.3 else 0.0
 	var upright := Quaternion(Vector3.UP, yaw) * Quaternion(RIGHT, pitch)
 	var roll := _angle(upright.inverse() * own)
-	var rolled := _soft(roll.z, _r("limit_ankle_roll", 24.0))
-	var yawed := _soft(yaw, _r("limit_ankle_turn", 26.0) * 1.3)
+	var rolled := _soft(roll.z, _limit_ankle_roll)
+	var yawed := _soft(yaw, _limit_ankle_turn * 1.3)
 	if absf(pitched - pitch) > 0.0001 or absf(rolled - roll.z) > 0.0001 or absf(yawed - yaw) > 0.0001:
 		own = Quaternion(Vector3.UP, yawed) * Quaternion(RIGHT, pitched) * Quaternion(AHEAD, rolled)
 		foot = shin * own
@@ -179,7 +179,7 @@ func _arm(i: int) -> void:
 	var trunk := _turn(_s.get_bone_parent(_s.get_bone_parent(arm[0]))) * _trunk_rest
 	var points := trunk.inverse() * (chest * hangs)
 	var behind := asin(clampf(-points.z, -1.0, 1.0))
-	var may := _soft(behind, _r("limit_arm_behind", 58.0))
+	var may := _soft(behind, _limit_arm_behind)
 	if behind > 0.0 and absf(behind - may) > 0.001:
 		var side_way := Vector3(points.x, points.y, 0.0).normalized()
 		var to := trunk * (side_way * cos(may) + Vector3.FORWARD * sin(may))
@@ -188,7 +188,7 @@ func _arm(i: int) -> void:
 	var out := RIGHT if i == 0 else -RIGHT
 	points = trunk.inverse() * (_turn(arm[0]) * (_rest[arm[0]] as Quaternion).inverse() * out)
 	var across := asin(clampf(-points.dot(out), -1.0, 1.0))
-	may = _soft(across, _r("limit_arm_across", 27.0))
+	may = _soft(across, _limit_arm_across)
 	if across > 0.0 and absf(across - may) > 0.001:
 		var ahead_way := points.slide(RIGHT).normalized()
 		var to := trunk * (ahead_way * cos(may) - out * sin(may))
@@ -204,7 +204,7 @@ func _arm(i: int) -> void:
 	if fold.length() > 0.1:
 		# Bent the wrong way: the upper arm rolls until the elbow is behind the fold.
 		var off := ahead.signed_angle_to(fold.normalized(), long)
-		var most := _r("limit_elbow_side", 75.0)
+		var most := _limit_elbow_side
 		var by := (off - clampf(off, -most, most)) * smoothstep(0.1, 0.35, fold.length())
 		if absf(by) > 0.0001:
 			var above := _turn(_s.get_bone_parent(arm[0]))
@@ -213,17 +213,17 @@ func _arm(i: int) -> void:
 			_give(arm[1], fore, turned)
 	# Folded until the forearm meets the upper arm, no further: the sleeve came through it.
 	var folds := long.angle_to(lower)
-	var free := _r("limit_elbow_free", 126.0)
+	var free := _limit_elbow_free
 	var over := maxf(0.0, folds - free)
 	if over > 0.001:
-		var room := _r("limit_elbow_fold", 141.0) - free
+		var room := _limit_elbow_fold - free
 		var back := over - room * (1.0 - exp(-over / room))
 		var axis := lower.cross(long).normalized()
 		_give(arm[1], Quaternion(axis, back) * _turn(arm[1]), _turn(arm[0]))
 	if int(arm[2]) >= 0:
 		# A palm turns with the whole forearm, not at the wrist: the forearm rolls with it for its share.
 		var around := _twist(_own(arm[2]), RIGHT)
-		var shared := around - _soft(around * _n("limit_wrist_share", 0.35), _r("limit_wrist_own", 24.0))
+		var shared := around - _soft(around * _limit_wrist_share, _limit_wrist_own)
 		if absf(shared) > 0.001:
 			var by := Quaternion(RIGHT, shared)
 			var own_fore := _own(arm[1])
@@ -232,8 +232,8 @@ func _arm(i: int) -> void:
 			_put(arm[2], by.inverse() * own_hand)
 		var hand := _angle(_own(arm[2]))
 		var bend := Vector3(0.0, hand.y, hand.z)
-		var most := _r("limit_wrist", 62.0)
-		var twist := _soft(hand.x, _r("limit_wrist_turn", 85.0))
+		var most := _limit_wrist
+		var twist := _soft(hand.x, _limit_wrist_turn)
 		if bend.length() > most * 0.7 or absf(twist - hand.x) > 0.0001:
 			if bend.length() > 0.001:
 				bend *= _soft(bend.length(), most) / bend.length()
@@ -304,3 +304,27 @@ static func _n(key: String, fallback: float) -> float:
 	if _numbers.is_empty():
 		_numbers = Config.get_section("animation")
 	return float(_numbers.get(key, fallback))
+
+
+## The numbers of data/config above, read once for each body (tools/speed/numbers_once.py).
+var _limit_ankle_down: float = _r("limit_ankle_down", 55.0)
+var _limit_ankle_roll: float = _r("limit_ankle_roll", 24.0)
+var _limit_ankle_turn: float = _r("limit_ankle_turn", 26.0)
+var _limit_ankle_up: float = _r("limit_ankle_up", 28.0)
+var _limit_arm_across: float = _r("limit_arm_across", 27.0)
+var _limit_arm_behind: float = _r("limit_arm_behind", 58.0)
+var _limit_elbow_fold: float = _r("limit_elbow_fold", 141.0)
+var _limit_elbow_free: float = _r("limit_elbow_free", 126.0)
+var _limit_elbow_side: float = _r("limit_elbow_side", 75.0)
+var _limit_hip_in: float = _r("limit_hip_in", 25.0)
+var _limit_hip_out: float = _r("limit_hip_out", 48.0)
+var _limit_hip_rate: float = _r("limit_hip_rate", 900.0)
+var _limit_knee_turn: float = _r("limit_knee_turn", 12.0)
+var _limit_neck_down: float = _r("limit_neck_down", 38.0)
+var _limit_neck_side: float = _r("limit_neck_side", 28.0)
+var _limit_neck_turn: float = _r("limit_neck_turn", 45.0)
+var _limit_turn_a_picture: float = _r("limit_turn_a_picture", 34.0)
+var _limit_wrist: float = _r("limit_wrist", 62.0)
+var _limit_wrist_own: float = _r("limit_wrist_own", 24.0)
+var _limit_wrist_share: float = _n("limit_wrist_share", 0.35)
+var _limit_wrist_turn: float = _r("limit_wrist_turn", 85.0)

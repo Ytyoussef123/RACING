@@ -82,11 +82,11 @@ func update(delta: float, a: PlayerAnimator, limbs: LimbPlacer, place: Vector3, 
 			goal = wrapf(SidePass.yaw(a.kick_way, a.across, a.side) - now, -PI, PI)
 	elif opening:
 		# He knows where he will play it and is still running to the ball: he opens little by little.
-		goal = _goal(a.next_way, facing, _n("stance_turn_max", 70.0)) * _n("stance_open_share", 0.55)
-	elif kicking and a.kick_way != Vector3.ZERO and a.action_time < a.lead + float(HardShot.value(a.clip, "hard_turn_hold", _n("stance_turn_hold", 0.12))):
+		goal = _goal(a.next_way, facing, _stance_turn_max) * _stance_open_share
+	elif kicking and a.kick_way != Vector3.ZERO and a.action_time < a.lead + float(HardShot.value(a.clip, "hard_turn_hold", _stance_turn_hold)):
 		# Running across the way of the ball he does not turn all the way: his leg comes round.
 		var run := smoothstep(1.5, 3.5, Vector2(velocity.x, velocity.z).length())
-		goal = _goal(a.kick_way, facing, _n("stance_turn_max", 70.0)) * lerpf(_n("stance_turn_share", 0.85), _n("stance_turn_share_run", 0.65), run)
+		goal = _goal(a.kick_way, facing, _stance_turn_max) * lerpf(_stance_turn_share, _stance_turn_share_run, run)
 		if a.action == HardShot.CURL:
 			# A curled shot opens the whole body to the goal, the shoulders a little past it.
 			goal = _goal(a.kick_way, facing, 180.0) * float(HardShot.value(a.clip, "hard_turn_share", 1.25))
@@ -99,27 +99,27 @@ func update(delta: float, a: PlayerAnimator, limbs: LimbPlacer, place: Vector3, 
 			# The recording turns his chest toward the ball that comes: the body itself faces the shot.
 			# Shot nearly behind him, he comes round with the leg that strikes, not the other way.
 			goal = _goal(a.kick_way, facing, 180.0)
-			if absf(goal) > deg_to_rad(_n("volley_turn_free", 110.0)) and goal * a.side < 0.0:
+			if absf(goal) > deg_to_rad(_volley_turn_free) and goal * a.side < 0.0:
 				goal += TAU * a.side
-			goal = clampf(goal, -deg_to_rad(_n("volley_turn_max", 150.0)), deg_to_rad(_n("volley_turn_max", 150.0))) * _n("volley_turn_share", 1.0)
-	var left := maxf(0.03, a.lead - a.action_time) if goal != 0.0 and a.action_time < a.lead else 1.0 / _n("stance_turn_back", 7.0)
-	var rate := _n("stance_open_rate", 6.0) if opening else 1.0 / left if goal == 0.0 else 2.0 / left
+			goal = clampf(goal, -deg_to_rad(_volley_turn_max), deg_to_rad(_volley_turn_max)) * _volley_turn_share
+	var left := maxf(0.03, a.lead - a.action_time) if goal != 0.0 and a.action_time < a.lead else 1.0 / _stance_turn_back
+	var rate := _stance_open_rate if opening else 1.0 / left if goal == 0.0 else 2.0 / left
 	# He brakes his turn before he gets there: he does not swing past it and back.
-	var push := _n("volley_turn_push", 26.0) if a.action == Volley.ACTION and after_ball(a) else _n("stance_turn_push", 40.0)
+	var push := _volley_turn_push if a.action == Volley.ACTION and after_ball(a) else _stance_turn_push
 	var wanted := (goal - turn) * rate
 	if after_ball(a):
 		wanted = clampf(wanted, -sqrt(2.0 * push * absf(goal - turn)), sqrt(2.0 * push * absf(goal - turn)))
-		push *= _n("stance_turn_brake", 2.5) if absf(_speed) > absf(wanted) or _speed * wanted < 0.0 else 1.0
+		push *= _stance_turn_brake if absf(_speed) > absf(wanted) or _speed * wanted < 0.0 else 1.0
 	_speed = move_toward(_speed, wanted, push * delta)
 	turn += _speed * delta
 	if not a.action in ["pass", "pass_long"]:
 		in_stride = false
 	limbs.stand_weight = 0.0
 	limbs.stand_steps = false
-	limbs.stand_lift = float(_step(a.action).get("lift", _n("hard_stand_lift", 0.35) if HardShot.is_one(a.action) else 1.0))
+	limbs.stand_lift = float(_step(a.action).get("lift", _hard_stand_lift if HardShot.is_one(a.action) else 1.0))
 	limbs.stand_turn = SidePass.stand_turn(a.across, a.side) if own else SidePass.stand_turn(a.held_across, a.windup_side) if own_ready else 0.0
 	if a.action in ["pass", "pass_long"] or ready > 0.0:
-		limbs.stand_lift = lerpf(limbs.stand_lift, _n("ready_step_lift", 0.4), 1.0 - a.move)
+		limbs.stand_lift = lerpf(limbs.stand_lift, _ready_step_lift, 1.0 - a.move)
 	# The cross from the wing says it itself, by where its movement is (ModelBody.apply).
 	limbs.stand_comes = HardShot.is_one(a.action) and HardShot.stepping(a.action_time, a.lead)
 	limbs.stand_jumps = HardShot.is_one(a.action) and HardShot.jumping(a.clip, a.action_time - a.lead)
@@ -146,11 +146,11 @@ func update(delta: float, a: PlayerAnimator, limbs: LimbPlacer, place: Vector3, 
 		_set = false
 		_short = 0.0 if a.action.is_empty() else _short
 		return
-	var hold := _n("stance_hold", 0.1)
+	var hold := _stance_hold
 	if own:
 		hold = ground.leaves
 	var after := a.action_time - a.lead
-	if after > (hold + _n("stance_out", 0.12) if a.action != WingCross.ACTION else 0.6):
+	if after > (hold + _stance_out if a.action != WingCross.ACTION else 0.6):
 		_set = false
 		return
 	if (after < (-0.008 if a.action == WingCross.ACTION else 0.0) and _early < 1.0) or not _set:
@@ -162,7 +162,7 @@ func update(delta: float, a: PlayerAnimator, limbs: LimbPlacer, place: Vector3, 
 		var turned := Basis.IDENTITY
 		if ChipPass.is_one(a.action):
 			# He slows down from his sprint while he takes that step.
-			var runs := Vector3(velocity.x, 0.0, velocity.z) + velocity.normalized() * clampf(a.accel, -_n("chip_slows_most", 8.0), 0.0) * 0.5 * wait
+			var runs := Vector3(velocity.x, 0.0, velocity.z) + velocity.normalized() * clampf(a.accel, -_chip_slows_most, 0.0) * 0.5 * wait
 			var gap := Vector3(a.ball_at.x - place.x, 0.0, a.ball_at.z - place.z)
 			var then := HardShot.ball_then(a.clip, gap, Vector3(a.ball_speed.x, 0.0, a.ball_speed.z), runs, wait)
 			body = place + runs * wait
@@ -170,27 +170,27 @@ func update(delta: float, a: PlayerAnimator, limbs: LimbPlacer, place: Vector3, 
 			_short = ChipPass.short(a.clip, then, velocity)
 			body -= velocity.normalized() * _short
 			# From his body it stands where it does in his file, turned with him: a ball sent further across does not pull it into the other leg's way.
-			var extra := ChipPass.turn(a.clip, facing, way, a.side) * _n("chip_stand_turns", 1.0)
+			var extra := ChipPass.turn(a.clip, facing, way, a.side) * _chip_stand_turns
 			way = way.rotated(Vector3.UP, -extra)
 			turned = Basis(Vector3.UP, extra)
 		var beside := Vector3(way.z, 0.0, -way.x) * a.side
 		var hard := HardShot.is_one(a.action)
-		var spot := Vector3(ball.x, 0.0, ball.z) - way * (float(HardShot.value(a.clip, "hard_stand_behind", 0.3)) if hard else _n("stance_behind", 0.12)) \
-			+ beside * (float(HardShot.value(a.clip, "hard_stand_beside", 0.22)) if hard else _n("stance_beside", 0.26))
+		var spot := Vector3(ball.x, 0.0, ball.z) - way * (float(HardShot.value(a.clip, "hard_stand_behind", 0.3)) if hard else _stance_behind) \
+			+ beside * (float(HardShot.value(a.clip, "hard_stand_beside", 0.22)) if hard else _stance_beside)
 		if a.action == WingCross.ACTION:
 			spot = Vector3(ball.x, 0.0, ball.z) + WingCross.beside(facing, a.side)
-			body = place + velocity * maxf(0.0, wait - _n("wing_down_before", 0.06))
+			body = place + velocity * maxf(0.0, wait - _wing_down_before)
 		var step := _step(a.action)
 		if not step.is_empty():
 			# That foot is down before he strikes: as far as his leg reaches then, not at the ball.
 			spot = Vector3(ball.x, 0.0, ball.z) - way * float(step["behind"]) + beside * float(step["beside"])
 			body = place + velocity * maxf(0.0, wait - float(step["down_before"]))
 		var from := Vector3(spot.x - body.x, 0.0, spot.z - body.z)
-		_spot = Vector3(body.x, 0.0, body.z) + turned * from.limit_length(float(step.get("reach", _n("stance_reach", 0.42))))
+		_spot = Vector3(body.x, 0.0, body.z) + turned * from.limit_length(float(step.get("reach", _stance_reach)))
 		if own:
 			# Standing, for a ball behind him, not farther than his leg reaches; going, all of him goes there (SidePassGround).
 			var there := ground.stand(way, a.across, a.side, size)
-			var near := _flat(body) + (there - _flat(body)).limit_length(_n("stance_reach", 0.42))
+			var near := _flat(body) + (there - _flat(body)).limit_length(_stance_reach)
 			_spot = near.lerp(there, SidePassGround.moves(_flat(velocity).length()))
 		_set = true
 	if _decided != a.started:
@@ -201,12 +201,12 @@ func update(delta: float, a: PlayerAnimator, limbs: LimbPlacer, place: Vector3, 
 		# How much faster than it already goes it would have to go.
 		var change := needs.distance_to(Vector2(_feet_speed[foot].x, _feet_speed[foot].z))
 		in_stride = a.action == "pass" and not own and a.move > 0.5 and _early <= 0.0 \
-			and (needs.length() * a.lead > _n("stance_foot_keeps", 0.2) if limbs.foot_down[foot] else change > _n("stance_foot_change", 9.0))
+			and (needs.length() * a.lead > _stance_foot_keeps if limbs.foot_down[foot] else change > _stance_foot_change)
 	if in_stride:
 		limbs.stand_weight = 0.0
 		return
 	limbs.stand_goal = _spot
-	var w := smoothstep(0.0, 1.0, minf(1.0, _early + a.action_time / (a.lead * _n("stance_down_share", 0.55)))) if after < 0.0 else 1.0 - smoothstep(hold, hold + _n("stance_out", 0.12), after)
+	var w := smoothstep(0.0, 1.0, minf(1.0, _early + a.action_time / (a.lead * _stance_down_share))) if after < 0.0 else 1.0 - smoothstep(hold, hold + _stance_out, after)
 	# He has run past it: the foot lifts.
 	var far := Vector2(_spot.x - place.x, _spot.z - place.z).length()
 	if HardShot.is_one(a.action):
@@ -264,20 +264,20 @@ func _carry_hips(delta: float, a: PlayerAnimator, limbs: LimbPlacer, place: Vect
 	var own := a.clip == SidePass.CLIP and a.action == "pass" and a.lead > 0.0
 	if own or ready > 0.0 and a.action.is_empty() and a.held_way != Vector3.ZERO:
 		_carry_own(delta, a, limbs, place, velocity, own)
-	elif (a.action == "pass" or a.action == "pass_long") and _set and a.action_time < a.lead + _n("stance_carry_seconds", 0.2):
+	elif (a.action == "pass" or a.action == "pass_long") and _set and a.action_time < a.lead + _stance_carry_seconds:
 		# The hips stay a little behind the standing foot, as a real player's do.
-		var to := (Vector3(_spot.x - place.x, 0.0, _spot.z - place.z) - a.kick_way * _n("stance_pass_back", 0.15)) * _n("stance_carry_share", 0.85)
-		var most := _n("stance_carry_max", 0.36)
+		var to := (Vector3(_spot.x - place.x, 0.0, _spot.z - place.z) - a.kick_way * _stance_pass_back) * _stance_carry_share
+		var most := _stance_carry_max
 		if a.action == "pass_long":
 			var way := a.kick_way
-			to = Vector3(_spot.x - place.x, 0.0, _spot.z - place.z) - way * _n("stance_long_back", 0.13) \
-				+ Vector3(way.z, 0.0, -way.x) * a.side * _n("stance_long_away", 0.18)
-			most = _n("stance_long_carry_max", 0.46)
-		var there := to.limit_length(most) * smoothstep(0.0, a.lead * _n("stance_carry_until", 0.7), a.action_time)
-		limbs.shift = limbs.shift.lerp(there, 1.0 - exp(-_n("stance_carry_rate", 30.0) * delta))
+			to = Vector3(_spot.x - place.x, 0.0, _spot.z - place.z) - way * _stance_long_back \
+				+ Vector3(way.z, 0.0, -way.x) * a.side * _stance_long_away
+			most = _stance_long_carry_max
+		var there := to.limit_length(most) * smoothstep(0.0, a.lead * _stance_carry_until, a.action_time)
+		limbs.shift = limbs.shift.lerp(there, 1.0 - exp(-_stance_carry_rate * delta))
 	elif ready > 0.0 and _set:
 		# Half of his weight is there already.
-		limbs.shift = Vector3(_spot.x - place.x, 0.0, _spot.z - place.z).limit_length(_n("stance_carry_max", 0.36)) * _n("ready_weight", 0.45) * smoothstep(0.0, 1.0, ready)
+		limbs.shift = Vector3(_spot.x - place.x, 0.0, _spot.z - place.z).limit_length(_stance_carry_max) * _ready_weight * smoothstep(0.0, 1.0, ready)
 	elif HardShot.is_one(a.action) and a.kick_way != Vector3.ZERO:
 		limbs.shift = Vector3(a.kick_way.z, 0.0, -a.kick_way.x) * a.side * HardShot.aside(a.clip, a.action_time, a.lead) \
 			+ HardShot.held_back(a.clip, a.action_time - a.lead, velocity)
@@ -287,7 +287,7 @@ func _carry_hips(delta: float, a: PlayerAnimator, limbs: LimbPlacer, place: Vect
 	elif a.action == WingCross.ACTION:
 		limbs.shift = Vector3(facing.z, 0.0, -facing.x) * a.side * WingCross.aside(a.action_time, a.lead)
 	else:
-		limbs.shift = limbs.shift.lerp(Vector3.ZERO, 1.0 - exp(-_n("stance_carry_back", 3.5) * delta))
+		limbs.shift = limbs.shift.lerp(Vector3.ZERO, 1.0 - exp(-_stance_carry_back * delta))
 
 
 ## One of the user's own passes: his hips go over the ground as in his file, set on the ball he plays. Walking on, he goes on from there.
@@ -326,3 +326,43 @@ static func _n(key: String, fallback: float) -> float:
 	if _numbers.is_empty():
 		_numbers = Config.get_section("animation")
 	return _numbers.get(key, fallback)
+
+
+## The numbers of data/config above, read once for each body (tools/speed/numbers_once.py).
+var _chip_slows_most: float = _n("chip_slows_most", 8.0)
+var _chip_stand_turns: float = _n("chip_stand_turns", 1.0)
+var _hard_stand_lift: float = _n("hard_stand_lift", 0.35)
+var _ready_step_lift: float = _n("ready_step_lift", 0.4)
+var _ready_weight: float = _n("ready_weight", 0.45)
+var _stance_behind: float = _n("stance_behind", 0.12)
+var _stance_beside: float = _n("stance_beside", 0.26)
+var _stance_carry_back: float = _n("stance_carry_back", 3.5)
+var _stance_carry_max: float = _n("stance_carry_max", 0.36)
+var _stance_carry_rate: float = _n("stance_carry_rate", 30.0)
+var _stance_carry_seconds: float = _n("stance_carry_seconds", 0.2)
+var _stance_carry_share: float = _n("stance_carry_share", 0.85)
+var _stance_carry_until: float = _n("stance_carry_until", 0.7)
+var _stance_down_share: float = _n("stance_down_share", 0.55)
+var _stance_foot_change: float = _n("stance_foot_change", 9.0)
+var _stance_foot_keeps: float = _n("stance_foot_keeps", 0.2)
+var _stance_hold: float = _n("stance_hold", 0.1)
+var _stance_long_away: float = _n("stance_long_away", 0.18)
+var _stance_long_back: float = _n("stance_long_back", 0.13)
+var _stance_long_carry_max: float = _n("stance_long_carry_max", 0.46)
+var _stance_open_rate: float = _n("stance_open_rate", 6.0)
+var _stance_open_share: float = _n("stance_open_share", 0.55)
+var _stance_out: float = _n("stance_out", 0.12)
+var _stance_pass_back: float = _n("stance_pass_back", 0.15)
+var _stance_reach: float = _n("stance_reach", 0.42)
+var _stance_turn_back: float = _n("stance_turn_back", 7.0)
+var _stance_turn_brake: float = _n("stance_turn_brake", 2.5)
+var _stance_turn_hold: float = _n("stance_turn_hold", 0.12)
+var _stance_turn_max: float = _n("stance_turn_max", 70.0)
+var _stance_turn_push: float = _n("stance_turn_push", 40.0)
+var _stance_turn_share: float = _n("stance_turn_share", 0.85)
+var _stance_turn_share_run: float = _n("stance_turn_share_run", 0.65)
+var _volley_turn_free: float = _n("volley_turn_free", 110.0)
+var _volley_turn_max: float = _n("volley_turn_max", 150.0)
+var _volley_turn_push: float = _n("volley_turn_push", 26.0)
+var _volley_turn_share: float = _n("volley_turn_share", 1.0)
+var _wing_down_before: float = _n("wing_down_before", 0.06)

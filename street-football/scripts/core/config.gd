@@ -16,11 +16,13 @@ func _ready() -> void:
 
 
 func get_value(section: String, key: String, default_value: Variant = null) -> Variant:
-	var data: Dictionary = _sections.get(section, {})
-	if not data.has(key):
+	# Asked for hundreds of times a picture: one look for the section, one for the number.
+	var data: Variant = _sections.get(section)
+	var value: Variant = (data as Dictionary).get(key) if data != null else null
+	if value == null:
 		push_warning("Config: missing '%s.%s', using default." % [section, key])
 		return default_value
-	return data[key]
+	return value
 
 
 func get_section(section: String) -> Dictionary:

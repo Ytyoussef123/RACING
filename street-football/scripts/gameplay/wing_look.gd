@@ -18,10 +18,10 @@ func target(delta: float, a: PlayerAnimator, place: Vector3) -> Vector3:
 	_left -= delta
 	if _left <= 0.0 or not is_instance_valid(_mate):
 		_mate = _in_front_of_goal(a, place)
-		_left = _n("look_wing_keep_seconds", 0.8)
+		_left = _look_wing_keep_seconds
 	if _mate == null:
 		return Vector3.INF
-	return _mate.global_position + Vector3.UP * _n("look_far_height", 1.3)
+	return _mate.global_position + Vector3.UP * _look_far_height
 
 
 ## On the side of the court and near the opponents' goal.
@@ -49,3 +49,8 @@ static func _n(key: String, fallback: float) -> float:
 	if _numbers.is_empty():
 		_numbers = Config.get_section("animation")
 	return _numbers.get(key, fallback)
+
+
+## The numbers of data/config above, read once for each body (tools/speed/numbers_once.py).
+var _look_far_height: float = _n("look_far_height", 1.3)
+var _look_wing_keep_seconds: float = _n("look_wing_keep_seconds", 0.8)
