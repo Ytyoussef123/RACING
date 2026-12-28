@@ -23,7 +23,7 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 - He made two Mixamo files on his own player and wrote: "Cette animation, c'est pour receiving the ball et une balle centree... un petit peu de devant ou un petit peu du cote... C'est avec le chest". The second file is the first one mirrored.
 - A crossed or long ball that comes from the front or from a side is taken on the chest and drops a step in front of him, where he goes on with it. One more control: the raised foot stays for short balls, balls from behind, a sprint, an opponent near the place; the ground controls stay.
 - Checked beside his file at every picture on his detailed player: back, chest, arms, head, both sides, standing, walking, running; ball on the skin of his chest on four bodies. Faults found and fixed before he saw it: the ball went through the front knee; on the run it went into his chest and his back leaned 15 degrees more to the front than in his file; his feet stayed closer together than in his file (they stood where his last step had put them); the ball rolled away from a player who stays; a heavy touch on the run ran along his body.
-- Balance: 144 lofted passes between computer players, the ball is still theirs a second later 82 times today and 84 with the chest.
+- Balance: 288 lofted passes between computer players, the ball is still theirs a second later 144 times today and 156 with the chest, a clean touch 77 % and 81 %.
 - New suite `tests/chest_test`, new tools `tests/chest_film`, `tools/players/chest_control.py`. Details: `docs/features/passing-and-receiving.md`.
 - Branch `claude/chest-control`, from `claude/detailed-player-look` (34a1bc4).
 
