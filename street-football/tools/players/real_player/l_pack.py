@@ -116,5 +116,12 @@ out = out[j[0], j[1]]
 np.savez("uvp.npz", uv=uv)
 Image.fromarray(out[..., :3]).save("photo.png")
 rough = np.round(255 - (255.0 - out[..., 3]) * SHINE).astype(np.uint8)
-Image.fromarray(np.dstack([out[..., 4], out[..., 5], rough])).save("relief.png")
+# Does the second number of the slope go up his picture, as the game reads it, or down?  Slopes of a real form fit together:
+# how the first one changes going up is how the second one changes going right.  In his file it is the exact opposite (-1.0),
+# so it goes down: read as it is, the folds that lie across him looked hollow where they stand out.
+first, second = (im[..., k].astype(float) - 127.5 for k in (4, 5))
+fit = np.corrcoef(-ndimage.gaussian_filter(first, 1.5, order=(1, 0)).ravel(), ndimage.gaussian_filter(second, 1.5, order=(0, 1)).ravel())[0, 1]
+print("the slopes fit together: %.2f" % fit)
+up = 255 - out[..., 5] if fit < 0 else out[..., 5]
+Image.fromarray(np.dstack([out[..., 4], up, rough])).save("relief.png")
 print("%.0f s" % (time.time() - t0))
