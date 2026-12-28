@@ -1,0 +1,24 @@
+# Speed of the game (pictures per second)
+
+Last change: 2026-12-28, the bodies' movements cost less (branch `claude/faster-game`)
+
+## What it does now
+- What holds a match back on a phone is the work of the scripts, first of all the movements of the ten bodies, not the detail
+  of the men: the user saw 32, 36 and 41 pictures a second with his detailed player, and the same with the lighter one.
+- Every saving below gives **the same picture**: the same match is played on both versions, every bone of every player at every
+  picture is written, and not one number differs (`tests/speed_lab` with `dump=`, `tools/speed/same.py`).
+
+## Where it lives
+- Tools (not in CI): `tests/speed_lab.tscn` (what a step and a picture cost), `tools/speed/profile.py` (function by function),
+  `tools/speed/same.py` (two versions, number for number).
+- Numbers: `data/config/performance.json`.
+- `scripts/core/frame_rate.gd` (FrameRate): on a phone that shows less than 54, movements are read every other picture.
+
+## History (newest first)
+- 2026-12-28: tools to measure a picture and to prove that two versions give the same one. Why: 35 pictures a second on his phone with 0.9.20, the same with the lighter body. Branch `claude/faster-game`.
+
+## Do not undo
+
+## How to check after a change
+- `tests/speed_lab` with `dump=` on both versions, then `tools/speed/same.py`: "different 0" when nothing should be seen.
+- Compare times only between runs made one after the other on a quiet computer; go by the "even" numbers.
