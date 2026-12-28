@@ -25,6 +25,7 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 - The numbers of `data/config` are read once for each body instead of at every use (933 readings a picture before): `tools/speed/numbers_once.py` writes them as members at the end of the script; new code goes on using `_n("key", fallback)`, run the tool again after a merge.
 - The coded body that nobody sees under the 3D one is no longer moved at every picture.
 - Where the ball will be is worked out once a step for everybody who looks (`BallForecast`), and between the goals the posts and the net are not asked for it.
+- Mixing two recorded movements (17 times a picture) no longer builds tables: same turns, same order.
 <!-- faster -->
 
 ### 2026-12-28 (10): the play calmer, after his video of another game (branch `claude/calmer-play`; he saw the film and said "Yes, put it in" at 22:10: now on `claude/next-version`, after 0.9.20)

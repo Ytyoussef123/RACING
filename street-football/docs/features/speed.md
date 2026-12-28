@@ -15,6 +15,7 @@ Last change: 2026-12-28, the bodies' movements cost less (branch `claude/faster-
 - `scripts/core/frame_rate.gd` (FrameRate): on a phone that shows less than 54, movements are read every other picture.
 
 ## History (newest first)
+- 2026-12-28: `ClipBlender.blend` and `share_spine` without tables built at every call. Branch `claude/faster-game`.
 - 2026-12-28: the way of the ball worked out once a step for all who look (`scripts/physics/ball_forecast.gd`); no look at the posts and the net between the goals (`CourtBounds.resolve`). Branch `claude/faster-game`.
 - 2026-12-28: the hidden coded body no longer moved under the 3D one. Branch `claude/faster-game`.
 - 2026-12-28: the numbers of `data/config` read once for each body instead of 900 times a picture (`tools/speed/numbers_once.py`, 22 scripts). Branch `claude/faster-game`.
