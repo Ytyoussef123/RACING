@@ -1,7 +1,8 @@
 shader_type spatial;
 // A footballer made from a photographed model (tools/players/photo_player.py), one material per player.
 // His pictures: man_N_photo (skin and hair, going on under the clothes), man_N_kit (r shirt, g shorts,
-// b socks, all three: boots; a: trims), man_N_relief (r, g slope, b folds: 0 hollow .. 1 high).
+// b socks, all three: boots; a: trims), man_N_relief (r, g slope, b folds: 0 hollow .. 1 high; in his own outfit
+// how rough he is, tools/players/sharp_pictures.py).
 // UV2: the kit laid flat, as in footballer.gdshader. COLOR: r region / 15 (tools/players/outfit.py:
 // REGIONS), g back of the shirt, b ambient shade, a how far ahead of the middle (0.5 + 2 x meters).
 render_mode cull_disabled, diffuse_burley, specular_schlick_ggx;
@@ -47,7 +48,7 @@ uniform float build = 0.0;
 uniform float glove_thick = 0.005;
 // The gloves begin here on the arm laid flat (UV2, meters from the middle).
 uniform float glove_from = 0.68;
-// Not source_color: the Compatibility renderer gives it back without making it linear.
+// Not source_color: the Compatibility renderer gives the same colors with and without it.
 uniform sampler2D photo_map : filter_linear_mipmap, repeat_disable;
 uniform sampler2D kit_map : filter_linear_mipmap, repeat_disable;
 uniform sampler2D relief_map : filter_linear_mipmap, repeat_disable;
@@ -58,14 +59,18 @@ uniform float photo_contrast = 1.45;
 uniform float photo_gain = 1.75;
 // He plays in the clothes of his photograph, this light, instead of the kit of his team.
 uniform bool own_outfit = false;
-uniform float own_light = 0.75;
-uniform float own_contrast = 1.55;
+uniform float own_light = 1.0;
 // His white clothes are not lighter than this: they keep their folds in the sun.
-uniform float own_white = 0.62;
-// Black cloth is never darker than this, or his body is a flat black shape.
-uniform float own_black = 0.045;
-// How much the picture of his black cloth is one even black (0..1): its grain, lifted by own_black, looked like moss.
-uniform float own_even = 0.0;
+uniform float own_white = 0.8;
+// His black clothes and hair are never darker than this, or they are one flat black shape: the film curve of the match
+// (court_light.gd) crushes what is under it. (Of a team kit: what is added to black cloth.)
+uniform float own_black = 0.1;
+// How much light his skin, hair and clothes send back (0.5: as any object). Where he is smooth or rough: relief_map, b.
+uniform float own_shine = 0.5;
+// How much of the soft shade between his limbs falls on his colors.
+uniform float own_shade = 0.25;
+// From afar the phone reads a small copy of his pictures: how much bigger a copy he gets (-1: twice as big).
+uniform float sharp = -0.7;
 // The light on his shaded side: without it dark clothes and skin are one black shape there.
 uniform float shade_fill = 0.0;
 // The same for black cloth (a brightness, not a share), which the film curve of the match would crush (court_light.gd).
@@ -174,88 +179,93 @@ vec3 shirt(vec2 at, bool back, float trim) {
 }
 
 void fragment() {
-	vec3 photo = texture(photo_map, UV).rgb;
-	vec4 kit = texture(kit_map, UV);
-	vec3 bumps = texture(relief_map, UV).rgb;
-	float edge = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.5);
-	bool back = COLOR.g > 0.5;
-
-	// Skin and hair. His hair is almost black on the photograph: a little light keeps its curls.
-	float skin = smoothstep(0.1, 0.25, photo.r);
-	vec3 color = pow(photo / photo_tone, vec3(photo_contrast)) * skin_color * skin_light * photo_gain;
-	color += (1.0 - smoothstep(0.08, 0.2, photo.r)) * 0.022 * vec3(1.0, 0.92, 0.88);
-	color *= 1.0 + skin_glow * vec3(1.0, 0.72, 0.6) * edge;
-	float rough = mix(0.7, 0.58, skin);
-	float shine = mix(0.3, 0.35, skin);
-
-	// The kit.
-	float boot = smoothstep(0.35, 0.65, min(kit.r, min(kit.g, kit.b)));
-	float worn = smoothstep(0.35, 0.65, min(1.0, kit.r + kit.g + kit.b));
-	// From afar the picture is blurred: the clothes must not leave spots in his hair.
-	worn *= smoothstep(-0.08, -0.05, UV2.y);
-	boot *= smoothstep(-0.08, -0.05, UV2.y);
-	float trim = smoothstep(0.4, 0.6, kit.a);
-	vec3 cloth;
-	if (kit.g > max(kit.r, kit.b)) {
-		cloth = shorts_color;
-	} else if (region == 7 || region == 8 || kit.b > kit.r) {
-		cloth = mix(socks_color, trim_color, trim);
-		// Ribs.
-		cloth *= 1.0 - 0.10 * (0.5 + 0.5 * sin(UV2.x * 900.0)) * (1.0 - smoothstep(1.0, 3.0, fwidth(UV2.x * 900.0)));
-	} else {
-		cloth = shirt(vec2(back ? 1.0 - UV2.x : UV2.x, UV2.y), back, trim);
-	}
-	cloth = min(cloth, vec3(cloth_white));
-	cloth *= mix(1.0 - fold_shade, 1.02, smoothstep(0.15, 0.7, bumps.b)) * cloth_light * (1.0 + sheen * edge);
-	color = mix(color, cloth, worn);
-	rough = mix(rough, 0.88, worn);
-	shine = mix(shine, 0.2, worn);
-
-	// Boots on a pale sole.
-	color = mix(color, mix(boots_color * mix(0.7, 1.0, bumps.b), vec3(0.6), cut(UV2.y - 1.592)), boot);
-	rough = mix(rough, 0.42, boot);
-	shine = mix(shine, 0.5, boot);
-
-	if (!FRONT_FACING && abs(UV2.x - 0.5) < 0.25 && UV2.y > 0.1) {
-		// The inside of the clothes, seen where a hand touched them or under the hem.
-		color = min(UV2.y > 0.62 ? shorts_color : shirt_color, vec3(cloth_white)) * 0.5;
-	}
+	vec3 photo = texture(photo_map, UV, own_outfit ? sharp : 0.0).rgb;
+	vec3 bumps = texture(relief_map, UV, own_outfit ? sharp : 0.0).rgb;
+	vec3 color;
+	float rough;
+	float shine;
+	float dark = 0.0;
 	if (own_outfit) {
-		// His photograph; black cloth keeps a little light, or its folds are lost.
-		// Not by region: its edges are those of the triangles and would show at the collar and the cuffs.
-		color = pow(photo, vec3(own_contrast)) * own_light + 0.004;
-		float ink = own_even * (1.0 - smoothstep(0.11, 0.2, max(photo.r, max(photo.g, photo.b)))) * (region >= 3 && region <= 8 ? 1.0 : step(0.03, UV2.y));
-		color = mix(color, vec3(0.026, 0.026, 0.030), ink);
-		// Black hair keeps a little light too, or its curls are one flat shape.
-		color += (1.0 - smoothstep(0.08, 0.2, photo.r)) * (1.0 - smoothstep(-0.09, -0.05, UV2.y)) * 0.022 * vec3(1.0, 0.92, 0.88);
+		// The colors of his model file, as they are.
+		color = photo * own_light;
+		float most = max(photo.r, max(photo.g, photo.b));
+		// Black cloth and black hair are never darker than this: the light finds their folds and curls.
+		float ink = 1.0 - smoothstep(0.09, 0.2, most);
+		color = mix(color, color * 0.3 + own_black * (UV2.y < -0.05 ? vec3(1.0, 0.92, 0.86) : vec3(0.95, 0.97, 1.08)), ink);
 		// White cloth and white shoes keep their folds in the sun.
 		// (By its color, not only by region: at the top of a sock the triangles of the skin would stay white teeth.)
-		float plain = smoothstep(0.35, 0.2, (max(photo.r, max(photo.g, photo.b)) - min(photo.r, min(photo.g, photo.b))) / max(0.05, max(photo.r, max(photo.g, photo.b))));
+		float plain = smoothstep(0.35, 0.2, (most - min(photo.r, min(photo.g, photo.b))) / max(0.05, most));
 		float white = region >= 3 && region <= 8 ? own_white : mix(1.0, own_white, plain * step(0.02, UV2.y));
 		color *= min(1.0, white / max(0.001, max(color.r, max(color.g, color.b))));
-		rough = region == 0 || region == 1 ? 0.6 : region == 8 ? 0.5 : 0.85;
-		// Cloth has almost no shine: with the sun behind him black shoulders turned white.
-		float bare = smoothstep(0.03, 0.12, color.r - color.b) * (region == 0 || region == 1 ? 1.0 : 0.0);
-		shine = region == 8 ? 0.25 : mix(0.04, 0.2, bare);
+		// How rough he is there, from his model file: the light on the folds, the curls, the skin, the chain.
+		rough = bumps.b;
+		shine = own_shine;
+		bumps.b = 1.0;
+	} else {
+		vec4 kit = texture(kit_map, UV);
+		float edge = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.5);
+		bool back = COLOR.g > 0.5;
+
+		// Skin and hair. His hair is almost black on the photograph: a little light keeps its curls.
+		float skin = smoothstep(0.1, 0.25, photo.r);
+		color = pow(photo / photo_tone, vec3(photo_contrast)) * skin_color * skin_light * photo_gain;
+		color += (1.0 - smoothstep(0.08, 0.2, photo.r)) * 0.022 * vec3(1.0, 0.92, 0.88);
+		color *= 1.0 + skin_glow * vec3(1.0, 0.72, 0.6) * edge;
+		rough = mix(0.7, 0.58, skin);
+		shine = mix(0.3, 0.35, skin);
+
+		// The kit.
+		float boot = smoothstep(0.35, 0.65, min(kit.r, min(kit.g, kit.b)));
+		float worn = smoothstep(0.35, 0.65, min(1.0, kit.r + kit.g + kit.b));
+		// From afar the picture is blurred: the clothes must not leave spots in his hair.
+		worn *= smoothstep(-0.08, -0.05, UV2.y);
+		boot *= smoothstep(-0.08, -0.05, UV2.y);
+		float trim = smoothstep(0.4, 0.6, kit.a);
+		vec3 cloth;
+		if (kit.g > max(kit.r, kit.b)) {
+			cloth = shorts_color;
+		} else if (region == 7 || region == 8 || kit.b > kit.r) {
+			cloth = mix(socks_color, trim_color, trim);
+			// Ribs.
+			cloth *= 1.0 - 0.10 * (0.5 + 0.5 * sin(UV2.x * 900.0)) * (1.0 - smoothstep(1.0, 3.0, fwidth(UV2.x * 900.0)));
+		} else {
+			cloth = shirt(vec2(back ? 1.0 - UV2.x : UV2.x, UV2.y), back, trim);
+		}
+		cloth = min(cloth, vec3(cloth_white));
+		cloth *= mix(1.0 - fold_shade, 1.02, smoothstep(0.15, 0.7, bumps.b)) * cloth_light * (1.0 + sheen * edge);
+		color = mix(color, cloth, worn);
+		rough = mix(rough, 0.88, worn);
+		shine = mix(shine, 0.2, worn);
+
+		// Boots on a pale sole.
+		color = mix(color, mix(boots_color * mix(0.7, 1.0, bumps.b), vec3(0.6), cut(UV2.y - 1.592)), boot);
+		rough = mix(rough, 0.42, boot);
+		shine = mix(shine, 0.5, boot);
+
+		if (!FRONT_FACING && abs(UV2.x - 0.5) < 0.25 && UV2.y > 0.1) {
+			// The inside of the clothes, seen where a hand touched them or under the hem.
+			color = min(UV2.y > 0.62 ? shorts_color : shirt_color, vec3(cloth_white)) * 0.5;
+		}
+		// Black cloth keeps a little light, more on the folds of the photograph than between them.
+		dark = 1.0 - smoothstep(0.02, 0.14, max(color.r, max(color.g, color.b)));
+		dark *= smoothstep(-0.05, 0.03, UV2.y) * worn * mix(0.5, 1.1, bumps.b);
+		color += own_black * dark;
 	}
 	if (gloves) {
 		float hand = abs(UV2.x - 0.5) - glove_from;
 		vec3 glove = mix(glove_color, shirt_color * 0.3, cut(0.022 - hand)) * mix(0.75, 1.0, bumps.b);
 		color = mix(color, glove, cut(hand));
 		rough = mix(rough, 0.8, cut(hand));
+		shine = mix(shine, 0.2, cut(hand));
 	}
-	// Black cloth keeps a little light, more on the folds of the photograph than between them.
-	float dark = 1.0 - smoothstep(0.02, 0.14, max(color.r, max(color.g, color.b)));
-	dark *= smoothstep(-0.05, 0.03, UV2.y) * (own_outfit ? mix(0.8, 1.15, mix(smoothstep(0.02, 0.2, max(photo.r, max(photo.g, photo.b))), 0.4, own_even)) : worn * mix(0.5, 1.1, bumps.b));
-	color += own_black * dark;
 	if (region == 6) {
 		// In the shade of the shirt that hangs over them, more when the thigh comes up under it.
 		color *= 1.0 - mix(hem_shade, hem_shade_lifted, lifted) * (1.0 - smoothstep(0.0, hem_length * (1.0 + lifted), UV2.y - hem));
 	}
 	// The third number of the slope is found again from the two others.
 	NORMAL_MAP = vec3(bumps.rg, 1.0);
-	NORMAL_MAP_DEPTH = relief_depth;
-	ALBEDO = color * mix(0.45, 1.0, COLOR.b);
+	NORMAL_MAP_DEPTH = own_outfit ? 1.0 : relief_depth;
+	ALBEDO = color * mix(own_outfit ? 1.0 - own_shade : 0.45, 1.0, COLOR.b);
 	ROUGHNESS = rough;
 	SPECULAR = shine;
 	// The shaded side of him keeps his forms.
