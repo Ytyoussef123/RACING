@@ -19,6 +19,15 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
+### 2026-12-28 (7): the next version, everything he said yes to in one (branch `claude/next-version`; no APK until he asks)
+- The user, 17:55, to the small chips, the side passes and the curl to both posts: "Oui, les trois". Joined with his real player, the new colors, the jogging shot, the pitch sizes, the snow pitch and My Team (`claude/detailed-player-look` 34a1bc4). **New work starts from this branch.** Not in it: his slide tackle (waits for his yes) and his chest control.
+- Nothing changed from the films he saw: 68 situations, several strides, both legs, his three men and the detailed one, each against the branch it was filmed on: 0.00 mm between the joints, the same ball.
+- Who wins when two moves want the same button: 4,410 ways of asking for a kick, each plays what its own branch plays (new tool `tests/which_kick_lab`). On the ground his side passes and today's pass, in the air his small chips and the crosses: they never meet. 20 cases of one kick asked over another: as before.
+- Corrected: since the small chips every shot asked for two numbers that were not written (`hard_lead`, `hard_land_phase`): a debug build, as the APK is, wrote a warning each time. New check in `shot_types_test`.
+- `motions.glb` changed on two branches: joined number for number with the new `tools/players/join_moves.py`, without the user's files.
+- 33 suites: 0 failures. `balance_lab`, 24 matches: person 1.58 goals (1.25 before), computer 0.42 (0.46): no clear change. Scripts: 7.6 ms a picture on a computer (7.8 before).
+- Not tested on a phone.
+
 ### 2026-12-28 (6): the user's small chips, from the wings and straight on (in the next version: he said yes at 17:55; no APK until he asks)
 - He made four Mixamo files on his detailed player ("Chip" to "Chip 3") and asked for "the chips from the wings" and "un petit centre en avant". Two movements, each also mirrored by him: one across the body, one straight on. Extra moves: today's crosses, lofted passes and chip shot stay.
 - No new button: a lofted pass with a short bar (at most 15 m), on the run. A longer bar gives today's crosses. Details and numbers: `docs/features/crossing.md`.
