@@ -30,8 +30,6 @@ const CLOTH := {"fold_slope": ["cloth_fold_slope", 0.9], "fold_shade": ["cloth_f
 	"skin_glow": ["skin_glow", 0.35], "skin_light": ["skin_light", 0.6], "cloth_light": ["cloth_light", 0.85], "glove_thick": ["glove_thick", 0.005],
 	"blink_period": ["blink_period", 3.7], "blink_seconds": ["blink_seconds", 0.16]}
 
-static var _closed: Shader = null
-
 var _material: ShaderMaterial
 var _photo: bool = false
 var _sway: ClothSway = ClothSway.new()
@@ -160,6 +158,9 @@ func wear(meshes: Array[MeshInstance3D], body: String) -> void:
 		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		if mesh.name.begins_with("hair_"):
 			_hair_meshes.append(mesh)
+
+
+static var _closed: Shader = null
 
 
 ## The shader of the photographed men without the triangles that look away from the camera: a full model is closed
