@@ -5,6 +5,9 @@ extends RefCounted
 
 const COURTS_DIR := "res://data/courts/"
 
+## Tests only: length and width of every court loaded from now on (zero: those of its file).
+static var test_size: Vector2 = Vector2.ZERO
+
 var id: String = ""
 var name_key: String = ""
 var length: float = 30.0
@@ -44,6 +47,9 @@ static func load_court(court_id: String) -> CourtData:
 	court.name_key = str(data.get("name_key", ""))
 	court.length = float(data.get("length", court.length))
 	court.width = float(data.get("width", court.width))
+	if test_size != Vector2.ZERO:
+		court.length = test_size.x
+		court.width = test_size.y
 	court.goal_width = float(data.get("goal_width", court.goal_width))
 	court.goal_height = float(data.get("goal_height", court.goal_height))
 	court.goal_depth = float(data.get("goal_depth", court.goal_depth))
