@@ -106,6 +106,7 @@ static func apply(player: Player, intent: PlayerIntent, ctx: MatchContext) -> Pl
 	assisted.pass_lofted = intent.pass_lofted
 	assisted.through_lofted = intent.through_lofted
 	assisted.shot_type = intent.shot_type
+	assisted.curl_to = intent.curl_to
 	var stride := _in_stride(player, ctx, stick)
 	if stride != Vector3.ZERO:
 		assisted.move = stride

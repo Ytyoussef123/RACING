@@ -7,7 +7,7 @@ extends RefCounted
 ## PASS, THROUGH and CLEAR (SHOOT in our own half) kick on release: a tap with the automatic
 ## power, a longer hold with the power bar's (BallHandling). PASS or THROUGH with the finger slid
 ## up on the button: the ball goes in the air (lofted pass, lofted through ball). SHOOT with the
-## finger slid: up = chip, left or right = curled shot toward the far post, down = low shot.
+## finger slid: up = chip, left or right = curled shot to the left or right post, down = low shot.
 ## Double-tap the joystick without the ball: shoulder charge. Flick it with the ball: skill move.
 ## SPRINT with the finger slid on the button (a fresh press: while sprinting, lift and press again),
 ## with the ball: left or right = side dodge to his left or right, down = roulette (only a player
@@ -107,7 +107,10 @@ func read(attacking: bool, clearing: bool = false) -> PlayerIntent:
 		intent.through_lofted = _slid_up("through") or Input.is_physical_key_pressed(KEY_G)
 		intent.shot_type = _shot_key()
 		if intent.shot_type.is_empty() and _touch != null:
-			intent.shot_type = shot_type_for(_touch.slide_direction("shoot"))
+			var slide := _touch.slide_direction("shoot")
+			intent.shot_type = shot_type_for(slide)
+			if intent.shot_type == "curl":
+				intent.curl_to = signf(slide.x)
 		intent.sprint = sprint_hold
 		# Keeper with the ball in his hands: a double tap puts it down at his feet.
 		intent.drop_ball = double_tap

@@ -2,6 +2,7 @@ extends Node
 ## Counts the curled shots that go in the goal (no keeper) from places along both wings, the shooter running
 ## parallel to the goal line toward the middle, at the ideal power and with too little or too much of it:
 ## run=1: played with the button, on the run, SHOOT held as long as the ideal power needs when it is pressed.
+## post=near: the slide toward the near post (default far). A ball that touches a post counts as missed.
 ## keeper=1: with a normal keeper in the goal (with run=1): what he saves is counted as missed.
 ##   godot --headless --path . res://tests/curl_lab.tscn -- tries=10
 ## A measure, not a check: CURL LAB lines. The checks are in shot_types_test.
@@ -16,6 +17,8 @@ var _tries := 10
 ## exact=1: without the players' random error, how well the curl itself is aimed.
 var _exact := false
 var _run := false
+var _near := false
+var _slide := 0.0
 var _keeper: Player = null
 
 
@@ -26,6 +29,8 @@ func _ready() -> void:
 			_tries = int(arg.get_slice("=", 1))
 		if arg == "run=1":
 			_run = true
+		if arg == "post=near":
+			_near = true
 		if arg == "keeper=1":
 			keeps = true
 		if arg == "exact=1":
@@ -63,7 +68,10 @@ func _ready() -> void:
 							ctx.possession.take(shooter, ctx.ball)
 							if _keeper != null:
 								_keeper.reset_to(Vector3(ctx.court.half_length - 1.0, 0.0, wing * 0.6), Vector3.LEFT)
+							shooter.handling.curl_side = 0.0
+							shooter.handling.curl_to = wing if _near else -wing
 							var ideal := ShotTypes.curl_ideal_power(shooter, ctx)
+							_slide = wing if _near else -wing
 							if _run:
 								_play(shooter, ctx, clampf(ideal + off, 0.0, 1.0))
 							else:
@@ -92,6 +100,7 @@ func _play(p: Player, ctx: MatchContext, power: float) -> void:
 		p.intent.move = way
 		p.intent.shoot_held = i >= 20 and i < 20 + hold
 		p.intent.shot_type = "curl"
+		p.intent.curl_to = _slide
 		p.move(STEP, ctx.court, ctx.possession.holder == p)
 		_keep(ctx)
 		p.handling.update(STEP, p, ctx)
@@ -121,6 +130,8 @@ func _keep(ctx: MatchContext) -> void:
 func _goes_in(ctx: MatchContext) -> bool:
 	var ball := ctx.ball if _keeper != null else ctx.ball.copy()
 	var was := ball.position
+	var hit := false
+	var touch := ball.radius + ctx.court.post_radius
 	for i in range(240):
 		ball.step(STEP)
 		_keep(ctx)
@@ -131,6 +142,10 @@ func _goes_in(ctx: MatchContext) -> bool:
 				return false
 		if ball.position.x >= ctx.court.half_length:
 			var at := was.lerp(ball.position, (ctx.court.half_length - was.x) / maxf(0.0001, ball.position.x - was.x))
+			if hit:
+				return false
 			return absf(at.z) < ctx.court.half_goal_width - ball.radius and at.y < ctx.court.goal_height - ball.radius
+		for side: float in [-1.0, 1.0]:
+			hit = hit or Vector2(ball.position.x - ctx.court.half_length, ball.position.z - side * ctx.court.half_goal_width).length() < touch
 		was = ball.position
 	return false

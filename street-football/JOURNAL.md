@@ -19,6 +19,14 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
+### 2026-12-28 (4): the curled shot goes to the post on the side of the slide (branch `claude/curl-both-posts`, no APK until he asks)
+- User, asked whether a slide toward the near post should aim there: "Yes, near post too".
+- SHOOT and a slide to the left: the left post as he looks at the goal; to the right: the right post. So from the left wing, left is the near post and right the far one; from the right wing the other way round. `PlayerIntent.curl_to` (+1 right, -1 left, 0 the far post), kept by `BallHandling.curl_to` until the ball leaves; `ShotTypes.curl_side`.
+- Same movement and same leg for both posts (right leg from the left wing): to the far post the ball starts wide of it and bends back inside, to the near post it starts at the middle of the goal and bends out to it. The point aimed at stays `shot_curl_near_clear` 0.4 m beside the near post as the ball comes, so from a tight angle it is nearer to the middle.
+- Measured (`tests/curl_lab`, `post=near`; 12 players, both wings, 5 to 14 m from the line, 3 to 9 m wide, with the button on the run), near and far: on target at the ideal power 96 and 91 %; bar 0.15 over 54 and 44 %; 0.30 over 27 and 21 %; 0.30 under 60 and 100 % (a soft ball to the near post bends past it). Goals against a normal keeper: 48 and 50 %.
+- The computer's players keep the far post. Key B on a PC too.
+- Suites: 0 failures, new checks in `shot_types_test`. Films from four sides, behind him and the match camera (`kick_film` views `goal`). Not tested on a phone.
+
 ### 2026-12-28 (3): the user's full model of his striker, in the match (in the next version with the new colors: he said yes at 17:00; no APK until he asks)
 - He was offered a lighter version of the model he uses in Mixamo and refused: "why you will decrease the quality?... I want to use this player version also". So `man_0_real` is his file as it is: every point, every triangle, every pixel, on the bones of today's body. Today's body stays; he chooses in Settings ("Kanderé's model").
 - Three things are not as in his file, all needed in a match: the sleeves are cut free under the arms (they stretched like wings), the maker's sign on the shoes and stains on the shirt are plain, the picture has room around its pieces (white dots from afar). Details: `docs/features/player-body-and-animation.md`.

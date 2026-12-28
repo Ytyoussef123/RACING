@@ -51,6 +51,8 @@ var _queue_timer: float = 0.0
 var kick_foot: float = 0.0
 ## The post a curled shot goes to (+1 / -1 in z), kept from the moment it is asked; 0: none.
 var curl_side: float = 0.0
+## The side of the slide on SHOOT for a curled shot (PlayerIntent.curl_to), kept with curl_side.
+var curl_to: float = 0.0
 ## Kick count of the last ball he tried to take from the air (one first touch per kick).
 var _air_kick: int = -1
 
@@ -154,6 +156,7 @@ func update(delta: float, player: Player, ctx: MatchContext) -> void:
 	elif _queued.is_empty() and not bar_shown():
 		kick_foot = 0.0
 		curl_side = 0.0
+		curl_to = 0.0
 	if _queued != "shot" or _queued_shot_type == "chip" or _cooldown > 0.0:
 		# Another kick asked while the volley is on its way: he gives the volley up.
 		_volley.reset()
@@ -214,7 +217,7 @@ func update(delta: float, player: Player, ctx: MatchContext) -> void:
 			_curl_leg(player, ctx, shot_type)
 			if shot_type == "curl":
 				# The post and the leg do not change while he takes his last step.
-				curl_side = ShotTypes.far_side(player, ctx)
+				curl_side = ShotTypes.curl_side(player, ctx)
 		is_charging = false
 		shot_charge = 0.0
 		_shot_type = ""
@@ -320,6 +323,8 @@ func _try_take(player: Player, ctx: MatchContext) -> void:
 ## The leg of a curled shot (ShotTypes.curl_foot); given back when the finger slides on to another shot.
 func _curl_leg(player: Player, ctx: MatchContext, shot_type: String) -> void:
 	if shot_type == "curl":
+		if player.intent.shot_type == "curl":
+			curl_to = player.intent.curl_to
 		kick_foot = ShotTypes.curl_foot(player, ctx)
 	elif _shot_type == "curl":
 		kick_foot = player.intent.kick_foot

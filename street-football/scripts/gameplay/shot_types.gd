@@ -5,7 +5,8 @@ extends RefCounted
 ##   "chip" (slide up): a lob that comes down behind a keeper off his line; the bar sets where it
 ##          comes down: too little falls short, right drops under the bar, too much flies over
 ##          (the right power crosses the line at shot_chip_cross_height from any distance).
-##   "curl" (slide left or right): starts wide of the far post and curls back inside it. Right
+##   "curl" (slide left or right: the post on that side, as he looks at the goal). The far post: starts wide of
+##          it and curls back inside. The near post: starts at the middle and curls out to it. Right
 ##          power goes in the corner; a bit too much hits the post or the bar (faster, less curve,
 ##          higher); too much flies over; too little curls into the middle (the keeper's ball).
 ## The good-power zone: a better finisher's shot stays closer to the ideal power for that distance
@@ -47,8 +48,8 @@ static func _chip_apex(distance: float) -> float:
 		_cfg("shot_chip_apex_min", 2.8), _cfg("shot_chip_apex_max", 4.2))
 
 
-## A curled shot to shot_curl_post_inset inside the far post, shot_curl_height high: aimed so that,
-## at the ideal power for this distance, the curl brings it back there from wide of the post.
+## A curled shot to its post (curl_side), shot_curl_height high: aimed so that, at the ideal power for this
+## distance, the curl brings it there: to the far post from wide of it, to the near post from the middle.
 static func curl(player: Player, ctx: MatchContext, charge: float) -> Dictionary:
 	var from := ctx.ball.position
 	var target := curl_target(player, ctx)
@@ -58,9 +59,10 @@ static func curl(player: Player, ctx: MatchContext, charge: float) -> Dictionary
 	var power := skilled(player, ideal, charge)
 	var mult := player.stat("shot_speed_mult", 1.0)
 	var ideal_speed := _curl_speed(ideal) * mult
-	# The spin bends it toward the middle of the goal, back from the far side.
+	# The inside of the foot bends it: the right one to his left, the left one to his right.
 	var dir := to / d
-	var bend := Vector3(0.0, 0.0, -signf(target.z))
+	var foot := player.handling.kick_foot if player.handling.curl_side != 0.0 else curl_foot(player, ctx)
+	var bend := Vector3(0.0, 0.0, -foot * signf(target.x))
 	var spin := _cfg("shot_curl_spin", 0.8) * signf(Vector3(dir.z, 0.0, -dir.x).dot(bend))
 	var best := CurlAim.solve(from, target, ideal_speed, _lift_to(from, target, d, ideal_speed), spin)
 	var lift := float(best["lift"]) + (power - ideal) * _cfg("shot_curl_lift_per_power", 6.0)
@@ -69,8 +71,14 @@ static func curl(player: Player, ctx: MatchContext, charge: float) -> Dictionary
 
 static func curl_target(player: Player, ctx: MatchContext) -> Vector3:
 	var court := ctx.court
-	return Vector3(player.team.target_goal_x(court), _cfg("shot_curl_height", 1.3),
-		far_side(player, ctx) * (court.half_goal_width - _cfg("shot_curl_post_inset", 0.5)))
+	var goal_x := player.team.target_goal_x(court)
+	var side := curl_side(player, ctx)
+	var inset := _cfg("shot_curl_post_inset", 0.5)
+	if side != far_side(player, ctx):
+		# Seen from the side the near post hides a part of the goal: the ball passes shot_curl_near_clear beside it.
+		var way := Steering.flat(Vector3(goal_x, 0.0, side * court.half_goal_width) - ctx.ball.position).normalized()
+		inset = clampf(_cfg("shot_curl_near_clear", 0.4) / maxf(0.05, absf(way.x)), inset, court.half_goal_width)
+	return Vector3(goal_x, _cfg("shot_curl_height", 1.3), side * (court.half_goal_width - inset))
 
 
 ## The ideal power of a curled shot from here: grows with the distance.
@@ -80,10 +88,18 @@ static func curl_ideal_power(player: Player, ctx: MatchContext) -> float:
 		_cfg("shot_curl_ideal_min", 0.35), _cfg("shot_curl_ideal_max", 0.85))
 
 
-## The far post's side (+1 / -1 in z): opposite the shooter; from the middle, away from the keeper.
-static func far_side(player: Player, ctx: MatchContext) -> float:
+## The post a curled shot goes to (+1 / -1 in z): the one on the side of the slide, as he looks at the goal
+## (PlayerIntent.curl_to); the far one when no side is asked (the computer's players).
+static func curl_side(player: Player, ctx: MatchContext) -> float:
 	if player.handling.curl_side != 0.0:
 		return player.handling.curl_side
+	if player.handling.curl_to != 0.0:
+		return player.handling.curl_to * signf(player.team.target_goal_x(ctx.court))
+	return far_side(player, ctx)
+
+
+## The far post's side (+1 / -1 in z): opposite the shooter; from the middle, away from the keeper.
+static func far_side(player: Player, ctx: MatchContext) -> float:
 	var z := ctx.ball.position.z
 	if absf(z) >= _cfg("shot_curl_center_band", 1.0):
 		return -signf(z)
@@ -93,9 +109,11 @@ static func far_side(player: Player, ctx: MatchContext) -> float:
 	return 1.0
 
 
-## The leg whose inside bends the ball the way a curled shot goes: the right one bends it to his left.
+## The leg of a curled shot: from a wing the one that opens him to the goal (right from the left wing) for both posts,
+## from the middle the one that bends the ball back inside its post. The right one bends it to his left.
 static func curl_foot(player: Player, ctx: MatchContext) -> float:
-	return signf(player.team.target_goal_x(ctx.court)) * far_side(player, ctx)
+	var wide := absf(ctx.ball.position.z) >= _cfg("shot_curl_center_band", 1.0)
+	return signf(player.team.target_goal_x(ctx.court)) * (far_side(player, ctx) if wide else curl_side(player, ctx))
 
 
 ## The power the shot really gets: a better finisher stays closer to the ideal one (his finishing

@@ -33,7 +33,7 @@ static func _asked(player: Player, ctx: MatchContext) -> Dictionary:
 	return player.handling.asked_pass(player)
 
 
-## The shot: straight to its point in the goal; a curled one to the far post, where it curls back in.
+## The shot: straight to its point in the goal; a curled one to its post (ShotTypes.curl_target).
 static func _shot(player: Player, ctx: MatchContext) -> Dictionary:
 	var holder := ctx.possession.holder
 	if holder != null and holder != player or player.is_down():

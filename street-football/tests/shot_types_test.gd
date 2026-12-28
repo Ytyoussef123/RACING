@@ -27,6 +27,7 @@ func _ready() -> void:
 	_test_volley()
 	_test_volley_beside_the_others()
 	_test_curl_from_the_wings()
+	_test_curl_near_post()
 	_test_curl_given_up()
 	print("SHOT TYPES TESTS DONE: %d failure(s)" % _failures)
 	get_tree().quit(1 if _failures > 0 else 0)
@@ -503,3 +504,52 @@ func _test_curl_from_the_wings() -> void:
 					out += 1
 			_check("curl from the %s wing, a %s-footed player: %s leg" % ["left" if wing < 0.0 else "right", good, "right" if wing < 0.0 else "left"], side == -wing, "side %s" % side)
 			_check("curl from the %s wing: in the goal at the ideal power" % ("left" if wing < 0.0 else "right"), out == 0, "%d of 4 out" % out)
+
+
+## The slide toward the near post: the same leg as for the far one, the ball bends out to it and goes in beside it, for
+## both teams; the post does not change while he takes his last step; without a side asked (the computer) it is the far one.
+func _test_curl_near_post() -> void:
+	for wing: float in [-1.0, 1.0]:
+		for slide: float in [-1.0, 1.0]:
+			var near := slide == wing
+			var out := 0
+			var name := "curl from the %s wing, slide %s" % ["left" if wing < 0.0 else "right", "left" if slide < 0.0 else "right"]
+			for at: Vector3 in [Vector3(16.0, 0.0, 9.0), Vector3(13.0, 0.0, 6.0), Vector3(7.0, 0.0, 9.0), Vector3(10.0, 0.0, 3.0)]:
+				var setup := _setup(Vector3(at.x, 0.0, at.z * wing))
+				var ctx: MatchContext = setup[0]
+				var shooter: Player = setup[1]
+				var way := Vector3(0.0, 0.0, -wing)
+				shooter.reset_to(shooter.position, way)
+				ctx.ball.place(shooter.position + way * 0.45 + Vector3.UP * _radius())
+				ctx.possession.take(shooter, ctx.ball)
+				shooter.handling.curl_to = slide
+				var held := roundi(ShotTypes.curl_ideal_power(shooter, ctx) * 0.9 / DT)
+				for i in range(held + 60):
+					shooter.intent = PlayerIntent.new()
+					shooter.intent.move = way
+					shooter.intent.shoot_held = i < held
+					# The finger is up after the release: the side stays the one of the slide.
+					shooter.intent.shot_type = "curl" if i < held else ""
+					shooter.intent.curl_to = slide if i < held else 0.0
+					shooter.move(DT, ctx.court, ctx.possession.holder == shooter)
+					shooter.handling.update(DT, shooter, ctx)
+					if ctx.possession.holder == null:
+						break
+					ctx.ball.step(DT)
+				var leg := shooter._animator.side
+				var from := ctx.ball.position
+				var straight := from.z + ctx.ball.velocity.z / ctx.ball.velocity.x * (ctx.court.half_length - from.x)
+				var cross: Vector3 = _flight(ctx)["cross"]
+				var in_goal := cross != Vector3.INF and absf(cross.z) < ctx.court.half_goal_width - _radius() and cross.y < ctx.court.goal_height - _radius()
+				# Both bend to the side he comes from: his right leg from the left wing.
+				if not in_goal or signf(cross.z) != slide or leg != -wing or (cross.z - straight) * wing <= 0.2:
+					out += 1
+			_check("%s: in beside the %s post, bent the same way" % [name, "near" if near else "far"], out == 0, "%d of 4 not" % out)
+	var setup := _setup(Vector3(13.0, 0.0, -6.0))
+	var ctx: MatchContext = setup[0]
+	var shooter: Player = setup[1]
+	_check("curl: no side asked is the far post", ShotTypes.curl_side(shooter, ctx) == 1.0)
+	shooter.handling.curl_to = -1.0
+	_check("curl: the left post for a team that attacks to the right", ShotTypes.curl_target(shooter, ctx).z < -0.5)
+	shooter.team.attack_sign = -1.0
+	_check("curl: his left post is the other one when his team attacks to the left", ShotTypes.curl_target(shooter, ctx).z > 0.5)

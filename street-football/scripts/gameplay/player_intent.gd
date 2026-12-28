@@ -32,8 +32,10 @@ var through_lofted: bool = false
 ## AI only: the power of this frame's PASS / THROUGH press, 0..1 (-1: automatic).
 var kick_power: float = -1.0
 ## Type of the shot (ShotTypes), from a slide on SHOOT or the AI: "" normal, "low" (slide down),
-## "chip" (slide up), "curl" (slide left or right: curls toward the far post).
+## "chip" (slide up), "curl" (slide left or right).
 var shot_type: String = ""
+## The post of a curled shot, as he looks at the goal: +1 the right one, -1 the left one, 0 the far one.
+var curl_to: float = 0.0
 ## The leg of the shot, pass or clearance asked now: +1 right, -1 left, 0: the player's own choice (KickStance.foot).
 var kick_foot: float = 0.0
 ## True only on the frame the joystick is double-tapped with the ball: a keeper holding the ball

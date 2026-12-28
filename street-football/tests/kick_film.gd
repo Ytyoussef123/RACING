@@ -25,8 +25,10 @@ const CASES := {
 	"shot_sprint": {"kind": "shot", "hold": 38, "run": 1.0, "sprint": true},
 	"shot_first": {"kind": "shot", "hold": 38, "run": 0.0, "comes": 11.0},
 	"shot_first_run": {"kind": "shot", "hold": 38, "run": 1.0, "comes": 11.0},
-	"curl_left": {"kind": "shot", "hold": 31, "run": 1.0, "type": "curl", "move": Vector3(0.0, 0.0, 1.0), "at": Vector3(12.0, 0.0, -8.5)},
-	"curl_right": {"kind": "shot", "hold": 31, "run": 1.0, "type": "curl", "move": Vector3(0.0, 0.0, -1.0), "at": Vector3(12.0, 0.0, 8.5)},
+	"curl_left": {"kind": "shot", "hold": 32, "run": 1.0, "type": "curl", "move": Vector3(0.0, 0.0, 1.0), "at": Vector3(16.0, 0.0, -12.0)},
+	"curl_right": {"kind": "shot", "hold": 32, "run": 1.0, "type": "curl", "move": Vector3(0.0, 0.0, -1.0), "at": Vector3(16.0, 0.0, 12.0)},
+	"curl_left_near": {"kind": "shot", "hold": 30, "run": 1.0, "type": "curl", "to": -1.0, "move": Vector3(0.0, 0.0, 1.0), "at": Vector3(16.0, 0.0, -12.0)},
+	"curl_right_near": {"kind": "shot", "hold": 30, "run": 1.0, "type": "curl", "to": 1.0, "move": Vector3(0.0, 0.0, -1.0), "at": Vector3(16.0, 0.0, 12.0)},
 	"curl_out": {"kind": "shot", "hold": 31, "run": 1.0, "type": "curl", "move": Vector3(0.0, 0.0, 1.0), "at": Vector3(12.0, 0.0, -1.0)},
 	"curl_stand": {"kind": "shot", "hold": 31, "run": 0.0, "type": "curl", "at": Vector3(12.0, 0.0, -5.0)},
 	"curl_first": {"kind": "shot", "hold": 38, "run": 0.0, "type": "curl", "comes": 11.0},
@@ -240,6 +242,7 @@ func _play(name: String, contact: int) -> int:
 			"shot":
 				a.intent.shoot_held = held
 				a.intent.shot_type = str(setup.get("type", ""))
+				a.intent.curl_to = float(setup.get("to", 0.0))
 			"pass":
 				a.intent.pass_held = held
 				a.intent.pass_lofted = setup.has("lofted")
@@ -297,7 +300,13 @@ func _picture(view: String, look: Vector3, file: String) -> void:
 	else:
 		var from := {"close": Vector3(0.3, 1.3, 4.3), "right": Vector3(0.3, 1.2, 4.6), "left": Vector3(0.3, 1.2, -4.6), "far": Vector3(0.6, 1.5, -6.4), "front": Vector3(4.6, 1.4, 0.9), "corner": Vector3(3.4, 1.4, 3.2), "back": Vector3(-4.6, 1.7, 0.9), "hips": Vector3(1.0, 1.25, 2.5), "path": Vector3(-6.5, 3.6, 0.0)}.get(view, Vector3(0.6, 1.5, 6.4)) as Vector3
 		_camera.current = true
-		_camera.look_at_from_position(look + from * _away, look + Vector3(0.3 if not view in ["back", "front"] else 0.0, 0.85, 0.0), Vector3.UP)
+		if view == "goal":
+			# Behind him, him and the goal together.
+			var goal := Vector3(_game.ctx.court.half_length * signf(look.x), 1.0, 0.0)
+			_camera.look_at_from_position(look + Vector3(-7.5, 3.8, 0.0) + Vector3(0.0, 0.0, signf(look.z)) * 1.5, look.lerp(goal, 0.45), Vector3.UP)
+			_camera.fov = 45.0
+		else:
+			_camera.look_at_from_position(look + from * _away, look + Vector3(0.3 if not view in ["back", "front"] else 0.0, 0.85, 0.0), Vector3.UP)
 	await RenderingServer.frame_post_draw
 	var folder := _out if _views.size() == 1 else _out.path_join(view)
 	DirAccess.make_dir_recursive_absolute(folder)
