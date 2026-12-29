@@ -47,8 +47,10 @@ func fastest() -> float:
 	return most
 
 
-## Where he is `t` seconds after he left.
+## Where he is `t` seconds after he left. After the end he goes straight on.
 func at(t: float) -> Vector3:
+	if t > seconds:
+		return _points[-1] + _speeds[-1] * (t - seconds)
 	var i := 0
 	while i < _times.size() - 2 and t > _times[i + 1]:
 		i += 1

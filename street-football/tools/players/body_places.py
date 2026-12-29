@@ -21,6 +21,7 @@ from flesh import Glb, short  # noqa: E402
 
 BODIES = os.path.join(HERE, "../../assets/art/players/bodies/*.glb")
 OUT = os.path.join(HERE, "../../data/config/places.json")
+FLANK = 55  # degrees round him, from the middle of his back
 
 
 def first_hit(v, tri, start, way):
@@ -78,6 +79,8 @@ def places(path):
         ask("top_" + side, "Spine2", [s * .62 * arm, over, at["LeftArm"][2]], [0, -1, 0])
         ask("arm_" + side, "%sArm" % side.capitalize(), [s * (arm + .05), 1.4, at["LeftArm"][2]], [0, -1, 0])
         ask("ribs_" + side, "Spine1", [0, waist[1], waist[2]], [-s, 0, 0])
+        # Between his back and his side: where the hand of an arm that goes round his back comes to lie.
+        ask("flank_" + side, "Spine1", [0, waist[1], waist[2]], [-s * np.sin(np.radians(FLANK)), 0, np.cos(np.radians(FLANK))])
     ask("back", "Spine2", [0, chest[1], 0], [0, 0, 1])
     ask("back_low", "Spine", [0, low[1], 0], [0, 0, 1])
     ask("nape", "Neck", [0, neck[1] + .03, 0], [0, 0, 1])

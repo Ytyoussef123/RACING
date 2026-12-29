@@ -123,6 +123,10 @@ def made(man, skeleton, joint):
         for part in ("arm", "fore"):
             v = channel(man["%s_%s" % (side, part)], at, late * (1.4 if part == "arm" else 2.0))
             key["%s_%s" % (side, part)] = v / np.linalg.norm(v, axis=1, keepdims=True)
+    # His left foot stays on his left: legs that cross are a mistake in the poses, and hard to see behind the others.
+    apart = key["left_foot"][:, 0] - key["right_foot"][:, 0]
+    if apart.min() < 0:
+        print("LEGS CROSSED by %.0f cm, %.2f s" % (-apart.min() * 100, at[apart.argmin()]), "for %.2f s" % ((apart < 0).sum() / FPS))
     turns, hips, _ = keyed_moves._posed(key, skeleton, joint)
     return turns, hips, root
 
@@ -142,6 +146,7 @@ def main():
         bones.append((b, index[p] if p else -1, glb_io.matrix_quat((up.T @ skeleton[b][2])[None])[0], up.T @ (joint[b] - (joint[p] if p else np.zeros(3))), world))
     movements, tracks = {}, {}
     for name, man in MEN.items():
+        print(name)
         turns, hips, root = made(man, skeleton, joint)
         keep = np.arange(0, len(hips), KEEP)
         local = {index[b]: glb_io.matrix_quat(((np.swapaxes(turns[parent[b]], 1, 2) if parent[b] else np.eye(3)) @ turns[b])[keep]) for b in order}
