@@ -1,0 +1,45 @@
+# Takes the APK that run 52507662080 has built, checks it and gives it again as it is, without a zip. Builds nothing.
+name: Street Football - APK 0.9.21 without a zip
+
+on:
+  push:
+    branches: ["claude/apk-0921-without-zip"]
+
+permissions:
+  actions: read
+
+jobs:
+  repack:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Take the zip of the build and check it
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/18141541236/zip" > a.zip
+          stat -c 'CHECK zip bytes %s' a.zip
+          echo "f68750e022c6242397053b55000a6636a0d0a6d7ed5a54475f7e200c69842eb8  a.zip" | sha256sum -c -
+          zipinfo -v a.zip | grep -iE "compression method|security status|file size|general purpose|minimum software|32-bit CRC|extended local" | sed 's/^/CHECK /'
+          unzip -t a.zip
+          unzip -q a.zip -d out
+          mv out/street-football-debug.apk street-football-0.9.21.apk
+          stat -c 'CHECK apk bytes %s' street-football-0.9.21.apk
+          sha256sum street-football-0.9.21.apk | sed 's/^/CHECK apk sha256 /'
+          unzip -tq street-football-0.9.21.apk
+          TOOLS=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$TOOLS/apksigner" verify --verbose street-football-0.9.21.apk | grep -v "^WARNING" | sed 's/^/CHECK /'
+          "$TOOLS/zipalign" -c -P 16 4 street-football-0.9.21.apk && echo "CHECK aligned"
+          "$TOOLS/aapt2" dump badging street-football-0.9.21.apk | grep -iE "^package|sdkVersion|native-code" | sed 's/^/CHECK /'
+
+      - name: Give the APK without a zip
+        id: up
+        uses: actions/upload-artifact@v7
+        with:
+          path: street-football-0.9.21.apk
+          archive: false
+          retention-days: 14
+          if-no-files-found: error
+
+      - run: |
+          echo "CHECK artifact ${{ steps.up.outputs.artifact-id }} ${{ steps.up.outputs.artifact-digest }}"
