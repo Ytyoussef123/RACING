@@ -19,13 +19,14 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
-### 2026-12-29 (2): five joints in the back instead of three, on every player (branch `claude/five-joint-back`; he saw the film and chose "Use 5 joints" at 01:28)
+### 2026-12-29 (2): five joints in the back instead of three, on every player (branch `claude/five-joint-back`, now on `claude/next-version`; he saw the film and chose "Use 5 joints" at 01:28)
 - In a drawing of his player's skeleton he saw that "the back is creating like a triangle", asked if three is the maximum and thought more would make smoother movements. Offered a test on one player; he said "Yes try it". Film of the two backs side by side, advice to keep three; he chose five.
 - The skin bends at five places on a smooth line, the movements and his Mixamo files keep their three (`BackJoints`, `data/config/back.json`, `tools/players/back_joints.py`). Arms, neck, head and feet stay where they are, every bone of every movement too.
 - What it showed: the corner is in the line of the joints, not on the body. The skin was already shared gradually between the three. The back is now 0.4 to 0.5 cm elsewhere on average, 2 cm in the strongest bend and a few points of the waist 5 to 7 cm; at a run, standing or from the match camera nobody can tell the two apart. The third joint moved alone: 1 cm at most, nothing to see.
 - Then the defender, the winger and the four bodies of the kit players: each compared with the one of before in 32 movements (bones, volume, folds, stretch) and looked at from the side and from behind in the strongest bends. No fault to correct: folds of the belly and the waist a little fewer than before.
-- It costs almost nothing (3 microseconds a player on the PC). Not tested on a phone.
-- New suite `tests/back_joints_test`; film tool `tests/back_film`.
+- With the warm-up, the get-ups and the faster game (fa36fb6): 42 movements on eight bodies (79,680 pictures) and two whole matches from the warm-up on with a fall every 0.7 s (6,416 pictures): not one number of a bone of the movements differs, nor the ball. The new bones never turn faster than the back itself. Get-ups and warm-up looked at from the side and from behind: no fault.
+- It costs almost nothing (3 microseconds a player on the PC; a picture of a whole match takes as long as before). Not tested on a phone.
+- New suite `tests/back_joints_test`; film tool `tests/back_film`. 41 suites in new homes: 0 failures. No APK, version still 0.9.20.
 
 ### 2026-12-29 (1): the warm-up, his two ways of getting back up and the faster game in one (branch `claude/next-version`, on his "Add all three" at 00:25; no APK, version still 0.9.20)
 - Joined on d84e6c1: `claude/warm-up` 50805b1, `claude/standing-up` 401f3cf, `claude/faster-game` d5926dd. The new code reads the numbers of data/config once for each body too, and is worked out on several cores.
