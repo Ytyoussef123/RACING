@@ -67,10 +67,9 @@ uniform float hem_shade = 0.2;
 uniform float hem_shade_lifted = 0.5;
 uniform float hem_length = 0.09;
 // Black cloth keeps this much light, more on its folds than between them, or his shorts are a flat black shape.
-uniform float cloth_black = 0.05;
-// The light on his shaded side, as on the photographed men (footballer_photo.gdshader), and the same for black cloth.
+uniform float cloth_black = 0.11;
+// The light on his shaded side, as on the photographed men (footballer_photo.gdshader).
 uniform float shade_fill = 0.0;
-uniform float black_fill = 0.0;
 // How strong he is: the clothes stand this far out (meters). Gloves are this thick.
 uniform float build = 0.0;
 uniform float glove_thick = 0.005;
@@ -332,7 +331,6 @@ void fragment() {
 	if (region >= 3 && region <= 7) {
 		color *= cloth_light;
 	}
-	float dark = 0.0;
 	if (cloth) {
 		// The folds here: slope around him and down, height.
 		bool front = COLOR.a > 0.5;
@@ -342,7 +340,7 @@ void fragment() {
 		vec2 uy = vec2(front ? step_y.x : step_y.y, step_y.z) * FOLDS_SIZE;
 		vec3 fold = textureLod(kit_folds, vec2(front ? laid.x : laid.y, laid.z), 0.5 * log2(max(dot(ux, ux), dot(uy, uy)))).rgb;
 		color *= 1.0 - fold_shade * (1.0 - fold.z);
-		dark = (1.0 - smoothstep(0.02, 0.14, max(color.r, max(color.g, color.b)))) * mix(0.5, 1.3, fold.z);
+		float dark = (1.0 - smoothstep(0.02, 0.14, max(color.r, max(color.g, color.b)))) * mix(0.5, 1.3, fold.z);
 		color += cloth_black * dark;
 		NORMAL = relief(NORMAL, VERTEX, ux, uy, (fold.xy * 2.0 - 1.0) * fold_slope);
 		rough = 0.85;
@@ -354,5 +352,5 @@ void fragment() {
 	SPECULAR = shine;
 	// The shaded side of him keeps his forms.
 	float up = 0.5 + 0.5 * (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y;
-	EMISSION = (ALBEDO * shade_fill + black_fill * dark * mix(0.3, 1.0, COLOR.b)) * mix(0.35, 1.4, up);
+	EMISSION = ALBEDO * shade_fill * mix(0.35, 1.4, up);
 }

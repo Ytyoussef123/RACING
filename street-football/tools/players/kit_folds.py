@@ -25,7 +25,7 @@ ROWS = [("man_0", (3, 4), 0.03, 0.665, SHIRT), ("man_1", (3, 4), 0.045, 0.75, SH
 ROUND = (0.16, 0.1)  # how far the cloth is from the middle of the body, of a leg (m), about
 MIDDLE = 0.015  # how far ahead of the middle of the bones the middle of his body is (m), as in the shader
 KEEP = 0.045  # what is wider than this (m) is his body, not a fold
-STEEP = 1.1  # the steepest slope in the picture
+STEEP = 0.75  # the steepest slope in the picture (body.json cloth_fold_slope): steeper ones turn black under a floodlight
 
 
 def read(path):
@@ -126,11 +126,14 @@ def folds(total, count, low, high, tall, leg):
         out[..., k] = fine - wide
     # calm toward the holes (his arms) and at the collar
     cloth = ndimage.binary_opening(ndimage.binary_closing(np.pad(near > 0.1, ((0, 0), (20, 20)), mode="wrap"), iterations=4), iterations=4)
-    calm = np.clip(ndimage.distance_transform_edt(cloth)[:, 20:-20] * step[1] / 0.015, 0, 1)
+    calm = np.clip(ndimage.distance_transform_edt(cloth)[:, 20:-20] * step[1] / 0.045, 0, 1)
     if not leg:
         calm *= np.clip((np.arange(tall)[:, None] * step[0] - 0.055) / 0.05, 0, 1)
+        # under his arms the cloth of these men is made up (real_player/h_wall_cloth.py), its folds with it
+        around = np.abs(np.abs(np.arange(WIDE) / WIDE - 0.5) * 360 - 90)
+        calm *= np.maximum(np.clip((around - 30) / 25, 0, 1), np.clip((np.arange(tall)[:, None] * step[0] - 0.28) / 0.08, 0, 1))
     out *= (calm * calm * (3 - 2 * calm))[..., None]
-    out = np.arctan(out / STEEP * 1.3) / np.arctan(1.3) * STEEP
+    out /= np.sqrt(1 + (np.linalg.norm(out, axis=2, keepdims=True) / STEEP) ** 2)
     # the height that has these slopes (least squares, by its waves), mirrored under itself so that it need not repeat downward
     a = np.concatenate([out[..., 0], out[::-1, :, 0]])
     d = np.concatenate([out[..., 1], -out[::-1, :, 1]])
