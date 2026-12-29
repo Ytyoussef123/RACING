@@ -181,6 +181,8 @@ func update_look(delta: float, part: float = 1.0) -> void:
 	_animator.carries = goes if goes != intent.move else Vector3.ZERO
 	_animator.wanted = Vector3(goes.x, 0.0, goes.z) if not is_keeper and stun_timer <= 0.0 and slide_time <= 0.0 else Vector3.ZERO
 	_animator.strafing = intent.face.length() > 0.1 or is_keeper
+	_animator.pivot = motion.spot.shown()
+	_animator.pivot_left = motion.spot.left
 	_animator.watches = ai.watch.active
 	_animator.guarding = intent.match_up_held and intent.face.length() > 0.1
 	_animator.sliding = slide_time > 0.0
@@ -365,6 +367,11 @@ func thrown_ball(at: Vector3) -> Vector3:
 ## Dribble touch with the right (+1) or left (-1) foot: the foot reaches the ball in `lead` seconds.
 func animate_touch(side: float, lead: float, turning: bool = false) -> void:
 	_animator.play_touch(side, lead, turning)
+
+
+## The sole of the right (+1) or left (-1) foot comes onto the ball in `lead` seconds and rolls it for `seconds` (BallRound).
+func animate_sole(side: float, lead: float, seconds: float) -> void:
+	_animator.play_sole(side, lead, seconds)
 
 
 ## Keeper dive toward a point: rolls to the side where it is.
@@ -587,6 +594,8 @@ func move(delta: float, court: CourtData, dribbling: bool) -> void:
 	motion.turn_factor *= roulette.turn_share(delta)
 	motion.in_a_slide = in_a_slide()
 	motion.soft_braking = RunOn.braking(self, dribbling)
+	motion.at_once = handling.has_queued_kick() or handling.is_charging or not handling.held_kick.kind.is_empty()
+	motion.spot.good_side = 1.0 if preferred_foot == "left" else -1.0
 	motion.step(delta, dir, sprint, dribbling, walk, knock_on, face)
 	position += motion.velocity * delta
 	if ball_in_hands:

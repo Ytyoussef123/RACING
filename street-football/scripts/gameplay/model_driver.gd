@@ -62,6 +62,8 @@ var _chest_legs: float = 1.0
 var _slide_weight: float = 0.0
 var _last_step: float = 0.0
 var _room: Vector3 = Vector3.ZERO
+## How much he turns on the spot (SpotTurn), softly.
+var _pivot: float = 0.0
 var _rests: float = 0.0
 static var _men: int = 0
 
@@ -170,7 +172,13 @@ func update(delta: float, speed: float, forward: float, sideways: float, facing:
 		_model.hands_under = _under_shot
 	if absf(sideways) > 0.3 and _model.guard < 0.05:
 		_model.guard_side = signf(sideways)
-	limbs.travel = move_toward(limbs.travel, 0.0 if side_steps != 0.0 or TurnBack.playing(_a) or GetUp.playing(_a) else (_a.travel + _stance.turn * _legs_run() + _behind) * _a.move, delta * _travel_turn_rate)
+	# Turning on the spot his hips do not run ahead of him: his shoulders do.
+	_pivot = lerpf(_pivot, _a.pivot if _a.action.is_empty() else 0.0, 1.0 - exp(-_pivot_rate * delta))
+	limbs.shoulders_ahead = move_toward(limbs.shoulders_ahead, clampf(_a.pivot_left * _pivot_shoulders_share, -_pivot_shoulders_most, _pivot_shoulders_most) \
+		* (_a.pivot if _a.action.is_empty() else 0.0), _pivot_shoulders_rate * delta)
+	limbs.pivots = _pivot
+	limbs.crouch = maxf(limbs.crouch, _pivot_crouch * _pivot)
+	limbs.travel = move_toward(limbs.travel, 0.0 if side_steps != 0.0 or TurnBack.playing(_a) or GetUp.playing(_a) else (_a.travel + _stance.turn * _legs_run() + _behind) * _a.move * (1.0 - _pivot), delta * _travel_turn_rate)
 	if _a.action == WingCross.ACTION or _a.action == Volley.ACTION or ChipPass.is_one(_a.action):
 		# His hips and chest are where the movement puts them.
 		limbs.travel *= 1.0 - _model.action_weight * smoothstep(0.0, 0.08 if _a.action == WingCross.ACTION else maxf(0.08, _a.lead), _a.action_time)
@@ -436,6 +444,9 @@ func _reach_for_ball() -> void:
 		contact = _a.touch_lead
 		time = _a.touch_time
 		limbs.foot_side = _a.touch_side
+		if _pivot > 0.2 and _a.action.is_empty() and _a.wanted.length() > 0.3:
+			# Turning on the spot: the inside of the foot plays it across him.
+			limbs.foot_inside = _a.wanted.normalized()
 	# He pushes the ball on before the end of his control or kick: that touch has the foot.
 	var touch_again := contact >= 0.0 and _a.lead > 0.0 and _a.action_time - _a.touch_time > _a.lead + _reach_touch_again
 	if touch_again:
@@ -529,6 +540,7 @@ func _reach_for_ball() -> void:
 		_slide_weight = 0.0
 	if _a.action == "roulette":
 		_soles_on_ball(limbs)
+	_sole_rolls(limbs)
 	if _a.keeper and (_cfg.get("reach_hands_actions", []) as Array).has(_a.action):
 		var t := _a.action_time / _a.action_duration
 		var near := 1.0 - smoothstep(_reach_hands_near, _reach_hands_far, _a.ball_at.distance_to(_model.place() + Vector3.UP))
@@ -584,6 +596,23 @@ func _strike_speed() -> float:
 	if _a.clip == SidePass.CLIP:
 		return _side("strike_speed", 9.0)
 	return float((_cfg.get("reach_strike_speeds", {}) as Dictionary).get(_a.action, 0.0))
+
+
+## Turning right round on the spot: his sole comes onto the ball, rolls it back past his other foot (BallRound) and lets it go.
+func _sole_rolls(limbs: LimbPlacer) -> void:
+	if _a.sole_time < 0.0 or not _a.action.is_empty():
+		return
+	var ends := _a.sole_lead + _a.sole_seconds * _sole_until
+	limbs.foot_weight = smoothstep(0.0, _a.sole_lead, _a.sole_time) if _a.sole_time < ends \
+		else 1.0 - smoothstep(0.0, _sole_out_seconds, _a.sole_time - ends)
+	limbs.foot_side = _a.sole_side
+	limbs.foot_on_top = true
+	limbs.foot_inside = Vector3.ZERO
+	if _a.sole_time < ends:
+		limbs.foot_goal = _a.ball_at
+	else:
+		limbs.foot_follows = true
+		limbs.foot_lands = true
 
 
 ## A roulette: one sole after the other holds and drags the ball; the touch that follows starts before its end.
@@ -722,6 +751,13 @@ var _support_air_cut: float = _n("support_air_cut", 0.07)
 var _support_air_seconds: float = _n("support_air_seconds", 0.16)
 var _touch_ball_slowing: float = _n("touch_ball_slowing", 6.0)
 var _touch_catch_distance: float = _n("touch_catch_distance", 0.6)
+var _pivot_crouch: float = _n("pivot_crouch", 0.04)
+var _pivot_rate: float = _n("pivot_rate", 18.0)
+var _pivot_shoulders_most: float = deg_to_rad(_n("pivot_shoulders_most", 24.0))
+var _pivot_shoulders_rate: float = _n("pivot_shoulders_rate", 4.0)
+var _pivot_shoulders_share: float = _n("pivot_shoulders_share", 0.5)
+var _sole_out_seconds: float = _n("sole_out_seconds", 0.12)
+var _sole_until: float = _n("sole_until", 0.75)
 var _touch_reach_seconds: float = _n("touch_reach_seconds", 0.16)
 var _touch_steer_min_speed: float = _n("touch_steer_min_speed", 0.8)
 var _touch_stride_catch: float = _n("touch_stride_catch", 0.9)

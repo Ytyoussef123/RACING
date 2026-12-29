@@ -62,6 +62,15 @@ var _reach: float = 0.0
 var touch_time: float = -1.0
 var touch_lead: float = 0.1
 var touch_side: float = 1.0
+## A sole on the ball that rolls it round with him (BallRound): seconds since it started (< 0: none), when it is on the ball,
+## how long it rolls it, and which foot (+1 right).
+var sole_time: float = -1.0
+var sole_lead: float = 0.1
+var sole_seconds: float = 0.3
+var sole_side: float = 1.0
+## He turns on the spot with the ball (SpotTurn): how much (0..1), and what is left to turn (radians, + to his left).
+var pivot: float = 0.0
+var pivot_left: float = 0.0
 ## Seconds from the start of the action to its key moment (a kick's contact).
 var lead: float = 0.0
 ## Where the ball is (world), set every frame by Player; ZERO weight when it is unknown.
@@ -164,6 +173,7 @@ func reset() -> void:
 	lead = 0.0
 	kick_way = Vector3.ZERO
 	touch_time = -1.0
+	sole_time = -1.0
 	gesture = ""
 	cheer = 0.0
 	brace = 0.0
@@ -238,6 +248,16 @@ func play_touch(foot: float, seconds: float, turning: bool = false) -> void:
 		model.meet_ball(touch_lead, touch_side)
 
 
+## The sole of that foot goes on top of the ball in `seconds` and rolls it for `rolls` seconds.
+func play_sole(foot: float, seconds: float, rolls: float) -> void:
+	sole_time = 0.0
+	sole_lead = maxf(0.02, seconds)
+	sole_seconds = rolls
+	sole_side = 1.0 if foot >= 0.0 else -1.0
+	touch_time = -1.0
+	joins(sole_lead)
+
+
 func update(delta: float, velocity: Vector3, facing: Vector3, turn_rate: float, top_speed: float) -> void:
 	_clock += delta
 	moves = velocity
@@ -255,6 +275,10 @@ func update(delta: float, velocity: Vector3, facing: Vector3, turn_rate: float, 
 	_running_pose(sprint)
 	_idle_pose()
 	_touch_layer(delta)
+	if sole_time >= 0.0:
+		sole_time += delta
+		if sole_time > sole_lead + sole_seconds + _sole_out_seconds or not action.is_empty() or touch_time >= 0.0 and sole_time > sole_lead + sole_seconds:
+			sole_time = -1.0
 	if not action.is_empty():
 		if hold_left > 0.0 and action_time >= _fall_hold_at:
 			# In pain, he moves a little where he lies.
@@ -532,6 +556,7 @@ var _move_blend_rate: float = _n("move_blend_rate", 6.0)
 var _run_bob: float = _n("run_bob", 0.045)
 var _run_crouch: float = _n("run_crouch", 0.035)
 var _run_gait_speed: float = _n("run_gait_speed", 2.4)
+var _sole_out_seconds: float = _n("sole_out_seconds", 0.12)
 var _run_lean_degrees: float = _n("run_lean_degrees", 10.0)
 var _torso_twist_degrees: float = _n("torso_twist_degrees", 8.0)
 var _touch_follow_degrees: float = _n("touch_follow_degrees", 10.0)

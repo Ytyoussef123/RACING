@@ -12,6 +12,10 @@ extends RefCounted
 ## Radians: + forward, and + to his left.
 var lean_forward: float = 0.0
 var lean_side: float = 0.0
+## His shoulders are turned this much further than his hips (radians, + to his left): he turns on the spot.
+var shoulders_ahead: float = 0.0
+## How much he turns on the spot (0..1): the foot he turns on stays, its heel comes round.
+var pivots: float = 0.0
 ## Radians between where he goes and where he looks, + = to his right.
 var travel: float = 0.0
 ## 1 standing still, 0 running.
@@ -252,6 +256,7 @@ func place(delta: float, locals: Array[Quaternion], hips_at: Vector3) -> void:
 		var planter := _feet[i]
 		planter.near = feet_near
 		planter.leaves = feet_leave
+		planter.pivots = pivots
 		if plant > 0.01:
 			# The other foot is on its way beside the ball: it passes low over the ground, it does not stand there yet.
 			var on_way := (stand_comes or stand_jumps) and (foot_side < 0.0) != (i == 0) or kick_swings and (foot_side < 0.0) == (i == 0) \
@@ -454,6 +459,8 @@ func _place_trunk(locals: Array[Quaternion], hips_turn: Basis, hips_basis: Basis
 			wanted = Basis(Vector3.UP, look_yaw * look_hold * lerpf(_look_chest_share, _look_chest_share_far, smoothstep(0.7, 1.4, absf(look_yaw)))) * wanted
 		if posture != null:
 			wanted = posture.straighten(k, wanted)
+		if shoulders_ahead != 0.0 and k <= _trunk.size() - 3:
+			wanted = Basis(Vector3.UP, shoulders_ahead * float(k) / float(_trunk.size() - 3)) * wanted
 		if fold != 0.0 and k <= _trunk.size() - 3:
 			# Around the hips' own left to right.
 			wanted = Basis((hips_basis * _side_rest).normalized(), fold * float(k) / float(_trunk.size() - 3)) * wanted

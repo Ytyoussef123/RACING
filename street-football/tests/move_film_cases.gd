@@ -45,6 +45,14 @@ static func every() -> Dictionary:
 					for old: String in ["", "_old"]:
 						all["_".join(["up", fall, speed, ball, after]) + old] = {"play": "_fall", "act": [fall, speed, ball, after, old],
 							"frames": 230, "skip": 30, "free": true, "cast": {"A": _at(TEO, -8.0, 0.0)}}
+	# "spot_<from>_<degrees, + to his left>_<how he goes on>[_free]": he stands, walks or jogs with the ball ("free": without it), and the
+	# stick is pushed another way at picture 60 of the film.
+	for from: String in ["stand", "walk", "jog"]:
+		for degrees: int in [45, 90, 135, 180, -45, -90, -135, -180]:
+			for goes: String in ["walk", "run", "sprint"]:
+				for free: String in ["", "_free"]:
+					all["spot_%s_%d_%s%s" % [from, degrees, goes, free]] = {"play": "_on_the_spot", "act": [from, degrees, goes], "frames": 200, "skip": 40,
+						"free": not free.is_empty(), "cast": {"A": _at(TEO, 0.0 if from == "stand" else -3.0 if from == "walk" else -6.0, 0.0)}}
 	for arms: String in ["up", "clap", "pat", "open"]:
 		all["arms_" + arms] = {"play": "_arms", "act": arms, "frames": 140, "skip": 10, "free": true, "cast": {"A": _at(TEO, 0.0, 0.0), "B": _at(YANIS, 0.75, 0.0, Vector3.LEFT)}}
 	return all
@@ -56,7 +64,16 @@ func _arms(cast: Dictionary, _ctx: MatchContext, i: int) -> void:
 	cast["A"].gesture_at = cast["B"].shoulder_toward(cast["A"].position)
 
 
-## Set by move_film for _act, _arms and _fall.
+## He stands, walks or jogs, then the stick is pushed `act[1]` degrees to his left, at once, and held there.
+func _on_the_spot(cast: Dictionary, _ctx: MatchContext, i: int) -> void:
+	var a: Player = cast["A"]
+	var turned := i >= 100
+	a.intent.move = Vector3.RIGHT.rotated(Vector3.UP, deg_to_rad(float(act[1]))) if turned else Vector3.ZERO if act[0] == "stand" else Vector3.RIGHT
+	a.intent.walk = act[2 if turned else 0] == "walk"
+	a.intent.sprint = turned and act[2] == "sprint"
+
+
+## Set by move_film for _act, _arms, _fall and _on_the_spot.
 var act: Variant = ""
 
 

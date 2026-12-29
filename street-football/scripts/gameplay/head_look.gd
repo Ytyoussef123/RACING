@@ -94,7 +94,7 @@ func _target(delta: float, a: PlayerAnimator, place: Vector3, way: Basis) -> Vec
 	elif _sent(a):
 		_stop_glance()
 		target = place + a.kick_way * far + head
-	elif a.action == "cut" and a.has_ball and a.wanted.length() > 0.3:
+	elif (a.action == "cut" or a.pivot > 0.15 and a.action.is_empty()) and a.has_ball and a.wanted.length() > 0.3:
 		# Turning with the ball, his eyes go first where he wants to go; a look down at each touch.
 		_stop_glance()
 		down = _look_touch_down if _touching(a) else _look_carry_down

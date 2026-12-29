@@ -19,6 +19,8 @@ var planted: bool = false
 var step_left: float = 0.0
 ## Below 1: a foot steps sooner and quicker to its recorded place, the movement needs him to stand as recorded.
 var near: float = 1.0
+## He turns on the spot (0..1): he may come round further over a foot before it steps.
+var pivots: float = 0.0
 ## Standing, a foot leaves with the recording too, not when it is high (WarmUp).
 var leaves: bool = false
 
@@ -131,7 +133,7 @@ func _stand_or_swing(delta: float, there: Vector3, yaw: float, standing: float, 
 		offset = _spot + _land.step(delta) - there
 		twist = wrapf(_yaw - yaw, -PI, PI)
 		var far := lerpf(_plant_drift_run, _plant_drift_stand, standing) * near
-		var turned := deg_to_rad(lerpf(_plant_twist_run, _plant_twist_stand, standing))
+		var turned := deg_to_rad(lerpf(lerpf(_plant_twist_run, _plant_twist_stand, standing), _plant_twist_pivot, pivots))
 		var gone := Vector2(offset.x, offset.z).length()
 		if gone > _plant_drift_lost:
 			offset *= _plant_drift_lost / gone
@@ -225,6 +227,7 @@ var _plant_step_quick: float = _n("plant_step_quick", 0.7)
 var _plant_step_seconds: float = _n("plant_step_seconds", 0.2)
 var _plant_swing_seconds: float = _n("plant_swing_seconds", 0.2)
 var _plant_twist_run: float = _n("plant_twist_run", 70.0)
+var _plant_twist_pivot: float = _n("plant_twist_pivot", 52.0)
 var _plant_twist_stand: float = _n("plant_twist_stand", 32.0)
 var _warm_foot_goes: float = _n("warm_foot_goes", 0.35)
 var _warm_foot_height: float = _n("warm_foot_height", 0.012)
