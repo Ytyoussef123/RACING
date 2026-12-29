@@ -4,7 +4,7 @@ extends RefCounted
 ## range (lofted_ai_min/max_distance) with nobody within lofted_ai_open_distance of him, not much
 ## further back (lofted_ai_max_back_frac); the most open and most advanced one. The power is the
 ## one that lands the ball where he will be, give or take lofted_power_error (by difficulty).
-## Numbers: data/config/ai.json.
+## An expert of the long pass (LongPass) looks further. Numbers: data/config/ai.json.
 
 
 static func target(player: Player, ctx: MatchContext) -> Player:
@@ -17,7 +17,7 @@ static func target(player: Player, ctx: MatchContext) -> Player:
 		if mate == player:
 			continue
 		var d := player.flat_distance_to(mate.position)
-		if d < Steering.num("lofted_ai_min_distance", 9.0) or d > Steering.num("lofted_ai_max_distance", 26.0):
+		if d < Steering.num("lofted_ai_min_distance", 9.0) or d > Steering.num("lofted_ai_expert_distance" if LongPass.expert(player) else "lofted_ai_max_distance", 26.0):
 			continue
 		var open := team.opponent.nearest_distance_to(mate.position)
 		if open < Steering.num("lofted_ai_open_distance", 3.5):
@@ -42,5 +42,5 @@ static func intent(player: Player, mate: Player, ctx: MatchContext) -> PlayerInt
 	result.move = Steering.flat(mate.position - player.position).normalized()
 	result.pass_pressed = true
 	result.pass_lofted = true
-	result.kick_power = clampf(LoftedKick.power_for(landing) + ctx.rng.randf_range(-error, error), 0.0, 1.0)
+	result.kick_power = clampf((LongPass.power_for(landing) if LongPass.expert(player) else LoftedKick.power_for(landing)) + ctx.rng.randf_range(-error, error), 0.0, 1.0)
 	return result

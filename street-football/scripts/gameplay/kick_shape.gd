@@ -21,7 +21,10 @@ var _across: float = 0.0
 func update(delta: float, a: PlayerAnimator, limbs: LimbPlacer) -> void:
 	var shape: Dictionary = {}
 	if a.lead > 0.0 and not a.action.is_empty():
-		shape = (Config.get_value("animation", "kick_shapes", {}) as Dictionary).get(a.clip, {})
+		var shapes: Dictionary = Config.get_value("animation", "kick_shapes", {})
+		shape = shapes.get(a.clip, {})
+		if a.long_swing:
+			shape = shapes.get("long_expert", shape)
 	limbs.swing_thigh = 0.0
 	limbs.swing_knee = 0.0
 	limbs.swing_out = [0.0, 0.0]

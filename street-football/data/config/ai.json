@@ -471,6 +471,7 @@
 	"give_go_side_step": 2.0,
 	"lofted_ai_min_distance": 9.0,
 	"lofted_ai_max_distance": 26.0,
+	"lofted_ai_expert_distance": 38.0,
 	"lofted_ai_open_distance": 3.5,
 	"lofted_ai_max_back_frac": 0.1,
 

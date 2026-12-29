@@ -35,7 +35,8 @@ static func first_touch(player: Player, ctx: MatchContext) -> bool:
 static func is_clean(player: Player, ctx: MatchContext) -> bool:
 	var ball := ctx.ball
 	var chance := player.stat("air_control_chance", _cfg("air_control_chance", 0.8)) \
-		- maxf(0.0, ball.velocity.length() - _cfg("air_control_easy_speed", 9.0)) * _cfg("air_control_speed_penalty", 0.03)
+		- maxf(0.0, ball.velocity.length() - _cfg("air_control_easy_speed", 9.0)) * _cfg("air_control_speed_penalty", 0.03) \
+		+ LongPass.softer(ctx)
 	return ctx.rng.randf() < clampf(chance, _cfg("air_control_chance_min", 0.2), 1.0)
 
 

@@ -164,13 +164,23 @@ static func lofted(handling: BallHandling, player: Player, ctx: MatchContext, ai
 	var dir: Vector3 = plan["dir"]
 	var error := player.stat("keeper_kick_error_degrees" if player.is_keeper else "through_error_degrees", 0.0)
 	error *= KickAccuracy.weak_foot_mult(player, dir) * KickAccuracy.pace_mult(player) * red_zone_mult(power)
+	var distance := float(plan["distance"])
+	var apex := LoftedKick.apex(distance)
+	if plan.has("apex"):
+		# The long pass of an expert.
+		error = LongPass.error(player)
+		apex = float(plan["apex"])
 	ctx.stats.passes[player.team.index] += 1
-	var kick_velocity := LoftedKick.velocity(ctx.ball.position, dir, float(plan["distance"]))
+	var kick_velocity := LoftedKick.velocity_with_apex(ctx.ball.position, dir, distance, apex)
 	kick(handling, player, ctx, KickAccuracy.with_error(kick_velocity, error, ctx), 0.0, plan["target"], "pass")
 
 
-## Who a ball in the air is for ("target", or null), its direction ("dir") and length ("distance").
+## Who a ball in the air is for ("target", or null), its direction ("dir") and length ("distance"); the long pass of an
+## expert (LongPass) also says its height ("apex").
 static func lofted_plan(player: Player, ctx: MatchContext, aim: Vector3, power: float, through: bool) -> Dictionary:
+	var long := LongPass.plan(player, ctx, aim, power, through)
+	if not long.is_empty():
+		return long
 	var target := PassTargeting.choose(player, aim, ctx)
 	var dir := Steering.flat(aim).normalized()
 	var auto_distance := LoftedKick.distance_for(0.5)

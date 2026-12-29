@@ -74,6 +74,8 @@ var ball_rise: float = 0.0
 var moves: Vector3 = Vector3.ZERO
 ## The recorded movement the action plays: its own name, or a variant of it (CrossKick).
 var clip: String = ""
+## The long pass of an expert (LongPass): the leg goes further back and through, the arms open.
+var long_swing: bool = false
 ## Where the kick in progress sends the ball (flat), ZERO when unknown.
 var kick_way: Vector3 = Vector3.ZERO
 ## One of the user's own passes (SidePass): how far across his body it goes (degrees).
@@ -135,6 +137,7 @@ func play(new_action: String, new_side: float = 1.0, reach: float = 0.0, contact
 		poke_left = contact + SlideTackle.poke_keeps()
 		return
 	poke_left = 0.0
+	long_swing = false
 	action = new_action
 	clip = new_action
 	# A movement that goes down on the legs needs longer to get there (animation.json <action>_join_seconds).
