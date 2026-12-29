@@ -375,6 +375,56 @@ jobs:
             exit 1
           fi
 
+      - name: One man at the ball, the others close a zone tests (headless)
+        run: |
+          godot --headless --fixed-fps 60 --path "$PROJECT_DIR" res://tests/zone_defence_test.tscn --quit-after 60000 2>&1 | tee zone_defence.log
+          grep -E "TEST (PASS|FAIL)" zone_defence.log || true
+          if ! grep -q "ZONE DEFENCE TESTS DONE: 0 failure" zone_defence.log; then
+            echo "::error::Tests of the defence in zones failed or did not finish (see above)."
+            awk '/SCRIPT ERROR|ERROR:/ && !seen[$0]++' zone_defence.log | head -30
+            exit 1
+          fi
+
+      - name: CLEAR in our own half tests (headless)
+        run: |
+          godot --headless --path "$PROJECT_DIR" res://tests/own_half_buttons_test.tscn --quit-after 60000 2>&1 | tee own_half_buttons.log
+          grep -E "TEST (PASS|FAIL)" own_half_buttons.log || true
+          if ! grep -q "OWN HALF BUTTONS TESTS DONE: 0 failure" own_half_buttons.log; then
+            echo "::error::Tests of CLEAR in our own half failed or did not finish (see above)."
+            awk '/SCRIPT ERROR|ERROR:/ && !seen[$0]++' own_half_buttons.log | head -30
+            exit 1
+          fi
+
+      - name: The court he chose stays tests (headless)
+        run: |
+          godot --headless --fixed-fps 60 --path "$PROJECT_DIR" res://tests/court_kept_test.tscn --quit-after 60000 2>&1 | tee court_kept.log
+          grep -E "TEST (PASS|FAIL)" court_kept.log || true
+          if ! grep -q "COURT KEPT TESTS DONE: 0 failure" court_kept.log; then
+            echo "::error::Tests of the court that stays failed or did not finish (see above)."
+            awk '/SCRIPT ERROR|ERROR:/ && !seen[$0]++' court_kept.log | head -30
+            exit 1
+          fi
+
+      - name: How each man takes a pass tests (headless)
+        run: |
+          godot --headless --fixed-fps 60 --path "$PROJECT_DIR" res://tests/first_control_test.tscn --quit-after 60000 2>&1 | tee first_control.log
+          grep -E "TEST (PASS|FAIL)" first_control.log || true
+          if ! grep -q "FIRST CONTROL TESTS DONE: 0 failure" first_control.log; then
+            echo "::error::Tests of how each man takes a pass failed or did not finish (see above)."
+            awk '/SCRIPT ERROR|ERROR:/ && !seen[$0]++' first_control.log | head -30
+            exit 1
+          fi
+
+      - name: Long pass of an expert tests (headless)
+        run: |
+          godot --headless --path "$PROJECT_DIR" res://tests/long_pass_test.tscn --quit-after 60000 2>&1 | tee long_pass.log
+          grep -E "TEST (PASS|FAIL)" long_pass.log || true
+          if ! grep -q "LONG PASS TESTS DONE: 0 failure" long_pass.log; then
+            echo "::error::Tests of the long pass of an expert failed or did not finish (see above)."
+            awk '/SCRIPT ERROR|ERROR:/ && !seen[$0]++' long_pass.log | head -30
+            exit 1
+          fi
+
       - name: Real player tests (headless)
         run: |
           godot --headless --path "$PROJECT_DIR" res://tests/real_player_test.tscn --quit-after 3000 2>&1 | tee real_player.log
