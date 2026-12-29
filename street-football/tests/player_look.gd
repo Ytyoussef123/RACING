@@ -179,6 +179,9 @@ func _photograph(name: String) -> void:
 
 func _turn(label: String, feet: Vector3) -> void:
 	var count := int(_opt["turn_pictures"])
+	# The camera goes around him: nobody else in its way.
+	for p: Player in _match.ctx.all_players:
+		p.visible = Vector2(p.position.x - feet.x, p.position.z - feet.z).length() < 0.5
 	_camera.fov = 24.0
 	for i in range(count):
 		var ahead := Vector3.BACK.rotated(Vector3.UP, TAU * i / count)
