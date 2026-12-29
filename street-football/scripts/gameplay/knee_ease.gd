@@ -35,7 +35,7 @@ func finish(delta: float, skeleton: Skeleton3D, legs: Array, hinges: Array[Vecto
 		var lower := knee.distance_to(foot.origin)
 		var bend := (knee - hip).angle_to(foot.origin - knee)
 		if _bend[i] >= 0.0 and i != kicks:
-			var most := deg_to_rad(_n("knee_change_kept", 1800.0) if keeps[i] else _n("knee_change", 1100.0))
+			var most := deg_to_rad(_knee_change_kept if keeps[i] else _knee_change)
 			var speed := clampf((bend - _bend[i]) / delta, _speed[i] - most, _speed[i] + most)
 			var shown := clampf(_bend[i] + speed * delta, 0.0, deg_to_rad(150.0))
 			if absf(shown - bend) > 0.01:
@@ -57,7 +57,7 @@ func _throw(delta: float, skeleton: Skeleton3D, legs: Array, hinges: Array[Vecto
 		var reach := to_world * (foot.origin - hip)
 		var goes := (reach - _reach[i]) / delta if _seen > 0 else Vector3.ZERO
 		if _seen > 1 and i != kicks:
-			var most := _n("foot_change_kept", 13.0) if keeps[i] else _n("foot_change", 9.0)
+			var most := _foot_change_kept if keeps[i] else _foot_change
 			var change := goes - _goes[i]
 			if change.length() > most:
 				goes = _goes[i] + change.limit_length(most)
@@ -73,3 +73,10 @@ func _throw(delta: float, skeleton: Skeleton3D, legs: Array, hinges: Array[Vecto
 
 static func _n(key: String, fallback: float) -> float:
 	return float(Config.get_value("animation", key, fallback))
+
+
+## The numbers of data/config above, read once for each body (tools/speed/numbers_once.py).
+var _foot_change: float = _n("foot_change", 9.0)
+var _foot_change_kept: float = _n("foot_change_kept", 13.0)
+var _knee_change: float = _n("knee_change", 1100.0)
+var _knee_change_kept: float = _n("knee_change_kept", 1800.0)

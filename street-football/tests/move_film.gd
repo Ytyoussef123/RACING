@@ -73,7 +73,7 @@ func _film(name: String) -> Dictionary:
 	var setup: Dictionary = MoveFilmCases.every()[name]
 	var more := MoveFilmCases.new()
 	more.pace = int(setup.get("pace", 0))
-	more.act = str(setup.get("act", ""))
+	more.act = setup.get("act", "")
 	_cases = more
 	# The seed that ends as its name says, found without pictures.
 	var number := int(_opt["seed"])

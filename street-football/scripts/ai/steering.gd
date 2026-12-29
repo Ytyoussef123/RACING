@@ -23,6 +23,11 @@ static func spread(key: String, fallback: float, court: CourtData) -> float:
 	return num(key, fallback) * clampf(court.length / num("spread_court_length", 50.0), 0.7, 1.3)
 
 
+static var _numbers: Dictionary = {}
+
+
 ## Reads a number from data/config/ai.json.
 static func num(key: String, fallback: float) -> float:
-	return float(Config.get_value("ai", key, fallback))
+	if _numbers.is_empty():
+		_numbers = Config.get_section("ai")
+	return float(_numbers.get(key, fallback))

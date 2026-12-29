@@ -62,6 +62,8 @@ var steps_in: bool = false
 ## The same as he walks or runs: where that ankle comes (world, INF: as asked), whatever its leg reaches meanwhile, his body is on its way too.
 var step_to: Vector3 = Vector3.INF
 var step_seconds: float = 0.1
+## The movement that starts has turned the player at once (GetUp: he falls the way he faces, recorded from the way he will look).
+var turned: bool = false
 
 
 func reset() -> void:
@@ -90,11 +92,15 @@ func finish(delta: float, skeleton: Skeleton3D, bones: Array[int], hips: int, se
 	if _shown.size() != bones.size():
 		_setup(bones.size())
 	# The hips are turned in the world: if the player faces another way at once (Player.face_now), his body has not moved.
-	_way = skeleton.global_basis.orthonormalized().get_rotation_quaternion()
+	var way := skeleton.global_basis.orthonormalized().get_rotation_quaternion()
+	if turned and starts and _ready > 0:
+		# Nor have they moved: in a pass or a control they are up to half a meter beside his place, they went round it with him.
+		_places[0].turn_back(way.inverse() * _way)
+	_way = way
 	_hips_bone = hips
 	if delta <= 0.0:
 		return
-	var seconds := _join_seconds(lead) if starts else _n("carry_jump_seconds", 0.12)
+	var seconds := _join_seconds(lead) if starts else _carry_jump_seconds
 	var watch := FrameRate.full_motion and _ready > 1
 	# The feet as asked, before the bones above them move.
 	var feet: Array[Transform3D] = []
@@ -103,7 +109,7 @@ func finish(delta: float, skeleton: Skeleton3D, bones: Array[int], hips: int, se
 	if step_to != Vector3.INF and kicking >= 0:
 		feet[1 - kicking].origin = step_to
 	starts = starts and _ready > 0
-	var goes := _one_by_one(starts and steps and (lead <= 0.0 or lead > _n("carry_wait_lead", 0.25)), starts, feet)
+	var goes := _one_by_one(starts and steps and (lead <= 0.0 or lead > _carry_wait_lead), starts, feet)
 	_read(skeleton, bones)
 	var jumps := _find_jumps(delta, bones, legs, feet) if watch and not starts else {}
 	var moved := _join_bones(delta, skeleton, bones, starts, jumps, seconds, legs[kicking] if kicking >= 0 else [])
@@ -114,8 +120,8 @@ func finish(delta: float, skeleton: Skeleton3D, bones: Array[int], hips: int, se
 		moved = true
 	for i in range(legs.size()):
 		var place := _places[i + 1]
-		var quick := _n("carry_kick_seconds", 0.05) if i == kicking and not starts else seconds
-		place.reach = _n("carry_step_reach", 0.03) if steps_in and i != kicking else -1.0
+		var quick := _carry_kick_seconds if i == kicking and not starts else seconds
+		place.reach = _carry_step_reach if steps_in and i != kicking else -1.0
 		if step_to != Vector3.INF and i != kicking:
 			quick = step_seconds
 		var gap := place.follow(delta, feet[i].origin, starts or goes == i or jumps.has(legs[i][2]), quick, 1.6 if step_to == Vector3.INF else 3.0)
@@ -155,14 +161,14 @@ func _one_by_one(may: bool, starts: bool, feet: Array[Transform3D]) -> int:
 			var far: Array[float] = [0.0, 0.0]
 			for i in range(2):
 				var place := _places[i + 1]
-				var stands := place.shown().y + (Basis(_foot_turns[i]) * toes[i]).y - floors < 0.03 and place.speed().length() < _n("carry_wait_speed", 0.4)
+				var stands := place.shown().y + (Basis(_foot_turns[i]) * toes[i]).y - floors < 0.03 and place.speed().length() < _carry_wait_speed
 				far[i] = (place.shown() - feet[i].origin).slide(Vector3.UP).length() if stands else 0.0
-			if minf(far[0], far[1]) > _n("carry_wait_from", 0.06):
+			if minf(far[0], far[1]) > _carry_wait_from:
 				_waits = 0 if far[0] < far[1] else 1
 				_wait_at = Transform3D(Basis(_foot_turns[_waits]), _places[_waits + 1].shown())
 	elif _waits >= 0:
 		var first := _places[2 - _waits].glide
-		if not first.playing() or first.left() < _n("carry_wait_until", 0.1):
+		if not first.playing() or first.left() < _carry_wait_until:
 			var goes := _waits
 			_waits = -1
 			return goes
@@ -179,17 +185,17 @@ func _foot_between(swung: Transform3D, asked: Transform3D, gap: Vector3, i: int,
 	var at := asked.origin + gap
 	# A foot that is asked to stand near here is down before its join is over: it does not hover over its place.
 	var sole := asked.origin.y + (asked.basis.orthonormalized() * toes[i]).y - floors
-	at.y -= maxf(0.0, gap.y) * (1.0 - smoothstep(_n("carry_down_until", 0.6), 1.0, part)) * (1.0 - smoothstep(0.02, 0.07, sole)) \
-		* (1.0 - smoothstep(_n("carry_down_near", 0.08), _n("carry_down_far", 0.25), Vector2(gap.x, gap.z).length()))
+	at.y -= maxf(0.0, gap.y) * (1.0 - smoothstep(_carry_down_until, 1.0, part)) * (1.0 - smoothstep(0.02, 0.07, sole)) \
+		* (1.0 - smoothstep(_carry_down_near, _carry_down_far, Vector2(gap.x, gap.z).length()))
 	# It steps over the ground, it does not slide on it.
 	at.y += pow(maxf(0.0, sin(part * PI)), 1.5) * (1.0 - smoothstep(0.12, 0.25, at.y)) \
-		* minf(_n("carry_step_lift", 0.07), Vector2(glide.gap.x, glide.gap.z).length() * 0.7)
+		* minf(_carry_step_lift, Vector2(glide.gap.x, glide.gap.z).length() * 0.7)
 	if steps_in and i != kicking:
-		at.y = maxf(at.y, asked.origin.y + minf(_n("carry_step_lift", 0.07) if step_to == Vector3.INF else _n("carry_step_high", 0.06), Vector2(gap.x, gap.z).length() * _n("carry_step_over", 0.5)))
+		at.y = maxf(at.y, asked.origin.y + minf(_carry_step_lift if step_to == Vector3.INF else _carry_step_high, Vector2(gap.x, gap.z).length() * _carry_step_over))
 	var turn := Quaternion.IDENTITY.slerp(_foot_turn_gaps[i], part) * asked.basis.get_rotation_quaternion()
-	var wanted := 0.0 if _swing_leaves(i) else 1.0 - smoothstep(_n("carry_low", 0.12), _n("carry_high", 0.32), minf(at.y, swung.origin.y))
+	var wanted := 0.0 if _swing_leaves(i) else 1.0 - smoothstep(_carry_low, _carry_high, minf(at.y, swung.origin.y))
 	# It does not change its mind at once.
-	_low[i] = wanted if _places[i + 1].just_started or part <= 0.0 else move_toward(_low[i], wanted, _n("carry_low_rate", 8.0) * delta)
+	_low[i] = wanted if _places[i + 1].just_started or part <= 0.0 else move_toward(_low[i], wanted, _carry_low_rate * delta)
 	if step_to != Vector3.INF and i != kicking:
 		_low[i] = 1.0
 	var low := _low[i]
@@ -199,7 +205,7 @@ func _foot_between(swung: Transform3D, asked: Transform3D, gap: Vector3, i: int,
 	foot.origin.y += maxf(0.0, under)
 	if step_to != Vector3.INF and i != kicking:
 		# Its toes hang as it comes: they pass over the ground too.
-		foot.origin.y += maxf(0.0, minf(_n("carry_step_high", 0.06), Vector2(gap.x, gap.z).length() * _n("carry_step_over", 0.5)) - (foot.origin.y + (foot.basis * toes[i]).y - floors))
+		foot.origin.y += maxf(0.0, minf(_carry_step_high, Vector2(gap.x, gap.z).length() * _carry_step_over) - (foot.origin.y + (foot.basis * toes[i]).y - floors))
 	if i != kicking:
 		# Nor far above both: the speed it had does not throw it up in the air.
 		# Joined again before the first join is over, it counts from where it should have been.
@@ -207,10 +213,10 @@ func _foot_between(swung: Transform3D, asked: Transform3D, gap: Vector3, i: int,
 			_from_high[i] = maxf(_from_high[i], _asked_high[i]) if _joined[i] else _asked_high[i]
 		else:
 			# It comes down as a foot does that has to carry him.
-			_from_high[i] = maxf(asked.origin.y, _from_high[i] - _n("carry_over_falls", 3.0) * delta)
-		var over := foot.origin.y - maxf(_from_high[i], asked.origin.y) - _n("carry_over_free", 0.04)
+			_from_high[i] = maxf(asked.origin.y, _from_high[i] - _carry_over_falls * delta)
+		var over := foot.origin.y - maxf(_from_high[i], asked.origin.y) - _carry_over_free
 		if over > 0.0:
-			var most := _n("carry_over_most", 0.06)
+			var most := _carry_over_most
 			foot.origin.y += most * (1.0 - exp(-over / most)) - over
 	return foot
 
@@ -222,14 +228,14 @@ func _swing_leaves(i: int) -> bool:
 ## The bones that change their speed too much in one picture. A leg goes all together.
 func _find_jumps(delta: float, bones: Array[int], legs: Array, feet: Array[Transform3D]) -> Dictionary:
 	# The middle of a turn asked for, against the one before and the one before that: half the change of speed.
-	var most_turn := pow(_n("carry_jump_turn", 14.0) * delta * 0.5, 2.0)
+	var most_turn := pow(_carry_jump_turn * delta * 0.5, 2.0)
 	var jumps := {}
 	for k in range(bones.size()):
 		if not _learns.has(k):
 			if (_asked[k] - _raw[k] * 2.0 + _raw_before[k]).length_squared() > most_turn:
 				jumps[bones[k]] = true
 	for i in range(legs.size()):
-		var most := _n("carry_kick_change", 16.0) if i == kicking else _n("carry_jump_change", 7.0)
+		var most := _carry_kick_change if i == kicking else _carry_jump_change
 		var leg: Array = legs[i]
 		if _swing_leaves(i):
 			# On its way from the pose he was in: it goes as fast as the swing asks.
@@ -249,12 +255,12 @@ func _find_jumps(delta: float, bones: Array[int], legs: Array, feet: Array[Trans
 ## The bones' turns: what is left of each gap in front of the turn asked for. True when one is not closed.
 func _join_bones(delta: float, skeleton: Skeleton3D, bones: Array[int], starts: bool, jumps: Dictionary, seconds: float, swings: Array) -> bool:
 	# The parts that started at the last picture: how fast the new movement goes is known now.
-	var slow := _n("carry_slow_turn", 250.0)
+	var slow := _carry_slow_turn
 	for n in range(_new.size()):
 		var k := _new[n]
 		var asked := _vector(_asked[k] * _raw[k].inverse()) / delta
 		var glide := _glides[k]
-		glide.start(glide.gap, _new_speed[n] - asked, _new_seconds[n], slow, _n("carry_far_turn", 0.3))
+		glide.start(glide.gap, _new_speed[n] - asked, _new_seconds[n], slow, _carry_far_turn)
 	_new.clear()
 	_new_speed.clear()
 	_new_seconds.clear()
@@ -267,10 +273,10 @@ func _join_bones(delta: float, skeleton: Skeleton3D, bones: Array[int], starts: 
 		var glide := _glides[k]
 		if starts or jumps.has(bones[k]):
 			# It goes on as it went for one picture more, and leaves for the new movement from there.
-			var speed := (_vector(_shown[k] * _shown_before[k].inverse()) / _last_delta).limit_length(_n("carry_fastest_turn", 22.0)) if _ready > 1 else Vector3.ZERO
+			var speed := (_vector(_shown[k] * _shown_before[k].inverse()) / _last_delta).limit_length(_carry_fastest_turn) if _ready > 1 else Vector3.ZERO
 			var from := _turn(speed * delta) * _shown[k]
 			if starts and swings.has(bones[k]):
-				_leaves[k] = [from, speed.limit_length(_n("carry_swing_fastest", 12.0))]
+				_leaves[k] = [from, speed.limit_length(_carry_swing_fastest)]
 				glide.start(Vector3.ZERO, Vector3.ZERO, seconds, slow)
 				_put(skeleton, bones[k], from)
 				any = true
@@ -343,12 +349,12 @@ static func _stand(skeleton: Skeleton3D, leg: Array, foot: Transform3D, hinge: V
 ## Seconds a new movement takes to be joined.
 func _join_seconds(lead: float) -> float:
 	# A shot has its last step for that: the pose he was in is gone before the leg is back, or it would hide the swing.
-	var most := _n("carry_seconds", 0.16) if knees_ahead <= 0.0 else _n("carry_shot_seconds", 0.12)
+	var most := _carry_seconds if knees_ahead <= 0.0 else _carry_shot_seconds
 	if lead < 0.0:
 		return -lead
 	if lead > 0.0:
 		# The foot has to be free when it meets the ball.
-		return clampf(lead * _n("carry_lead_share", 0.8), _n("carry_seconds_min", 0.06), most)
+		return clampf(lead * _carry_lead_share, _carry_seconds_min, most)
 	return most
 
 
@@ -373,3 +379,36 @@ static func _n(key: String, fallback: float) -> float:
 	if _numbers.is_empty():
 		_numbers = Config.get_section("animation")
 	return _numbers.get(key, fallback)
+
+
+## The numbers of data/config above, read once for each body (tools/speed/numbers_once.py).
+var _carry_down_far: float = _n("carry_down_far", 0.25)
+var _carry_down_near: float = _n("carry_down_near", 0.08)
+var _carry_down_until: float = _n("carry_down_until", 0.6)
+var _carry_far_turn: float = _n("carry_far_turn", 0.3)
+var _carry_fastest_turn: float = _n("carry_fastest_turn", 22.0)
+var _carry_high: float = _n("carry_high", 0.32)
+var _carry_jump_change: float = _n("carry_jump_change", 7.0)
+var _carry_jump_seconds: float = _n("carry_jump_seconds", 0.12)
+var _carry_jump_turn: float = _n("carry_jump_turn", 14.0)
+var _carry_kick_change: float = _n("carry_kick_change", 16.0)
+var _carry_kick_seconds: float = _n("carry_kick_seconds", 0.05)
+var _carry_lead_share: float = _n("carry_lead_share", 0.8)
+var _carry_low: float = _n("carry_low", 0.12)
+var _carry_low_rate: float = _n("carry_low_rate", 8.0)
+var _carry_over_falls: float = _n("carry_over_falls", 3.0)
+var _carry_over_free: float = _n("carry_over_free", 0.04)
+var _carry_over_most: float = _n("carry_over_most", 0.06)
+var _carry_seconds: float = _n("carry_seconds", 0.16)
+var _carry_seconds_min: float = _n("carry_seconds_min", 0.06)
+var _carry_shot_seconds: float = _n("carry_shot_seconds", 0.12)
+var _carry_slow_turn: float = _n("carry_slow_turn", 250.0)
+var _carry_step_high: float = _n("carry_step_high", 0.06)
+var _carry_step_lift: float = _n("carry_step_lift", 0.07)
+var _carry_step_over: float = _n("carry_step_over", 0.5)
+var _carry_step_reach: float = _n("carry_step_reach", 0.03)
+var _carry_swing_fastest: float = _n("carry_swing_fastest", 12.0)
+var _carry_wait_from: float = _n("carry_wait_from", 0.06)
+var _carry_wait_lead: float = _n("carry_wait_lead", 0.25)
+var _carry_wait_speed: float = _n("carry_wait_speed", 0.4)
+var _carry_wait_until: float = _n("carry_wait_until", 0.1)

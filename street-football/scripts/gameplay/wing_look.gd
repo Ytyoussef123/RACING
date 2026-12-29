@@ -11,17 +11,17 @@ var _left: float = 0.0
 
 ## The point he looks at in front of the goal, or Vector3.INF: he is not in a place to cross.
 func target(delta: float, a: PlayerAnimator, place: Vector3) -> Vector3:
-	if a.team == null or not a.has_ball or a.keeper or not wide(place, a.team.attack_sign):
+	if not is_instance_valid(a.team) or not a.has_ball or a.keeper or not wide(place, a.team.attack_sign):
 		_mate = null
 		_left = 0.0
 		return Vector3.INF
 	_left -= delta
 	if _left <= 0.0 or not is_instance_valid(_mate):
 		_mate = _in_front_of_goal(a, place)
-		_left = _n("look_wing_keep_seconds", 0.8)
-	if _mate == null:
+		_left = _look_wing_keep_seconds
+	if not is_instance_valid(_mate):
 		return Vector3.INF
-	return _mate.global_position + Vector3.UP * _n("look_far_height", 1.3)
+	return _mate.global_position + Vector3.UP * _look_far_height
 
 
 ## On the side of the court and near the opponents' goal.
@@ -36,7 +36,7 @@ static func _in_front_of_goal(a: PlayerAnimator, place: Vector3) -> Player:
 		var at := mate.global_position
 		if mate.is_keeper or at.distance_to(place) < 2.0 or (at.z - place.z) * signf(place.z) > -2.0:
 			continue
-		if best == null or at.x * a.team.attack_sign > best.global_position.x * a.team.attack_sign:
+		if not is_instance_valid(best) or at.x * a.team.attack_sign > best.global_position.x * a.team.attack_sign:
 			best = mate
 	return best
 
@@ -49,3 +49,8 @@ static func _n(key: String, fallback: float) -> float:
 	if _numbers.is_empty():
 		_numbers = Config.get_section("animation")
 	return _numbers.get(key, fallback)
+
+
+## The numbers of data/config above, read once for each body (tools/speed/numbers_once.py).
+var _look_far_height: float = _n("look_far_height", 1.3)
+var _look_wing_keep_seconds: float = _n("look_wing_keep_seconds", 0.8)

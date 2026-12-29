@@ -141,22 +141,34 @@ func value() -> Vector2:
 	return v / length * ((length - dead_zone) / (1.0 - dead_zone))
 
 
-func render(canvas: CanvasItem) -> void:
-	var active := finger >= 0
-	var base := _base if active else rest_position
-	var knob := _knob if active else rest_position
-	var ink := UiTheme.color("hud_paper")
+## Where it is drawn: under the thumb, or at its resting place.
+func place() -> Vector2:
+	return _base if finger >= 0 else rest_position
+
+
+func knob() -> Vector2:
+	return _knob if finger >= 0 else rest_position
+
+
+## Its ring: how far it is pushed, and the knock-on mode.
+func ring_color() -> Color:
+	if finger < 0:
+		return UiTheme.color("hud_line_strong")
+	if knock_on_active:
+		return knock_on_color
+	return run_color if value().length() >= walk_threshold else Color(UiTheme.color("hud_paper"), 0.7)
+
+
+func render_base(canvas: CanvasItem) -> void:
+	var base := place()
 	HudDraw.disc(canvas, base, radius, UiTheme.color("hud_stick"))
-	var ring := UiTheme.color("hud_line_strong")
-	if active and knock_on_active:
-		ring = knock_on_color
-	elif active and value().length() >= walk_threshold:
-		ring = run_color
-	elif active:
-		ring = Color(ink, 0.7)
+	var ring := ring_color()
 	HudDraw.ring(canvas, base, radius, ring, 6.0 if ring.a > 0.99 else 3.5)
 	for i in range(4):
 		var out := Vector2.RIGHT.rotated(TAU * i / 4.0)
-		HudDraw.arrow_head(canvas, base + out * radius * 0.88, out, radius * 0.13, Color(ink, 0.55))
-	HudDraw.disc(canvas, knob, radius * 0.44, Color(ink, 0.9 if active else 0.75))
-	HudDraw.ring(canvas, knob, radius * 0.34, UiTheme.color("hud_soft_shadow"), 3.0)
+		HudDraw.arrow_head(canvas, base + out * radius * 0.88, out, radius * 0.13, Color(UiTheme.color("hud_paper"), 0.55))
+
+
+func render_knob(canvas: CanvasItem) -> void:
+	HudDraw.disc(canvas, knob(), radius * 0.44, Color(UiTheme.color("hud_paper"), 0.9 if finger >= 0 else 0.75))
+	HudDraw.ring(canvas, knob(), radius * 0.34, UiTheme.color("hud_soft_shadow"), 3.0)
