@@ -71,6 +71,7 @@ Royal and proud: straight body, calm heads.
 | A teammate stands still for one picture as they take him in, then lurches | His movement began at rest, or his run ended one picture early | He joins with the speed he has (`drift`), and his last strides are paced to that moment (`group_pace_*`) |
 | A man is late, turns away, then comes back | The group decided to wait only after he had been told he was late | `_last_moment`: one rule for who can still come |
 | Legs crossed under the third man, unseen behind the others | His two feet were exchanged in the poses | `together.py` prints `LEGS CROSSED`; look at each man alone too (`close_film` `look=1..3`) |
+| He leans back as he steps away | The game kept his feet in place (`FootPlanter`) and they came late | `plant_free_parts`: his feet go as posed in those seconds; slow steps go up first (seventh number of a step) |
 | Two hands on the same spot of his back, one inside the other | Both teammates were given `blade_left` | Each hand has its own place; an arm round a back ends on the side (`flank_*`), where a wrist can lie flat |
 | A teammate runs round in circles beside the scorer | He came too early and kept running to where the hug will be | He waits a few steps away (`group_waits`) |
 | They hug through a wall, or nobody comes | The scorer stopped beside the wall | The side away from the wall is taken, and he stops 1.6 m from it (`way_wall`) |
