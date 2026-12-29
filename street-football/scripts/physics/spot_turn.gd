@@ -2,8 +2,8 @@ class_name SpotTurn
 extends RefCounted
 ## Turning on the spot with the ball: standing, walking or slowly on his way, he comes round like somebody with weight. The
 ## turn gathers speed, goes at a person's pace and dies out softly, and he sets off as he comes round, not sideways or
-## backward under a body that still looks the other way. At a run his way bends as before, his body comes round in the same time
-## as his way does, not in a fifth of a second (pivot_run_*).
+## backward under a body that still looks the other way. At a jog his way bends as before, only his body comes round softer
+## (pivot_run_*). At a sprint nothing changes.
 ## Pure simulation (PlayerMotion). Numbers: data/config/player.json (pivot_*).
 
 ## He has the ball and goes somewhere with it: his body turns as said here.
@@ -17,12 +17,18 @@ var spin: float = 0.0
 ## Which way he turns right round (+1 left, -1 right), when both are as short: his good foot rolls the ball back.
 var good_side: float = -1.0
 
+## 0..1: how much his body turns softly at a run too (1 at a jog, 0 at a sprint), as he began this turn.
+var _soft: float = 1.0
+
 var _from: float
 var _to: float
 var _fastest: float
 var _gathers: float
 var _run_fastest: float
 var _run_gathers: float
+var _run_to: float
+var _run_none: float
+var _run_share: float
 var _dies: float
 var _free: float
 var _shut: float
@@ -37,6 +43,9 @@ func _init() -> void:
 	_gathers = deg_to_rad(_n("pivot_gathers", 2400.0))
 	_run_fastest = deg_to_rad(_n("pivot_run_degrees", 420.0))
 	_run_gathers = deg_to_rad(_n("pivot_run_gathers", 4500.0))
+	_run_to = _n("pivot_run_speed_to", 4.0)
+	_run_none = _n("pivot_run_speed_none", 4.6)
+	_run_share = _n("pivot_run_share", 1.0)
 	_dies = deg_to_rad(_n("pivot_dies", 1900.0))
 	_free = deg_to_rad(_n("pivot_free_degrees", 12.0))
 	_shut = deg_to_rad(_n("pivot_shut_degrees", 65.0))
@@ -49,6 +58,7 @@ func reset() -> void:
 	slow = 0.0
 	left = 0.0
 	spin = 0.0
+	_soft = 1.0
 
 
 ## 0..1: how much he is seen turning on the spot (his look only).
@@ -75,6 +85,11 @@ func way(yaw: float, wanted: float) -> float:
 ## One step of the turn: how far he turns now. `most`: what the game allows at this speed (radians per second), `mult`: his stats.
 func step(diff: float, most: float, mult: float, delta: float) -> float:
 	left = diff
+	var hard := clampf(diff, -most * delta, most * delta)
+	var weight := maxf(slow, _soft)
+	if weight <= 0.0:
+		spin = hard / delta
+		return hard
 	var fastest := lerpf(minf(most, _run_fastest * mult), _fastest * mult, slow)
 	# As fast as he can still stop in time.
 	var now := minf(fastest, sqrt(2.0 * _dies * mult * absf(diff)))
@@ -83,13 +98,16 @@ func step(diff: float, most: float, mult: float, delta: float) -> float:
 	if absf(turned) >= absf(diff) and signf(turned) == signf(diff):
 		turned = diff
 		spin = 0.0
-	return turned
+	return lerpf(hard, turned, weight)
 
 
 ## `speed`: how fast he goes. `asked`: he has the ball and turns with it.
 func update(speed: float, asked: bool) -> void:
 	on = asked
 	slow = 1.0 - smoothstep(_from, _to, speed) if asked else 0.0
+	if absf(left) < _free:
+		# Between two turns: the next one is as soft as the speed he begins it with allows.
+		_soft = _run_share * (1.0 - smoothstep(_run_to, _run_none, speed))
 	if not asked:
 		left = 0.0
 		spin = 0.0

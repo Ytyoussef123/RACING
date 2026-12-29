@@ -55,6 +55,8 @@ var foot_open: float = 0.0
 var foot_on_top: bool = false
 ## It lies flat on it, as high as the ball is: he rolls it (BallRound).
 var foot_rolls: bool = false
+## A touch as he goes: the foot stays low when the ball is out of its reach.
+var foot_low: bool = false
 ## The top of the foot is under the ball.
 var foot_under: bool = false
 ## The other foot, standing beside the ball (world, on the ground), how much (0..1).
@@ -324,6 +326,13 @@ func place(delta: float, locals: Array[Quaternion], hips_at: Vector3) -> void:
 				away.y *= foot_weight
 				step = 0.0
 			# A ball under his own hips is out of reach: no leg folds that far.
+			if foot_low:
+				# Too far for his leg: the foot goes as near as it can over the ground, the leg is not thrown up toward it.
+				var there := goal + away - hip_there
+				var most_far := sqrt(maxf(0.0, pow((hip.distance_to(knee) + knee.distance_to(ankle)) * unit * _stance_leg_reach, 2.0) - there.y * there.y))
+				var out := Vector2(there.x, there.z).length()
+				if out > most_far:
+					away -= Vector3(there.x, 0.0, there.z) * (1.0 - most_far / out)
 			var room := smoothstep(_reach_too_near, _reach_near_enough, hip_there.distance_to(goal + away) / maxf(0.01, (hip.distance_to(knee) + knee.distance_to(ankle)) * unit))
 			goal = LimbSolver.swing(hip_there, goal, goal + away, foot_weight * room)
 			goal.y += pow(sin(foot_weight * room * PI), 2.0) * minf(_reach_step_lift, step * 0.3)

@@ -64,6 +64,9 @@ var _last_step: float = 0.0
 var _room: Vector3 = Vector3.ZERO
 ## How much he turns on the spot (SpotTurn), softly.
 var _pivot: float = 0.0
+## The foot that played the ball at the last picture, and how much.
+var _foot_was: float = 0.0
+var _weight_was: float = 0.0
 var _rests: float = 0.0
 static var _men: int = 0
 
@@ -203,6 +206,7 @@ func update(delta: float, speed: float, forward: float, sideways: float, facing:
 	var steps_free := part.size() == 2 and _a.action_time > float(part[0]) and _a.action_time < float(part[1])
 	limbs.plant = move_toward(limbs.plant, 0.0 if steps_free or loose.has(_a.action) and not (SlideTackle.playing(_a) and _slide.stands() or GetUp.playing(_a) and GetUp.stands(_a)) else 1.0, delta * _plant_weight_rate)
 	_reach_for_ball()
+	_keeps_the_foot(delta)
 	if _a.touch_time >= 0.0 and (_a.action.is_empty() or _a.action == "cut"):
 		# His foot goes to the ball in a turn: his body stays over it. Leaning away from it on one leg he sat in the air.
 		var share := lerpf(1.0, _reach_lean_share, limbs.foot_weight)
@@ -420,6 +424,7 @@ func _reach_for_ball() -> void:
 	limbs.hands_weight = 0.0
 	limbs.foot_on_top = false
 	limbs.foot_rolls = false
+	limbs.foot_low = _a.action.is_empty() or _a.action == "cut"
 	limbs.foot_follows = false
 	limbs.foot_lands = false
 	limbs.foot_rises = false
@@ -599,6 +604,15 @@ func _strike_speed() -> float:
 	return float((_cfg.get("reach_strike_speeds", {}) as Dictionary).get(_a.action, 0.0))
 
 
+## A touch that comes before the last one is over: the foot that is on its way goes on from there, it does not fall back.
+func _keeps_the_foot(delta: float) -> void:
+	var limbs := _model.limbs
+	if limbs.foot_low and limbs.foot_side == _foot_was:
+		limbs.foot_weight = maxf(limbs.foot_weight, _weight_was - delta / _touch_lets_go)
+	_foot_was = limbs.foot_side
+	_weight_was = limbs.foot_weight
+
+
 ## Turning right round on the spot: his sole comes onto the ball, rolls it back past his other foot (BallRound) and lets it go.
 func _sole_rolls(limbs: LimbPlacer) -> void:
 	if _a.sole_time < 0.0 or not _a.action.is_empty():
@@ -753,6 +767,7 @@ var _support_air_cut: float = _n("support_air_cut", 0.07)
 var _support_air_seconds: float = _n("support_air_seconds", 0.16)
 var _touch_ball_slowing: float = _n("touch_ball_slowing", 6.0)
 var _touch_catch_distance: float = _n("touch_catch_distance", 0.6)
+var _touch_lets_go: float = _n("touch_lets_go", 0.12)
 var _pivot_crouch: float = _n("pivot_crouch", 0.04)
 var _pivot_rate: float = _n("pivot_rate", 18.0)
 var _pivot_shoulders_most: float = deg_to_rad(_n("pivot_shoulders_most", 24.0))

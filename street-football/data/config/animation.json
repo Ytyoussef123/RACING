@@ -556,6 +556,7 @@
 	"cut_push_smoothing": 14.0,
 	"_touch_reach": "Pushing the ball on as he runs, his stride brings the foot; what is missing is added in the last touch_reach_seconds.",
 	"touch_reach_seconds": 0.16,
+	"touch_lets_go": 0.12,
 	"touch_stride_steer": 0.3,
 	"touch_stride_steer_walk": 0.5,
 	"touch_stride_catch": 0.5,

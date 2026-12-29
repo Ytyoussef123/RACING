@@ -5,8 +5,8 @@ extends "res://tests/speed_lab.gd"
 ## Run: godot --headless --fixed-fps 60 --path street-football res://tests/side_pass_play_test.tscn (-- seeds=60,61 for other matches)
 ## Prints the hardest passes, one line per check and a last line "SIDE PASS PLAY TESTS DONE: N failure(s)".
 
-## Matches in which a hand jumped by up to 0.4 m in one picture.
-const SEEDS: Array[int] = [77, 81, 92, 99, 102]
+## Matches in which a hand jumped by up to 0.4 m in one picture (77, 81, 92); three more with enough passes since the turns of 2026-12-29.
+const SEEDS: Array[int] = [77, 81, 92, 61, 64, 65]
 const SECONDS := 14.0
 ## m/s in one picture. Before: 23 for a hand, 20 for his hips; most of these passes stay under 10 and 5.
 const HAND_MOST := 13.0

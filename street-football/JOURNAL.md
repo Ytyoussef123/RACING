@@ -19,6 +19,14 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
+### 2026-12-29 (8): turning on the spot with the ball (branch `claude/natural-turns`, on 0.9.21; waits for the user's yes, no APK)
+- The user, 13:39, after 0.9.21: "It's looking better, but... when the player he turns on his place is not natural. It's so quick... When I have the ball... and I want to turn into the left, to the right, really is too quick"; "send me the video before after".
+- Audit: 450 degrees/s from the first picture to the last (a quarter turn in 0.17 to 0.2 s), hips first and head last, running sideways while his body still looks the other way, the ball gone before a foot is on it. The one slow turn with the ball in his UFL video: about twice as long.
+- Now: `SpotTurn` (the turn gathers speed and dies out, he sets off as he comes round), `BallRound` (inside of the foot across, or the sole rolls it back in a half turn), eyes, shoulders, hips, feet. A quarter turn about 0.3 s, a half turn about 0.5 s. At a sprint nothing changes.
+- Found by our own checks and corrected: the ball left behind twice as often in the first version, a sole 8 cm inside the ball, a foot that jumped as the legs passed (`LegsApart`, everywhere in the game).
+- What it costs him: from standing he is on his way 0.15 s later after a quarter turn, 0.3 s after a half turn. A pass or a shot does not wait. Balls lost in 12 matches: as before.
+- Not changed: turning without the ball (same fault). `spot_turn_test`, 44 suites.
+
 ### 2026-12-29 (7): version 0.9.21 (code 30), APK asked for by the user (branch `claude/next-version`)
 - The user, 09:54: "tu ne lances pas l'APK jusqu'à ce que tu finalises cette correction"; 09:59: "Tu le mets dans le jeu directement, une fois que tu finalises, pour que tu puisses automatiquement lancer la génération d'APK". The correction is the entry below.
 - New since 0.9.20, each in its own entry: the calmer play, the warm-up, his two ways of getting back up, the faster game, five joints in the back, no hand that jumps in his side passes, the detailed defender and winger, the goal celebration from near, who has passed watches his ball.
