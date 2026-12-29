@@ -19,7 +19,7 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
-### 2026-12-28 (11): the goal celebration seen from near, together (branch `claude/goal-celebration`, on top of the calmer play; not in a version before his yes to the film)
+### 2026-12-29 (1): the goal celebration seen from near, together (branch `claude/goal-celebration`, on top of the calmer play; not in a version before his yes to the film)
 - His UFL video, 19:21: "la qualité des fêtes après les buts... c'est comme la réalité vraiment", "smooth et logique"; 22:10 "Yes" to starting on the close celebration, the film first. That game is a model for the feel only: a low camera close to the scorer, then a teammate who takes him in his arms. The movements are ours, posed for this project (`together_poses.py`).
 - Before: 6.4 s from the goal to the kick-off, all from the usual height, and teammates who stop beside the scorer. Now 9 to 10.5 s: the camera comes down in front of him in one move (`CelebrationCamera`), he plays one of the three celebrations of before, then the hug (after the fists and the knees) or three men side by side who jump together (after the leap). A tap skips it (`SkipTap`).
 - How: one clock and one frame for the men who hold each other (`CelebrationGroup`), curved runs that end at the right place at the right moment (`CelebrationRun`), hands laid on the real body of the man they hold (`TogetherHands`, `TogetherRoom`, `places.json`).
@@ -28,12 +28,21 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 - Not asked, seen on the way: the fourth outfield player of My Crew wears the plain body of `man_0`, so close up he looks like Kanderé's twin (the work on the other players changes that).
 
 ### 2026-12-28 (10): the play calmer, after his video of another game (branch `claude/calmer-play`, on top of 0.9.20; not in a version before his yes to the film)
+
+### 2026-12-28 (11): the same match goes the same way on every computer (branch `claude/next-version`)
+- `commentary_test` ("commentary does not change the match") failed on 0083f6d in a new copy on another computer, and passed here every time. On a computer without the files of earlier runs it failed each time here too.
+- The commentary is not the cause, nor the calmer play: two silent matches with the same seed parted as well, and in 0.9.20 in 2 of 8 seeds (the seed of the check was not one of them; the calmer play changed that match, and at 65 s a kick now waits for his stride).
+- Cause: a man's first step in his stride came from the number Godot gives to the object, another one each time. Since the hard shots and the wing crosses wait for his stride, it changed when some balls left. Now it comes from his side and his place (`Player._first_step`): each man still has his own, nobody runs in step with another. Nothing changes to see.
+- The check is stricter: two matches (one was not enough), compared at every step and not only at the end. It fails without the correction.
+
+### 2026-12-28 (10): the play calmer, after his video of another game (branch `claude/calmer-play`; he saw the film and said "Yes, put it in" at 22:10: now on `claude/next-version`, after 0.9.20)
 - He sent a match video of another mobile game: the men spread out and offer passes, "c'est comme la réalité", and "notre jeu il est rapide... trop rapide", "smooth et logique", "comment les joueurs ils tournent, comment ils réagissent". He asked to look at every picture of it. All 11,059 were read; the pitch lines gave the camera, the camera gave every man in meters, and the same measuring was done on whole matches of our game.
 - What it showed: their men run **faster** than ours (7.5 m/s at most, 6.7 here). Ours felt quicker because an opponent is on you at once (within 1.5 m 42 % of the time, 7 % there), nobody ever walks, all turn in the same picture and twice as sharply, passes go half as fast again, and the camera changes its way twice as often. So the sprint was not touched.
 - Changed: the defender sent to the ball keeps his distance, then goes in (`Containment`); each one reacts at his own moment (`react_spread`); markers and the others run at the pace of the distance; rounder turns at speed; the automatic ground pass a little softer; a calmer camera (`MatchCamera.glide`); the side that does not kick off waits for the first pass (`KickOffWait`); both sides more spread out, by distances that follow the pitch (`Steering.spread`).
 - Measured over 24 matches, before (0.9.20) and after: an opponent within 1.5 m of the man with the ball 42 -> 20 % of the time (7 % in his video); three men or more within 4 m of him 29 -> 10 % (2 %); a square turn at a sprint 0.6 -> 0.75 s (0.8 to 1); a ground pass 15.3 -> 13.2 m/s (10.4); the camera changes its way 27 -> 16 times a minute (13). Still far from it: they walk or stand 20 % of the time (17 before, 34 there).
 - The computer on normal (24 matches of 2 min, a stand-in person): goals 1.50 - 0.92 before, 1.88 - 0.67 now; shots 3.25 - 2.12, now 4.46 - 1.96; won, drawn, lost 13, 6, 5, now 15, 6, 3. A little easier, because a man who waits gives room: the computer shoots from further, goes round a waiting man sooner and wins more of the balls it goes in for, or it would have been much easier.
 - Found by the suites on the way: bodies that turn slower dragged their feet when he turns back just after a slide: under a slide he turns as before (`turn_grip_slide`). Softer passes no longer played his own pass movement at 6 to 10 m: it now starts from 12 m/s (14).
+- **New work starts from `claude/next-version`.** The version is still written 0.9.20 (code 29): it becomes 0.9.21 (code 30) when he asks for an APK.
 - New suite `tests/calm_play_test` (36 suites), tools `feel_lab`, `feel_film`, `turn_lab`, `turn_film`, `moments_lab`. Audit for him: a Claude Doc in French, with ideas A to G (warming up before the kick-off, the celebration seen from near, the crowd, the men after a missed chance...): proposals only, he picks.
 
 ### 2026-12-28 (9): version 0.9.20 (code 29), everything he said yes to in one, APK asked for at 19:39 (branch `claude/next-version`)

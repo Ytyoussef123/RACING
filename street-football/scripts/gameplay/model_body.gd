@@ -136,8 +136,9 @@ var own_legs: float = 1.0
 
 
 ## Loads the model under `parent`, sized to `height` meters. `human`: the path of a human body
-## (BodyDress.body_scene), empty for the plain character. False when it cannot be used.
-func build(parent: Node3D, height: float, human: String = "") -> bool:
+## (BodyDress.body_scene), empty for the plain character. `first_step`: where in his stride he begins (0..1): the
+## moment a kick leaves waits for his stride, so the same match must begin with the same one. False when it cannot be used.
+func build(parent: Node3D, height: float, human: String = "", first_step: float = 0.0) -> bool:
 	var scene: PackedScene = ModelLibrary.load_scene(human)
 	var is_human := scene != null
 	var pack := str(_cfg("model_scene", ""))
@@ -197,7 +198,7 @@ func build(parent: Node3D, height: float, human: String = "") -> bool:
 			if mesh.name.to_lower().contains("joint"):
 				mesh.visible = false
 	_load_clips(pack)
-	_phase = fposmod(float(_model.get_instance_id()) * 0.37, 1.0)
+	_phase = fposmod(first_step, 1.0)
 	_clock = _phase * 10.0
 	# Not everybody stands the same way.
 	_idle = "idle_b" if _phase > 0.5 and _clips.has("idle_b") else "idle"
