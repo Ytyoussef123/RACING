@@ -6,7 +6,7 @@ from scipy.sparse import coo_matrix, csr_matrix
 from scipy.sparse.csgraph import maximum_flow, breadth_first_order, connected_components, shortest_path
 
 # how high the cut goes on each side: his armpits (m)
-TOPS = {"Left": 1.357, "Right": 1.365}
+from men import TOPS
 s = np.load("step1.npz")
 p, t, uv, nrm, W = s["pos"], s["tri"].copy(), s["uv"].copy(), s["nrm"], s["W"].astype(float)
 z = np.load("edges.npz")

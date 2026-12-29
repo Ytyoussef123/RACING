@@ -4,7 +4,7 @@ extends Node3D
 ## poses of a run, a shot-like pose and a deep bend, on both sides alike. Prints "JOINTS TESTS DONE: N failure(s)".
 
 const PLAYER_SCENE := preload("res://scenes/player/player.tscn")
-const BODIES: Array[String] = ["man_0", "man_0_real", "man_1", "man_2", "body_0", "body_1", "body_2", "body_3"]
+const BODIES: Array[String] = ["man_0", "man_0_real", "man_1", "man_1_real", "man_2", "man_2_real", "body_0", "body_1", "body_2", "body_3"]
 const PARTS: Array[String] = ["UpLeg", "Leg", "ForeArm"]
 
 var _failures := 0
@@ -87,7 +87,7 @@ func _used(meshes: Array[MeshInstance3D], s: Skeleton3D) -> int:
 			var bone_name := str(skin.get_bind_name(bind))
 			if bone_name.is_empty():
 				bone_name = s.get_bone_name(skin.get_bind_bone(bind))
-			count += 1 if bone_name.ends_with("Half") else 0
+			count += 1 if bone_name.ends_with("Half") and not bone_name.contains("Back") else 0
 		return count
 	return 0
 

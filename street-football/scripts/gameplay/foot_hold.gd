@@ -43,34 +43,34 @@ func finish(delta: float, ground: float, legs: Array, hinges: Array[Vector3], fr
 		var flat := at.slide(Vector3.UP)
 		var speed := 99.0 if _was[i] == Vector3.INF else _was[i].distance_to(flat) / delta
 		_was[i] = flat
-		var alone := high[1 - i] > _n("hold_other", 0.03)
-		if free[i] or speed > _n("hold_lost", 12.0):
+		var alone := high[1 - i] > _hold_other
+		if free[i] or speed > _hold_lost:
 			_let(i, false)
 		elif _held[i]:
 			var gone := _spot[i] - flat
 			# How far the leg can still reach.
 			var hip := _at(legs[i][0])
 			var reach := (_at(legs[i][2]) + gone - hip).length() / maxf(0.01, _long(legs[i]))
-			if high[i] > _n("hold_leaves", 0.03) or gone.length() > _n("hold_far", 0.24) or reach > _n("hold_reach", 0.985):
+			if high[i] > _hold_leaves or gone.length() > _hold_far or reach > _hold_reach:
 				_let(i, false)
 			elif not alone:
 				_down[i] += delta
-				if _down[i] > _n("hold_after", 0.03):
-					_let(i, gone.length() > _n("hold_steps", 0.04))
+				if _down[i] > _hold_after:
+					_let(i, gone.length() > _hold_steps)
 			else:
 				_down[i] = 0.0
 			if _held[i]:
 				_off[i] = gone
-		elif high[i] < _n("hold_height", 0.012) and alone and speed < _n("hold_speed", 5.0):
+		elif high[i] < _hold_height and alone and speed < _hold_speed:
 			_held[i] = true
 			_down[i] = 0.0
 			_spot[i] = flat + _off[i]
 		if not _held[i]:
-			_back[i] = minf(1.0, _back[i] + delta / _n("hold_back", 0.16))
+			_back[i] = minf(1.0, _back[i] + delta / _hold_back)
 			_off[i] = _from[i] * (1.0 - smoothstep(0.0, 1.0, _back[i]))
 		var lift := 0.0
 		if _steps[i] and _back[i] < 1.0:
-			lift = pow(sin(_back[i] * PI), 1.5) * minf(_n("hold_lift", 0.06), _from[i].length() * 0.5)
+			lift = pow(sin(_back[i] * PI), 1.5) * minf(_hold_lift, _from[i].length() * 0.5)
 		if _off[i].length() > 0.0005 or lift > 0.0005:
 			var foot := _s.get_bone_global_pose(legs[i][2])
 			foot.origin += _s.global_basis.inverse() * (_off[i] + Vector3.UP * lift)
@@ -101,3 +101,17 @@ static func _n(key: String, fallback: float) -> float:
 	if _numbers.is_empty():
 		_numbers = Config.get_section("animation")
 	return float(_numbers.get(key, fallback))
+
+
+## The numbers of data/config above, read once for each body (tools/speed/numbers_once.py).
+var _hold_after: float = _n("hold_after", 0.03)
+var _hold_back: float = _n("hold_back", 0.16)
+var _hold_far: float = _n("hold_far", 0.24)
+var _hold_height: float = _n("hold_height", 0.012)
+var _hold_leaves: float = _n("hold_leaves", 0.03)
+var _hold_lift: float = _n("hold_lift", 0.06)
+var _hold_lost: float = _n("hold_lost", 12.0)
+var _hold_other: float = _n("hold_other", 0.03)
+var _hold_reach: float = _n("hold_reach", 0.985)
+var _hold_speed: float = _n("hold_speed", 5.0)
+var _hold_steps: float = _n("hold_steps", 0.04)

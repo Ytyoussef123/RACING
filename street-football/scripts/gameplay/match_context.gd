@@ -4,6 +4,8 @@ extends RefCounted
 
 var court: CourtData
 var ball: BallPhysics
+## Where it will be if nobody touches it, worked out once a step for everybody who looks.
+var forecast: BallForecast = BallForecast.new()
 var possession: Possession = Possession.new()
 var stats: MatchStats = MatchStats.new()
 var teams: Array[Team] = []

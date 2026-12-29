@@ -6,8 +6,20 @@ extends RefCounted
 
 enum Event { NONE, OUT }
 
+## Nearer than this (m) to what the posts can touch, everything is looked at (numerical tolerance, not a gameplay value).
+const CLEAR := 0.01
+
 
 static func resolve(ball: BallPhysics, court: CourtData) -> Event:
+	if not ball.in_net and absf(ball.position.x) < court.half_length - ball.radius - court.post_radius - CLEAR:
+		# Between the two goals, where the ball nearly always is: no post, no net, no end wall can touch it. This is asked
+		# dozens of times a step, to see where the ball will be (BallForecast).
+		if absf(ball.position.z) <= court.half_width - ball.radius:
+			return Event.NONE
+		if court.walls:
+			_bounce_off_walls(ball, court, float(Config.get_value("ball", "wall_restitution", 0.7)))
+			return Event.NONE
+		return Event.OUT if _is_out(ball, court) else Event.NONE
 	var post_e := float(Config.get_value("ball", "post_restitution", 0.6))
 	for side: float in [-1.0, 1.0]:
 		_collide_posts(ball, court, side, post_e)

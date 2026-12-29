@@ -105,6 +105,26 @@ jobs:
             exit 1
           fi
 
+      - name: Warm-up tests (headless)
+        run: |
+          godot --headless --path "$PROJECT_DIR" res://tests/warm_up_test.tscn --quit-after 6000 2>&1 | tee warm_up.log
+          grep -E "TEST (PASS|FAIL)" warm_up.log || true
+          if ! grep -q "WARM UP TESTS DONE: 0 failure" warm_up.log; then
+            echo "::error::Warm-up tests failed or did not finish (see above)."
+            awk '/SCRIPT ERROR|ERROR:/ && !seen[$0]++' warm_up.log | head -30
+            exit 1
+          fi
+
+      - name: Bodies on several cores tests (headless)
+        run: |
+          godot --headless --fixed-fps 60 --path "$PROJECT_DIR" res://tests/body_crew_test.tscn --quit-after 8000 2>&1 | tee body_crew.log
+          grep -E "TEST (PASS|FAIL)" body_crew.log || true
+          if ! grep -q "BODY CREW TESTS DONE: 0 failure" body_crew.log; then
+            echo "::error::Tests of the bodies on several cores failed or did not finish (see above)."
+            awk '/SCRIPT ERROR|ERROR:/ && !seen[$0]++' body_crew.log | head -30
+            exit 1
+          fi
+
       - name: Tactics tests (headless)
         run: |
           godot --headless --path "$PROJECT_DIR" res://tests/plays_test.tscn --quit-after 3000 2>&1 | tee plays.log
@@ -265,6 +285,16 @@ jobs:
             exit 1
           fi
 
+      - name: Back joints tests (headless)
+        run: |
+          godot --headless --path "$PROJECT_DIR" res://tests/back_joints_test.tscn --quit-after 3000 2>&1 | tee back_joints.log
+          grep -E "BACK JOINTS |TEST (PASS|FAIL)" back_joints.log || true
+          if ! grep -q "BACK JOINTS TESTS DONE: 0 failure" back_joints.log; then
+            echo "::error::Back joints tests failed or did not finish (see above)."
+            awk '/SCRIPT ERROR|ERROR:/ && !seen[$0]++' back_joints.log | head -30
+            exit 1
+          fi
+
       - name: Smooth tests (headless)
         run: |
           godot --headless --path "$PROJECT_DIR" res://tests/smooth_test.tscn --quit-after 3000 2>&1 | tee smooth.log
@@ -302,6 +332,36 @@ jobs:
           if ! grep -q "CHEST TESTS DONE: 0 failure" chest.log; then
             echo "::error::Chest control tests failed or did not finish (see above)."
             awk '/SCRIPT ERROR|ERROR:/ && !seen[$0]++' chest.log | head -30
+            exit 1
+          fi
+
+      - name: Getting up tests (headless)
+        run: |
+          godot --headless --path "$PROJECT_DIR" res://tests/get_up_test.tscn --quit-after 60000 2>&1 | tee get_up.log
+          grep -E "^GET UP |TEST (PASS|FAIL)" get_up.log || true
+          if ! grep -q "GET UP TESTS DONE: 0 failure" get_up.log; then
+            echo "::error::Getting up tests failed or did not finish (see above)."
+            awk '/SCRIPT ERROR|ERROR:/ && !seen[$0]++' get_up.log | head -30
+            exit 1
+          fi
+
+      - name: Falls in the middle of the play tests (headless)
+        run: |
+          godot --headless --fixed-fps 60 --path "$PROJECT_DIR" res://tests/falls_in_play_test.tscn --quit-after 12000 2>&1 | tee falls_in_play.log
+          grep -E "TEST (PASS|FAIL)" falls_in_play.log || true
+          if ! grep -q "FALLS IN PLAY TESTS DONE: 0 failure" falls_in_play.log; then
+            echo "::error::Tests of the falls in the middle of the play failed or did not finish (see above)."
+            awk '/SCRIPT ERROR|ERROR:/ && !seen[$0]++' falls_in_play.log | head -30
+            exit 1
+          fi
+
+      - name: Own passes in the middle of the play tests (headless)
+        run: |
+          godot --headless --fixed-fps 60 --path "$PROJECT_DIR" res://tests/side_pass_play_test.tscn --quit-after 12000 2>&1 | tee side_pass_play.log
+          grep -E "TEST (PASS|FAIL)" side_pass_play.log || true
+          if ! grep -q "SIDE PASS PLAY TESTS DONE: 0 failure" side_pass_play.log; then
+            echo "::error::Tests of the user's own passes in the middle of the play failed or did not finish (see above)."
+            awk '/SCRIPT ERROR|ERROR:/ && !seen[$0]++' side_pass_play.log | head -30
             exit 1
           fi
 
@@ -445,14 +505,16 @@ jobs:
             --resolution 2400x1080 res://tests/screenshot_tour.tscn 2>&1 | tee shots.log | grep -v "^SHOT_DATA" || true
           echo "Shots captured: $(grep -c '^SHOT_END' shots.log || true)"
 
-      - name: Export debug APK
+      # The engine without its checks for developers (--export-release): the same game, 10 to 20 % less work a picture on the
+      # phone. Signed with the same key as before, so it installs over the last one; file and artifact keep their names.
+      - name: Export APK
         env:
-          GODOT_ANDROID_KEYSTORE_DEBUG_PATH: ${{ github.workspace }}/.github/keystore/debug.keystore
-          GODOT_ANDROID_KEYSTORE_DEBUG_USER: androiddebugkey
-          GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD: android
+          GODOT_ANDROID_KEYSTORE_RELEASE_PATH: ${{ github.workspace }}/.github/keystore/debug.keystore
+          GODOT_ANDROID_KEYSTORE_RELEASE_USER: androiddebugkey
+          GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD: android
         run: |
           mkdir -p "$GITHUB_WORKSPACE/build"
-          godot --headless --path "$PROJECT_DIR" --export-debug "Android" "$GITHUB_WORKSPACE/build/street-football-debug.apk" 2>&1 | tee export.log
+          godot --headless --path "$PROJECT_DIR" --export-release "Android" "$GITHUB_WORKSPACE/build/street-football-debug.apk" 2>&1 | tee export.log
           test -s "$GITHUB_WORKSPACE/build/street-football-debug.apk"
           ls -lh "$GITHUB_WORKSPACE/build"
 

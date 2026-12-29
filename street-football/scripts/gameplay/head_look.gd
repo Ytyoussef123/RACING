@@ -34,22 +34,22 @@ var _down: float = 0.0
 
 ## `place`, `way`: where the body is and how it is turned.
 func update(delta: float, a: PlayerAnimator, place: Vector3, way: Basis, free_head: bool) -> void:
-	var eyes := place + Vector3.UP * _n("look_eye_height", 1.65)
+	var eyes := place + Vector3.UP * _look_eye_height
 	var target := _target(delta, a, place, way)
 	var to := way.orthonormalized().inverse() * (target - eyes)
 	var side := atan2(to.x, to.z)
 	# Watching a celebration, the head turns less and slower: the body does the rest.
-	var limit := deg_to_rad(_n("look_calm_yaw_max", 40.0) if a.calm else _n("look_yaw_max", 72.0))
+	var limit := deg_to_rad(_look_calm_yaw_max if a.calm else _look_yaw_max)
 	# Right behind him, he does not try to see it.
-	var seen := 1.0 - smoothstep(_n("look_calm_from", 1.2), _n("look_calm_to", 2.0), absf(side)) if a.calm \
-		else 1.0 - smoothstep(_n("look_behind_from", 2.3), _n("look_behind_to", 2.9), absf(side))
+	var seen := 1.0 - smoothstep(_look_calm_from, _look_calm_to, absf(side)) if a.calm \
+		else 1.0 - smoothstep(_look_behind_from, _look_behind_to, absf(side))
 	var goal_yaw := clampf(side, -limit, limit) * seen
-	var share := lerpf(_n("look_pitch_share", 0.6), _n("look_pitch_share_down", 0.85), _down)
-	var goal_pitch := clampf(atan2(-to.y, Vector2(to.x, to.z).length()) * share, deg_to_rad(_n("look_pitch_min", -22.0)), deg_to_rad(lerpf(_n("look_pitch_max", 32.0), _n("look_pitch_down_max", 44.0), _down)))
+	var share := lerpf(_look_pitch_share, _look_pitch_share_down, _down)
+	var goal_pitch := clampf(atan2(-to.y, Vector2(to.x, to.z).length()) * share, deg_to_rad(_look_pitch_min), deg_to_rad(lerpf(_look_pitch_max, _look_pitch_down_max, _down)))
 	if free_head or not a.ball_known:
 		goal_yaw = 0.0
 		goal_pitch = 0.0
-	hold = move_toward(hold, 0.0 if free_head or not a.ball_known else 1.0, delta * _n("look_hold_rate", 5.0))
+	hold = move_toward(hold, 0.0 if free_head or not a.ball_known else 1.0, delta * _look_hold_rate)
 	if delta <= 0.0:
 		return
 	var body := atan2(way.z.x, way.z.z)
@@ -59,8 +59,8 @@ func update(delta: float, a: PlayerAnimator, place: Vector3, way: Basis, free_he
 	_body = body
 	# A spring without bounce, in small steps so that a slow picture does not shake it.
 	# The look at the ball before it is struck is quick: there is hardly a tenth of a second for it.
-	var rate := _n("look_calm_rate", 6.0) if a.calm else lerpf(_n("look_rate", 11.0), _n("look_strike_rate", 19.0), _down if a.striking() or a.action.begins_with("receive") else 0.0)
-	var fastest := deg_to_rad(_n("look_fastest_degrees", 420.0))
+	var rate := _look_calm_rate if a.calm else lerpf(_look_rate, _look_strike_rate, _down if a.striking() or a.action.begins_with("receive") else 0.0)
+	var fastest := deg_to_rad(_look_fastest_degrees)
 	var steps := ceili(delta / 0.02)
 	yaw = wrapf(_facing - body, -PI, PI)
 	for i in range(steps):
@@ -70,7 +70,7 @@ func update(delta: float, a: PlayerAnimator, place: Vector3, way: Basis, free_he
 		yaw += _yaw_speed * dt
 		pitch += _pitch_speed * dt
 	# His neck goes no further: the body takes the head along, little by little near the end.
-	var most := deg_to_rad(_n("look_yaw_most", 88.0))
+	var most := deg_to_rad(_look_yaw_most)
 	var soft := deg_to_rad(20.0)
 	if absf(yaw) > most - soft:
 		yaw = signf(yaw) * (most - soft * exp(-(absf(yaw) - most + soft) / soft))
@@ -79,15 +79,15 @@ func update(delta: float, a: PlayerAnimator, place: Vector3, way: Basis, free_he
 
 func _target(delta: float, a: PlayerAnimator, place: Vector3, way: Basis) -> Vector3:
 	var ahead := Vector3(way.z.x, 0.0, way.z.z).normalized()
-	var far := _n("look_far", 9.0)
-	var head := Vector3.UP * _n("look_far_height", 1.3)
+	var far := _look_far
+	var head := Vector3.UP * _look_far_height
 	var down := 0.0
 	var target := a.ball_at
 	var across := _wing.target(delta, a, place)
 	if a.striking():
 		# Where it goes at the start of the swing, then the ball until the contact.
 		_stop_glance()
-		if a.kick_way != Vector3.ZERO and a.action_time < a.lead - _n("look_ball_seconds", 0.2):
+		if a.kick_way != Vector3.ZERO and a.action_time < a.lead - _look_ball_seconds:
 			target = place + a.kick_way * far + head
 		else:
 			down = 1.0
@@ -97,42 +97,42 @@ func _target(delta: float, a: PlayerAnimator, place: Vector3, way: Basis) -> Vec
 	elif a.action == "cut" and a.has_ball and a.wanted.length() > 0.3:
 		# Turning with the ball, his eyes go first where he wants to go; a look down at each touch.
 		_stop_glance()
-		down = _n("look_touch_down", 0.75) if _touching(a) else _n("look_carry_down", 0.3)
+		down = _look_touch_down if _touching(a) else _look_carry_down
 		target = (place + a.wanted.normalized() * far + head).lerp(a.ball_at, down)
 	elif not a.action.is_empty() or a.keeper or a.guarding or a.holding:
 		_stop_glance()
 		if a.action.begins_with("receive"):
 			# He watches the ball right onto his foot.
-			down = 1.0 - smoothstep(_n("look_receive_near", 1.0), _n("look_receive_far", 2.6), Vector2(a.ball_at.x - place.x, a.ball_at.z - place.z).length())
+			down = 1.0 - smoothstep(_look_receive_near, _look_receive_far, Vector2(a.ball_at.x - place.x, a.ball_at.z - place.z).length())
 	elif a.windup_amount > 0.0 and not (a.has_ball and a.move > 0.5):
 		_stop_glance()
-		if a.windup_amount < _n("look_windup_until", 0.55):
+		if a.windup_amount < _look_windup_until:
 			target = place + ahead * far + head
 	elif across != Vector3.INF:
 		# He watches the ones in front of the goal, and each touch for a moment.
 		_stop_glance()
-		down = _n("look_wing_touch_down", 0.6) if _touching(a) else 0.0
+		down = _look_wing_touch_down if _touching(a) else 0.0
 		target = across.lerp(a.ball_at, down)
 	else:
 		var mate := _glancing(delta, a, place, ahead)
-		if mate != null:
+		if is_instance_valid(mate):
 			target = mate.global_position + head
 		elif a.has_ball:
 			# Eyes up, down for each touch.
-			down = _n("look_touch_down", 0.75) if _touching(a) else _n("look_carry_down", 0.3)
+			down = _look_touch_down if _touching(a) else _look_carry_down
 			target = (place + ahead * far + head).lerp(a.ball_at, down)
-	_down = move_toward(_down, down, delta * (_n("look_strike_down_rate", 16.0) if a.striking() else _n("look_down_rate", 6.0)))
+	_down = move_toward(_down, down, delta * (_look_strike_down_rate if a.striking() else _look_down_rate))
 	return target
 
 
 func _touching(a: PlayerAnimator) -> bool:
-	return a.touch_time >= 0.0 and a.touch_time < a.touch_lead + _n("look_touch_after", 0.05)
+	return a.touch_time >= 0.0 and a.touch_time < a.touch_lead + _look_touch_after
 
 
 ## He has just sent a pass or a cross: his eyes go back to where he sent it.
 func _sent(a: PlayerAnimator) -> bool:
 	return a.action in ["pass", "pass_long", "cross_wing", ChipPass.WING, ChipPass.AHEAD] and a.kick_way != Vector3.ZERO \
-		and a.action_time < a.lead + _n("look_sent_seconds", 0.8)
+		and a.action_time < a.lead + _look_sent_seconds
 
 
 ## The player he looks at now for a moment, or null.
@@ -142,7 +142,7 @@ func _glancing(delta: float, a: PlayerAnimator, place: Vector3, ahead: Vector3) 
 		return _at_whom if is_instance_valid(_at_whom) else null
 	var near := a.ball_at.distance_to(place)
 	# The ball is coming to him or right there: he does not look away.
-	var coming := not a.has_ball and (near < _n("look_glance_min_ball", 4.0) or a.ball_speed.dot(place - a.ball_at) > near * _n("look_glance_ball_speed", 5.0))
+	var coming := not a.has_ball and (near < _look_glance_min_ball or a.ball_speed.dot(place - a.ball_at) > near * _look_glance_ball_speed)
 	if _wait < 0.0:
 		_wait = _pause(a)
 	_wait -= delta
@@ -150,7 +150,7 @@ func _glancing(delta: float, a: PlayerAnimator, place: Vector3, ahead: Vector3) 
 		return null
 	_wait = -1.0
 	_at_whom = _someone(a, place, ahead)
-	_glance = _n("look_glance_seconds", 0.5) if _at_whom != null else 0.0
+	_glance = _look_glance_seconds if is_instance_valid(_at_whom) else 0.0
 	return _at_whom
 
 
@@ -168,10 +168,10 @@ func _pause(a: PlayerAnimator) -> float:
 
 ## With the ball: a teammate in front of him. Without: anyone he does not see while watching the ball.
 func _someone(a: PlayerAnimator, place: Vector3, ahead: Vector3) -> Player:
-	if a.team == null:
+	if not is_instance_valid(a.team):
 		return null
 	var list: Array = a.team.players.duplicate()
-	if not a.has_ball and a.team.opponent != null and _count % 2 == 0:
+	if not a.has_ball and is_instance_valid(a.team.opponent) and _count & 1 == 0:
 		list = a.team.opponent.players
 	var to_ball := Vector3(a.ball_at.x - place.x, 0.0, a.ball_at.z - place.z).normalized()
 	var best: Player = null
@@ -179,7 +179,7 @@ func _someone(a: PlayerAnimator, place: Vector3, ahead: Vector3) -> Player:
 	for other: Player in list:
 		var to := Vector3(other.global_position.x - place.x, 0.0, other.global_position.z - place.z)
 		var far := to.length()
-		if far < 1.0 or far > _n("look_glance_far", 16.0) or absf(ahead.angle_to(to)) > deg_to_rad(_n("look_glance_angle", 105.0)):
+		if far < 1.0 or far > _look_glance_far or absf(ahead.angle_to(to)) > deg_to_rad(_look_glance_angle):
 			continue
 		var score := far * 0.1 + (absf(ahead.angle_to(to)) if a.has_ball else -to_ball.angle_to(to))
 		if score < best_score:
@@ -196,3 +196,42 @@ static func _n(key: String, fallback: float) -> float:
 	if _numbers.is_empty():
 		_numbers = Config.get_section("animation")
 	return _numbers.get(key, fallback)
+
+
+## The numbers of data/config above, read once for each body (tools/speed/numbers_once.py).
+var _look_ball_seconds: float = _n("look_ball_seconds", 0.2)
+var _look_behind_from: float = _n("look_behind_from", 2.3)
+var _look_behind_to: float = _n("look_behind_to", 2.9)
+var _look_calm_from: float = _n("look_calm_from", 1.2)
+var _look_calm_rate: float = _n("look_calm_rate", 6.0)
+var _look_calm_to: float = _n("look_calm_to", 2.0)
+var _look_calm_yaw_max: float = _n("look_calm_yaw_max", 40.0)
+var _look_carry_down: float = _n("look_carry_down", 0.3)
+var _look_down_rate: float = _n("look_down_rate", 6.0)
+var _look_eye_height: float = _n("look_eye_height", 1.65)
+var _look_far: float = _n("look_far", 9.0)
+var _look_far_height: float = _n("look_far_height", 1.3)
+var _look_fastest_degrees: float = _n("look_fastest_degrees", 420.0)
+var _look_glance_angle: float = _n("look_glance_angle", 105.0)
+var _look_glance_ball_speed: float = _n("look_glance_ball_speed", 5.0)
+var _look_glance_far: float = _n("look_glance_far", 16.0)
+var _look_glance_min_ball: float = _n("look_glance_min_ball", 4.0)
+var _look_glance_seconds: float = _n("look_glance_seconds", 0.5)
+var _look_hold_rate: float = _n("look_hold_rate", 5.0)
+var _look_pitch_down_max: float = _n("look_pitch_down_max", 44.0)
+var _look_pitch_max: float = _n("look_pitch_max", 32.0)
+var _look_pitch_min: float = _n("look_pitch_min", -22.0)
+var _look_pitch_share: float = _n("look_pitch_share", 0.6)
+var _look_pitch_share_down: float = _n("look_pitch_share_down", 0.85)
+var _look_rate: float = _n("look_rate", 11.0)
+var _look_receive_far: float = _n("look_receive_far", 2.6)
+var _look_receive_near: float = _n("look_receive_near", 1.0)
+var _look_sent_seconds: float = _n("look_sent_seconds", 0.8)
+var _look_strike_down_rate: float = _n("look_strike_down_rate", 16.0)
+var _look_strike_rate: float = _n("look_strike_rate", 19.0)
+var _look_touch_after: float = _n("look_touch_after", 0.05)
+var _look_touch_down: float = _n("look_touch_down", 0.75)
+var _look_windup_until: float = _n("look_windup_until", 0.55)
+var _look_wing_touch_down: float = _n("look_wing_touch_down", 0.6)
+var _look_yaw_max: float = _n("look_yaw_max", 72.0)
+var _look_yaw_most: float = _n("look_yaw_most", 88.0)

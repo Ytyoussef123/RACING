@@ -4,7 +4,8 @@
 
 Each place is found on the skin of the standing body: a line comes from outside (from behind for the back, from above for
 the shoulder), and stops where it meets the skin. Written: the bone it goes with, the place from that bone and the way out of
-the skin, in the bone's own axes (meters of the body's own file). `deep`: how far his chest is in front of his hips, and
+the skin, in the bone's own axes (meters of the body's own file). On the trunk that bone is the one that carries the skin
+there: a back with five joints (back_joints.py) has its own. `deep`: how far his chest is in front of his hips, and
 his belly: two men stand chest to chest at the sum of both. `palm_*`: which way the palm looks and the fingers point, in
 the hand's own axes, and how far the middle of the palm is from the wrist and from the bone. `rounds`: his trunk, his upper arms and his head as
 egg shapes, for the arms that have to go around him: the bone, the middle and the three half axes, in the bone's own axes."""
@@ -60,12 +61,21 @@ def places(path):
     v, tri, joints, weights = np.concatenate(v), np.concatenate(tri), np.concatenate(joints), np.concatenate(weights)
     out, found = {}, {}
 
+    def carries(near, bone):
+        """The bone of the trunk that holds the skin of these points most; `bone` anywhere else."""
+        if not bone.startswith("Spine"):
+            return bone
+        back = [i for i, n in enumerate(names) if n.startswith("Spine") or n.startswith("Back")]
+        share = [(weights[near] * (joints[near] == i)).sum() for i in back]
+        return names[back[int(np.argmax(share))]] if max(share) > 0 else bone
+
     def ask(name, bone, spot, way):
         spot, way = np.array(spot, float), np.array(way, float)
         t = first_hit(v, tri, spot - way * 1.0, way)
         if np.isinf(t):
             return
         found[name] = spot - way * 1.0 + way * t
+        bone = carries(((v - found[name]) ** 2).sum(1).argsort()[:12], bone)
         own = np.linalg.inv(bind[names.index(bone)])
         out[name] = {"bone": bone, "at": [round(float(x), 4) for x in (own @ np.append(found[name], 1))[:3]], "out": [round(float(-x), 3) for x in own[:3, :3] @ way]}
 
@@ -89,11 +99,12 @@ def places(path):
     ask("chest", "Spine2", [0, chest[1] + .03, 0], [0, 0, -1])
     ask("belly", "Spine", [0, low[1], 0], [0, 0, -1])
     most = joints[np.arange(len(v)), weights.argmax(1)]
-    trunk = np.isin(most, [i for i, n in enumerate(names) if n in ("Hips", "Spine", "Spine1", "Spine2", "LeftShoulder", "RightShoulder")])
+    trunk = np.isin(most, [i for i, n in enumerate(names) if n in ("Hips", "LeftShoulder", "RightShoulder") or n.startswith("Spine") or n.startswith("Back")])
     out["rounds"] = []
 
     def round_of(bone, pick, share, room):
         some = v[pick]
+        bone = carries(np.flatnonzero(pick), bone)
         a, b = np.percentile(some, 100 - share, 0), np.percentile(some, share, 0)
         middle, half = (a + b) / 2, (b - a) / 2 * np.array(room)
         middle[0] = 0

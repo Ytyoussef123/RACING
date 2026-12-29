@@ -3,6 +3,7 @@
 import numpy as np
 from PIL import Image, ImageDraw
 from scipy import ndimage
+from men import PLAIN
 
 s = np.load("step1c.npz")
 t2 = np.load("step2.npz")
@@ -19,7 +20,7 @@ for q in uv[:n0][shirt]:
     d.polygon([(x * S, (1 - y) * S) for x, y in q], fill=1)
 m = np.asarray(mask).astype(bool)
 m = ndimage.binary_erosion(ndimage.binary_closing(m, iterations=1), iterations=2)
-dark = im.max(2) < 30
+dark = im.max(2) < PLAIN
 m &= ndimage.binary_opening(dark, iterations=1)
 P = s["pos"]
 a3 = np.linalg.norm(np.cross(P[tri[:n0, 1]] - P[tri[:n0, 0]], P[tri[:n0, 2]] - P[tri[:n0, 0]]), axis=1).sum() / 2

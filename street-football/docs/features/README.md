@@ -38,6 +38,7 @@ feature, so the last change to one feature is found in one place.
 | Menus, settings, translations | [menus-and-settings.md](menus-and-settings.md) |
 | Progression and save (coins, shop, upgrades, unlocks) | [progression-and-save.md](progression-and-save.md) |
 | Audio and visual effects | [audio-and-effects.md](audio-and-effects.md) |
+| Speed of the game (pictures per second, what a picture costs) | [speed.md](speed.md) |
 | Tests and CI (screenshots, motion study, balance, APK) | [testing-and-ci.md](testing-and-ci.md) |
 
 How to do the work, step by step (new player, movement, celebration, APK...): [../method/README.md](../method/README.md).

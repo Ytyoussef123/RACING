@@ -32,7 +32,7 @@ func update(delta: float, down: Array[bool], at: Array[Vector3], soles: Array[fl
 		return
 	var any := down[0] or down[1]
 	air = 0.0 if any else air + delta
-	grounded = move_toward(grounded, 1.0 if any else 0.0, delta / _n("support_sink_seconds", 0.12))
+	grounded = move_toward(grounded, 1.0 if any else 0.0, delta / _support_sink_seconds)
 	if not allowed:
 		_who = -1
 	elif _who < 0:
@@ -43,7 +43,7 @@ func update(delta: float, down: Array[bool], at: Array[Vector3], soles: Array[fl
 		_who = -1
 	for i in range(2):
 		weight[i] = move_toward(weight[i], 1.0 if i == _who else 0.0,
-			delta / (_n("support_down_seconds", 0.07) if i == _who else _n("support_up_seconds", 0.12)))
+			delta / (_support_down_seconds if i == _who else _support_up_seconds))
 
 
 ## The foot that has the shortest way to the ground under him (-1: none can).
@@ -52,11 +52,11 @@ func _nearest(at: Array[Vector3], soles: Array[float], busy: Array[bool], hips: 
 	var least := INF
 	for i in range(2):
 		# Behind him it could not carry him for long: the one that comes in front does.
-		if busy[i] or (at[i] - hips).dot(goes) < -_n("support_behind", 0.05):
+		if busy[i] or (at[i] - hips).dot(goes) < -_support_behind:
 			continue
 		var out := Vector2(at[i].x - hips.x, at[i].z - hips.z).length()
-		var way := soles[i] + maxf(0.0, out - _n("support_reach", 0.4))
-		if way < least and way < _n("support_way_most", 0.4):
+		var way := soles[i] + maxf(0.0, out - _support_reach)
+		if way < least and way < _support_way_most:
 			least = way
 			best = i
 	return best
@@ -70,3 +70,12 @@ static func _n(key: String, fallback: float) -> float:
 	if _numbers.is_empty():
 		_numbers = Config.get_section("animation")
 	return _numbers.get(key, fallback)
+
+
+## The numbers of data/config above, read once for each body (tools/speed/numbers_once.py).
+var _support_behind: float = _n("support_behind", 0.05)
+var _support_down_seconds: float = _n("support_down_seconds", 0.07)
+var _support_reach: float = _n("support_reach", 0.4)
+var _support_sink_seconds: float = _n("support_sink_seconds", 0.12)
+var _support_up_seconds: float = _n("support_up_seconds", 0.12)
+var _support_way_most: float = _n("support_way_most", 0.4)

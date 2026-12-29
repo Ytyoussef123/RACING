@@ -4,7 +4,7 @@ import os, sys
 
 TOOLS = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, TOOLS)
-MAN = os.path.join(TOOLS, "../../assets/art/players/bodies/man_0.glb")
+from men import MAN
 import sys, json, struct, numpy as np
 
 out = sys.argv[1]

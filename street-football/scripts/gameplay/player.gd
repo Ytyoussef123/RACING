@@ -71,6 +71,7 @@ var slide_judged: bool = false
 var down_time: float = 0.0
 var injury_left: float = 0.0
 var _fall_way: Vector3 = Vector3.ZERO
+var _get_up: GetUp = GetUp.new()
 ## An opponent leans on him: seconds since (counting down), and where he is.
 var _contact_left: float = 0.0
 var _contact_way: Vector3 = Vector3.ZERO
@@ -134,6 +135,12 @@ func _process(delta: float) -> void:
 	if _out_of_sight() and _looks_skipped + 1 < int(Config.get_value("performance", "out_of_sight_every", 3)):
 		_looks_skipped += 1
 		return
+	if not BodyCrew.takes(self, part, ball_in_hands or _held_ball or _in_hand.active() or _animator.new_body()):
+		look_now(part)
+
+
+## His body for the time that has passed since it was last worked out (BodyCrew: on any core).
+func look_now(part: float) -> void:
 	update_look(_look_due, part)
 	_look_due = 0.0
 	_looks_skipped = 0
@@ -177,14 +184,16 @@ func update_look(delta: float, part: float = 1.0) -> void:
 	_animator.guarding = intent.match_up_held and intent.face.length() > 0.1
 	_animator.sliding = slide_time > 0.0
 	_animator.slide_took = slide_took
-	_animator.slide_wins = slide_wins != null
-	_animator.ball_known = ball != null
+	_animator.slide_wins = is_instance_valid(slide_wins)
+	# Nobody has the ball yet in a warm-up: "ball != null" asked by several cores at once is not safe while it is null (BodyCrew).
+	var ball_is := is_instance_valid(ball)
+	_animator.ball_known = ball_is
 	_animator.team = team
 	_animator.rival = _contact_way if _contact_left > 0.0 and down_time <= 0.0 else Vector3.ZERO
 	_animator.duel = footing.lean if down_time <= 0.0 else 0.0
 	_animator.hurt = injury_left > 0.0 and down_time <= 0.0
 	_animator.beat = float(number + (team.index * 7 if team != null else 0))
-	if ball != null:
+	if ball_is:
 		if ball_in_hands and _animator.model != null and not _animator.throwing():
 			_hold_under_chin(part)
 		_animator.ball_at = ball.shown(part)
@@ -213,14 +222,14 @@ func update_look(delta: float, part: float = 1.0) -> void:
 			_animator.windup_side = KickStance.foot(self, _animator.windup, Vector3.ZERO)
 	# As he is drawn (_show_at): a move can turn him after that, the next picture shows it.
 	_animator.update(delta, motion.velocity, Vector3(sin(_body.rotation.y), 0.0, cos(_body.rotation.y)), motion.turn_rate, motion.top_speed(true))
-	if ball_in_hands and ball != null and _animator.model != null and _animator.throwing():
+	if ball_in_hands and ball_is and _animator.model != null and _animator.throwing():
 		_in_hand.see(_animator.model.hand(_animator.side), delta)
 		ball.in_hand = _in_hand.drawn(_animator.action_time)
 	elif _in_hand.active():
 		_in_hand.forget()
-		if ball != null:
+		if ball_is:
 			ball.in_hand = Vector3.INF
-	elif ball != null and ball_in_hands == false and _held_ball:
+	elif ball_is and ball_in_hands == false and _held_ball:
 		ball.in_hand = Vector3.INF
 	_held_ball = ball_in_hands
 
@@ -316,6 +325,10 @@ func stride_leg(action: String, good: float) -> float:
 ## The leg (+1 right, -1 left) that will come forward in his stride `seconds` from now.
 func leg_coming(seconds: float) -> float:
 	return 1.0 if _animator.model == null else _animator.model.swinging_foot(seconds)
+
+
+func has_movement(clip: String) -> bool:
+	return _animator.model != null and _animator.model.has_clip(clip)
 
 
 ## The recorded movement he is playing (body.json model_clips).
@@ -491,6 +504,7 @@ func reset_to(ground_position: Vector3, facing: Vector3) -> void:
 	tackle_pending = false
 	slide_wins = null
 	down_time = 0.0
+	_get_up.stop()
 	led = false
 	held = false
 	gesture = ""
@@ -511,7 +525,7 @@ func move(delta: float, court: CourtData, dribbling: bool) -> void:
 		down_time = maxf(0.0, down_time - delta)
 		_fall_way *= exp(-float(Config.get_value("player", "fall_slowing", 3.5)) * delta)
 		motion.velocity = _fall_way
-		position += motion.velocity * delta
+		position += motion.velocity * delta + _get_up.step(delta)
 		clamp_to_court(court)
 		_update_visual()
 		return
@@ -542,6 +556,9 @@ func move(delta: float, court: CourtData, dribbling: bool) -> void:
 		_update_visual()
 		return
 	var dir := intent.move
+	if dir.length() > 0.1:
+		_get_up.stop()
+	position += _get_up.step(delta)
 	var sprint := intent.sprint
 	var walk := intent.walk
 	var knock_on := intent.knock_on and dribbling
@@ -623,6 +640,24 @@ func watch(point: Vector3) -> void:
 	_watching = true
 
 
+## He looks where he likes again.
+func look_free() -> void:
+	_watching = false
+
+
+## Before the kick-off (WarmUp): a movement on the spot, `since` seconds after it began.
+func warm_up(action: String, side: float, since: float) -> void:
+	animate(action, side)
+	_animator.action_time = since
+
+
+## It ends now: he goes on from the pose he is in.
+func end_warm_up() -> void:
+	if WarmUp.is_one(_animator.action):
+		_animator.end_action()
+	look_free()
+
+
 ## Brought down (Fouls): `forward` on his hands and chest, else on his back; he stays on the ground
 ## `longer` seconds more when he is hurt.
 func fall(forward: bool, side: float, longer: float) -> void:
@@ -640,7 +675,13 @@ func _go_down(movement: String, side: float, longer: float) -> void:
 	slide_wins = null
 	roulette.cancel()
 	handling.reset()
-	_animator.play(movement, side)
+	var clip := GetUp.clip(self, movement, longer > 0.0)
+	_get_up.stop()
+	if not clip.is_empty():
+		if movement == "fall_light":
+			side = GetUp.side(self)
+		face_now(_get_up.begin(clip, motion.facing, side, _animator.model.size_for(clip) * _body.scale.y))
+	animate(movement, side, 0.0, 0.0, clip)
 	_animator.hold_left = longer
 	# He can walk again a moment before the movement ends.
 	down_time = _animator.action_duration + longer - 0.3

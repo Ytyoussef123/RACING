@@ -18,6 +18,8 @@ var brain: TeamBrain
 var tuning: AiTuning
 ## The last hard shots its players showed, newest at the end (look only: HardShot.choose varies them).
 var hard_shots: Array[String] = []
+## How many of its players have fallen in a duel (GetUp varies how they get up).
+var falls: int = 0
 
 
 func own_goal_x(court: CourtData) -> float:
