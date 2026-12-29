@@ -2,9 +2,9 @@ extends Node
 ## Writes where everybody is in whole matches, 30 times a second, to measure how the play feels (speeds, starts,
 ## turns, reactions, spacing) outside the game, the same way as in a film of another game.
 ##   godot --headless --fixed-fps 60 --path . res://tests/feel_lab.tscn -- out=/tmp/feel seeds=1,2 seconds=180
-## The person's side is played by BalanceBot. Options: difficulty=, formation=, away=, court=50x28 (ConfigTry), try=... (ConfigTry).
+## The person's side is played by BalanceBot (bot=runner, bot=holder: RunnerBot, who runs with the ball or keeps it). Options: difficulty=, formation=, away=, court=50x28 (ConfigTry), try=... (ConfigTry).
 ## One file a match: <out>/<seed>.csv. First line: court length, court width, then team:keeper of each man.
-## Then: time, state, holder, controlled, kicks, kind of the last kick, ball x y z, and x z facing of each man.
+## Then: time, state, holder, controlled, kicks, kind of the last kick, ball x y z, x z facing of each man, and what each one does (_letter).
 
 const MATCH_SCENE := preload("res://scenes/match/match.tscn")
 
@@ -13,6 +13,7 @@ var _seeds: Array[int] = [1]
 var _seconds := 180.0
 var _difficulty := "normal"
 var _away := "rooftop_rebels"
+var _bot := ""
 var _match: Node
 var _index := -1
 var _file: FileAccess
@@ -38,6 +39,7 @@ func _ready() -> void:
 			"difficulty": _difficulty = parts[1]
 			"away": _away = parts[1]
 			"formation": MatchSetup.formation_id = parts[1]
+			"bot": _bot = parts[1]
 			"court":
 				var size := parts[1].split("x")
 				ConfigTry.pitch(float(size[0]), float(size[1]))
@@ -72,7 +74,9 @@ func _next() -> void:
 		p.motion.speed_factor = 1.0
 	var human := HumanControl.new(home)
 	human.select(RestartPlacer.most_attacking(home))
-	var bot := BalanceBot.new(_match._touch)
+	var bot: BalanceBot = BalanceBot.new(_match._touch) if _bot.is_empty() else RunnerBot.new(_match._touch)
+	if bot is RunnerBot:
+		(bot as RunnerBot).holds = _bot == "holder"
 	bot.ctx = ctx
 	bot.human = human
 	bot.rng.seed = _seeds[_index]
@@ -116,10 +120,23 @@ func _physics_process(delta: float) -> void:
 		line.append("%.3f" % p.position.x)
 		line.append("%.3f" % p.position.z)
 		line.append("%.3f" % atan2(p.motion.facing.x, p.motion.facing.z))
+	line.append("".join(ctx.all_players.map(_letter)))
 	_file.store_line(",".join(line))
 	if _match.flow.state == MatchFlow.State.PLAYING:
 		_count_near(ctx)
 		_count_pace(ctx)
+
+
+## What he does without the ball, in one letter: P presses, C covers, M marks, H the person's player, the zones 1 to 5.
+func _letter(p: Player) -> String:
+	var brain: TeamBrain = p.team.brain
+	if p == _match._human.controlled:
+		return "H"
+	if p == brain.chaser:
+		return "P"
+	if brain.get("zone") != null and brain.zone.on:
+		return str(int(brain.zone.jobs.get(p, 0)))
+	return "C" if p == brain.cover else ("M" if p.ai.mark != null else "-")
 
 
 ## The nearest opponent of the man with the ball, when he is within 1.5 m: his job, by the side with the ball.
@@ -187,6 +204,8 @@ func _count_pace(ctx: MatchContext) -> void:
 			job = "press back"
 		elif p == brain.chaser:
 			job = "chaser"
+		elif brain.get("zone") != null and brain.zone.on:
+			job = "zone " + str(brain.zone.jobs.get(p, 0))
 		elif p == brain.far_guard:
 			job = "far guard"
 		elif p == brain.cover:

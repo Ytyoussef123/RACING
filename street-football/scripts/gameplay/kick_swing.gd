@@ -52,6 +52,7 @@ func ready(player: Player, ctx: MatchContext, action: String, way: Vector3, delt
 	var chip := ChipPass.asked(player, ctx, action, way)
 	_chip = not chip.is_empty()
 	_wing = not _chip and WingCross.plays(player, action, way)
+	var long := not _chip and not _wing and action == "pass_long" and LongPass.asked(player, ctx)
 	if _chip:
 		action = chip
 	if _wing:
@@ -61,6 +62,8 @@ func ready(player: Player, ctx: MatchContext, action: String, way: Vector3, delt
 	elif HardShot.is_one(action):
 		# One last step first: without it his leg would jump from his stride to behind him.
 		seconds = player.last_step(action, way, seconds)
+	elif long:
+		seconds = LongPass.swing()
 	elif player.selected:
 		# The person has already waited for his finger to lift: his kick leaves sooner.
 		# With the ball still falling from his chest he has more time.
@@ -80,6 +83,7 @@ func ready(player: Player, ctx: MatchContext, action: String, way: Vector3, delt
 		# The ball leaves on a whole step of the game, and his look is one step ahead: the foot is there at that very picture.
 		seconds = (ceilf(seconds / delta) + 1.0) * delta
 	player.animate_kick(action, player.flat_distance_to(ctx.ball.position), seconds, way, SidePass.asked(player, ctx, true) if action == "pass" else {})
+	player.swings_long(long)
 	return false
 
 

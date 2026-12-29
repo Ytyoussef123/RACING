@@ -103,6 +103,8 @@ func _test_third_man() -> void:
 
 
 func _test_press_back() -> void:
+	# The marking of before the zones (ai.json zone_sides 0): it still plays while nobody has the ball.
+	ZoneDefence.sides_override = 0
 	_place([[-17, 0], [-4, 0], [4, 3], [2, 7], [8, -3]],
 		[[17, 0], [11, 1], [7, 7], [6, 2], [3, -5]], _home.players[2])
 	_home.brain.update(DT, _ctx, null)
@@ -120,6 +122,7 @@ func _test_press_back() -> void:
 	for i in range(200):
 		_home.brain.plays.tick(_home, DT, _ctx, null)
 	_check("press back: over after a few seconds", _home.brain.plays.press_left <= 0.0)
+	ZoneDefence.sides_override = -1
 
 
 func _test_human_and_chance() -> void:

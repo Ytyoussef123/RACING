@@ -434,6 +434,7 @@
 		"kick_long": {"back": 45, "knee": 65, "high": 18, "hold": 0.18, "arms": 0.9, "lean": 5, "kick_run_through": 0.14, "kick_run_out": 0.42, "fold": [5, 18, 0.16, 0.45], "bend": 26},
 		"pass": {"back": 0, "knee": 0, "high": 0, "hold": 0.1, "arms": 0, "lean": 0, "kick_run_through": 0.1, "kick_run_out": 0.32},
 		"pass_long": {"back": 0, "knee": 0, "high": 0, "hold": 0.12, "arms": 0, "lean": 0, "kick_run_through": 0.12, "kick_run_out": 0.38},
+		"long_expert": {"back": 40, "knee": 55, "high": 12, "hold": 0.2, "arms": 0.8, "lean": 4, "kick_run_through": 0.16, "kick_run_out": 0.44, "fold": [5, 10, 0.18, 0.48], "bend": 20},
 		"cross_run": {"back": 0, "knee": 0, "high": 0, "hold": 0.12, "arms": 0, "lean": 0, "kick_run_through": 0.12, "kick_run_out": 0.36},
 		"cross_stand": {"back": 0, "knee": 0, "high": 0, "hold": 0.12, "arms": 0, "lean": 0},
 		"cross_wing": {"back": 0, "knee": 0, "high": 0, "hold": 0.1, "arms": 0, "lean": 0},

@@ -19,6 +19,17 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
+### 2026-12-29 (8): the pack of five corrections (branch `claude/corrections-pack`, joined to `claude/next-version`, no APK)
+- The user listed five points on a call after playing 0.9.21, and launched them together at 17:26: "Merci de lancer le pack maintenant". Films before and after first; sent at 20:12, his "Oui" to all five at 21:00: joined.
+- 1. **CLEAR in our half** also for a ball nobody has; TACKLE while an opponent has it; no flicker on the halfway line (`touch-controls-and-hud.md`).
+- 2. **The snow**: it never leaves during a match (two whole matches looked at). The choice of the court was only in memory: when the phone closed the game, the next match began on the first court. Kept now (`snow-court.md`). That the phone had closed the game is our conclusion.
+- 3. **First control by man**: directed for the winger and Kandere, heavy for every defender, everybody else as before (`passing-and-receiving.md`).
+- 4. **Defence in zones** after a study of five coaching sources: one man at the ball, the others close a zone; both sides (`defending.md`). Runs in which three men come at him: 10 to 23 % before, 0 to 5 % now; the same 75 moments of real matches played again: three at once 5.3 s before, 1.8 s now, two at once 46 s, 14 s; goals a match about as before on easy, normal and hard.
+- 5. **Long pass of an expert**, Kandere only ("Seulement le meneur"): 42 m, exactly in the run of the man the bar picks, a full swing (`passing-and-receiving.md`).
+- Left out on his word: the long shot from the centre circle (he decides later). `claude/natural-turns` is not in it (it waits for his own yes); the two merge but for one line (the seed of `body_crew_test`) and their suites pass together.
+- Found while looking at our own films and suites, corrected: a defender who stopped after side steps stood up in one picture, his hips 26 cm higher (`ModelBody.advance`, `_side_run`: older than this pack, met more often now that men wait in a zone); the expert's ball flew over his man when the finger stayed too long (`long_catch_share` 0.25 to 0.45); CLEAR stayed on the button while the ball was already far in their half.
+- Seen, left as it is: about one match in fourteen has a jump of the hips of 9 to 12 m/s in one picture while a man looks after his pass (a side pass he ends walking backward; a man who runs into the wall), as before the pack; a hand moves by 0.26 m in one picture when a side pass begins in the middle of a turn on the run (seeds 77 and 124 of `side_pass_play_test`, same in 0.9.21).
+
 ### 2026-12-29 (7): version 0.9.21 (code 30), APK asked for by the user (branch `claude/next-version`)
 - The user, 09:54: "tu ne lances pas l'APK jusqu'à ce que tu finalises cette correction"; 09:59: "Tu le mets dans le jeu directement, une fois que tu finalises, pour que tu puisses automatiquement lancer la génération d'APK". The correction is the entry below.
 - New since 0.9.20, each in its own entry: the calmer play, the warm-up, his two ways of getting back up, the faster game, five joints in the back, no hand that jumps in his side passes, the detailed defender and winger, the goal celebration from near, who has passed watches his ball.

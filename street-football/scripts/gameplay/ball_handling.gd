@@ -49,6 +49,8 @@ var _queued_shot_type: String = ""
 ## Shot type read while SHOOT is held (a slide on the button), kept for the release.
 var _shot_type: String = ""
 var _queue_timer: float = 0.0
+## Seconds a clearance still waits for a ball nobody has.
+var _wait_left: float = 0.0
 ## The leg asked for the kick that waits or is being charged (PlayerIntent.kick_foot); 0: his own choice.
 var kick_foot: float = 0.0
 ## The post a curled shot goes to (+1 / -1 in z), kept from the moment it is asked; 0: none.
@@ -96,6 +98,11 @@ var held_pass: Dictionary = {}
 func steps_in(player: Player) -> bool:
 	return _swing.active() and _queued in ["pass", "through"] and player.ball != null \
 		and player.flat_distance_to(player.ball.position) < _cfg("kick_swing_slow_room", 0.75)
+
+
+## CLEAR is held, or waits for the ball.
+func clears_soon() -> bool:
+	return held_kick.kind == "clear" or _queued == "clear"
 
 
 func has_queued_kick() -> bool:
@@ -284,7 +291,9 @@ func _tick_timers(delta: float, player: Player, ctx: MatchContext) -> void:
 	_skill_cooldown = maxf(0.0, _skill_cooldown - delta)
 	player.placed_left = maxf(0.0, player.placed_left - delta)
 	# A button pressed while the pass is still coming to him is not forgotten on the way.
-	var early := player.selected and _queue_timer > 0.0 and ctx.possession.holder == null and ctx.possession.pass_target == player
+	var early := player.selected and _queue_timer > 0.0 and ctx.possession.holder == null and (ctx.possession.pass_target == player \
+		or _queued == "clear" and _wait_left > 0.0)
+	_wait_left = maxf(0.0, _wait_left - delta)
 	if not early and not _volley.active(ctx):
 		_queue_timer = maxf(0.0, _queue_timer - delta)
 	if _queue_timer <= 0.0:
@@ -323,7 +332,7 @@ func _try_take(player: Player, ctx: MatchContext) -> void:
 	if holder == null:
 		var rolling := FirstTouch.on_its_way(player, ctx)
 		ctx.possession.take(player, ctx.ball)
-		dribbling.on_take(rolling, ctx.ball.position.y - ctx.ball.radius)
+		dribbling.on_take(rolling, ctx.ball.position.y - ctx.ball.radius, FirstControl.of(player) if received else FirstControl.Kind.USUAL)
 	elif Dribbling.can_steal(player, ctx):
 		holder.handling.block_control(_cfg("dribble_steal_cooldown", 0.4))
 		holder.handling.dribbling.reset()
@@ -376,6 +385,8 @@ func _queue(kind: String, charge: float, aim: Vector3, dribbling_now: bool, loft
 	_queued_mate = null
 	_queued_shot_type = ""
 	_queued_move = ""
+	# A clearance waits while he runs to a ball nobody has.
+	_wait_left = _cfg("clear_wait_seconds", 1.6) if kind == "clear" else 0.0
 	_queue_timer = _cfg("kick_buffer_dribble_seconds", 1.2) if dribbling_now else _cfg("kick_buffer_seconds", 0.5)
 
 

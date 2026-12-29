@@ -238,6 +238,8 @@ func _test_keeper_ball_no_jobs() -> void:
 
 
 func _test_defense_cover_and_marks() -> void:
+	# The marking of before the zones (ai.json zone_sides 0): it still plays while nobody has the ball.
+	ZoneDefence.sides_override = 0
 	# Away attacks toward the home goal (x = -18) with the ball at (-5, 0).
 	_place([[-17, 0], [-8, 0], [-3, 2], [0, -4], [4, 5]],
 		[[17, 0], [-12, 4], [-9, -5], [-5, 0], [2, 0]], _away.players[3])
@@ -256,6 +258,7 @@ func _test_defense_cover_and_marks() -> void:
 		"marks=%s / %s" % [_home.players[3].ai.mark, _home.players[4].ai.mark])
 	_check("defense: the presser and the cover mark nobody", brain.chaser != null and brain.cover != null
 		and brain.chaser.ai.mark == null and brain.cover.ai.mark == null)
+	ZoneDefence.sides_override = -1
 
 
 ## Both brains drive every player for 2 s of a loose ball, an attack and a defense without errors.

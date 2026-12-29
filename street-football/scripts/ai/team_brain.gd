@@ -26,6 +26,8 @@ var anchor: Player = null
 var presser2: Player = null
 ## With a sheet and the ball on one side: the player guarding the other side (or null).
 var far_guard: Player = null
+## One man at the ball, the others closing zones.
+var zone: ZoneDefence
 
 var _think_timer: float = 0.0
 ## Seconds left before the side reacts to a pass of the other one, and the last kick seen.
@@ -40,6 +42,7 @@ var _had_ball: bool = false
 
 func _init(owner_team: Team) -> void:
 	team = owner_team
+	zone = ZoneDefence.new(team)
 
 
 func reset() -> void:
@@ -53,6 +56,7 @@ func reset() -> void:
 	presser2 = null
 	far_guard = null
 	plays.reset()
+	zone.reset()
 
 
 func update(delta: float, ctx: MatchContext, human_player: Player) -> void:
@@ -65,8 +69,9 @@ func update(delta: float, ctx: MatchContext, human_player: Player) -> void:
 	_had_ball = has_ball
 	var surprised := _is_surprised(delta, ctx)
 	_see_changes(ctx)
+	var now := zone.watch(delta, ctx, human_player)
 	_think_timer -= delta
-	if _think_timer <= 0.0:
+	if _think_timer <= 0.0 or now:
 		_think_timer = team.tuning.decision_interval
 		_assign_roles(ctx, human_player)
 	for p in team.players:
@@ -151,6 +156,9 @@ func _assign_roles(ctx: MatchContext, human_player: Player) -> void:
 		plays.look(team, ctx, human_player)
 		return
 	AttackRoles.clear(team)
+	if zone.on:
+		_assign_zones(ctx, human_player)
+		return
 	var ball_pos := ctx.ball.position
 	var closest := team.closest_outfield_to(ball_pos)
 	# A sheet's last man presses only near our goal: the next nearest goes instead.
@@ -166,6 +174,14 @@ func _assign_roles(ctx: MatchContext, human_player: Player) -> void:
 	if sheet != null and AttackRoles.in_possession(team.opponent, ctx):
 		far_guard = sheet.far_guard(team, ctx, human_player, [chaser, anchor, presser2])
 	_assign_marks(ctx, human_player, before)
+
+
+## One man at the ball, the others in their zones (ZoneDefence).
+func _assign_zones(ctx: MatchContext, human_player: Player) -> void:
+	zone.assign(ctx, human_player, anchor, sheet != null and sheet.anchor_may_press(team, ctx))
+	chaser = zone.presser if zone.presser != human_player else null
+	cover = zone.player_of(ZoneDefence.Job.COVER)
+	far_guard = zone.player_of(ZoneDefence.Job.FAR)
 
 
 ## While the other side has the ball (or its pass is on the way) and the ball is far enough from
@@ -211,10 +227,10 @@ func _second_presser(ctx: MatchContext, human_player: Player) -> Player:
 ## man each one had, whom he keeps unless another is clearly nearer (mark_keep_bonus).
 func _assign_marks(ctx: MatchContext, human_player: Player, before: Dictionary) -> void:
 	var court := ctx.court
-	var zone := Steering.num("mark_zone_frac", 0.62) if plays.press_left <= 0.0 else 1.0
+	var up_to := Steering.num("mark_zone_frac", 0.62) if plays.press_left <= 0.0 else 1.0
 	var free_opponents: Array[Player] = []
 	for opp in team.opponent.outfield():
-		if opp != ctx.possession.holder and team.to_frac(opp.position.x, court) < zone:
+		if opp != ctx.possession.holder and team.to_frac(opp.position.x, court) < up_to:
 			free_opponents.append(opp)
 	free_opponents.sort_custom(func(a: Player, b: Player) -> bool:
 		if plays.press_left > 0.0:

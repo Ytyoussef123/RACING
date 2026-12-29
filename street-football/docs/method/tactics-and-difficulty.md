@@ -47,6 +47,7 @@ Feature files: `../features/tactics.md`, `team-movement.md`, `ai.md`, `passing-a
 | Wide players of a sheet left their wall (far wall held 7.5 %) | The runs to offer a pass pulled them off it, often backward | A sheet's wide player never offers: 16.5 % |
 | "The game is too quick", though the runs are slower than in the game he likes | An opponent on the ball at once, nobody ever walks, everybody turns in the same picture | Measure his model and our game **the same way** first (`feel_lab`, `turn_lab`). Then room, own reactions and pace, not the top speed (`Containment`, `react_spread`) |
 | The defender kept his distance, yet was still beside the man half the time | The run at the shoulder began whenever the man ran across | Only of a man who gets past him toward our goal (`is_passed`) |
+| "Three men attack me at the same time" (2026-12-29) | The man sent to the ball was the nearest one at each decision: they took turns, the beaten one ran along beside him, markers followed their men to the ball | `ZoneDefence`: one keeps the job until he is beaten, the others get a place and stay 7.5 m from the ball. Measure it with a thumb that runs with the ball (`feel_lab -- bot=runner`), not only with `BalanceBot`, which passes too early to show it |
 | Goals fall little by little (3.2 to about 2.2 per match) | Several small changes, each one fine alone | Measure after **joining** the branches, tell the user, retune only with a yes |
 
 ## Check before showing

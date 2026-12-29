@@ -24,6 +24,8 @@ static func intent_for(player: Player, delta: float, ctx: MatchContext, brain: T
 		if brain.plays.press_left > 0.0 and player.flat_distance_to(ctx.ball.position) > Steering.num("press_back_sprint_distance", 1.5):
 			chase.sprint = true
 		return chase
+	if brain.zone.on:
+		return ZoneRun.intent_for(brain.zone, player, delta, ctx)
 	if player == brain.presser2 and brain.plays.press_left > 0.0:
 		return _double(player, delta, ctx)
 	if player == brain.far_guard:

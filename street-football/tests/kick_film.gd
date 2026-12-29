@@ -62,6 +62,9 @@ const CASES := {
 	"chip_left_sprint": {"kind": "pass", "hold": 12, "run": 1.0, "sprint": true, "lofted": true, "way": Vector3(0.5, 0.0, 0.87), "at": Vector3(1.0, 0.0, -8.5)},
 	"lofted": {"kind": "pass", "hold": 30, "run": 0.0, "lofted": true, "way": Vector3(1.0, 0.0, -0.2)},
 	"lofted_run": {"kind": "pass", "hold": 30, "run": 1.0, "lofted": true, "way": Vector3(1.0, 0.0, -0.35)},
+	"long": {"kind": "pass", "hold": 30, "run": 0.0, "lofted": true, "way": Vector3(1.0, 0.0, -0.2), "far": 24.0},
+	"long_run": {"kind": "pass", "hold": 30, "run": 1.0, "lofted": true, "way": Vector3(1.0, 0.0, -0.35), "far": 22.0},
+	"long_side": {"kind": "pass", "hold": 30, "run": 1.0, "lofted": true, "way": Vector3(0.5, 0.0, 0.87), "at": Vector3(-14.0, 0.0, -9.0), "far": 20.0},
 }
 
 var _out := ""

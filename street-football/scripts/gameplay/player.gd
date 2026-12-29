@@ -299,6 +299,11 @@ func animate_kick(action: String, reach: float, lead: float = 0.0, way: Vector3 
 		_animator.started_lead = SidePass.joins(lead)
 
 
+## The kick just started is the long pass of an expert: a full swing (KickShape).
+func swings_long(on: bool) -> void:
+	_animator.long_swing = on
+
+
 ## The foot for one of the user's own passes: the leg asked for, or the one that sends it across him.
 func _side_foot(way: Vector3) -> float:
 	if handling.kick_foot != 0.0:

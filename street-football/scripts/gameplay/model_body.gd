@@ -482,7 +482,8 @@ func advance(delta: float, speed: float, backward: bool, moving: float, side_ste
 	if side_steps != 0.0:
 		_side_way = side_steps if _side_steps < 0.05 else move_toward(_side_way, side_steps, delta * float(_cfg("model_side_change_rate", 6.0)))
 	_side_steps = move_toward(_side_steps, 1.0 if side_steps != 0.0 else 0.0, delta * float(_cfg("model_side_rate", 7.0)))
-	_side_run = moving if side_steps == 0.0 else maxf(_side_run, moving)
+	# He stops: he gets up from the side steps with their own fade (not in one picture, his hips 26 cm higher).
+	_side_run = maxf(_side_run, moving) if side_steps != 0.0 or _side_steps > 0.0 else moving
 	if _stop_time >= 0.0:
 		_stop_time += delta
 		if _stop_time > float((_setups[_stop_clip] as Dictionary).get("seconds", 1.0)):

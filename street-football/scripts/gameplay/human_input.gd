@@ -4,6 +4,7 @@ extends RefCounted
 ## The four buttons change meaning with possession, like eFootball:
 ##   with the ball:     THROUGH (tap/hold)  SHOOT (hold)   PASS (tap/hold)  SPRINT (hold)
 ##   without the ball:  MATCH-UP (hold)     TACKLE (tap)   SWITCH (tap)     PRESS (hold)
+## In our own half SHOOT is CLEAR, also for a ball nobody has (HumanControl.clears).
 ## PASS, THROUGH and CLEAR (SHOOT in our own half) kick on release: a tap with the automatic
 ## power, a longer hold with the power bar's (BallHandling). PASS or THROUGH with the finger slid
 ## up on the button: the ball goes in the air (lofted pass, lofted through ball). SHOOT with the
@@ -41,7 +42,7 @@ func _init(touch: TouchControls) -> void:
 	_touch = touch
 
 
-## clearing: our side has the ball and our player is in our own half (SHOOT becomes CLEAR).
+## clearing: our player is in our own half and no opponent has the ball (SHOOT becomes CLEAR).
 func read(attacking: bool, clearing: bool = false) -> PlayerIntent:
 	var intent := PlayerIntent.new()
 	# Speed steps: the move keeps a full length; walk / run / sprint / knock-on set the speed.
@@ -80,7 +81,7 @@ func read(attacking: bool, clearing: bool = false) -> PlayerIntent:
 		or Input.is_physical_key_pressed(KEY_G)
 	var sprint_hold := _touch.is_held("sprint") or Input.is_physical_key_pressed(KEY_SHIFT)
 	var shoot_as := _pressed_kind("shoot", shoot_tap, shoot_hold,
-		("clear" if clearing else "shot") if attacking else "tackle")
+		"clear" if clearing else "shot" if attacking else "tackle")
 	var pass_as := _pressed_kind("pass", pass_tap, pass_hold, "pass" if attacking else "switch")
 	var through_as := _pressed_kind("through", through_tap, through_hold, "through" if attacking else "match_up")
 	intent.switch_pressed = q_tap
@@ -127,7 +128,16 @@ func read(attacking: bool, clearing: bool = false) -> PlayerIntent:
 		intent.knock_on = _knock_on or (Input.is_physical_key_pressed(KEY_K) and strength > 0.0)
 	else:
 		_knock_on = false
-		intent.tackle_pressed = shoot_tap
+		intent.tackle_pressed = shoot_tap and not clearing
+		# A ball nobody has, in our own half: sent away as soon as he gets to it.
+		intent.clear_held = shoot_as == "clear"
+		if _slid_down("shoot") and intent.clear_held:
+			_cancelled["shoot"] = true
+		elif not _touch.is_held("shoot"):
+			_cancelled["shoot"] = false
+		if _cancelled["shoot"]:
+			intent.kick_cancel = true
+			intent.clear_held = false
 		intent.tackle_slide = true
 		intent.switch_pressed = intent.switch_pressed or pass_tap
 		intent.press_held = sprint_hold

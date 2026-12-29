@@ -4,6 +4,7 @@ extends RefCounted
 ## halfway between the ball and where he wants to go next, stays like that while the ball comes, then
 ## turns once, with the ball, toward where he takes it. Without this he faced the ball, his run, the ball
 ## again and his run again within a second. He still runs where he wants: only the facing changes.
+## A directed first touch opens more, a defender hardly and he turns slowly (FirstControl).
 ## Numbers: data/config/player.json (reception_*).
 
 var _facing_ball: bool = false
@@ -88,14 +89,16 @@ func _before(player: Player, ctx: MatchContext, delta: float) -> void:
 		return
 	var ball_way := to_ball.normalized()
 	var next := _next_way(player)
-	var open := ball_way.signed_angle_to(next, Vector3.UP) * _n("reception_open_share", 0.4)
-	var most := deg_to_rad(_n("reception_open_degrees", 50.0))
+	var opens := FirstControl.opens(FirstControl.of(player))
+	var open := ball_way.signed_angle_to(next, Vector3.UP) * opens[0]
+	var most := deg_to_rad(opens[1])
 	_apply(player, ball_way.rotated(Vector3.UP, clampf(open, -most, most)), delta)
 
 
 ## He has it: one turn, toward where he takes it (or where he is about to kick it).
 func _with_ball(player: Player, ctx: MatchContext, delta: float) -> void:
-	if _since > _n("reception_turn_seconds", 0.7):
+	var kind := FirstControl.of(player)
+	if _since > FirstControl.turn_seconds(kind):
 		_look = Vector3.ZERO
 		return
 	var wanted := player.handling.waiting_kick_way(player, ctx)
@@ -108,6 +111,9 @@ func _with_ball(player: Player, ctx: MatchContext, delta: float) -> void:
 		_apply(player, player.motion.facing if _look == Vector3.ZERO else _look, delta)
 		return
 	_apply(player, wanted.normalized(), delta)
+	player.motion.turn_factor = FirstControl.turn(kind)
+	if player.handling.waiting_kick_way(player, ctx) == Vector3.ZERO:
+		FirstControl.paces(kind, player, ctx.ball, _since)
 
 
 func _apply(player: Player, way: Vector3, delta: float) -> void:

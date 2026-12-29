@@ -4,7 +4,7 @@ extends "res://tests/speed_lab.gd"
 ## Run: godot --headless --fixed-fps 60 --path street-football res://tests/watch_pass_test.tscn (-- seeds=60,61 for other matches)
 ## Prints the hardest moments, one line per check and a last line "WATCH PASS TESTS DONE: N failure(s)".
 
-const SEEDS: Array[int] = [3, 8, 14, 21, 33, 40]
+const SEEDS: Array[int] = [3, 8, 14, 21, 40, 51]
 const SECONDS := 55.0
 ## From so many seconds after the kick he must have slowed down and turned: before, his run carries him on.
 const LATE := 0.6

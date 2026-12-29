@@ -20,6 +20,9 @@ var shadows_on: bool = true
 var camera_view: String = ""
 ## Size of the pitch in the next matches: a key of match.json -> pitch_sizes ("small", "medium", "large").
 var pitch_size: String = ""
+## The court chosen last ("": the first one of the list). Kept on the phone: Android may close the game while it waits in the
+## background, and it then began again on the first court (user, 2026-12-29: "la neige disparait").
+var court: String = ""
 ## The user's players wear their full models (body.json real_men) in the next matches; off: the lighter bodies.
 var real_bodies: bool = true
 
@@ -75,6 +78,11 @@ func set_pitch_size(size_key: String) -> void:
 	save()
 
 
+func set_court(court_id: String) -> void:
+	court = court_id
+	save()
+
+
 func set_real_bodies(on: bool) -> void:
 	real_bodies = on
 	save()
@@ -108,6 +116,7 @@ func save() -> void:
 	file.set_value("display", "shadows", shadows_on)
 	file.set_value("match", "pitch_size", pitch_size)
 	file.set_value("match", "real_bodies", real_bodies)
+	file.set_value("match", "court", court)
 	file.save(SAVE_PATH)
 
 
@@ -124,6 +133,9 @@ func _load() -> void:
 	shadows_on = bool(file.get_value("display", "shadows", true))
 	camera_view = str(file.get_value("display", "camera", camera_view))
 	real_bodies = bool(file.get_value("match", "real_bodies", real_bodies))
+	var saved_court := str(file.get_value("match", "court", ""))
+	if (Config.get_value("match", "courts", []) as Array).has(saved_court):
+		court = saved_court
 	var saved_size := str(file.get_value("match", "pitch_size", pitch_size))
 	if (Config.get_value("match", "pitch_sizes", {}) as Dictionary).has(saved_size):
 		pitch_size = saved_size
