@@ -1,0 +1,6 @@
+{
+	"_note": "The five joints of the back (BackJoints, tools/players/back_joints.py). joints: how far each is on the way from the hips to the neck (0..1), and how far behind (-) that line (m), standing. wide: over how many meters the skin passes from below each joint to above it. past: above each of the first four joints, how much of the turn of Spine, of Spine1 and of Spine2 has been made (above the fifth: all of it); never more of an upper one than of a lower one.",
+	"joints": [[0.145, 0.0013], [0.308, -0.0128], [0.471, -0.0319], [0.634, -0.042], [0.815, -0.0315]],
+	"wide": [0.16, 0.18, 0.18, 0.18, 0.13],
+	"past": [[0.36, 0.2, 0.08], [0.65, 0.44, 0.24], [0.84, 0.68, 0.48], [0.95, 0.87, 0.76]]
+}

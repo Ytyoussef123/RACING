@@ -19,6 +19,13 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
+### 2026-12-29: a test, five joints in the back instead of three (branch `claude/five-joint-back`, from `claude/next-version` 0083f6d; NOT joined, waits for his answer)
+- In a drawing of his player's skeleton he saw that "the back is creating like a triangle", asked if three is the maximum and thought more would make smoother movements. Offered a test on one player; he said "Yes try it".
+- Done for his first player: the skin bends at five places on a smooth line, the movements and his Mixamo files keep their three (`BackJoints`, `data/config/back.json`, `tools/players/back_joints.py`). Arms, neck, head and feet stay where they are.
+- What it showed: the corner is in the line of the joints, not on the body. The skin was already shared gradually between the three. The back is now 0.4 cm elsewhere on average, 2 cm in the strongest bend; at a run, standing or from the match camera nobody can tell the two apart. The third joint moved alone: 1 cm at most, nothing to see.
+- It costs almost nothing (3 microseconds a player on the PC). Advice to him: not needed; it can go in without harm if he likes it in the film.
+- New suite `tests/back_joints_test`; film tool `tests/back_film`.
+
 ### 2026-12-28 (10): the play calmer, after his video of another game (branch `claude/calmer-play`; he saw the film and said "Yes, put it in" at 22:10: now on `claude/next-version`, after 0.9.20)
 - He sent a match video of another mobile game: the men spread out and offer passes, "c'est comme la réalité", and "notre jeu il est rapide... trop rapide", "smooth et logique", "comment les joueurs ils tournent, comment ils réagissent". He asked to look at every picture of it. All 11,059 were read; the pitch lines gave the camera, the camera gave every man in meters, and the same measuring was done on whole matches of our game.
 - What it showed: their men run **faster** than ours (7.5 m/s at most, 6.7 here). Ours felt quicker because an opponent is on you at once (within 1.5 m 42 % of the time, 7 % there), nobody ever walks, all turn in the same picture and twice as sharply, passes go half as fast again, and the camera changes its way twice as often. So the sprint was not touched.

@@ -37,6 +37,8 @@ var _hard: HardShot = HardShot.new()
 var _wing: WingCross = WingCross.new()
 ## The helper bones that make the joints bend like flesh; null for a body without them.
 var _joints: JointHelpers = null
+## The five joints of a back whose skin does not follow the three of the movements; null for a body without them.
+var _five: BackJoints = null
 var _hands: SoftHands = null
 var _limits: JointLimits = null
 var _around: HandsApart = null
@@ -161,6 +163,9 @@ func build(parent: Node3D, height: float, human: String = "") -> bool:
 	_joints = JointHelpers.new()
 	if not _joints.setup(_blender):
 		_joints = null
+	_five = BackJoints.new()
+	if not _five.setup(_blender):
+		_five = null
 	var most: Array = _cfg("spine_most_degrees", [26.0, 70.0, 45.0, 32.0])
 	_spine_most = Vector4(deg_to_rad(most[0]), deg_to_rad(most[1]), deg_to_rad(most[2]), deg_to_rad(most[3]))
 	_ground.setup(_blender)
@@ -692,6 +697,8 @@ func _place_limbs(delta: float) -> void:
 		_hands.finish(delta, limbs.hands_weight)
 	if _joints != null:
 		_joints.finish()
+	if _five != null:
+		_five.finish()
 
 
 ## The jointed body's pose (RigPose): each joint angle turns the matching bone from its T-pose.
