@@ -29,6 +29,11 @@ var _fresh: bool = false
 var _arriving: float = 0.0
 var _dying: float = 0.0
 var _was_rolling: bool = false
+## A heavy first touch (FirstControl): seconds the ball rolls off his foot before he plays it again.
+var _heavy: float = 0.0
+var _bounced: bool = false
+## A directed one: the first touch takes it further into his way.
+var _directed: bool = false
 ## Seconds left to bring a ball taken in the air down to the ground.
 var _cushion: float = 0.0
 ## Height at which the foot lets it drop (0: down to the ground).
@@ -52,6 +57,9 @@ func reset() -> void:
 	_fresh = false
 	_arriving = 0.0
 	_dying = 0.0
+	_heavy = 0.0
+	_bounced = false
+	_directed = false
 	_cushion = 0.0
 	_turning = false
 	_curve = 0.0
@@ -63,8 +71,8 @@ func reset() -> void:
 ## He has just taken the ball: his first touch, if he is on the move, sends it ahead of him even
 ## when he took it beside or a little behind him (he would otherwise run past it).
 ## `rolling`: it comes fast and is not at his foot yet; it is played when it gets there (FirstTouch).
-## `height`: how high it is above the ground (it is brought down softly).
-func on_take(rolling: bool = false, height: float = 0.0) -> void:
+## `height`: how high it is above the ground (it is brought down softly). `kind`: how he takes a pass (FirstControl).
+func on_take(rolling: bool = false, height: float = 0.0, kind: FirstControl.Kind = FirstControl.Kind.USUAL) -> void:
 	reset()
 	_release = 0.0
 	if height > _cfg("air_carry_from", 0.35):
@@ -74,7 +82,9 @@ func on_take(rolling: bool = false, height: float = 0.0) -> void:
 		_cushion = minf(2.0 * height / _cfg("air_cushion_speed", 2.4), _cfg("air_cushion_max", 0.32))
 	_fresh = true
 	_was_rolling = rolling
+	_directed = rolling and kind == FirstControl.Kind.DIRECTED
 	if rolling:
+		_heavy = _cfg("heavy_bounce_seconds", 0.3) if kind == FirstControl.Kind.HEAVY else 0.0
 		_arriving = _cfg("first_touch_max_wait", 0.15)
 		_dying = _cfg("first_touch_die_seconds", 0.2)
 
@@ -98,6 +108,9 @@ func update(player: Player, ctx: MatchContext, delta: float, kick_waiting: bool,
 			ball.controlled = false
 			return true
 		_arriving = 0.0
+	if _heavy > 0.0:
+		_heavy_touch(player, ctx, delta)
+		return true
 	var reach := _cfg("dribble_touch_reach", 0.75)
 	var touch_reach := _reach_for(mode)
 	# Where he wants to take the ball (DribbleAssist may be walking him to it first).
@@ -191,6 +204,24 @@ func update(player: Player, ctx: MatchContext, delta: float, kick_waiting: bool,
 	else:
 		_windup = lead
 	return true
+
+
+## The ball does not die at a heavy foot: it rolls off it a little, and he has to go after it.
+func _heavy_touch(player: Player, ctx: MatchContext, delta: float) -> void:
+	var ball := ctx.ball
+	ball.controlled = false
+	if not _bounced:
+		_bounced = true
+		var next := player.intent.aim if Steering.flat(player.intent.aim).length() > 0.3 else player.intent.move
+		var off := FirstControl.bounce(Steering.flat(ball.velocity), next)
+		ball.velocity.x = off.x + player.motion.velocity.x * 0.5
+		ball.velocity.z = off.z + player.motion.velocity.z * 0.5
+		ctx.possession.touched(player)
+	_slow_ball(ball, delta, _cfg("heavy_bounce_friction", 3.0))
+	_heavy -= delta
+	if _heavy <= 0.0:
+		_fresh = false
+		_dying = 0.0
 
 
 ## How fast he bends his run. A flick of the stick is a new way, not a bend: he has to bend for a moment before it counts.
@@ -361,7 +392,8 @@ func _turn_touch(player: Player, ctx: MatchContext, to_ball: Vector3, move: Vect
 			lead = _cfg("knock_on_distance", 1.3)
 		_:
 			target_speed = move.limit_length(1.0).length() * player.motion.top_speed(false, true)
-			lead = _cfg("dribble_turn_touch_lead", 0.6) * player.stat("dribble_touch_extra_mult", 1.0)
+			lead = (_cfg("directed_touch_lead", 0.85) if _directed else _cfg("dribble_turn_touch_lead", 0.6)) * player.stat("dribble_touch_extra_mult", 1.0)
+	_directed = false
 	var target_vel := dir * target_speed
 	# A sharper turn takes longer: the ball waits for him instead of leaving without him.
 	# He brakes his old way while he builds up the new one (PlayerMotion shares his push between both).
