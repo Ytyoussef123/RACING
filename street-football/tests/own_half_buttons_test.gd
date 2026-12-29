@@ -97,6 +97,8 @@ func _test_which_button() -> void:
 	var far := _human.clears(_ctx)
 	_ctx.ball.position.x = half + 5.0
 	_check("an opponent's pass: CLEAR only when it comes near him", not far and _human.clears(_ctx), str(far))
+	_place(Vector3(half, 0.0, 0.0), Vector3(12.0, 0.0, 0.0))
+	_check("our half, a ball nobody has far in theirs: TACKLE", not _human.clears(_ctx))
 	_place(Vector3(8.0, 0.0, 0.0), Vector3(10.0, 0.0, 0.0))
 	_check("their half, a ball nobody has: TACKLE", not _human.clears(_ctx))
 

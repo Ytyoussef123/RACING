@@ -88,7 +88,7 @@ func is_attacking(ctx: MatchContext) -> bool:
 
 
 ## SHOOT is CLEAR: his player is in our own half, and our side has the ball or nobody has it (a ball that rolls or bounces
-## there, an opponent's pass or cross that comes near him). TACKLE stays while an opponent has it. Past the halfway line the
+## in our half, an opponent's pass or cross that comes near him; not one far away in their half). TACKLE stays while an opponent has it. Past the halfway line the
 ## buttons of the attack come back by themselves (user, 2026-12-29).
 func clears(ctx: MatchContext) -> bool:
 	if not in_own_half(ctx.court):
@@ -97,8 +97,9 @@ func clears(ctx: MatchContext) -> bool:
 		return true
 	if ctx.possession.holder != null:
 		return false
-	return ctx.possession.pass_target == null \
-		or controlled.flat_distance_to(ctx.ball.position) < float(Config.get_value("player", "clear_near", 8.0))
+	if controlled.flat_distance_to(ctx.ball.position) < float(Config.get_value("player", "clear_near", 8.0)):
+		return true
+	return ctx.possession.pass_target == null and team.to_frac(ctx.ball.position.x, ctx.court) < float(Config.get_value("player", "clear_zone_frac", 0.5))
 
 
 ## Our own half (clear_zone_frac of the court). Walking along the line the button does not flicker: once past it he has to

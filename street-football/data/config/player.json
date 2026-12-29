@@ -33,7 +33,7 @@
 	"shot_tight_angle_degrees": 20.0,
 	"shot_tight_error_mult": 1.6,
 	"shot_turn_error_mult": 1.5,
-	"_clear_zone": "SHOOT is CLEAR in our own half (clear_zone_frac of the court; once past it he comes back clear_zone_back of it before it is CLEAR again), with the ball or when nobody has it; an opponent's pass counts within clear_near m of him. Pressed on a ball nobody has, he runs to it and kicks it as he reaches it, for at most clear_wait_seconds.",
+	"_clear_zone": "SHOOT is CLEAR in our own half (clear_zone_frac of the court; once past it he comes back clear_zone_back of it before it is CLEAR again), with the ball or when nobody has it (the ball in our half too, or within clear_near m of him); an opponent's pass counts within clear_near m of him. Pressed on a ball nobody has, he runs to it and kicks it as he reaches it, for at most clear_wait_seconds.",
 	"clear_zone_frac": 0.5,
 	"clear_zone_back": 0.02,
 	"clear_near": 8.0,

@@ -98,7 +98,7 @@ Last change: 2026-12-29, five suites: `zone_defence_test`, `own_half_buttons_tes
 - Run in the workflow: `--quit-after 2000` (physics), `3000` (stats, progression, menus), `90000` with `--fixed-fps 60` (AI match).
 
 ## History (newest first)
-- 2026-12-29: five suites added. Branch `claude/corrections-pack`.
+- 2026-12-29: five suites added, and `pack_film` (the same start and finger filmed in two versions; `moments=` plays moments of real matches again, `scan=` only measures them). New seeds: `body_crew_test` 62, `watch_pass_test` 40 and 51 (51 found the defender who stood up in one picture), `side_pass_play_test` 126. Branch `claude/corrections-pack`.
 - 2026-12-29: `watch_pass_test`, `_test_after_pass` rewritten (11 checks). Why: the old three checks knew only the first 1.45 s, not whether the ball had arrived. Branch `claude/watch-the-pass`.
 - 2026-12-29: `body_crew_test` seed 44 -> 46: with the calmer passers the match of seed 44 has no goal any more. Branch `claude/watch-the-pass`.
 - 2026-12-29: `side_pass_play_test`. Why: `side_pass_test` passes from a straight run only, nothing just before. Branch `claude/next-version`.

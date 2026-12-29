@@ -39,6 +39,8 @@ var _out := "/tmp/pack"
 var _name := "wing"
 var _scan := ""
 var _moments := ""
+## whole=1: with their bodies, as when it is filmed (a kick waits for the foot, so the play is not quite the same without).
+var _whole := false
 var _setup: Dictionary = {}
 var _places: Array = []
 
@@ -49,10 +51,14 @@ class Thumb extends HumanInput:
 	var runs := false
 	## The z he runs along (INF: the keys say where).
 	var lane := INF
+	## He goes to the ball while the others have it.
+	var chases := false
 	var ctx: MatchContext
 	var human: HumanControl
 
 	func _move_vector() -> Vector3:
+		if chases:
+			return Steering.flat(ctx.ball.position + ctx.ball.velocity * 0.25 - human.controlled.position).limit_length(1.0)
 		if lane == INF or ctx.possession.holder != human.controlled:
 			return way if lane == INF else Vector3.ZERO
 		var me := human.controlled
@@ -82,6 +88,7 @@ func _ready() -> void:
 			"scene": _name = parts[1]
 			"scan": _scan = parts[1]
 			"moments": _moments = parts[1]
+			"whole": _whole = parts[1] == "1"
 	DirAccess.make_dir_recursive_absolute(_out)
 	SaveGame.in_memory = true
 	SaveGame.start_new()
@@ -127,6 +134,9 @@ func _moment(n: int) -> Dictionary:
 	var row: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(_moments))[n]
 	var men: Array = row["men"]
 	var mine: Array = men[int(row["holder"])]
+	if row.has("me"):
+		# The computer has it: his man, the nearest, goes to the ball.
+		return {"men": men, "holder": int(row["me"]), "ball": "foe", "by": int(row["holder"]), "seconds": 6.0, "chases": true, "keys": []}
 	return {"men": men, "holder": int(row["holder"]), "ball": "me", "seconds": 6.0, "lane": float(mine[3]), "keys": [[0.5, "sprint", true]]}
 
 
@@ -138,7 +148,7 @@ func _film() -> void:
 	var away: Team = ctx.teams[1]
 	for p in home.players:
 		p.motion.speed_factor = 1.0
-	if not _scan.is_empty():
+	if not _scan.is_empty() and not _whole:
 		for p: Player in ctx.all_players:
 			p._animator.model = null
 			p.set_process(false)
@@ -150,6 +160,7 @@ func _film() -> void:
 	thumb.ctx = ctx
 	thumb.human = human
 	thumb.lane = float(_setup.get("lane", INF))
+	thumb.chases = bool(_setup.get("chases", false))
 	game.set("_input", thumb)
 	game._human = human
 	ctx.possession.reset(ctx.ball)
@@ -158,7 +169,7 @@ func _film() -> void:
 		ctx.ball.place(_at(by) + Vector3.UP * ctx.ball.radius)
 		ctx.ball.velocity = _at(_setup["roll"])
 	else:
-		var holder: Player = me if by == "me" else away.outfield()[0]
+		var holder: Player = me if by == "me" else ctx.all_players[_setup["by"]] if _setup.has("by") else away.outfield()[0]
 		ctx.ball.place(holder.position + holder.motion.facing * 0.5 + Vector3.UP * ctx.ball.radius)
 		ctx.possession.take(holder, ctx.ball)
 	game.flow.state = MatchFlow.State.PLAYING
@@ -261,6 +272,7 @@ func _film_court() -> void:
 	var court := MatchSetup.get_court_id()
 	MatchSetup.test_mode = true
 	MatchSetup.court_id = court
+	RenderingServer.render_loop_enabled = false
 	var game: Node = MATCH_SCENE.instantiate()
 	add_child(game)
 	game._human = null
