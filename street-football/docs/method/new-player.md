@@ -58,7 +58,9 @@ jewels stay. Only the sign of a real brand and stains are removed.
    `shirt_shorter.py <original.glb> N` (that edge back to the length and the outline of his model) and
    `true_edges.py <original.glb> N` (a clean end of the sleeves, the cords of the shorts).
    Last of all, `sharp_pictures.py <original.glb> N` (about 90 s; needs xatlas, trimesh, embreex): his
-   pictures in big pieces, his folds and his shine from the model file. Nothing after it.
+   pictures in big pieces, his folds and his shine from the model file. After it only
+   `back_joints.py man_N.glb man_N.glb` (five joints in his back; it changes the bones' shares, nothing you see
+   standing), and his name in `FIVE` of `tests/back_joints_test.gd`.
    Compare him with his model file: `tools/players/body_parts.py` (each part within 1 cm),
    `tests/player_look.tscn` with `models=<folder>` (file and game side by side in the light of a court) and
    `tests/body_compare.tscn` (same light, front, back, side).

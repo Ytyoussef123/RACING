@@ -5,8 +5,7 @@ extends Node3D
 ## A body without the helper bones is left alone. Prints "BACK JOINTS TESTS DONE: N failure(s)".
 
 const PLAYER_SCENE := preload("res://scenes/player/player.tscn")
-const FIVE: Array[String] = ["man_0", "man_0_real"]
-const THREE: Array[String] = ["man_1", "body_1"]
+const FIVE: Array[String] = ["man_0", "man_0_real", "man_1", "man_2", "body_0", "body_1", "body_2", "body_3"]
 ## Turns of Spine, Spine1 and Spine2 (degrees: to the front, round, to the side).
 const POSES := [
 	[Vector3(-33, -2, -1), Vector3(-16, -4, 3), Vector3(-7, -2, 4)], [Vector3(8, -25, 6), Vector3(23, -17, -1), Vector3(25, -16, -3)],
@@ -20,10 +19,15 @@ var _failures := 0
 func _ready() -> void:
 	for body in FIVE:
 		_check(body)
-	for body in THREE:
-		var p := _player(body)
-		_test(body + " keeps its three joints", p._animator.model._five == null)
-		p.free()
+	# Every body a player can wear has them: one added later without them would bend otherwise than the others.
+	for file in DirAccess.get_files_at("res://assets/art/players/bodies"):
+		if file.ends_with(".glb"):
+			_test(file + " is in this list", FIVE.has(file.get_basename()))
+	var plain := ModelBody.new()
+	var stand := Node3D.new()
+	add_child(stand)
+	_test("the plain character of the movements keeps its three joints", plain.build(stand, 1.8) and plain._five == null)
+	stand.free()
 	print("BACK JOINTS TESTS DONE: %d failure(s)" % _failures)
 	get_tree().quit(1 if _failures > 0 else 0)
 
@@ -50,6 +54,7 @@ func _check(body: String) -> void:
 	for bone in five._helpers:
 		worst = maxf(worst, _apart(s.get_bone_pose(bone), s.get_bone_rest(bone)))
 	_test("%s standing as in his file, nothing moves (%.4f mm)" % [body, worst * 1000.0], worst < 0.00005)
+	var standing := _line(s, model)
 	var corner := 0.0
 	var gap := 0.0
 	var most := 0.0
@@ -74,13 +79,10 @@ func _check(body: String) -> void:
 			for bone in range(s.get_bone_count()):
 				if not five._helpers.has(bone):
 					touched = maxf(touched, _apart(before[bone], s.get_bone_pose(bone)))
-			var line: Array[Vector3] = [s.get_bone_global_pose(model._bones["Hips"]).origin]
+			var line := _line(s, model)
 			var turns: Array[Quaternion] = [Quaternion.IDENTITY]
 			for bone in five._helpers:
-				line.append(s.get_bone_global_pose(bone).origin)
 				turns.append((s.get_bone_global_pose(bone).basis * s.get_bone_global_rest(bone).basis.inverse()).get_rotation_quaternion())
-			line.append(s.get_bone_global_pose(model._bones["Spine2"]) * five.fifth())
-			line.append(s.get_bone_global_pose(model._bones["Neck"]).origin)
 			turns.append(whole)
 			for k in range(1, 6):
 				most = maxf(most, turns[k - 1].angle_to(turns[k]) / whole.get_angle())
@@ -90,8 +92,10 @@ func _check(body: String) -> void:
 			var fourth := s.get_bone_global_pose(five._helpers[3]) * (s.get_bone_global_rest(five._helpers[3]).affine_inverse() * (s.get_bone_global_rest(model._bones["Spine2"]) * five.fifth()))
 			gap = maxf(gap, fourth.distance_to(line[5]))
 			sides.append(line)
+		# Beside his own joints standing: the hips of the opponents' skeleton are 2 mm off the middle.
 		for k in range(7):
-			uneven = maxf(uneven, ((sides[0][k] as Vector3) * Vector3(-1.0, 1.0, 1.0)).distance_to(sides[1][k]))
+			var own: Vector3 = standing[k] * Vector3(-1.0, 1.0, 1.0) - standing[k]
+			uneven = maxf(uneven, ((sides[0][k] as Vector3) * Vector3(-1.0, 1.0, 1.0) - own).distance_to(sides[1][k]))
 	_test("%s no corner in the line (%.0f degrees at most)" % [body, corner], corner < 35.0)
 	_test("%s no joint does it alone (%.0f %% of the turn at most)" % [body, most * 100.0], most < 0.45)
 	_test("%s the line ends at the chest (%.1f mm left for the last joint)" % [body, gap * 1000.0], gap < 0.01)
@@ -103,6 +107,16 @@ func _check(body: String) -> void:
 			five.finish()
 		print("BACK JOINTS %.1f microseconds a player" % ((Time.get_ticks_usec() - start) / 5000.0))
 	p.free()
+
+
+## The joints of his back as he stands now, from the hips to the neck.
+static func _line(s: Skeleton3D, model: ModelBody) -> Array[Vector3]:
+	var line: Array[Vector3] = [s.get_bone_global_pose(model._bones["Hips"]).origin]
+	for bone in model._five._helpers:
+		line.append(s.get_bone_global_pose(bone).origin)
+	line.append(s.get_bone_global_pose(model._bones["Spine2"]) * model._five.fifth())
+	line.append(s.get_bone_global_pose(model._bones["Neck"]).origin)
+	return line
 
 
 ## How far a point 20 cm from the bone is moved.
