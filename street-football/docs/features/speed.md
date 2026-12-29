@@ -18,6 +18,16 @@ Last change: 2026-12-29, joined with the warm-up and the get-ups (branch `claude
 | this branch, engine as before | 3.2 | 1.4 | 3.2 | 7.9 | 71 |
 | this branch, release engine | 3.0 | 1.15 | 3.3 | 7.5 | 71 |
 
+- With the warm-up and the get-ups in too (2026-12-29, the same measures again on one computer, one after the other, 20 s of match):
+
+| | bodies and the rest of a picture | one step of the game | drawing | together | drawing orders |
+|---|---|---|---|---|---|
+| d84e6c1, before the three | 7.3 | 2.1 | 3.2 | 12.6 | 296 |
+| the three together, engine as before | 3.2 | 1.5 | 1.9 | 6.6 | 73 |
+| the three together, release engine | 3.3 | 1.3 | 2.0 | 6.6 | 73 |
+| during the warm-up, without the savings | 7.3 | 1.15 | | | |
+| during the warm-up, with them | 3.7 | 0.7 | | | |
+
 - His phone takes about 1.85 times as long as that computer: this fits both what he read with 0.9.18 and with 0.9.20 (there a
   picture often holds two steps of the game). It gives 14 to 15 ms for a picture now, under the 16.7 ms of 60 a second. An
   estimate: how his phone shares the bodies between its cores, and what its graphics chip takes, only the phone can tell.

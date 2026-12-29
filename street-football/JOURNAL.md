@@ -26,7 +26,10 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
   - A fall in the middle of a pass, a control or a leaning run threw a part of him 0.3 to 0.6 m away for a picture or two (22 to 36 m/s of change in one picture; the falls made before: up to 21). Now 15 to 19. In a match without staged falls it happened too. On `claude/standing-up` it was the same: its check only fell from a straight run.
   - The hand he pushes himself up on flew to the other side of his body and back, on some bodies.
   - During the warm-up nobody has the ball yet: a question asked by several cores at once was not safe then. Never seen to fail; found with an engine that watches for it.
-- New suite `tests/falls_in_play_test` (40 suites).
+- New suite `tests/falls_in_play_test`; 40 suites on a fresh copy and in a new home: 0 failures.
+- Whole matches on one core and on several, from the warm-up on, whistle or tap, falls everywhere, a slow phone, all courts: not one number differs.
+- `balance_lab`, 24 matches of 2 min, before (d84e6c1) and now: person 1.75 and 2.04 goals, computer 0.54 and 0.67; shots 4.5 - 2.0 and 5.1 - 1.7; won, drawn, lost 15, 4, 5 and 18, 2, 4: no clear change.
+- Speed: about half the work of d84e6c1 for a picture, as with the faster game alone (6.6 ms instead of 12.6 on a computer); the warm-up costs no more than the play. Table in `docs/features/speed.md`. Not tested on a phone.
 - Seen on the way, in 0.9.20 too, not touched: now and then a hand jumps by up to half a meter for two pictures at the start of one of his side passes (`pass_side`, 0.05 to 0.08 s in) and in a keeper's dive.
 
 ### 2026-12-28 (14): the game faster on the phone, nothing changed on the screen (branch `claude/faster-game`; he said "Add all three" at 00:25 on the 29th: now on `claude/next-version`)

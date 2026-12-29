@@ -21,13 +21,15 @@ every pushed commit has `[skip ci]` in its message (the last commit of the push 
 4. List all the branches and ask: which finished work is **not** in the joined branch?
 5. Merge them one by one into the joined branch. `JOURNAL.md`, `testing-and-ci.md` and the workflow
    conflict most often: keep **both** sides.
-6. Import, then run **all** the suites of the workflow once (35 today, and the two scene runs), then `balance_lab` (24 matches). Each part
+6. Import, then run **all** the suites of the workflow once (40 today, and the two scene runs), then `balance_lab` (24 matches). Each part
    can be fine alone and wrong together: the goals went from 3.2 to about 2.2 like this.
 
    Before that, compare the joined branch with each branch (all of it found nothing on 2026-12-28, and once a real fault):
    - the joints, picture by picture: `kick_film -- dump=` on the same cases, several strides (`press=`), his three men and the
      detailed one (`man=man_0_real`): 0.00 mm. Give both the same list of cases: what is left of the case before moves a foot by 0.3 mm.
    - which movement plays, and the ball: `which_kick_lab` on both, `diff`.
+   - whole matches, on one core and on several: `speed_lab` with `dump=` and `tools/speed/same.py`, `warm=1 falls=0.7` (2026-12-29: each
+     new movement was right in its own staged moments; a fall in the middle of a pass was not).
    - moves that never met: ask each new one just before, during and after the others, every 4 to 10 pictures, and look at how much a
      joint changes its speed in one picture beside the branch (more than about 17 m/s is seen as a jump). On 2026-12-28 this found a
      body that jumped 1 m (a tackle 0.4 s after the shot at a jog) and a foot that jumped (a side pass while getting up).
