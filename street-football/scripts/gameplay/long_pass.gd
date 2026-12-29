@@ -49,7 +49,7 @@ static func plan(player: Player, ctx: MatchContext, aim: Vector3, power: float, 
 		var far := way.length()
 		var aside := rad_to_deg(way.angle_to(stick)) if far > 0.1 else 180.0
 		var missed := absf(far - asked)
-		if aside > _n("long_cone", 40.0) or far < _n("long_from", 16.0) - _n("long_catch", 5.0) or missed > maxf(_n("long_catch", 5.0), far * _n("long_catch_share", 0.25)):
+		if aside > _n("long_cone", 40.0) or far < _n("long_from", 16.0) - _n("long_catch", 5.0) or missed > maxf(_n("long_catch", 5.0), far * _n("long_catch_share", 0.45)):
 			continue
 		var cost := missed + aside * _n("long_aside_cost", 0.15)
 		if cost < least:

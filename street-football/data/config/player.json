@@ -174,7 +174,7 @@
 	"long_reach": 42.0,
 	"long_cone": 40.0,
 	"long_catch": 5.0,
-	"long_catch_share": 0.25,
+	"long_catch_share": 0.45,
 	"long_aside_cost": 0.15,
 	"long_lead": 0.95,
 	"long_wall_room": 1.2,
