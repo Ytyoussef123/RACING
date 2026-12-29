@@ -18,6 +18,8 @@ var test_mode: bool = false
 var test_match_seconds: float = 0.0
 ## Tests only: fixed random seed so a test match always plays out the same way (0 = random).
 var test_seed: int = 0
+## Tests only: a test match begins with the warm-up too (WarmUp).
+var test_warm_up: bool = false
 
 
 func get_court_id() -> String:

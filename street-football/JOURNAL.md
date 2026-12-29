@@ -19,6 +19,12 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
+### 2026-12-28 (12): warming up before the first kick-off (branch `claude/warm-up`, from `claude/next-version` 0083f6d; not in a version before his yes to the film)
+- From his video of another game: "Les gestes au début de match... ils font comme des étirements, donc tu sens que vraiment c'est vraiment réel". Asked whether to start with this and the celebration, a film first, he said "Yes".
+- Seven real warm-up movements (CMU recordings, free to use), one plan for each man, not two neighbours the same, not at the same moment; both sides, the keepers, the one who kicks off. 5.5 s, then the whistle. **Whatever he touches starts the match at once**, and it counts. The camera begins nearer and moves back.
+- Found and corrected before he saw it: knees that turned inward on a straight foot, a foot that left the ground late and jumped, backs that leaned 14 to 28 degrees to the front (7 now, 13 when landing from a hop), heads that looked at the floor, a hand that went through the body when the match starts in the middle of a movement; and, in the first film, hips that shook by 1 cm while he holds a stretch and an arm that fell too fast at the end.
+- New suite `tests/warm_up_test` (37 suites). Not tested on a phone.
+
 ### 2026-12-28 (11): the same match goes the same way on every computer (branch `claude/next-version`)
 - `commentary_test` ("commentary does not change the match") failed on 0083f6d in a new copy on another computer, and passed here every time. On a computer without the files of earlier runs it failed each time here too.
 - The commentary is not the cause, nor the calmer play: two silent matches with the same seed parted as well, and in 0.9.20 in 2 of 8 seeds (the seed of the check was not one of them; the calmer play changed that match, and at 65 s a kick now waits for his stride).

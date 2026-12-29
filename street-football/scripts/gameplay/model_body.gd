@@ -85,6 +85,8 @@ var _tick: int = 0
 var guard: float = 0.0
 ## Hands no higher than so far under his shoulders (m; -1: free), when they would come up before his face (HandsApart).
 var hands_under: float = -1.0
+## They leave his hips round the outside (HandsApart.wide).
+var hands_wide: bool = false
 ## He slides on the ground.
 var sliding: bool = false
 var guard_side: float = 1.0
@@ -305,6 +307,14 @@ func keeps(action: String, what: String) -> bool:
 ## His size beside the skeleton of `action`'s movement (m of the world for one of the movement).
 func size_for(action: String) -> float:
 	return float((_setups[action] as Dictionary)["hips_ratio"]) * _unit if _setups.has(action) else 1.0
+
+
+## How far his hips are from his place at this moment of a movement on the spot (world, flat): over the feet, as recorded.
+func hips_beside(action: String, at: float, mirror: bool) -> Vector3:
+	if not _clips.has(action):
+		return Vector3.ZERO
+	var there := _blender.hips_beside(_clips[action], at) * float((_setups[action] as Dictionary)["hips_ratio"])
+	return _skeleton.global_basis * Vector3(-there.x if mirror else there.x, 0.0, there.y)
 
 
 ## The entry of a recorded movement (body.json model_clips).
@@ -688,6 +698,7 @@ func _place_limbs(delta: float) -> void:
 	_ground.kneels = not limbs.drops
 	_ground.lie(delta, limbs.legs(), limbs.hinges(), toe)
 	if _around != null:
+		_around.wide = hands_wide
 		_around.finish(delta, limbs.hands_weight, hands_under)
 	if _hands != null:
 		_hands.finish(delta, limbs.hands_weight)

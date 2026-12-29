@@ -10,6 +10,8 @@ extends RefCounted
 const TRUNK := [["Hips", "Spine1", "apart_belly"], ["Spine1", "Neck", "apart_chest"],
 	["LeftUpLeg", "LeftLeg", "apart_thigh"], ["RightUpLeg", "RightLeg", "apart_thigh"]]
 
+## They go round further out and slower: from his hips, behind his back, into a run at once (the end of WarmUp).
+var wide: bool = false
 var _s: Skeleton3D
 var _b: Dictionary = {}
 var _hand_off: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
@@ -54,7 +56,7 @@ func finish(delta: float, holds: float, under: float = -1.0) -> void:
 					var out := near[0] - near[1]
 					var push := _soft(_n(part[2], 0.16) - out.length())
 					if push > deepest.length():
-						deepest = (out.slide(Vector3.UP).normalized() + own * _n("apart_side", 0.7)).normalized() * push
+						deepest = (out.slide(Vector3.UP).normalized() + own * _n("apart_side_wide" if wide else "apart_side", 0.7)).normalized() * push
 				if deepest.length() < 0.003:
 					break
 				wanted += deepest
@@ -64,7 +66,7 @@ func finish(delta: float, holds: float, under: float = -1.0) -> void:
 			var ahead := (hand - shoulder).dot(across.cross(Vector3.UP))
 			var high := _soft(maxf(hand.y, tip.y) + wanted.y - shoulder.y + _under)
 			wanted += Vector3.DOWN * high * _n("under_share", 0.8) * smoothstep(0.05, 0.25, ahead) * (1.0 - smoothstep(0.0, 1.0, _free))
-		_hand_off[i] = _hand_off[i].lerp(wanted, 1.0 - exp(-_n("apart_rate", 30.0) * delta))
+		_hand_off[i] = _hand_off[i].lerp(wanted, 1.0 - exp(-_n("apart_rate_wide" if wide else "apart_rate", 30.0) * delta))
 		if _hand_off[i].length() < 0.002:
 			continue
 		var arm: int = _b[side + "Arm"]

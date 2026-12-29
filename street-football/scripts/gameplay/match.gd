@@ -23,6 +23,8 @@ var _pause_menu: PauseMenu
 var _bench: MatchBench
 ## The goal being celebrated, or null.
 var _celebration: GoalCelebration = null
+## Everybody warms up before the first kick-off, or null.
+var _warm_up: WarmUp = null
 var _message_left: float = 0.0
 var _commentator: Commentator
 ## The rainy night of a court whose look is "night", or null.
@@ -81,13 +83,14 @@ func _ready() -> void:
 	flow.start(MatchSetup.get_match_seconds())
 	FrameRate.watch_match()
 	tree_exiting.connect(FrameRate.stop_watching)
-	_kick_off(ctx.teams[ctx.rng.randi_range(0, 1)])
+	_begin(ctx.teams[ctx.rng.randi_range(0, 1)])
 	_commentator = Commentator.new(ctx, flow)
 	add_child(_commentator)
 	goal_scored.connect(_commentator.on_goal)
 	full_time.connect(_commentator.on_full_time)
 	_commentator.open()
-	_camera.snap_to(ctx.ball.position, ctx.court)
+	_camera.opening = _warm_up != null
+	_camera.snap_to(_warm_up.looks_at() if _warm_up != null else ctx.ball.position, ctx.court)
 
 
 func _build_teams() -> void:
@@ -117,7 +120,9 @@ func _physics_process(delta: float) -> void:
 		var clearing := attacking and _human.controlled.team.to_frac(_human.controlled.position.x, ctx.court) \
 			< float(Config.get_value("player", "clear_zone_frac", 0.5))
 		var intent := _input.read(attacking, clearing)
-		if _celebration == null:
+		if _warm_up != null and (WarmUp.asked(intent) or _touch.consume_tap()):
+			_whistle()
+		if _celebration == null and _warm_up == null:
 			_human.update(delta, intent, ctx)
 			human_player = _human.controlled
 			human_player.intent = HumanAssists.apply(human_player, intent, attacking, delta, ctx, _human)
@@ -129,6 +134,8 @@ func _physics_process(delta: float) -> void:
 		team.brain.update(delta, ctx, human_player)
 	if _celebration != null:
 		_celebrate(delta)
+	elif _warm_up != null:
+		_warm_up.update(delta)
 	for p in ctx.all_players:
 		DribbleAssist.adjust(p, ctx)
 		p.reception.guide(p, ctx, delta)
@@ -158,8 +165,11 @@ func _physics_process(delta: float) -> void:
 func _process(delta: float) -> void:
 	var part := Engine.get_physics_interpolation_fraction()
 	_camera.close_up = _celebration != null
+	_camera.opening = _warm_up != null and _warm_up.seen_near()
 	if _celebration != null:
 		_camera.follow(delta, _celebration.scorer.shown_position(part), _celebration.scorer.motion.velocity, ctx.court)
+	elif _warm_up != null:
+		_camera.follow(delta, _warm_up.looks_at(), Vector3.ZERO, ctx.court)
 	else:
 		_camera.follow(delta, ctx.ball.shown(part), ctx.ball.velocity, ctx.court)
 	_pass_line.follow(_human.controlled if _human != null and flow.state == MatchFlow.State.PLAYING else null, ctx, delta, part)
@@ -249,6 +259,8 @@ func _run_pending(action: Dictionary) -> void:
 	match str(action.get("type", "")):
 		"kickoff":
 			_kick_off(action["team"])
+		"whistle":
+			_whistle()
 		"restart":
 			_hud.hide_message()
 			RestartPlacer.apply_restart(ctx, action["plan"])
@@ -271,18 +283,40 @@ func _celebrate(delta: float) -> void:
 			_hud.hide_message()
 
 
+## The match appears: everybody is at his place and warms up, the clock waits (WarmUp). Without a warm-up, it starts.
+func _begin(kicking: Team) -> void:
+	if not WarmUp.wanted():
+		_kick_off(kicking)
+		return
+	_put_at_kick_off(kicking)
+	_warm_up = WarmUp.new(ctx, kicking)
+	flow.stop(WarmUp.seconds(), {"type": "whistle"})
+
+
+## The end of the warm-up, or the person cuts it short.
+func _whistle() -> void:
+	_warm_up.finish()
+	_warm_up = null
+	flow.play()
+	Sfx.play("whistle_short")
+
+
 func _kick_off(kicking: Team) -> void:
 	var celebrated := _celebration != null
 	_celebration = null
 	_hud.hide_message()
 	Sfx.play("whistle_short")
 	_make_changes()
+	_put_at_kick_off(kicking)
+	if celebrated:
+		_camera.snap_to(ctx.ball.position, ctx.court)
+
+
+func _put_at_kick_off(kicking: Team) -> void:
 	RestartPlacer.kickoff(ctx, kicking)
 	if _human != null:
 		_human.select(RestartPlacer.most_attacking(ctx.teams[0]))
 		_human.controlled.set_selected(true)
-	if celebrated:
-		_camera.snap_to(ctx.ball.position, ctx.court)
 
 
 func _on_formation_pressed() -> void:

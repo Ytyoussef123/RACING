@@ -31,6 +31,12 @@ func stop(seconds: float, action: Dictionary) -> void:
 	pending = action
 
 
+## The stop is over at once, whatever was to come after it.
+func play() -> void:
+	state = State.PLAYING
+	pending = {}
+
+
 func finish(seconds: float) -> void:
 	state = State.FULL_TIME
 	_stop_timer = seconds

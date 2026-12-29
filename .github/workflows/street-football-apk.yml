@@ -105,6 +105,16 @@ jobs:
             exit 1
           fi
 
+      - name: Warm-up tests (headless)
+        run: |
+          godot --headless --path "$PROJECT_DIR" res://tests/warm_up_test.tscn --quit-after 6000 2>&1 | tee warm_up.log
+          grep -E "TEST (PASS|FAIL)" warm_up.log || true
+          if ! grep -q "WARM UP TESTS DONE: 0 failure" warm_up.log; then
+            echo "::error::Warm-up tests failed or did not finish (see above)."
+            awk '/SCRIPT ERROR|ERROR:/ && !seen[$0]++' warm_up.log | head -30
+            exit 1
+          fi
+
       - name: Tactics tests (headless)
         run: |
           godot --headless --path "$PROJECT_DIR" res://tests/plays_test.tscn --quit-after 3000 2>&1 | tee plays.log

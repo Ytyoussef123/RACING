@@ -612,6 +612,24 @@ func watch(point: Vector3) -> void:
 	_watching = true
 
 
+## He looks where he likes again.
+func look_free() -> void:
+	_watching = false
+
+
+## Before the kick-off (WarmUp): a movement on the spot, `since` seconds after it began.
+func warm_up(action: String, side: float, since: float) -> void:
+	animate(action, side)
+	_animator.action_time = since
+
+
+## It ends now: he goes on from the pose he is in.
+func end_warm_up() -> void:
+	if WarmUp.is_one(_animator.action):
+		_animator.end_action()
+	look_free()
+
+
 ## Brought down (Fouls): `forward` on his hands and chest, else on his back; he stays on the ground
 ## `longer` seconds more when he is hurt.
 func fall(forward: bool, side: float, longer: float) -> void:
