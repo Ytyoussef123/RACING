@@ -160,6 +160,8 @@
 	"plant_hips_drop": 0.1,
 	"plant_hips_rate": 18.0,
 	"plant_weight_rate": 8.0,
+	"plant_free_parts": {"celebrate_hug_second": [2.5, 3.45], "celebrate_hug_third": [2.5, 3.45], "celebrate_line_third": [2.6, 3.5]},
+	"_plant_free": "plant_free_actions: movements whose feet go exactly as they are recorded or posed. plant_free_parts: from, until (s): the steps back as they let go of each other; kept in place, his feet came after him and he leaned back.",
 	"plant_free_actions": ["fall", "fall_back", "fall_light", "tackle", "tackle_run", "dive", "celebrate_jump", "celebrate_knees", "celebrate_rise"],
 	"_steady": "The body is shown within steady_degrees of where he faces and comes back to it at steady_rate (per second), or steady_out_rate when no pass is coming to him: small hesitations are not seen.",
 	"_way": "The body follows the way the player faces when that jumps or starts to turn by more than way_jump (rad/s) in one picture: within way_seconds, slowing down by way_slow (rad/s2) at most, carried way_far (rad) at most.",

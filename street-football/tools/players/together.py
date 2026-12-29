@@ -59,7 +59,8 @@ def channel(keys, at, late=0.0, exact=False):
 
 def steps(keys, at):
     """A foot: [time, x, z, points] each time it stands somewhere; between two places it goes through the air. A fifth number:
-    how high the ankle goes on the way there (0.12 if not given); a sixth: seconds the way takes (0.24)."""
+    how high the ankle goes on the way there (0.12 if not given); a sixth: seconds the way takes (0.24); a seventh: the
+    share of the way, at both ends, in which it only goes up or comes down (0; for the slow steps, that would drag)."""
     out = np.zeros((len(at), 5))
     place = np.array(keys[0][1:4], float)
     out[:, :3] = place
@@ -70,7 +71,9 @@ def steps(keys, at):
         takes = k[5] if len(k) > 5 else .24
         u = np.clip((at - (lands - takes)) / takes, 0, 1)
         far = np.linalg.norm(to[:2] - place[:2])
-        s = u * u * (3 - 2 * u)
+        only = k[6] if len(k) > 6 else 0
+        s = np.clip((u - only) / (1 - 2 * only), 0, 1)
+        s = s * s * (3 - 2 * s)
         # The heel leaves first and lands first.
         out[:, :3] = np.where((u > 0)[:, None], place + (to - place) * s[:, None], out[:, :3])
         out[:, 3] = np.where((u > 0) & (u < 1), high * np.sin(np.pi * u) ** 1.2, out[:, 3])

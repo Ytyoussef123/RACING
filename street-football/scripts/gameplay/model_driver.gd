@@ -172,7 +172,9 @@ func update(delta: float, speed: float, forward: float, sideways: float, facing:
 		var rate := _n("posture_down_rate", 9.0) if _ready.amount > 0.0 or _a.action in ["pass", "pass_long"] else _n("posture_tall_rate", 3.0)
 		limbs.posture.tall = move_toward(limbs.posture.tall, 1.0 if still else 0.0, delta * rate)
 	var loose: Array = _cfg.get("plant_free_actions", [])
-	limbs.plant = move_toward(limbs.plant, 0.0 if loose.has(_a.action) and not (SlideTackle.playing(_a) and _slide.stands()) else 1.0, delta * _n("plant_weight_rate", 8.0))
+	var part: Array = (_cfg.get("plant_free_parts", {}) as Dictionary).get(_a.action, [])
+	var steps_free := part.size() == 2 and _a.action_time > float(part[0]) and _a.action_time < float(part[1])
+	limbs.plant = move_toward(limbs.plant, 0.0 if steps_free or loose.has(_a.action) and not (SlideTackle.playing(_a) and _slide.stands()) else 1.0, delta * _n("plant_weight_rate", 8.0))
 	_reach_for_ball()
 	if _a.touch_time >= 0.0 and (_a.action.is_empty() or _a.action == "cut"):
 		# His foot goes to the ball in a turn: his body stays over it. Leaning away from it on one leg he sat in the air.
