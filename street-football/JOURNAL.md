@@ -19,6 +19,12 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
+### 2026-12-29 (7): version 0.9.21 (code 30), APK asked for by the user (branch `claude/next-version`)
+- The user, 09:54: "tu ne lances pas l'APK jusqu'à ce que tu finalises cette correction"; 09:59: "Tu le mets dans le jeu directement, une fois que tu finalises, pour que tu puisses automatiquement lancer la génération d'APK". The correction is the entry below.
+- New since 0.9.20, each in its own entry: the calmer play, the warm-up, his two ways of getting back up, the faster game, five joints in the back, no hand that jumps in his side passes, the detailed defender and winger, the goal celebration from near, who has passed watches his ball.
+- 43 suites on a fresh copy, each in a new home: 0 failures. `body_crew_test` needed another match (seed 46): the one of before has no goal any more.
+- To read on his phone: pictures a second with "Real model", then with "Light model" (0.9.20: about 35; the goal is 55), also during a celebration.
+
 ### 2026-12-29 (6): who has passed watches his ball until it arrives (branch `claude/watch-the-pass`, on `claude/next-version`; then APK 0.9.21, code 30)
 - The user, 09:53: after a pass or a cross, "sometimes with defender or with winger or anyone", "Le ballon n'a pas encore arrivé. Le joueur, il a tourné et il court vers l'arrière. C'est pas normal"; he should walk, or jog slowly, looking the way he sent it, and run where he likes once the receiver has it. 09:59: no film before and after for this one, straight into the game, then the APK.
 - Cause: the give-and-go and other jobs began 0.25 s after the kick, body toward the goal, back to the ball: 46 % of his side's passes that travel, 30 % of the computer's; and the calm moment ended after 1.45 s even when a cross still flew.

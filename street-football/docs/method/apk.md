@@ -21,7 +21,7 @@ every pushed commit has `[skip ci]` in its message (the last commit of the push 
 4. List all the branches and ask: which finished work is **not** in the joined branch?
 5. Merge them one by one into the joined branch. `JOURNAL.md`, `testing-and-ci.md` and the workflow
    conflict most often: keep **both** sides.
-6. Import, then run **all** the suites of the workflow once (42 today, and the two scene runs), then `balance_lab` (24 matches). Each part
+6. Import, then run **all** the suites of the workflow once (43 today, and the two scene runs), then `balance_lab` (24 matches). Each part
    can be fine alone and wrong together: the goals went from 3.2 to about 2.2 like this.
 
    Before that, compare the joined branch with each branch (all of it found nothing on 2026-12-28, and once a real fault):
@@ -39,8 +39,8 @@ every pushed commit has `[skip ci]` in its message (the last commit of the push 
 ### 3. Build, after the user's yes
 
 7. The number: `export_presets.cfg` (`version/code` + 1, `version/name`), `project.godot`
-   (`config/version`), `README.md` (Status), `JOURNAL.md`. After 0.9.20 (code 29) comes 0.9.21 (code 30).
-8. Commit **without** `[skip ci]` and push. It takes about 11 to 18 minutes with 26 suites, longer with 35 (the job may last 60).
+   (`config/version`), `README.md` (Status), `JOURNAL.md`. After 0.9.21 (code 30) comes 0.9.22 (code 31).
+8. Commit **without** `[skip ci]` and push. It takes about 11 to 18 minutes with 26 suites, 22 with 35, longer with 43 (the job may last 60).
 9. Read the run: every suite "0 failure", no script error. Look at the screenshots:
    `python3 ../.github/scripts/decode_screenshots.py <log> <folder>`.
 10. Send to the user: the link of the artifact, what is new, **what to try first**, and what was not
