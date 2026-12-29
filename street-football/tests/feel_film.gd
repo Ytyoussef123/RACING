@@ -54,9 +54,6 @@ func _film() -> void:
 	var game: Node = MATCH_SCENE.instantiate()
 	add_child(game)
 	var ctx: MatchContext = game.ctx
-	# The same strides each time, to compare two versions (ModelBody takes them from the number of the object).
-	for i in range(ctx.all_players.size()):
-		ctx.all_players[i]._animator.model._phase = fposmod(i * 0.37, 1.0)
 	var home: Team = ctx.teams[0]
 	for p in home.players:
 		p.motion.speed_factor = 1.0

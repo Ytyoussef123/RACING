@@ -118,39 +118,52 @@ func _said_in(voice: CommentaryVoice) -> float:
 	return seconds
 
 
-## The same match with and without commentary ends the same way.
+## The same match with and without commentary goes the same way, step by step. Several matches: in one, nothing may
+## happen that would tell them apart (a kick that waits for his stride).
 func _test_same_match() -> void:
-	var ends: Array[String] = []
-	for on in [true, false]:
-		Settings.commentary_on = on
-		seed(1)
-		var game := _open_match()
-		var last := ""
-		var said := 0
-		var spoke := 0.0
-		var steps := 0
-		while game.flow.state != MatchFlow.State.FULL_TIME and steps < 60 * 100:
-			game._physics_process(DT)
-			steps += 1
-			var voice: CommentaryVoice = game._commentator.voice
-			var now: String = "" if voice.current.is_empty() else voice.stream.resource_path.get_file().get_basename()
-			if not now.is_empty():
-				spoke += DT
-			if now != last:
-				last = now
-				if not now.is_empty():
-					said += 1
-					if OS.get_cmdline_user_args().has("log=1"):
-						print("SAYS %5.1f %s" % [steps * DT, now])
-		if on:
-			_check("he talks, but not all the time", said > 10 and spoke / (steps * DT) > 0.25 and spoke / (steps * DT) < 0.8,
-				"%d clips, %.0f%% of the time" % [said, 100.0 * spoke / (steps * DT)])
-		else:
-			_check("not a word when switched off", said == 0, "%d" % said)
-		ends.append("%s %s %s %d" % [game.flow.scores, game.ctx.ball.position, game.ctx.stats.summary(0), steps])
-		game.free()
+	for number: int in [3, 6]:
+		MatchSetup.test_seed = number
+		var talking := _play(true)
+		var silent := _play(false)
+		_check("match %d: he talks, but not all the time" % number, talking["said"] > 10 and talking["share"] > 0.25 and talking["share"] < 0.8,
+			"%d clips, %.0f%% of the time" % [talking["said"], 100.0 * talking["share"]])
+		_check("match %d: not a word when switched off" % number, silent["said"] == 0, "%d" % silent["said"])
+		_check("match %d: commentary does not change the match" % number, talking["end"] == silent["end"], str([talking["end"], silent["end"]]))
+		var parts := -1
+		for i in range(mini(talking["way"].size(), silent["way"].size())):
+			if talking["way"][i] != silent["way"][i]:
+				parts = i
+				break
+		_check("match %d: nor any moment of it" % number, parts < 0 and talking["way"].size() == silent["way"].size(),
+			"the same all along" if parts < 0 else "they part at %.2f s" % (parts * DT))
 	Settings.commentary_on = true
-	_check("commentary does not change the match", ends[0] == ends[1], str(ends))
+
+
+## Plays the match to its end, with commentary or without: how it ended, where the ball was at each step, what he said.
+func _play(on: bool) -> Dictionary:
+	Settings.commentary_on = on
+	seed(1)
+	var game := _open_match()
+	var way := PackedVector3Array()
+	var last := ""
+	var said := 0
+	var spoke := 0.0
+	while game.flow.state != MatchFlow.State.FULL_TIME and way.size() < 60 * 100:
+		game._physics_process(DT)
+		way.append(game.ctx.ball.position)
+		var voice: CommentaryVoice = game._commentator.voice
+		var now: String = "" if voice.current.is_empty() else voice.stream.resource_path.get_file().get_basename()
+		if not now.is_empty():
+			spoke += DT
+		if now != last:
+			last = now
+			if not now.is_empty():
+				said += 1
+				if OS.get_cmdline_user_args().has("log=1"):
+					print("SAYS %5.1f %s" % [way.size() * DT, now])
+	var end := "%s %s %s %d" % [game.flow.scores, game.ctx.ball.position, game.ctx.stats.summary(0), way.size()]
+	game.free()
+	return {"end": end, "way": way, "said": said, "share": spoke / (way.size() * DT)}
 
 
 func _open_match() -> Node:

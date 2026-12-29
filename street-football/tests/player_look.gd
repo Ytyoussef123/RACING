@@ -93,7 +93,7 @@ func _place() -> void:
 			_files[man] = _model(str(_opt["models"]).path_join(MODELS[man]), (_men[man] as Player)._animator.model.way().get_scale().y)
 			(_files[man] as Node3D).position += Vector3(x + gap, 0.0, 0.0)
 	for p in people:
-		# Everybody stands the same way each time, to compare two versions (ModelBody takes this from the number of the object).
+		# Everybody stands the same way each time, to compare two versions, whoever he is.
 		p._animator.model._phase = 0.2
 		p._animator.model._idle = "idle"
 		p._animator._clock = 0.0
