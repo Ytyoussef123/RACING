@@ -31,7 +31,7 @@ static func after(which: String, time: float) -> float:
 ## A shot joined to the run by this class: the hard ones, the curled one, and since they have a last step too, the
 ## older shots (hard_others).
 static func is_one(action: String) -> bool:
-	return action.begins_with(ACTION) or (Config.get_value("animation", "hard_others", {}) as Dictionary).has(action)
+	return not action.is_empty() and (action.begins_with(ACTION) or (Config.get_value("animation", "hard_others", {}) as Dictionary).has(action))
 
 
 ## Which hard shot plays. The ones that suit him now (hard_fit: how far each is from the pose he is in, by stride,

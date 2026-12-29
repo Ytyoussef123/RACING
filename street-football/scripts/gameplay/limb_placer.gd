@@ -205,7 +205,7 @@ func place(delta: float, locals: Array[Quaternion], hips_at: Vector3) -> void:
 	var hips_bone := _trunk[0]
 	var hips_turn := Basis(locals[hips_bone])
 	var lean := Basis.from_euler(Vector3(lean_forward - lean_back, 0.0, -lean_side))
-	var hips_basis := lean * Basis(Vector3.UP, -travel * _n("travel_hips_share", 0.6)) * hips_turn
+	var hips_basis := lean * Basis(Vector3.UP, -travel * _travel_hips_share) * hips_turn
 	var hips_pos := hips_at + lean * Vector3(0.0, hips_at.y, 0.0) - Vector3(0.0, hips_at.y, 0.0)
 	hips_pos.y += rise - (_hips_drop + crouch * support.grounded) / unit
 	hips_pos += to_skeleton.basis * (shift + make_room)
@@ -218,7 +218,7 @@ func place(delta: float, locals: Array[Quaternion], hips_at: Vector3) -> void:
 		_stand_was = 0.0
 	stand_ankle = Vector3.INF
 	# Once it has played the ball that foot comes down under him and carries him.
-	_to_ball = foot_weight > 0.02 and (foot_weight >= _ball_was or foot_weight > _n("plant_ball_share", 0.85))
+	_to_ball = foot_weight > 0.02 and (foot_weight >= _ball_was or foot_weight > _plant_ball_share)
 	_ball_was = foot_weight
 	var busy: Array[bool] = [_has_to_go(0), _has_to_go(1)]
 	support.air_most = air_most
@@ -258,7 +258,7 @@ func place(delta: float, locals: Array[Quaternion], hips_at: Vector3) -> void:
 				planter.rejoin(to_world * toe + shift, sole, standing)
 			# He needs this foot under him: not farther from his hips than he can stand on.
 			var under := Vector3(to_world.origin.x + (to_world.basis * hips_pos).x - (to_world * toe).x, 0.0, to_world.origin.z + (to_world.basis * hips_pos).z - (to_world * toe).z)
-			under = under.normalized() * maxf(0.0, under.length() - _n("support_reach", 0.4))
+			under = under.normalized() * maxf(0.0, under.length() - _support_reach)
 			planter.update(delta, to_world * toe + shift, sole, yaw, standing, _feet[1 - i].step_left > 0.0, on_way, support.weight[i], under)
 		else:
 			planter.reset()
@@ -286,17 +286,17 @@ func place(delta: float, locals: Array[Quaternion], hips_at: Vector3) -> void:
 				stand_ankle = spot
 			# Still too far for his leg: it waits low in front of him until his body has come, it is not thrown up there.
 			var ahead := Vector3(spot.x - hip_there.x, 0.0, spot.z - hip_there.z)
-			var most_far := sqrt(maxf(0.0, pow((hip.distance_to(knee) + knee.distance_to(ankle)) * unit * _n("stance_leg_reach", 0.97), 2.0) - pow(hip_there.y - spot.y, 2.0)))
+			var most_far := sqrt(maxf(0.0, pow((hip.distance_to(knee) + knee.distance_to(ankle)) * unit * _stance_leg_reach, 2.0) - pow(hip_there.y - spot.y, 2.0)))
 			# Once it has stood there it only leaves.
 			_stand_comes = stand_weight > _stand_was or _stand_comes and stand_weight == _stand_was
 			var too_far := maxf(0.0, ahead.length() - most_far) if _stand_comes else 0.0
 			if too_far > 0.0:
 				spot -= ahead.normalized() * too_far
-				spot.y += _n("stance_wait_height", 0.1) * stand_lift * smoothstep(0.0, 0.08, too_far)
+				spot.y += _stance_wait_height * stand_lift * smoothstep(0.0, 0.08, too_far)
 			# It leaves the ground before it goes.
 			var goes := smoothstep(stand_leaves, 1.0, stand_weight) if _stand_comes and stand_leaves > 0.0 else stand_weight
 			goal = LimbSolver.swing(hip_there, goal, spot, goes)
-			goal.y += stand_lift * sqrt(maxf(0.0, sin(stand_weight * PI))) * minf(_n("stance_step_lift", 0.09), far * 0.5)
+			goal.y += stand_lift * sqrt(maxf(0.0, sin(stand_weight * PI))) * minf(_stance_step_lift, far * 0.5)
 			if stand_weight > 0.95 and too_far < 0.02:
 				_stand_comes = false
 				planter.hold(to_world * toe + shift, spot - to_world * ankle - shift, yaw)
@@ -313,22 +313,22 @@ func place(delta: float, locals: Array[Quaternion], hips_at: Vector3) -> void:
 				away.y *= foot_weight
 				step = 0.0
 			# A ball under his own hips is out of reach: no leg folds that far.
-			var room := smoothstep(_n("reach_too_near", 0.35), _n("reach_near_enough", 0.6), hip_there.distance_to(goal + away) / maxf(0.01, (hip.distance_to(knee) + knee.distance_to(ankle)) * unit))
+			var room := smoothstep(_reach_too_near, _reach_near_enough, hip_there.distance_to(goal + away) / maxf(0.01, (hip.distance_to(knee) + knee.distance_to(ankle)) * unit))
 			goal = LimbSolver.swing(hip_there, goal, goal + away, foot_weight * room)
-			goal.y += pow(sin(foot_weight * room * PI), 2.0) * minf(_n("reach_step_lift", 0.06), step * 0.3)
+			goal.y += pow(sin(foot_weight * room * PI), 2.0) * minf(_reach_step_lift, step * 0.3)
 		# Neither its toes nor its ankle go into the ground on the way.
 		var toe_at := goal.y + (to_world.basis * (foot * _origin[leg[3]])).y
 		# The foot that plays the ball passes over the ground, it does not sweep it, as long as the other one carries him.
-		var skims := _n("reach_over_ground", 0.035) * foot_weight if (foot_side < 0.0) == (i == 0) and not planter.planted and foot_down[1 - i] else 0.0
+		var skims := _reach_over_ground * foot_weight if (foot_side < 0.0) == (i == 0) and not planter.planted and foot_down[1 - i] else 0.0
 		goal.y += maxf(0.0, maxf(floor_height() + skims - toe_at, (to_world * Vector3(0.0, _ankle_rest * 0.7, 0.0)).y - goal.y)) * plant
 		var goal_here := to_skeleton * goal
 		var length := hip.distance_to(knee) + knee.distance_to(ankle)
 		if drops and not (foot_rises and (foot_side < 0.0) == (i == 0)):
-			wanted_drop = maxf(wanted_drop, new_hip.distance_to(goal_here) - length * _n("plant_leg_stretch", 0.995))
+			wanted_drop = maxf(wanted_drop, new_hip.distance_to(goal_here) - length * _plant_leg_stretch)
 		# Left too far behind to stay on the ground: it lifts instead of being dragged.
 		# The same when his body comes down on it.
-		if planter.planted and ((new_hip.distance_to(goal_here) - length) * unit > _n("plant_overreach", 0.05) \
-				or new_hip.distance_to(goal_here) < length * _n("plant_underreach", 0.4)):
+		if planter.planted and ((new_hip.distance_to(goal_here) - length) * unit > _plant_overreach \
+				or new_hip.distance_to(goal_here) < length * _plant_underreach):
 			planter.let_go()
 		foot_at[i] = goal + to_world.basis * (foot * _origin[leg[3]]) * 0.5
 		foot_down[i] = planter.planted
@@ -340,23 +340,23 @@ func place(delta: float, locals: Array[Quaternion], hips_at: Vector3) -> void:
 		var bend := Vector3.ZERO
 		if knee_ahead > 0.0 and foot_weight > 0.001 and (foot_side < 0.0) == (i == 0):
 			bend = warp * Vector3.BACK * hip.distance_to(knee) * knee_ahead * foot_weight
-		var turns := LimbSolver.solve(new_hip, knee + moved, ankle + moved, goal_here, _n("plant_leg_stretch", 0.995), bend, false, thigh * _hinges[i], true)
+		var turns := LimbSolver.solve(new_hip, knee + moved, ankle + moved, goal_here, _plant_leg_stretch, bend, false, thigh * _hinges[i], true)
 		var heel := _raise_heel(turns, foot * _origin[leg[3]], foot_down[i])
 		if heel > 0.0:
 			# His ankle cannot fold more: the heel comes up over the toes that stay down.
 			var tilt := Basis((turns[0] as Basis) * thigh * _hinges[i], heel)
 			if foot_down[i]:
 				goal_here += foot * _origin[leg[3]] - tilt * foot * _origin[leg[3]]
-				turns = LimbSolver.solve(new_hip, knee + moved, ankle + moved, goal_here, _n("plant_leg_stretch", 0.995), bend, false, thigh * _hinges[i], true)
+				turns = LimbSolver.solve(new_hip, knee + moved, ankle + moved, goal_here, _plant_leg_stretch, bend, false, thigh * _hinges[i], true)
 			foot = tilt * foot
 		thigh = (turns[0] as Basis) * thigh
 		shin = (turns[1] as Basis) * shin
 		_pose(leg[0], hips_basis, thigh)
 		_pose(leg[1], thigh, shin)
 		_pose(leg[2], shin, foot)
-	var most := _n("plant_hips_drop", 0.1)
+	var most := _plant_hips_drop
 	_hips_drop = lerpf(_hips_drop, clampf(_hips_drop + wanted_drop * unit, 0.0, most) if wanted_drop > 0.0 or hips_even else 0.0,
-		1.0 - exp(-_n("plant_hips_rate", 18.0) * delta))
+		1.0 - exp(-_plant_hips_rate * delta))
 	_s.set_bone_pose_position(hips_bone, hips_pos)
 	_s.set_bone_pose_rotation(hips_bone, hips_basis.get_rotation_quaternion())
 	_place_trunk(locals, hips_turn, hips_basis, hips_pos, lean, to_skeleton)
@@ -366,7 +366,7 @@ func place(delta: float, locals: Array[Quaternion], hips_at: Vector3) -> void:
 func _has_to_go(i: int) -> bool:
 	var plays := (foot_side < 0.0) == (i == 0)
 	# Low over the ground after a long time in the air, the foot that has played the ball may carry him.
-	var lands := _to_ball and not kick_swings and support.air > _n("support_ball_air", 0.13) and _soles[i] < _n("support_ball_height", 0.09)
+	var lands := _to_ball and not kick_swings and support.air > _support_ball_air and _soles[i] < _support_ball_height
 	return plays and (_to_ball and not lands or kick_swings) or not plays and (stand_weight > 0.001 or stand_jumps)
 
 
@@ -382,8 +382,8 @@ func _flat(foot: Basis, rest: Basis, share: float) -> Basis:
 func _raise_heel(turns: Array, toe: Vector3, down: bool) -> float:
 	var up := (turns[3] as Vector3) - (turns[2] as Vector3)
 	var fold := up.angle_to(toe)
-	var least := deg_to_rad(_n("ankle_least_degrees", 78.0))
-	var soft := deg_to_rad(_n("ankle_soft_degrees", 14.0))
+	var least := deg_to_rad(_ankle_least_degrees)
+	var soft := deg_to_rad(_ankle_soft_degrees)
 	if fold >= least + soft:
 		return 0.0
 	# It gives way little by little before the limit.
@@ -422,7 +422,7 @@ func _place_trunk(locals: Array[Quaternion], hips_turn: Basis, hips_basis: Basis
 		if k == _trunk.size() - 3:
 			front = face * _chest_rest
 	var ahead := face * _face_rest
-	var keep := look_hold * _n("look_steady", 0.8)
+	var keep := look_hold * _look_steady
 	var yaw := look_yaw - atan2(ahead.x, ahead.z) * keep
 	if neck_most > 0.0:
 		var turned := wrapf(atan2(ahead.x, ahead.z) + yaw - atan2(front.x, front.z), -PI, PI)
@@ -441,7 +441,7 @@ func _place_trunk(locals: Array[Quaternion], hips_turn: Basis, hips_basis: Basis
 		var wanted := lean * recorded
 		var is_head := k == _trunk.size() - 1
 		if k >= _trunk.size() - 2:
-			var share := 1.0 if is_head else _n("look_neck_share", 0.4) * look_neck
+			var share := 1.0 if is_head else _look_neck_share * look_neck
 			wanted = Basis(Vector3.UP, yaw * share) * Basis(Basis(Vector3.UP, look_yaw * share) * Vector3.RIGHT, pitch * share) * recorded
 		elif k == 1:
 			# Half the turn between hips and chest here, the rest above.
@@ -449,7 +449,7 @@ func _place_trunk(locals: Array[Quaternion], hips_turn: Basis, hips_basis: Basis
 				if absf(travel) > 0.05 else wanted
 		if k == _trunk.size() - 3:
 			# The shoulders come along a little, more when he looks over one of them.
-			wanted = Basis(Vector3.UP, look_yaw * look_hold * lerpf(_n("look_chest_share", 0.12), _n("look_chest_share_far", 0.2), smoothstep(0.7, 1.4, absf(look_yaw)))) * wanted
+			wanted = Basis(Vector3.UP, look_yaw * look_hold * lerpf(_look_chest_share, _look_chest_share_far, smoothstep(0.7, 1.4, absf(look_yaw)))) * wanted
 		if posture != null:
 			wanted = posture.straighten(k, wanted)
 		if fold != 0.0 and k <= _trunk.size() - 3:
@@ -467,7 +467,7 @@ func _place_trunk(locals: Array[Quaternion], hips_turn: Basis, hips_basis: Basis
 
 func _place_hands(locals: Array[Quaternion], chest: Basis, chest_at: Vector3, to_skeleton: Transform3D) -> void:
 	var ball := to_skeleton * hands_goal
-	var gap := (hands_gap if hands_gap >= 0.0 else _n("reach_hands_gap", 0.13)) * to_skeleton.basis.get_scale().y
+	var gap := (hands_gap if hands_gap >= 0.0 else _reach_hands_gap) * to_skeleton.basis.get_scale().y
 	for i in range(2):
 		var arm: Array = _arms[i]
 		var shoulder: int = _clips.parents[arm[0]]
@@ -497,17 +497,17 @@ func _ankle_at_ball(to_world: Transform3D, toe_from_ankle: Vector3, unit: float)
 	var ahead := Vector3(to_world.basis.z.x, 0.0, to_world.basis.z.z).normalized()
 	var way := (to_world.basis * toe_from_ankle)
 	if foot_on_top:
-		return foot_goal - Vector3(way.x, 0.0, way.z) * 0.7 + Vector3.UP * _n("reach_sole_height", 0.2)
+		return foot_goal - Vector3(way.x, 0.0, way.z) * 0.7 + Vector3.UP * _reach_sole_height
 	if foot_under:
-		var below := foot_goal - Vector3(way.x, 0.0, way.z) * _n("reach_under_share", 0.8)
-		below.y = maxf(foot_goal.y - _n("reach_under_drop", 0.12), _ankle_rest * unit)
+		var below := foot_goal - Vector3(way.x, 0.0, way.z) * _reach_under_share
+		below.y = maxf(foot_goal.y - _reach_under_drop, _ankle_rest * unit)
 		return below
 	if foot_inside != Vector3.ZERO:
 		# The middle of the foot, square behind the ball.
-		var square := foot_goal - foot_inside * _n("reach_inside_gap", 0.15) - way * _n("reach_inside_share", 0.45)
+		var square := foot_goal - foot_inside * _reach_inside_gap - way * _reach_inside_share
 		square.y = maxf(square.y, _ankle_rest * unit)
 		return square
-	var goal := foot_goal - ahead * _n("reach_ball_gap", 0.12) - way * _n("reach_foot_share", 0.75)
+	var goal := foot_goal - ahead * _reach_ball_gap - way * _reach_foot_share
 	goal.y = maxf(goal.y, _ankle_rest * unit)
 	return goal
 
@@ -524,3 +524,37 @@ static func _n(key: String, fallback: float) -> float:
 	if _numbers.is_empty():
 		_numbers = Config.get_section("animation")
 	return _numbers.get(key, fallback)
+
+
+## The numbers of data/config above, read once for each body (tools/speed/numbers_once.py).
+var _ankle_least_degrees: float = _n("ankle_least_degrees", 78.0)
+var _ankle_soft_degrees: float = _n("ankle_soft_degrees", 14.0)
+var _look_chest_share: float = _n("look_chest_share", 0.12)
+var _look_chest_share_far: float = _n("look_chest_share_far", 0.2)
+var _look_neck_share: float = _n("look_neck_share", 0.4)
+var _look_steady: float = _n("look_steady", 0.8)
+var _plant_ball_share: float = _n("plant_ball_share", 0.85)
+var _plant_hips_drop: float = _n("plant_hips_drop", 0.1)
+var _plant_hips_rate: float = _n("plant_hips_rate", 18.0)
+var _plant_leg_stretch: float = _n("plant_leg_stretch", 0.995)
+var _plant_overreach: float = _n("plant_overreach", 0.05)
+var _plant_underreach: float = _n("plant_underreach", 0.4)
+var _reach_ball_gap: float = _n("reach_ball_gap", 0.12)
+var _reach_foot_share: float = _n("reach_foot_share", 0.75)
+var _reach_hands_gap: float = _n("reach_hands_gap", 0.13)
+var _reach_inside_gap: float = _n("reach_inside_gap", 0.15)
+var _reach_inside_share: float = _n("reach_inside_share", 0.45)
+var _reach_near_enough: float = _n("reach_near_enough", 0.6)
+var _reach_over_ground: float = _n("reach_over_ground", 0.035)
+var _reach_sole_height: float = _n("reach_sole_height", 0.2)
+var _reach_step_lift: float = _n("reach_step_lift", 0.06)
+var _reach_too_near: float = _n("reach_too_near", 0.35)
+var _reach_under_drop: float = _n("reach_under_drop", 0.12)
+var _reach_under_share: float = _n("reach_under_share", 0.8)
+var _stance_leg_reach: float = _n("stance_leg_reach", 0.97)
+var _stance_step_lift: float = _n("stance_step_lift", 0.09)
+var _stance_wait_height: float = _n("stance_wait_height", 0.1)
+var _support_ball_air: float = _n("support_ball_air", 0.13)
+var _support_ball_height: float = _n("support_ball_height", 0.09)
+var _support_reach: float = _n("support_reach", 0.4)
+var _travel_hips_share: float = _n("travel_hips_share", 0.6)

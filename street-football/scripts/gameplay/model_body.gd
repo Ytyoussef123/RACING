@@ -220,6 +220,7 @@ func _load_clips(pack: String) -> void:
 	for action: String in _setups:
 		var setup: Dictionary = _setups[action]
 		_clips[action] = setup["animation"]
+		_blender.know(setup["animation"])
 		setup["hips_ratio"] = _skeleton.get_bone_rest(_bones["Hips"]).origin.y / ModelLibrary.hips_height(str(setup.get("scene", pack)))
 	if not (_cfg("model_gaits", []) as Array).is_empty():
 		_stride_size = float((_setups[str(_cfg("model_gaits", [])[0]["clip"])] as Dictionary)["hips_ratio"]) * _unit

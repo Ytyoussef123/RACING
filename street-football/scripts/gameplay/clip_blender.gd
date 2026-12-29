@@ -14,10 +14,25 @@ var parents: Array[int] = []
 
 var _opposite: Array[int] = []
 var _hips: int = -1
+## The turns read from the movement in hand, per bone, and which bones it moves.
+var _read: Array[Quaternion] = []
+var _moved: Array[int] = []
+## For the mirror (_mirrored), per bone: the pose's and the mirrored one's axes in the skeleton, and those of the resting body turned back.
+var _axes: Array[Basis] = []
+var _seen: Array[Basis] = []
+var _turned: Array[Basis] = []
+var _rest_back: Array[Basis] = []
+var _given: Array[bool] = []
+## The back's three levels, lowest first, and the same turns of the resting body, always asked for in the same way (share_spine).
+var _levels: Array[int] = []
+var _level_above: Array[Quaternion] = []
+var _level_above_back: Array[Quaternion] = []
+var _level_rest: Array[Quaternion] = []
+var _level_rest_back: Array[Quaternion] = []
 ## The hips and the bones of the legs.
 var _below: Dictionary = {}
 
-## Animation -> its tracks for the posed bones: [[track, bone, is_position]...], found once.
+## Animation -> its tracks for the posed bones, found once: [the track of the hips' height (-1: none), then track, bone, track, bone...].
 static var _tracks: Dictionary = {}
 
 
@@ -46,6 +61,24 @@ func setup(new_skeleton: Skeleton3D) -> bool:
 	for key: String in ["Hips", "LeftUpLeg", "LeftLeg", "LeftFoot", "LeftToeBase", "RightUpLeg", "RightLeg", "RightFoot", "RightToeBase"]:
 		if bones.has(key):
 			_below[bones[key]] = true
+	var count := skeleton.get_bone_count()
+	_read.resize(count)
+	_axes.resize(count)
+	_seen.resize(count)
+	_turned.resize(count)
+	_given.resize(count)
+	for i in range(count):
+		_rest_back.append(rest_global[i].inverse())
+	for key: String in ["Spine", "Spine1", "Spine2"]:
+		if not bones.has(key):
+			_levels.clear()
+			break
+		_levels.append(bones[key])
+	for bone in _levels:
+		_level_above.append(rest_global[parents[bone]].get_rotation_quaternion())
+		_level_above_back.append(_level_above[-1].inverse())
+		_level_rest.append(rest_global[bone].get_rotation_quaternion())
+		_level_rest_back.append(_level_rest[-1].inverse())
 	return true
 
 
@@ -60,26 +93,31 @@ func is_below(bone: int) -> bool:
 ## hips turn and lean as in the clip all the same, under them the legs keep the way they had.
 func blend(locals: Array[Quaternion], anim: Animation, at: float, w: float, mirror: bool, hips_y: float, ratio: float, below: float = 1.0, upright: bool = false) -> float:
 	var height := hips_y
-	var sampled := {}
-	for entry in _tracks_of(anim):
-		if entry[2]:
-			# Only the height: the player's place on the court is the game's.
-			if entry[1] == _hips:
-				height = anim.position_track_interpolate(entry[0], at).y * ratio
-		else:
-			sampled[entry[1]] = anim.rotation_track_interpolate(entry[0], at)
+	var tracks := _tracks_of(anim)
+	if tracks[0] >= 0:
+		# Only the height: the player's place on the court is the game's.
+		height = anim.position_track_interpolate(tracks[0], at).y * ratio
+	_moved.clear()
+	for k in range(1, tracks.size(), 2):
+		var bone := tracks[k + 1]
+		_read[bone] = anim.rotation_track_interpolate(tracks[k], at)
+		_moved.append(bone)
 	if mirror:
-		sampled = _mirrored(sampled)
+		_mirrored()
 	if w >= 1.0 and below >= 1.0:
-		for bone: int in sampled:
-			locals[bone] = sampled[bone]
+		for bone in _moved:
+			locals[bone] = _read[bone]
 		return height
 	var hips := locals[_hips]
-	for bone: int in sampled:
-		locals[bone] = locals[bone].slerp(sampled[bone], w * below if _below.has(bone) else w)
-	if upright and sampled.has(_hips):
+	if below == 1.0:
+		for bone in _moved:
+			locals[bone] = locals[bone].slerp(_read[bone], w)
+	else:
+		for bone in _moved:
+			locals[bone] = locals[bone].slerp(_read[bone], w * below if _below.has(bone) else w)
+	if upright and _moved.has(_hips):
 		var legs := locals[_hips]
-		locals[_hips] = hips.slerp(sampled[_hips], w)
+		locals[_hips] = hips.slerp(_read[_hips], w)
 		for key: String in ["LeftUpLeg", "RightUpLeg"]:
 			locals[bones[key]] = (locals[_hips].inverse() * legs * locals[bones[key]]).normalized()
 	return lerpf(hips_y, height, w * below)
@@ -88,11 +126,11 @@ func blend(locals: Array[Quaternion], anim: Animation, at: float, w: float, mirr
 ## Where the clip's hips are beside where they stand at rest (x, z: skeleton units, not sized to this body): the game
 ## leaves it out, but for a movement on the spot his hips go over his feet (WarmUp).
 func hips_beside(anim: Animation, at: float) -> Vector2:
-	for entry in _tracks_of(anim):
-		if entry[2] and entry[1] == _hips:
-			var there := anim.position_track_interpolate(entry[0], at)
-			return Vector2(there.x, there.z)
-	return Vector2.ZERO
+	var way := _tracks_of(anim)[0]
+	if way < 0:
+		return Vector2.ZERO
+	var there := anim.position_track_interpolate(way, at)
+	return Vector2(there.x, there.z)
 
 
 ## Brings the collarbones down by `angle` (radians), the arms keeping their direction: the bodies are
@@ -117,25 +155,18 @@ func slope_shoulders(locals: Array[Quaternion], angle: float, back: float = 0.0)
 ## the pelvis does with the chest: it tipped far forward under a chest that stayed up, and he had a hollow back. The
 ## legs keep their direction.
 func share_spine(locals: Array[Quaternion], free: float, most: Vector4) -> void:
-	var levels: Array[int] = []
-	for key: String in ["Spine", "Spine1", "Spine2"]:
-		if not bones.has(key):
-			return
-		levels.append(bones[key])
+	if _levels.is_empty():
+		return
 	# Each level's turn from the standing body, in its axes.
-	var turns: Array[Vector3] = []
-	var whole := Quaternion.IDENTITY
-	var mean := Vector3.ZERO
-	for bone in levels:
-		var above := rest_global[parents[bone]].get_rotation_quaternion()
-		var own := above * locals[bone] * rest_global[bone].get_rotation_quaternion().inverse()
-		whole = whole * own
-		var turn := PoseCarry._vector(own)
-		turns.append(turn)
-		mean += turn / 3.0
-	var uneven := 0.0
-	for turn in turns:
-		uneven = maxf(uneven, (turn - mean).length())
+	var own0 := _level_above[0] * locals[_levels[0]] * _level_rest_back[0]
+	var own1 := _level_above[1] * locals[_levels[1]] * _level_rest_back[1]
+	var own2 := _level_above[2] * locals[_levels[2]] * _level_rest_back[2]
+	var whole := Quaternion.IDENTITY * own0 * own1 * own2
+	var turn0 := PoseCarry._vector(own0)
+	var turn1 := PoseCarry._vector(own1)
+	var turn2 := PoseCarry._vector(own2)
+	var mean := Vector3.ZERO + turn0 / 3.0 + turn1 / 3.0 + turn2 / 3.0
+	var uneven := maxf(maxf(maxf(0.0, (turn0 - mean).length()), (turn1 - mean).length()), (turn2 - mean).length())
 	var asked := PoseCarry._vector(whole)
 	var held := Vector3(JointLimits._soft(asked.x, most.x if asked.x < 0.0 else most.y), JointLimits._soft(asked.y, most.z), JointLimits._soft(asked.z, most.w))
 	if uneven <= free * 0.7 and held.is_equal_approx(asked):
@@ -153,9 +184,8 @@ func share_spine(locals: Array[Quaternion], free: float, most: Vector4) -> void:
 		locals[_hips] = (top.inverse() * moved * hips_above).normalized()
 		whole = now
 	var kept := JointLimits._soft(uneven, free) / maxf(uneven, 0.0001)
-	var shared: Array[Quaternion] = []
-	for turn in turns:
-		shared.append(PoseCarry._turn(mean + (turn - mean) * kept))
+	var shared: Array[Quaternion] = [PoseCarry._turn(mean + (turn0 - mean) * kept), PoseCarry._turn(mean + (turn1 - mean) * kept),
+		PoseCarry._turn(mean + (turn2 - mean) * kept)]
 	# What the sharing changed in the chest's direction, given back a third to each.
 	for step in range(4):
 		var now := shared[0] * shared[1] * shared[2]
@@ -168,8 +198,7 @@ func share_spine(locals: Array[Quaternion], free: float, most: Vector4) -> void:
 			shared[k] = above.inverse() * PoseCarry._turn(gap / 3.0) * above * shared[k]
 			above = above * shared[k]
 	for k in range(3):
-		var bone := levels[k]
-		locals[bone] = (rest_global[parents[bone]].get_rotation_quaternion().inverse() * shared[k] * rest_global[bone].get_rotation_quaternion()).normalized()
+		locals[_levels[k]] = (_level_above_back[k] * shared[k] * _level_rest[k]).normalized()
 
 
 ## The collarbones go with the arms, as a person's do: down when the arm hangs, up when it is lifted. The recordings
@@ -205,30 +234,37 @@ func carry_shoulders(locals: Array[Quaternion], share: float, hang: float, free:
 		locals[arm] = turned.inverse() * old * locals[arm]
 
 
-## The same pose seen in a mirror: each bone takes the mirrored turn of its opposite bone.
-func _mirrored(sampled: Dictionary) -> Dictionary:
+## The turns just read seen in a mirror: each bone takes the mirrored turn of its opposite bone. All the posed bones have one then.
+func _mirrored() -> void:
 	var flip := Basis.from_scale(Vector3(-1.0, 1.0, 1.0))
-	var turned := {}
-	var globals := {}
+	_given.fill(false)
+	for bone in _moved:
+		_given[bone] = true
 	for i in active:
-		var parent_basis: Basis = globals.get(parents[i], Basis.IDENTITY)
-		globals[i] = parent_basis * (Basis(sampled[i] as Quaternion) if sampled.has(i) else rest_local[i])
-		turned[i] = (globals[i] as Basis) * rest_global[i].inverse()
-	var out := {}
-	var mirrored_globals := {}
+		var above := parents[i]
+		_axes[i] = (_axes[above] if above >= 0 else Basis.IDENTITY) * (Basis(_read[i]) if _given[i] else rest_local[i])
+		_turned[i] = _axes[i] * _rest_back[i]
+	_moved.clear()
 	for i in active:
-		var parent_basis: Basis = mirrored_globals.get(parents[i], Basis.IDENTITY)
-		var global_basis: Basis = (flip * (turned.get(_opposite[i], Basis.IDENTITY) as Basis) * flip) * rest_global[i]
-		mirrored_globals[i] = global_basis
-		out[i] = (parent_basis.inverse() * global_basis).get_rotation_quaternion()
-	return out
+		var above := parents[i]
+		var parent_basis := _seen[above] if above >= 0 else Basis.IDENTITY
+		_seen[i] = (flip * _turned[_opposite[i]] * flip) * rest_global[i]
+		_read[i] = (parent_basis.inverse() * _seen[i]).get_rotation_quaternion()
+		_moved.append(i)
+
+
+## Finds the tracks of a movement when the body is built, not in the picture where it first plays.
+func know(anim: Animation) -> void:
+	_tracks_of(anim)
 
 
 ## The tracks of an animation that move a posed bone (found once per animation).
-func _tracks_of(anim: Animation) -> Array:
-	if _tracks.has(anim):
-		return _tracks[anim]
-	var list: Array = []
+func _tracks_of(anim: Animation) -> PackedInt32Array:
+	var known: Variant = _tracks.get(anim)
+	if known != null:
+		return known
+	var hips := -1
+	var turns := {}
 	for track in range(anim.get_track_count()):
 		var path := anim.track_get_path(track)
 		if path.get_subname_count() == 0:
@@ -237,8 +273,13 @@ func _tracks_of(anim: Animation) -> Array:
 		if not bones.has(name_key) or _is_detail(name_key):
 			continue
 		var kind := anim.track_get_type(track)
-		if kind == Animation.TYPE_ROTATION_3D or kind == Animation.TYPE_POSITION_3D:
-			list.append([track, int(bones[name_key]), kind == Animation.TYPE_POSITION_3D])
+		if kind == Animation.TYPE_ROTATION_3D:
+			turns[int(bones[name_key])] = track
+		elif kind == Animation.TYPE_POSITION_3D and int(bones[name_key]) == _hips:
+			hips = track
+	var list: PackedInt32Array = [hips]
+	for bone: int in turns:
+		list.append_array([turns[bone], bone])
 	_tracks[anim] = list
 	return list
 

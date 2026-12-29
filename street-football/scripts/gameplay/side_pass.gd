@@ -142,6 +142,12 @@ static func _world(from: Vector2, side: float, facing_yaw: float, size: float) -
 static var _paths: Dictionary = {}
 
 
+## Reads them all, before the first pass of the match.
+static func know() -> void:
+	for i in range(_ways().size()):
+		_path(i, 0.0)
+
+
 static func _path(i: int, since: float) -> Vector2:
 	if not _paths.has(i):
 		var setup: Dictionary = (Config.get_value("body", "model_clips", {}) as Dictionary)[clip(CLIP, i)]

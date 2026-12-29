@@ -131,6 +131,12 @@ func _process(delta: float) -> void:
 	if _out_of_sight() and _looks_skipped + 1 < int(Config.get_value("performance", "out_of_sight_every", 3)):
 		_looks_skipped += 1
 		return
+	if not BodyCrew.takes(self, part, ball_in_hands or _held_ball or _in_hand.active() or _animator.new_body()):
+		look_now(part)
+
+
+## His body for the time that has passed since it was last worked out (BodyCrew: on any core).
+func look_now(part: float) -> void:
 	update_look(_look_due, part)
 	_look_due = 0.0
 	_looks_skipped = 0
@@ -174,7 +180,7 @@ func update_look(delta: float, part: float = 1.0) -> void:
 	_animator.guarding = intent.match_up_held and intent.face.length() > 0.1
 	_animator.sliding = slide_time > 0.0
 	_animator.slide_took = slide_took
-	_animator.slide_wins = slide_wins != null
+	_animator.slide_wins = is_instance_valid(slide_wins)
 	_animator.ball_known = ball != null
 	_animator.team = team
 	_animator.rival = _contact_way if _contact_left > 0.0 and down_time <= 0.0 else Vector3.ZERO

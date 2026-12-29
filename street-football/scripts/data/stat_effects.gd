@@ -26,5 +26,10 @@ static func build_sheet(profile: PlayerProfile, role: String) -> Dictionary:
 	return sheet
 
 
+static var _numbers: Dictionary = {}
+
+
 static func num(key: String, fallback: float) -> float:
-	return float(Config.get_value("stat_effects", key, fallback))
+	if _numbers.is_empty():
+		_numbers = Config.get_section("stat_effects")
+	return float(_numbers.get(key, fallback))

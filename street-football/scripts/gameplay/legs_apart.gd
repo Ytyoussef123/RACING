@@ -40,8 +40,8 @@ func finish(delta: float, legs: Array, stands: Array[bool]) -> void:
 	var across := (hip[0] - hip[1]).slide(Vector3.UP).normalized()
 	var most := 0.0
 	var arm := 0.8
-	var ahead := _n("legs_ahead", 0.12)
-	var need := _n("legs_gap", 0.095)
+	var ahead := _legs_ahead
+	var need := _legs_gap
 	for look in range(LOOKS):
 		var later := ahead * look / float(LOOKS)
 		var p: Array[Vector3] = []
@@ -59,7 +59,7 @@ func finish(delta: float, legs: Array, stands: Array[bool]) -> void:
 		if lack > most:
 			most = lack
 			arm = maxf(0.4, (near[0] + near[1]).length() * 0.5)
-	most = minf(most, _n("legs_most", 0.12))
+	most = minf(most, _legs_most)
 	# The leg in the air goes; with both in the air the one that goes faster.
 	var goes := -1
 	if not stands[0] and not stands[1]:
@@ -69,7 +69,7 @@ func finish(delta: float, legs: Array, stands: Array[bool]) -> void:
 	elif not stands[1]:
 		goes = 1
 	for i in range(2):
-		_out[i] = lerpf(_out[i], most if i == goes else 0.0, 1.0 - exp(-_n("legs_rate", 25.0) * delta))
+		_out[i] = lerpf(_out[i], most if i == goes else 0.0, 1.0 - exp(-_legs_rate * delta))
 		if _out[i] < 0.002:
 			continue
 		var way := across * _side * (1.0 if i == 0 else -1.0)
@@ -93,3 +93,10 @@ static func _n(key: String, fallback: float) -> float:
 	if _numbers.is_empty():
 		_numbers = Config.get_section("animation")
 	return float(_numbers.get(key, fallback))
+
+
+## The numbers of data/config above, read once for each body (tools/speed/numbers_once.py).
+var _legs_ahead: float = _n("legs_ahead", 0.12)
+var _legs_gap: float = _n("legs_gap", 0.095)
+var _legs_most: float = _n("legs_most", 0.12)
+var _legs_rate: float = _n("legs_rate", 25.0)

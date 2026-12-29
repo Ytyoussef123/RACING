@@ -19,6 +19,21 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
+### 2026-12-28 (14): the game faster on the phone, nothing changed on the screen (branch `claude/faster-game`, waits for his yes)
+- He read 32, 36 and 41 pictures a second on his phone with 0.9.20, the same with the lighter body, and answered "Oui, lance-la" to: find what holds the game at 35 and bring it closer to 60 without touching the quality. One cause at a time, each in its own commit. Not in a version yet, no build.
+- New tools: `tests/speed_lab` (what a step of the game and a picture cost in a whole match), `tools/speed/profile.py` (function by function), `tools/speed/same.py` (the same match on two versions: every bone of every player at every picture, number for number).
+- The numbers of `data/config` are read once for each body instead of at every use (933 readings a picture before): `tools/speed/numbers_once.py` writes them as members at the end of the script; new code goes on using `_n("key", fallback)`, run the tool again after a merge.
+- The coded body that nobody sees under the 3D one is no longer moved at every picture.
+- Where the ball will be is worked out once a step for everybody who looks (`BallForecast`), and between the goals the posts and the net are not asked for it.
+- Mixing two recorded movements (17 times a picture) no longer builds tables: same turns, same order.
+- The ten bodies of a picture are worked out side by side on several cores (`BodyCrew`, `body_helpers` in performance.json: 3 beside the main one). The game itself stays on one core. Eight matches of 30 s on all the courts, with the light body, on a slow phone, with goals and new men: every bone equal to the version before. Found on the way: a man who comes on builds what all share, so that picture is worked out one after the other. Watched with an engine built to report two cores on the same memory (ThreadSanitizer): only two counters of the engine itself. New suite `tests/body_crew_test`.
+- The match overlay (score card, four buttons, joystick, pause and formation buttons) cost the phone 220 to 235 drawing orders a picture, four times the whole pitch with its men, and the joystick was built again at every picture. Each part is now drawn once into a picture of its own and shown as that picture until it changes (`DrawnOnce`): 14 orders. Compared pixel by pixel in seven states and three screen sizes: at most 3 levels of 255 (rounding), nothing late by a picture. New tool `tests/overlay_look`.
+- The next APK holds the engine without its checks for developers (`--export-release` in the workflow, signed with the same key, so it installs over the last one): 10 to 20 % less work for the scripts on a computer, the same match to the last bone (2,800 pictures compared). No build was made; the first one has to be looked at (signature, starts, sounds).
+- **Together, on a computer: a picture of a match takes 7.5 to 7.9 ms instead of 13.8** (0.9.18, that showed 53 to 61 on his phone: 9.5). Estimate for his phone: 50 to 60 instead of 35. Table in `docs/features/speed.md`.
+- Proof that the game is the same: six whole matches of 2 minutes (49,995 pictures), eight of 30 s on all the courts: every bone of every man and the ball equal, number for number; the engine of the APK (release) too; pictures of a match side by side: at most 2 levels of 255. 37 suites: 0 failures.
+- Not done, would be seen or needs the phone: lighter shadows, resolution of the 3D picture. Only if he still reads less than 55.
+- Not tested on a phone. No build.
+
 ### 2026-12-28 (13): getting back up after a fall, as in his two files (branch `claude/standing-up`, waits for his yes to the film)
 - He sent two Mixamo files, "Standing Up 2" and "Standing Up 3", on his own man: "Coming up from folling down". They are one movement and its mirror: from the hip, on both hands, up in 1.6 s, a quarter turn from the way his head pointed.
 - They fit the falls on the belly (duels, a kick under pressure, a foul from behind) and on the back (a foul from the front, where he rolls onto that hip). Kept as before: a player who is hurt, one duel in three (new movements are extra), the slides, the celebration on the knees, the keeper's dive (it lies as his file begins, but he is up in 0.7 s, often with the ball).

@@ -80,5 +80,10 @@ static func pace(speed: float) -> float:
 	return smoothstep(_n("duel_min_speed", 2.5), _n("duel_full_speed", 6.5), speed)
 
 
+static var _numbers: Dictionary = {}
+
+
 static func _n(key: String, fallback: float) -> float:
-	return float(Config.get_value("player", key, fallback))
+	if _numbers.is_empty():
+		_numbers = Config.get_section("player")
+	return float(_numbers.get(key, fallback))

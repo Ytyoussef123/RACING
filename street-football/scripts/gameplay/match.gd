@@ -53,6 +53,7 @@ func _ready() -> void:
 	CourtLight.apply($Sun, $WorldEnvironment)
 	BodyDress.darkest = SnowMatch.number("own_black", 0.14) if SnowMatch.wanted(ctx.court) else 0.0
 	_build_teams()
+	add_child(BodyCrew.new())
 	if NightMatch.wanted(ctx.court):
 		_night = NightMatch.new()
 		add_child(_night)

@@ -54,16 +54,16 @@ func finish(delta: float, ground: float, arms: Array, pushes: bool) -> void:
 		var shift := Vector3.ZERO
 		if held[i]:
 			shift = (_spot[i] - at).slide(Vector3.UP)
-			if high > _n("leaves", 0.065) or shift.length() > _n("far", 0.16):
+			if high > _leaves or shift.length() > _far:
 				held[i] = false
 				_back[i] = 0.0
 				_off[i] = shift
-		elif pushes and high < _n("lands", 0.05) and speed < _n("still", 0.9) and _back[i] >= 1.0:
+		elif pushes and high < _lands and speed < _still and _back[i] >= 1.0:
 			held[i] = true
 			_spot[i] = at
 			_across[i] = _flat_across(_turn(arm[2]))
 		if not held[i] and _back[i] < 1.0:
-			_back[i] = minf(1.0, _back[i] + delta / _n("gives_back", 0.2))
+			_back[i] = minf(1.0, _back[i] + delta / _gives_back)
 			shift = _off[i] * (1.0 - smoothstep(0.0, 1.0, _back[i]))
 		var hand := _open(i, arm, at, high)
 		var least := ground
@@ -75,7 +75,7 @@ func finish(delta: float, ground: float, arms: Array, pushes: bool) -> void:
 ## The turn of the hand (world), opened onto the ground as far as it is near it.
 func _open(i: int, arm: Array, at: Vector3, high: float) -> Quaternion:
 	var own := _turn(arm[2])
-	var near := 1.0 - smoothstep(_n("opens_full", 0.1), _n("opens_from", 0.26), high)
+	var near := 1.0 - smoothstep(_opens_full, _opens_from, high)
 	var across := own * Vector3.RIGHT
 	var flat := _flat_across(own)
 	if not held[i] and _back[i] >= 1.0:
@@ -88,7 +88,7 @@ func _open(i: int, arm: Array, at: Vector3, high: float) -> Quaternion:
 	# Palm down; no further from the forearm than a wrist bends.
 	var along := Vector3.DOWN.cross(flat)
 	var fore := (at - _at(arm[1])).normalized()
-	var over := along.angle_to(fore) - deg_to_rad(_n("bends", 78.0))
+	var over := along.angle_to(fore) - deg_to_rad(_bends)
 	if over > 0.0:
 		along = along.slerp(fore, over / along.angle_to(fore)).slide(flat).normalized()
 	return own.slerp(Basis(flat, along, flat.cross(along)).get_rotation_quaternion(), near)
@@ -129,3 +129,14 @@ func _at(bone: int) -> Vector3:
 
 static func _n(key: String, fallback: float) -> float:
 	return float((Config.get_value("animation", "hands_down", {}) as Dictionary).get(key, fallback))
+
+
+## The numbers of data/config above, read once for each body (tools/speed/numbers_once.py).
+var _bends: float = _n("bends", 78.0)
+var _far: float = _n("far", 0.16)
+var _gives_back: float = _n("gives_back", 0.2)
+var _lands: float = _n("lands", 0.05)
+var _leaves: float = _n("leaves", 0.065)
+var _opens_from: float = _n("opens_from", 0.26)
+var _opens_full: float = _n("opens_full", 0.1)
+var _still: float = _n("still", 0.9)
