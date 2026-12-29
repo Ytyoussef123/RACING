@@ -181,6 +181,7 @@ func update_look(delta: float, part: float = 1.0) -> void:
 	_animator.carries = goes if goes != intent.move else Vector3.ZERO
 	_animator.wanted = Vector3(goes.x, 0.0, goes.z) if not is_keeper and stun_timer <= 0.0 and slide_time <= 0.0 else Vector3.ZERO
 	_animator.strafing = intent.face.length() > 0.1 or is_keeper
+	_animator.watches = ai.watch.active
 	_animator.guarding = intent.match_up_held and intent.face.length() > 0.1
 	_animator.sliding = slide_time > 0.0
 	_animator.slide_took = slide_took

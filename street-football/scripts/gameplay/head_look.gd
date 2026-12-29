@@ -6,7 +6,7 @@ extends RefCounted
 ##    for a teammate now and then;
 ##  - before a kick he looks where it goes, takes a quick look at the ball until the foot meets it, then looks
 ##    where he sent it; on the wing he watches the ones he can cross to before that (WingLook);
-##  - defending face to face, and in goal, he does not take his eyes off the ball.
+##  - defending face to face, in goal, and while his own pass travels, he does not take his eyes off the ball.
 ## The head turns like a weight on a spring: it starts and stops softly, never faster than a person's, and
 ## stays on what he looks at while his body turns under it. LimbPlacer puts the turn on the
 ## head, the neck and a little on the chest. Numbers: data/config/animation.json (look_*).
@@ -99,7 +99,7 @@ func _target(delta: float, a: PlayerAnimator, place: Vector3, way: Basis) -> Vec
 		_stop_glance()
 		down = _look_touch_down if _touching(a) else _look_carry_down
 		target = (place + a.wanted.normalized() * far + head).lerp(a.ball_at, down)
-	elif not a.action.is_empty() or a.keeper or a.guarding or a.holding:
+	elif not a.action.is_empty() or a.keeper or a.guarding or a.holding or a.watches:
 		_stop_glance()
 		if a.action.begins_with("receive"):
 			# He watches the ball right onto his foot.

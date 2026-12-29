@@ -71,6 +71,8 @@ We tried five ways. From the best to the worst:
 
 | What was seen | Cause | Fix |
 |---|---|---|
+| He passes, then turns his back on the ball and runs off while it is still on its way (2026-12-29) | No movement was at fault: his next job began a quarter of a second after the kick. A film of the kick alone does not show it | Look at the second after a movement too, in whole matches (`watch_pass_lab`), and let the next job wait until what he watches is over (`PassWatch`) |
+| He sets off the other way and his legs run backward, then forward, for some pictures (2026-12-29) | His run began before his body had come round | He comes round first with small steps and gathers pace as his body points there (`PassWatch.come_round`) |
 | The ball goes through his front knee as it falls from his chest (2026-12-28, chest control) | In the recording he goes down on his legs: his knee is 25 cm in front of him, where the ball falls | Measure the ball against his skin at every picture (`chest_film`, `skin=1`), and let it leave a little slower and farther in front |
 | A movement made standing, played on the run: his back leans 15 degrees more to the front than in the file (2026-12-28) | Only his legs were given to the stride, but the hips of a run lean forward and carry the back | The hips lean as in the clip, the thighs keep their way in the world (`ClipBlender.blend`, `upright`) |
 | Two versions differ by 2 mm although nothing changed (2026-12-28) | `chest_film` dumps move a little from run to run | Compare the version before with itself first |

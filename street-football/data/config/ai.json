@@ -409,7 +409,7 @@
 	"watch_pass_back_degrees": 105.0, "watch_pass_stop_degrees": 80.0, "watch_pass_bends": 140.0, "watch_pass_steps": 45.0, "watch_pass_open": 50.0,
 	"watch_pass_opens": [[1.2, 180.0], [2.6, 70.0], [4.0, 40.0], [6.5, 20.0]],
 	"watch_pass_turns": 260.0, "watch_pass_turn_push": 1500.0, "watch_pass_turn_after": 0.12, "watch_pass_look_ahead": 4.0,
-	"watch_pass_most_seconds": 4.0, "watch_pass_free_speed": 2.2, "watch_pass_leaves": 1.0, "watch_pass_leave_turns": 420.0, "watch_pass_leave_pace": 0.3,
+	"watch_pass_most_seconds": 4.0, "watch_pass_free_speed": 2.2, "watch_pass_leaves": 1.0, "watch_pass_leave_turns": 420.0, "watch_pass_leave_pace": 0.12,
 	"give_go_seconds": 1.6,
 	"give_go_distance": 7.0,
 	"give_go_center_pull": 0.3,

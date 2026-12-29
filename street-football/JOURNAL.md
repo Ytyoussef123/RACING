@@ -19,6 +19,13 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
+### 2026-12-29 (6): who has passed watches his ball until it arrives (branch `claude/watch-the-pass`, on `claude/next-version`; then APK 0.9.21, code 30)
+- The user, 09:53: after a pass or a cross, "sometimes with defender or with winger or anyone", "Le ballon n'a pas encore arrivé. Le joueur, il a tourné et il court vers l'arrière. C'est pas normal"; he should walk, or jog slowly, looking the way he sent it, and run where he likes once the receiver has it. 09:59: no film before and after for this one, straight into the game, then the APK.
+- Cause: the give-and-go and other jobs began 0.25 s after the kick, body toward the goal, back to the ball: 46 % of his side's passes that travel, 30 % of the computer's; and the calm moment ended after 1.45 s even when a cross still flew.
+- Now `PassWatch` (`scripts/ai/pass_watch.gd`): he slows down out of his kick, walks or jogs turned to the ball, steps back facing it, or waits; comes round with small steps when a teammate has controlled it. An opponent cuts it out: free at once. 2 % on both sides. Details and numbers: `docs/features/ai.md`.
+- A ball played into the open stays with the person's own player, who follows the stick: not changed.
+- Looked at picture by picture from near: short, sideways, back and long passes, a defender's, crosses from both wings. New suite `watch_pass_test` (43 suites).
+
 ### 2026-12-29 (5): the goal celebration seen from near, together (branch `claude/goal-celebration`; he saw the films and said "Okay, yes, added it" at 09:53: on `claude/next-version`; no APK)
 - His video of another game, 19:21: "la qualité des fêtes après les buts... c'est comme la réalité vraiment", "smooth et logique"; 22:10 "Yes" to starting on the close celebration, the film first. That game is a model for the feel only: a low camera close to the scorer, then a teammate who takes him in his arms. The movements are ours, posed for this project (`together_poses.py`).
 - Before: 6.4 s from the goal to the kick-off, all from the usual height, and teammates who stop beside the scorer. Now 9 to 10.5 s: the camera comes down in front of him in one move (`CelebrationCamera`), he plays one of the three celebrations of before, then the hug (after the fists and the knees) or three men side by side who jump together (after the leap). A tap skips it (`SkipTap`).

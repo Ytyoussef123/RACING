@@ -4,12 +4,12 @@ extends "res://tests/speed_lab.gd"
 ## Run: godot --headless --fixed-fps 60 --path street-football res://tests/watch_pass_test.tscn (-- seeds=60,61 for other matches)
 ## Prints the hardest moments, one line per check and a last line "WATCH PASS TESTS DONE: N failure(s)".
 
-const SEEDS: Array[int] = [3, 8, 14, 21]
-const SECONDS := 40.0
+const SEEDS: Array[int] = [3, 8, 14, 21, 33, 40]
+const SECONDS := 55.0
 ## From so many seconds after the kick he must have slowed down and turned: before, his run carries him on.
 const LATE := 0.6
-## m/s in one picture, while he watches (from the end of the kick on) and as he sets off. A run alone gives up to 12 for a foot.
-const PARTS := {"LeftHand": 13.0, "RightHand": 13.0, "LeftFoot": 17.0, "RightFoot": 17.0, "Hips": 7.0}
+## m/s in one picture, while he watches (from the end of the kick on) and as he sets off. The rest of a match: up to 25 for a foot.
+const PARTS := {"LeftHand": 14.0, "RightHand": 14.0, "LeftFoot": 20.0, "RightFoot": 20.0, "Hips": 8.0}
 
 ## Passes on their way: player -> {"since", "kick", "back", "fast", "clean"...}; the finished ones.
 var _open: Dictionary = {}
@@ -49,6 +49,9 @@ func picture_done() -> void:
 	for p: Player in _open.keys():
 		var one: Dictionary = _open[p]
 		one["since"] += 1.0 / 60.0
+		if one["since"] < 0.05:
+			# The control goes to the receiver in the next step.
+			continue
 		if one["after"] < 0.0 and (not p.ai.watch.active or p.selected):
 			one["after"] = 0.0
 			if ctx.possession.holder == null or ctx.possession.holder.team != p.team or p.selected:
@@ -77,7 +80,11 @@ func _see(p: Player) -> void:
 	var s: Skeleton3D = body._skeleton
 	var was: Dictionary = _parts.get(p, {})
 	var now := {}
-	var looked := _open.has(p) and _open[p]["since"] > 0.35 and p._animator.action in ["", "pass"]
+	if p._looks_skipped > 0 or p._out_of_sight():
+		# Nobody sees him: his body is worked out at every third picture only.
+		_parts.erase(p)
+		return
+	var looked: bool = _open.has(p) and _open[p]["since"] > 0.35 and p._animator.action in ["", "pass"]
 	for part: String in PARTS:
 		var at := s.global_transform * s.get_bone_global_pose(body._blender.bones[part]).origin
 		var speed: Vector3 = (at - was[part][0]) * 60.0 if was.has(part) else Vector3.ZERO

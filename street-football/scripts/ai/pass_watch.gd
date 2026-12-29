@@ -96,7 +96,7 @@ func come_round(intent: PlayerIntent, delta: float) -> void:
 		return
 	_swing(gap, deg_to_rad(_n("watch_pass_leave_turns", 420.0)), delta)
 	intent.face = Vector3(sin(_yaw), 0.0, cos(_yaw))
-	intent.move *= lerpf(1.0, _n("watch_pass_leave_pace", 0.3), smoothstep(deg_to_rad(35.0), deg_to_rad(100.0), absf(gap)))
+	intent.move *= lerpf(1.0, _n("watch_pass_leave_pace", 0.12), smoothstep(deg_to_rad(30.0), deg_to_rad(90.0), absf(gap)))
 
 
 ## Toward the ball, and a little ahead of it while it is still near him (radians).

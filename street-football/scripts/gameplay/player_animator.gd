@@ -92,6 +92,8 @@ var wanted: Vector3 = Vector3.ZERO
 var awaiting: bool = false
 ## He moves without turning, looking elsewhere (side steps).
 var strafing: bool = false
+## His own pass is on its way: he watches it (PassWatch).
+var watches: bool = false
 ## MATCH-UP: he backs off in front of the carrier, low on his legs.
 var guarding: bool = false
 ## His team (who he can look at), and a number that is his own, so that not all look around together.
