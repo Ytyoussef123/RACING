@@ -4,6 +4,8 @@ extends Node
 ## slow=1: the bodies as on a slow phone (FrameRate.full_motion false). court=, light=1 (the lighter body), off=UI/Hud,Players
 ## (parts not drawn) or off=shadows, try=section.key:value (ConfigTry), shots= (pictures to save). dump=x.bin: every bone of every player at every
 ## picture: tools/speed/same.py compares two versions number for number. Function by function: tools/speed/profile.py.
+## warm=1: from the warm-up on (WarmUp), its pictures and steps counted apart; tap=2: the person starts the match 2 s after it appears.
+## falls=0.7: somebody is brought down every 0.7 s, each man in turn, in every way (GetUp), wherever he is.
 ## Prints one "SPEED {...}" line: milliseconds of scripts for one step of the game and for one picture, and "engine", all the
 ## rest of a picture. A small fixed sum is timed at every picture ("sum"): the "even" numbers are what the others would be on
 ## a computer that always does it in SUM_MS, so that two runs compare whatever else the computer was doing (measures only).
@@ -35,6 +37,15 @@ var _shots: Array[int] = []
 var _out := "user://shot"
 var _picture_number := 0
 var _table: Dictionary = {"a": 1.0, "b": 0.5}
+## warm=, tap=: who plays the person's side, until he begins; what the warm-up cost.
+var _tap := -1.0
+var _waits: HumanControl = null
+## falls=: how often somebody is brought down (s; 0: only as the match goes), how many were, and when the next one is.
+var _falls := 0.0
+var _fallen := 0
+var _next_fall := 0.0
+var _warm_steps: PackedFloat32Array = []
+var _warm_pictures: PackedFloat32Array = []
 
 
 func _ready() -> void:
@@ -58,6 +69,12 @@ func _ready() -> void:
 				_off = parts[1].split(",", false)
 			"slow":
 				_slow = parts[1] == "1"
+			"warm":
+				MatchSetup.test_warm_up = parts[1] == "1"
+			"tap":
+				_tap = float(parts[1])
+			"falls":
+				_falls = float(parts[1])
 			"light":
 				Settings.real_bodies = parts[1] != "1"
 	ConfigTry.apply(OS.get_cmdline_user_args())
@@ -87,6 +104,8 @@ func _next() -> void:
 	MatchSetup.test_seed = _seeds[_index]
 	seed(_seeds[_index])
 	ModelDriver._men = 0
+	_fallen = 0
+	_next_fall = _falls
 	_match = MATCH_SCENE.instantiate()
 	add_child(_match)
 	var place := 0
@@ -112,7 +131,8 @@ func _next() -> void:
 	bot.human = human
 	bot.rng.seed = _seeds[_index]
 	_match.set("_input", bot)
-	_match._human = human
+	_waits = human if _match._warm_up != null else null
+	_match._human = human if _waits == null else null
 	# As on the phone: the buttons are on the screen.
 	_match._touch.visible = true
 	if _began == 0:
@@ -133,12 +153,38 @@ func _process(_delta: float) -> void:
 
 
 func _physics_process(_delta: float) -> void:
+	if _match != null and _waits != null and (_match._warm_up == null or _tap >= 0.0 and _match._warm_up._clock >= _tap):
+		_match._human = _waits
+		_waits = null
+	if _match != null and _falls > 0.0 and _match.flow.state == MatchFlow.State.PLAYING:
+		_next_fall -= 1.0 / Engine.physics_ticks_per_second
+		if _next_fall <= 0.0:
+			_next_fall = _falls
+			_bring_down()
 	_step_from = Time.get_ticks_usec()
+
+
+## As BodyDuel and Fouls do it: the ball is free, he falls. The keepers stay on their feet.
+func _bring_down() -> void:
+	var ctx: MatchContext = _match.ctx
+	for i in range(ctx.all_players.size()):
+		_fallen += 1
+		var p: Player = ctx.all_players[_fallen % ctx.all_players.size()]
+		if p.is_keeper or p.is_down() or p.ball_in_hands:
+			continue
+		if ctx.possession.holder == p:
+			ctx.possession.release(ctx.ball)
+		var way := _fallen / ctx.all_players.size()
+		if way % 2 == 0:
+			p.stumble_down()
+		else:
+			p.fall(way % 4 == 1, 1.0 if way % 3 == 0 else -1.0, 1.3 if way % 7 == 5 else 0.0)
+		return
 
 
 func picture_done() -> void:
 	if _match != null:
-		_pictures.append((Time.get_ticks_usec() - _picture_from) / 1000.0)
+		(_pictures if _match._warm_up == null else _warm_pictures).append((Time.get_ticks_usec() - _picture_from) / 1000.0)
 		var from := Time.get_ticks_usec()
 		_sum_of_the_same()
 		_sums += (Time.get_ticks_usec() - from) / 1000.0
@@ -186,16 +232,19 @@ func _sum_of_the_same() -> float:
 
 func step_done() -> void:
 	if _match != null:
-		_steps.append((Time.get_ticks_usec() - _step_from) / 1000.0)
+		(_steps if _match._warm_up == null else _warm_steps).append((Time.get_ticks_usec() - _step_from) / 1000.0)
 
 
 func _report() -> void:
-	var count := float(maxi(1, _pictures.size()))
+	var count := float(maxi(1, _pictures.size() + _warm_pictures.size()))
 	var all := (Time.get_ticks_usec() - _began) / 1000.0 / count
 	var one := _sums / count
 	var step: float = _sum(_steps)["mean"]
 	var picture: float = _sum(_pictures)["mean"]
 	var even := SUM_MS / one
+	if not _warm_pictures.is_empty():
+		print("SPEED of the warm-up ", JSON.stringify({"pictures": _warm_pictures.size(),
+			"even": {"step": snappedf(float(_sum(_warm_steps)["mean"]) * even, 0.001), "picture": snappedf(float(_sum(_warm_pictures)["mean"]) * even, 0.001)}}))
 	print("SPEED ", JSON.stringify({"step": _sum(_steps), "picture": _sum(_pictures), "steps": _steps.size(),
 		"pictures": _pictures.size(), "sum": snappedf(one, 0.0001), "whole": snappedf(all, 0.001), "draw calls": int(_calls / count), "triangles": int(_triangles / count),
 		"even": {"step": snappedf(step * even, 0.001), "picture": snappedf(picture * even, 0.001), "engine": snappedf((all - one - picture - step * _steps.size() / count) * even, 0.001)}}))
