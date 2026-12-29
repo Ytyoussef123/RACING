@@ -96,6 +96,8 @@ var rise: float = 0.0
 var drops: bool = true
 ## Hips carried this far over the standing foot (world, flat); a foot in the air goes with them.
 var shift: Vector3 = Vector3.ZERO
+## The seconds he has to get there when he is asked there at once (0: as fast as the rest of him joins the movement).
+var shift_seconds: float = 0.0
 ## The hips alone go there (world): back, to leave room for the ball he holds against him.
 var make_room: Vector3 = Vector3.ZERO
 ## Hands on the ball (world), how much (0..1).
