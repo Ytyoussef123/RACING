@@ -114,6 +114,8 @@ var legs_weight: float = 1.0
 var stand_leaves: float = 0.0
 ## He plays one of them, or waits for it: the ball is still to come.
 var _side_pass: bool = false
+## The bones of each arm, from the shoulder to the hand.
+var _arm_bones: Array = []
 
 ## The moment of the action's recording, when the game decides it (TurnBack); below 0: its own clock.
 var clip_at: float = -1.0
@@ -178,6 +180,9 @@ func build(parent: Node3D, height: float, human: String = "", first_step: float 
 	_palms.setup(_blender, human.get_file().get_basename())
 	_hold.setup(_blender)
 	_legs_apart.setup(_blender)
+	_arm_bones.clear()
+	for arm: String in ["Left", "Right"]:
+		_arm_bones.append(["Shoulder", "Arm", "ForeArm", "Hand"].map(func(part: String) -> int: return int(_bones.get(arm + part, -1))))
 	_around = HandsApart.new()
 	if not _around.setup(_blender):
 		_around = null
@@ -681,6 +686,8 @@ func _place_limbs(delta: float) -> void:
 	_carry.steps = not loose
 	_carry.steps_in = _side_pass
 	_carry.turned = _gets_up > 0
+	_carry.hips_seconds = limbs.shift_seconds
+	_carry.arms = _arm_bones if _side_pass and kicking != 0.0 else []
 	_carry.step_to = limbs.stand_ankle if _side_pass and kicking != 0.0 else Vector3.INF
 	_carry.step_seconds = maxf(0.03, limbs.stand_seconds * float(_anim_cfg("carry_step_share", 0.85)))
 	_carry.kicking = -1 if kicking == 0.0 else 0 if kicking < 0.0 else 1

@@ -19,6 +19,17 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
+### 2026-12-29 (3): no hand jumps any more at the start of one of his own side passes (branch `claude/next-version`; no APK)
+- Seen while joining, in 0.9.20 too: a hand flew up to 0.4 m in one picture. Looked for in 64 whole matches (75 of these passes): 23 m/s of change in one picture for a hand, 20 for his hips. Three causes, none of them in his movements:
+  - **The ball leaves a tenth of a second after the finger, and his whole body had to be in the pass as fast as the leg that kicks.** Only that leg has to: each arm now takes the time its way needs (`carry_arm_fastest`), and his hips go to the ball in one soft way over that tenth of a second instead of most of it in the first two pictures (`KickStance._carry_own`, `PoseCarry.hips_seconds`).
+  - After a control on the run the lean of his run was taken away one picture late (`ModelDriver`): his hips moved by 0.3 m. The hard shots and the slide tackle go through the same line.
+  - The stick turns him while he passes: his body keeps its way (`KickStance`), but it was also made to follow that turn softly, so it swung up to 25 degrees the other way and back (`KickStance.kept`).
+- Now at most 12 for a hand and 10 for his hips; half of the passes under 7 and 3.5.
+- Standing: not one number differs. Walking and jogging (50 staged passes, both legs, four moments of the stride): his arms and his step to the ball are softer during the tenth of a second before it (hips by up to 15 cm on the way), at the ball his hips are where they were within 0.5 cm, a hand within 5 cm (14 at most), 0.1 s later all the same. The ball, its moment and where he runs: the same to 0.00 mm. Nothing else in a match changes, but a tackle or a hard shot just after a control.
+- New suite `tests/side_pass_play_test` (42 suites): the matches that were worst; it fails without each of the corrections.
+- The five joints of the back (entry below) follow the finished pose: the two do not touch each other.
+- In a keeper's dive a hand still jumps now and then. Not touched.
+
 ### 2026-12-29 (2): five joints in the back instead of three, on every player (branch `claude/five-joint-back`, now on `claude/next-version`; he saw the film and chose "Use 5 joints" at 01:28)
 - In a drawing of his player's skeleton he saw that "the back is creating like a triangle", asked if three is the maximum and thought more would make smoother movements. Offered a test on one player; he said "Yes try it". Film of the two backs side by side, advice to keep three; he chose five.
 - The skin bends at five places on a smooth line, the movements and his Mixamo files keep their three (`BackJoints`, `data/config/back.json`, `tools/players/back_joints.py`). Arms, neck, head and feet stay where they are, every bone of every movement too.
@@ -39,7 +50,7 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 - Whole matches on one core and on several, from the warm-up on, whistle or tap, falls everywhere, a slow phone, all courts: not one number differs.
 - `balance_lab`, 24 matches of 2 min, before (d84e6c1) and now: person 1.75 and 2.04 goals, computer 0.54 and 0.67; shots 4.5 - 2.0 and 5.1 - 1.7; won, drawn, lost 15, 4, 5 and 18, 2, 4: no clear change.
 - Speed: about half the work of d84e6c1 for a picture, as with the faster game alone (6.6 ms instead of 12.6 on a computer); the warm-up costs no more than the play. Table in `docs/features/speed.md`. Not tested on a phone.
-- Seen on the way, in 0.9.20 too, not touched: now and then a hand jumps by up to half a meter for two pictures at the start of one of his side passes (`pass_side`, 0.05 to 0.08 s in) and in a keeper's dive.
+- Seen on the way, in 0.9.20 too, not touched: now and then a hand jumps by up to half a meter for two pictures at the start of one of his side passes (`pass_side`, 0.05 to 0.08 s in; corrected, entry above) and in a keeper's dive.
 
 ### 2026-12-28 (14): the game faster on the phone, nothing changed on the screen (branch `claude/faster-game`; he said "Add all three" at 00:25 on the 29th: now on `claude/next-version`)
 - He read 32, 36 and 41 pictures a second on his phone with 0.9.20, the same with the lighter body, and answered "Oui, lance-la" to: find what holds the game at 35 and bring it closer to 60 without touching the quality. One cause at a time, each in its own commit. Not in a version yet, no build.

@@ -62,6 +62,11 @@ var steps_in: bool = false
 ## The same as he walks or runs: where that ankle comes (world, INF: as asked), whatever its leg reaches meanwhile, his body is on its way too.
 var step_to: Vector3 = Vector3.INF
 var step_seconds: float = 0.1
+## The bones of each arm, for a movement whose ball leaves so soon that his leg has to join it faster than an arm moves (SidePass.joins):
+## his arms take the time they need. Empty: they join with the rest of him.
+var arms: Array = []
+## The seconds his hips have to get to their place (0: as the rest of him). They go there over the ground, whatever way he turns meanwhile.
+var hips_seconds: float = 0.0
 ## The movement that starts has turned the player at once (GetUp: he falls the way he faces, recorded from the way he will look).
 var turned: bool = false
 
@@ -93,7 +98,7 @@ func finish(delta: float, skeleton: Skeleton3D, bones: Array[int], hips: int, se
 		_setup(bones.size())
 	# The hips are turned in the world: if the player faces another way at once (Player.face_now), his body has not moved.
 	var way := skeleton.global_basis.orthonormalized().get_rotation_quaternion()
-	if turned and starts and _ready > 0:
+	if (turned and starts or hips_seconds > 0.0) and _ready > 0:
 		# Nor have they moved: in a pass or a control they are up to half a meter beside his place, they went round it with him.
 		_places[0].turn_back(way.inverse() * _way)
 	_way = way
@@ -114,7 +119,7 @@ func finish(delta: float, skeleton: Skeleton3D, bones: Array[int], hips: int, se
 	var jumps := _find_jumps(delta, bones, legs, feet) if watch and not starts else {}
 	var moved := _join_bones(delta, skeleton, bones, starts, jumps, seconds, legs[kicking] if kicking >= 0 else [])
 	var hips_at := skeleton.get_bone_pose_position(hips)
-	var hips_gap := _places[0].follow(delta, hips_at, starts, seconds, INF)
+	var hips_gap := _places[0].follow(delta, hips_at, starts, maxf(seconds, hips_seconds), INF)
 	if hips_gap != Vector3.ZERO:
 		skeleton.set_bone_pose_position(hips, hips_at + hips_gap)
 		moved = true
@@ -265,8 +270,10 @@ func _join_bones(delta: float, skeleton: Skeleton3D, bones: Array[int], starts: 
 	_new_speed.clear()
 	_new_seconds.clear()
 	_learns.clear()
+	var arms_join := {}
 	if starts:
 		_leaves.clear()
+		arms_join = _arms_join(bones, seconds)
 	var any := false
 	for k in range(bones.size()):
 		var asked := _asked[k]
@@ -282,11 +289,12 @@ func _join_bones(delta: float, skeleton: Skeleton3D, bones: Array[int], starts: 
 				any = true
 				continue
 			_leaves.erase(k)
-			glide.start(_vector(from * asked.inverse()), Vector3.ZERO, seconds, slow)
+			var own: float = arms_join.get(bones[k], seconds)
+			glide.start(_vector(from * asked.inverse()), Vector3.ZERO, own, slow)
 			_new.append(k)
 			_learns[k] = true
 			_new_speed.append(speed)
-			_new_seconds.append(seconds)
+			_new_seconds.append(own)
 			_put(skeleton, bones[k], from)
 			any = true
 		elif glide.playing():
@@ -298,6 +306,21 @@ func _join_bones(delta: float, skeleton: Skeleton3D, bones: Array[int], starts: 
 				_put(skeleton, bones[k], (_turn(glide.step(delta)) * asked).normalized())
 			any = true
 	return any
+
+
+## Seconds each of the `arms` takes to join, all its bones together: as long as the rest of him, longer when its farthest turn would go
+## faster than an arm does (a gap that closes softly is at 1.875 times its mean speed halfway). Bone -> seconds.
+func _arms_join(bones: Array[int], seconds: float) -> Dictionary:
+	var join := {}
+	for arm: Array in arms:
+		var far := 0.0
+		for bone: int in arm:
+			var k := bones.find(bone)
+			if k >= 0:
+				far = maxf(far, _shown[k].angle_to(_asked[k]))
+		for bone: int in arm:
+			join[bone] = clampf(far * 1.875 / _carry_arm_fastest, seconds, maxf(seconds, _carry_arm_most))
+	return join
 
 
 ## The turns the movements ask for, each on the same side as the one before (a turn has two numbers).
@@ -382,6 +405,8 @@ static func _n(key: String, fallback: float) -> float:
 
 
 ## The numbers of data/config above, read once for each body (tools/speed/numbers_once.py).
+var _carry_arm_fastest: float = _n("carry_arm_fastest", 10.0)
+var _carry_arm_most: float = _n("carry_arm_most", 0.25)
 var _carry_down_far: float = _n("carry_down_far", 0.25)
 var _carry_down_near: float = _n("carry_down_near", 0.08)
 var _carry_down_until: float = _n("carry_down_until", 0.6)

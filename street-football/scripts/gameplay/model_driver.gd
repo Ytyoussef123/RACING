@@ -136,8 +136,10 @@ func update(delta: float, speed: float, forward: float, sideways: float, facing:
 		limbs.lean_forward *= 1.0 - own
 		limbs.lean_side *= 1.0 - own
 	if (HardShot.is_one(_a.action) or SlideTackle.playing(_a) or _a.clip == SidePass.CLIP and _a.action == "pass") and _model.keeps(_a.clip, "own_arms"):
-		limbs.lean_forward *= 1.0 - _model.action_weight
-		limbs.lean_side *= 1.0 - _model.action_weight
+		# From its first picture on, not by the weight the movement before had (a control on the run): one picture later his hips would jump.
+		var holds := _model.action_weight if _model.started == _a.started else 1.0
+		limbs.lean_forward *= 1.0 - holds
+		limbs.lean_side *= 1.0 - holds
 	limbs.lean_forward = lerpf(limbs.lean_forward, deg_to_rad(_cut.lean_forward), _cut.amount)
 	limbs.lean_side = lerpf(limbs.lean_side, deg_to_rad(_cut.lean_side), _cut.amount)
 	if GetUp.playing(_a):
@@ -324,7 +326,8 @@ func _follow_way(delta: float, facing: Vector3) -> float:
 	if _a.lead > 0.0 and _a.action_time < _a.lead:
 		# He faces the ball when he plays it.
 		seconds = clampf((_a.lead - _a.action_time) * 0.8, 0.05, seconds)
-	var at := Vector3(0.0, _way, 0.0)
+	# What KickStance has already taken away is not followed as well, or his body would swing the other way and back.
+	var at := Vector3(0.0, _way - _stance.kept, 0.0)
 	return _turns.follow(delta, at, _turns.jumps(delta, at, _way_jump) and not _a.action.begins_with("celebrate") and not GetUp.playing(_a), seconds, INF).y
 
 
