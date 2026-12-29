@@ -451,13 +451,20 @@ func use_model_body(human: String = "") -> bool:
 	var model := ModelBody.new()
 	if human.is_empty():
 		human = model_scene()
-	if not model.build(_body, float(Config.get_value("body", "reference_height", 1.75)), human):
+	if not model.build(_body, float(Config.get_value("body", "reference_height", 1.75)), human, _first_step()):
 		return false
 	$Body/Pose.visible = false
 	_animator.model = model
 	if profile != null:
 		_apply_look()
 	return true
+
+
+## Where in his stride he begins: another place for each man on the pitch (they do not run in step), the same one each time
+## the same match is played.
+func _first_step() -> float:
+	var side := team.index * team.players.size() if team != null else 0
+	return fposmod((side + slot_index) * float(Config.get_value("body", "first_step_apart", 0.37)), 1.0)
 
 
 func reset_to(ground_position: Vector3, facing: Vector3) -> void:
