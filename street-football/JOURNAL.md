@@ -19,6 +19,15 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
+### 2026-12-29 (8): the pack of five corrections (branch `claude/corrections-pack`, on 0.9.21; not joined, no APK)
+- The user listed five points on a call after playing 0.9.21, and launched them together at 17:26: "Merci de lancer le pack maintenant". Films before and after first; it joins only on his yes.
+- 1. **CLEAR in our half** also for a ball nobody has; TACKLE while an opponent has it; no flicker on the halfway line (`touch-controls-and-hud.md`).
+- 2. **The snow**: it never leaves during a match (two whole matches looked at). The choice of the court was only in memory: when the phone closed the game, the next match began on the first court. Kept now (`snow-court.md`). That the phone had closed the game is our conclusion.
+- 3. **First control by man**: directed for the winger and Kandere, heavy for every defender, everybody else as before (`passing-and-receiving.md`).
+- 4. **Defence in zones** after a study of five coaching sources: one man at the ball, the others close a zone; both sides (`defending.md`). Runs in which three men come at him: 10 to 23 % before, 0 to 2 % now; goals a match about as before on easy, normal and hard.
+- 5. **Long pass of an expert**, Kandere only ("Seulement le meneur"): 42 m, exactly in the run of the man the bar picks, a full swing (`passing-and-receiving.md`).
+- Left out on his word: the long shot from the centre circle (he decides later). `claude/natural-turns` is not in it; the two merge without a conflict.
+
 ### 2026-12-29 (7): version 0.9.21 (code 30), APK asked for by the user (branch `claude/next-version`)
 - The user, 09:54: "tu ne lances pas l'APK jusqu'à ce que tu finalises cette correction"; 09:59: "Tu le mets dans le jeu directement, une fois que tu finalises, pour que tu puisses automatiquement lancer la génération d'APK". The correction is the entry below.
 - New since 0.9.20, each in its own entry: the calmer play, the warm-up, his two ways of getting back up, the faster game, five joints in the back, no hand that jumps in his side passes, the detailed defender and winger, the goal celebration from near, who has passed watches his ball.
