@@ -34,7 +34,7 @@ func _ready() -> void:
 			"take": _take = parts[1] == "1"
 			"buttons": _buttons = parts[1] == "1"
 	_rng.seed = _seed
-	var counts := {"behind": 0, "lost": 0, "frames": 0, "worst": 0.0}
+	var counts := {"behind": 0, "lost": 0, "frames": 0, "worst": 0.0, "far": 0, "near": 0.0}
 	var kinds := {}
 	for t in range(_trials):
 		var r := _trial(t)
@@ -42,10 +42,14 @@ func _ready() -> void:
 		counts["lost"] += r["lost"]
 		counts["frames"] += r["frames"]
 		counts["worst"] = maxf(counts["worst"], r["worst"])
+		counts["far"] += r["far"]
+		counts["near"] += r["near"]
 		for k: String in r["kinds"]:
 			kinds[k] = int(kinds.get(k, 0)) + int(r["kinds"][k])
 	print("STRESS %d trials, %.0f s with the ball: left behind %d times, lost alone %d times, worst %.2f m behind" % [
 		_trials, counts["frames"] * DT, counts["behind"], counts["lost"], counts["worst"]])
+	print("STRESS ball %.3f m from him on average, exposed (dribble_exposed_distance) %.2f%% of the time" % [
+		counts["near"] / maxf(1.0, counts["frames"]), 100.0 * counts["far"] / maxf(1.0, counts["frames"])])
 	for k: String in kinds:
 		print("STRESS when: %s %d" % [k, kinds[k]])
 	print("STRESS DONE")
@@ -79,7 +83,7 @@ func _trial(index: int) -> Dictionary:
 	var sprint := false
 	var segment := 0.0
 	var behind_run := 0
-	var result := {"behind": 0, "lost": 0, "frames": 0, "worst": 0.0, "kinds": {}}
+	var result := {"behind": 0, "lost": 0, "frames": 0, "worst": 0.0, "kinds": {}, "far": 0, "near": 0.0}
 	if _take:
 		return _take_trial(index, player, ctx, result)
 	var last_kind := "straight"
@@ -136,6 +140,9 @@ func _trial(index: int) -> Dictionary:
 				print("STRESS lost trial %d frame %d (%s, %.2f s after the change)" % [index, i, last_kind, since_change])
 			break
 		result["frames"] += 1
+		var away := player.flat_distance_to(ctx.ball.position)
+		result["near"] += away
+		result["far"] += 1 if away > float(Config.get_value("player", "dribble_exposed_distance", 0.8)) else 0
 		if index == _trace:
 			var tb := Steering.flat(ctx.ball.position - player.position)
 			print("TRACE %d stick=(%.2f,%.2f)%s v=(%.2f,%.2f) |v|=%.2f ball_rel=(%.2f,%.2f) dist=%.2f ballv=(%.2f,%.2f) windup=%.2f timer=%.2f sprint_touch=%s" % [i, stick.x, stick.z, " S" if sprint else "", player.motion.velocity.x, player.motion.velocity.z, Steering.flat(player.motion.velocity).length(), tb.x, tb.z, tb.length(), ctx.ball.velocity.x, ctx.ball.velocity.z, player.handling.dribbling._windup, player.handling.dribbling._touch_timer, player.handling.dribbling.sprint_touch])

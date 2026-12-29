@@ -46,6 +46,8 @@
 	"round_aside": 0.34,
 	"round_fastest": 4.0,
 	"round_lost": 1.1,
+	"round_on_his_way": 0.9,
+	"round_takes_on": 0.25,
 	"round_other_way_degrees": 40.0,
 	"reception_air_bend": 1.45,
 	"knock_on_speed_factor": 1.0,

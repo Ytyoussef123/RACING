@@ -53,6 +53,8 @@ var foot_inside: Vector3 = Vector3.ZERO
 var foot_open: float = 0.0
 ## The sole is on top of the ball.
 var foot_on_top: bool = false
+## It lies flat on it, as high as the ball is: he rolls it (BallRound).
+var foot_rolls: bool = false
 ## The top of the foot is under the ball.
 var foot_under: bool = false
 ## The other foot, standing beside the ball (world, on the ground), how much (0..1).
@@ -311,6 +313,8 @@ func place(delta: float, locals: Array[Quaternion], hips_at: Vector3) -> void:
 				planter.reset()
 			_stand_was = stand_weight
 		if foot_weight > 0.001 and (foot_side < 0.0) == (i == 0):
+			if foot_rolls:
+				foot = _flat(foot, _s.get_bone_global_rest(leg[2]).basis.orthonormalized(), foot_weight)
 			if not foot_follows:
 				_foot_away = _ankle_at_ball(to_world, foot * _origin[leg[3]], unit) - goal
 			# Over the ground, there and back.
@@ -505,6 +509,8 @@ func _place_hands(locals: Array[Quaternion], chest: Basis, chest_at: Vector3, to
 func _ankle_at_ball(to_world: Transform3D, toe_from_ankle: Vector3, unit: float) -> Vector3:
 	var ahead := Vector3(to_world.basis.z.x, 0.0, to_world.basis.z.z).normalized()
 	var way := (to_world.basis * toe_from_ankle)
+	if foot_rolls:
+		return foot_goal - Vector3(way.x, 0.0, way.z) * _sole_rolls_share + Vector3.UP * (_ball_radius + _toe_rest * unit - way.y)
 	if foot_on_top:
 		return foot_goal - Vector3(way.x, 0.0, way.z) * 0.7 + Vector3.UP * _reach_sole_height
 	if foot_under:
@@ -513,7 +519,7 @@ func _ankle_at_ball(to_world: Transform3D, toe_from_ankle: Vector3, unit: float)
 		return below
 	if foot_inside != Vector3.ZERO:
 		# The middle of the foot, square behind the ball.
-		var square := foot_goal - foot_inside * _reach_inside_gap - way * _reach_inside_share
+		var square := foot_goal - foot_inside * lerpf(_reach_inside_gap, _pivot_inside_gap, pivots) - way * _reach_inside_share
 		square.y = maxf(square.y, _ankle_rest * unit)
 		return square
 	var goal := foot_goal - ahead * _reach_ball_gap - way * _reach_foot_share
@@ -555,6 +561,9 @@ var _reach_inside_gap: float = _n("reach_inside_gap", 0.15)
 var _reach_inside_share: float = _n("reach_inside_share", 0.45)
 var _reach_near_enough: float = _n("reach_near_enough", 0.6)
 var _reach_over_ground: float = _n("reach_over_ground", 0.035)
+var _pivot_inside_gap: float = _n("pivot_inside_gap", 0.17)
+var _sole_rolls_share: float = _n("sole_rolls_share", 0.85)
+var _ball_radius: float = float(Config.get_value("ball", "radius", 0.11))
 var _reach_sole_height: float = _n("reach_sole_height", 0.2)
 var _reach_step_lift: float = _n("reach_step_lift", 0.06)
 var _reach_too_near: float = _n("reach_too_near", 0.35)

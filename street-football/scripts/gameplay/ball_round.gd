@@ -32,6 +32,9 @@ func starts(player: Player, to_ball: Vector3, dir: Vector3) -> bool:
 	var spot := player.motion.spot
 	if spot.slow < 0.5 or to_ball.length() > _n("round_reach", 0.8):
 		return false
+	# On his way there already: his next step pushes it on.
+	if player.motion.velocity.dot(dir) > _n("round_on_his_way", 0.9):
+		return false
 	var left := spot.left if spot.left != 0.0 else player.motion.facing.signed_angle_to(dir, Vector3.UP)
 	if absf(left) < deg_to_rad(_n("round_from_degrees", 50.0)):
 		return false
@@ -51,8 +54,13 @@ func starts(player: Player, to_ball: Vector3, dir: Vector3) -> bool:
 
 
 ## False when it is over: he wants to go another way, a kick waits, the ball is gone, or it lies in front of him.
-func goes_on(player: Player, dir: Vector3, dist: float, kick_waiting: bool) -> bool:
-	if kick_waiting or dist > _n("round_lost", 1.1) or _time >= _wait + _rolls:
+func goes_on(player: Player, ball: BallPhysics, dir: Vector3, kick_waiting: bool) -> bool:
+	var to_ball := Steering.flat(ball.position - player.position)
+	if kick_waiting or to_ball.length() > _n("round_lost", 1.1) or _time >= _wait + _rolls:
+		return false
+	# Played, and he is about to run past it: his next step takes it on.
+	var gains := (player.motion.velocity - Steering.flat(ball.velocity)).dot(dir)
+	if kind == 1 and _time > _wait and gains > 0.0 and to_ball.dot(dir) < _n("round_takes_on", 0.25):
 		return false
 	# On its way there still, his foot plays it where he wants to go now.
 	return _time < _wait and kind == 1 or dir.dot(_dir) > cos(deg_to_rad(_n("round_other_way_degrees", 40.0)))
@@ -75,9 +83,10 @@ func step(player: Player, ball: BallPhysics, delta: float, dir: Vector3, far: fl
 	if kind == 1:
 		if before >= _wait:
 			return false
-		# Where he will be when he sets off: he brakes, then gathers speed as he comes round.
+		# Where he will be when he sets off: he brakes, but not what takes him there already, and gathers speed as he comes round.
 		var speed := Steering.flat(player.motion.velocity)
-		var there := speed * speed.length() * 0.5 / maxf(1.0, _cfg("deceleration", 11.0)) + dir * (ahead + _n("round_sets_off", 0.2))
+		var there := speed * speed.length() * 0.5 / maxf(1.0, _cfg("deceleration", 11.0)) + dir * (ahead + _n("round_sets_off", 0.2)) \
+			+ dir * maxf(0.0, speed.dot(dir)) * _rolls
 		var travel := there - from
 		# It dies there and waits for him.
 		var friction := _cfg("dribble_ball_friction", 3.0) + float(Config.get_value("ball", "rolling_friction", 1.6))

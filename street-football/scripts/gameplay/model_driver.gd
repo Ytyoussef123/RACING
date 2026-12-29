@@ -419,6 +419,7 @@ func _reach_for_ball() -> void:
 	limbs.foot_weight = 0.0
 	limbs.hands_weight = 0.0
 	limbs.foot_on_top = false
+	limbs.foot_rolls = false
 	limbs.foot_follows = false
 	limbs.foot_lands = false
 	limbs.foot_rises = false
@@ -607,6 +608,7 @@ func _sole_rolls(limbs: LimbPlacer) -> void:
 		else 1.0 - smoothstep(0.0, _sole_out_seconds, _a.sole_time - ends)
 	limbs.foot_side = _a.sole_side
 	limbs.foot_on_top = true
+	limbs.foot_rolls = true
 	limbs.foot_inside = Vector3.ZERO
 	if _a.sole_time < ends:
 		limbs.foot_goal = _a.ball_at

@@ -95,6 +95,11 @@ func update(speed: float, asked: bool) -> void:
 		spin = 0.0
 
 
+## Seconds before he sets off the way he wants to go, `away` radians from the way he looks.
+func waits(away: float) -> float:
+	return seconds(maxf(0.0, absf(away) - _free)) * slow
+
+
 ## Seconds a turn of `angle` radians takes from standing still, for a player with these stats.
 func seconds(angle: float, mult: float = 1.0) -> float:
 	var up := _fastest * mult / (_gathers * mult)

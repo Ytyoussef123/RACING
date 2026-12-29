@@ -126,7 +126,7 @@ func update(player: Player, ctx: MatchContext, delta: float, kick_waiting: bool,
 	_slow_ball(ball, delta, _cfg("dribble_ball_friction", 3.0) + _check_friction(player, ball, to_ball, dir, mode, kick_waiting or charging))
 	_touch_timer = maxf(0.0, _touch_timer - delta)
 	if _round.active():
-		if _round.goes_on(player, dir, dist, kick_waiting):
+		if _round.goes_on(player, ball, dir, kick_waiting):
 			if _round.step(player, ball, delta, dir, player.stat("dribble_touch_extra_mult", 1.0)):
 				_long_touch = false
 				sprint_touch = false
@@ -384,6 +384,9 @@ func _turn_touch(player: Player, ctx: MatchContext, to_ball: Vector3, move: Vect
 	var change := target_vel - player_vel
 	var braking := change.project(player_vel.normalized()) if player_vel.length() > 0.1 else change
 	var whole := maxf(time, (braking.length() + (change - braking).length()) / maxf(1.0, _cfg("deceleration", 14.0)))
+	# Turning on the spot he sets off when he has come round, not before.
+	var waits := player.motion.spot.waits(player.motion.facing.angle_to(dir))
+	whole += waits
 	# The ball meets him during the turn, not at the end of it: it stays near the place where he turns.
 	time = clampf(whole * _cfg("dribble_turn_meet_share", 0.55), time, _cfg("dribble_turn_touch_time_max", 0.55))
 	var player_moves := player_vel * time + change / whole * time * time * 0.5
@@ -396,6 +399,8 @@ func _turn_touch(player: Player, ctx: MatchContext, to_ball: Vector3, move: Vect
 		if distance < friction * time * time * 0.5:
 			# A short way: the ball dies there and waits for him.
 			speed = sqrt(2.0 * friction * distance)
+		# So it does when he has to come round first.
+		speed = lerpf(speed, minf(speed, sqrt(2.0 * friction * distance)), clampf(waits / _cfg("dribble_turn_touch_time", 0.3), 0.0, 1.0))
 		speed = minf(speed, _cfg("dribble_turn_touch_max_speed", 9.0))
 		ball.velocity.x = travel.x / distance * speed
 		ball.velocity.z = travel.z / distance * speed
