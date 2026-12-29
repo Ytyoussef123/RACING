@@ -10,8 +10,11 @@ extends RefCounted
 ## roughly the way he goes: a stop, a walk or a turn brake as always.
 static func braking(player: Player, dribbling: bool) -> float:
 	var intent := player.intent
+	if player.ai.watch.active and not player.selected and not player.ball_in_hands and player.stun_timer <= 0.0:
+		# He slows down out of his pass, he does not brake (PassWatch).
+		return player.ai.watch.slowing
 	var on_ball := player.selected and (dribbling or player.handling.just_kicked())
-	if not (on_ball or (player.ai.passed_running and not player.selected)) or player.ball_in_hands or intent.walk or player.stun_timer > 0.0:
+	if not on_ball or player.ball_in_hands or intent.walk or player.stun_timer > 0.0:
 		return 0.0
 	var move := Steering.flat(intent.move)
 	var speed := Steering.flat(player.motion.velocity)

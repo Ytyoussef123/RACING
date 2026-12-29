@@ -308,32 +308,86 @@ func _test_press_loose_ball() -> void:
 		"distance=%.2f" % player.flat_distance_to(_ctx.ball.position))
 
 
-## After his pass a player stops a moment facing the ball, then jogs (no sprint) before running
-## again; the other side winning the ball ends it.
-func _test_after_pass() -> void:
+## A pass of the midfielder (home, attacks +x) running at `run`, the ball leaving at `ball`; his job then asks for `wanted`, a sprint.
+## Stepped until `seconds`; returns the most his body looked away from the ball after `from` seconds (degrees), his fastest
+## then (m/s), and how far he went along +x.
+func _watch(run: Vector3, ball: Vector3, wanted: Vector3, seconds: float, from: float = 0.6) -> Dictionary:
 	_attack_setup()
 	var passer := _home.players[2]
+	passer.motion.velocity = run
+	passer.motion.facing = run.normalized() if run.length() > 0.5 else Vector3.RIGHT
+	_ctx.ball.velocity = ball
 	_ctx.possession.kicked(passer, _home.players[3], _ctx.ball, "pass")
-	AfterPass.start(passer)
+	AfterPass.start(passer, _ctx)
+	var seen := {"away": 0.0, "fast": 0.0, "slides": 0.0, "went": -passer.position.x, "man": passer}
+	for i in range(int(seconds * 60.0)):
+		_ctx.ball.position += ball * DT
+		_step_after(passer, wanted)
+		if i * DT < from:
+			continue
+		var to := Steering.flat(_ctx.ball.position - passer.position)
+		seen["away"] = maxf(seen["away"], rad_to_deg(passer.motion.facing.angle_to(to)))
+		seen["fast"] = maxf(seen["fast"], passer.motion.velocity.length())
+	seen["went"] += passer.position.x
+	return seen
+
+
+func _step_after(passer: Player, wanted: Vector3) -> PlayerIntent:
 	var intent := PlayerIntent.new()
-	intent.move = Vector3.LEFT
-	intent.sprint = true
+	intent.move = wanted
+	intent.sprint = wanted != Vector3.ZERO
 	AfterPass.adjust(passer, intent, DT, _ctx)
-	_check("after pass: he stops a moment, facing the ball", intent.move == Vector3.ZERO and not intent.sprint
-		and intent.face.length() > 0.1)
-	passer.ai.after_pass = 0.5
-	intent = PlayerIntent.new()
-	intent.move = Vector3.LEFT
-	intent.sprint = true
-	AfterPass.adjust(passer, intent, DT, _ctx)
-	_check("after pass: then he jogs, backward facing the ball when going away from it", not intent.sprint
-		and intent.move.length() < 0.75 and intent.move.length() > 0.5 and intent.face.x > 0.0, "move=%s face=%s" % [intent.move, intent.face])
+	passer.intent = intent
+	passer.move(DT, _ctx.court, false)
+	return intent
+
+
+## While his pass or cross travels he walks or jogs, turned to it (PassWatch); then he runs where he likes; the other side
+## winning the ball ends it at once (user, 2026-12-29).
+func _test_after_pass() -> void:
+	var ball := Vector3(3.0, 0.0, 9.0)
+	var across := _watch(Vector3(4.0, 0.0, 0.0), ball, Vector3.RIGHT, 1.2)
+	_check("after pass: running on, he turns to the ball he has sent to the side, and slows to a jog", across["away"] < 62.0 and across["fast"] < 2.9
+		and across["went"] > 1.5, "%.0f degrees away, %.1f m/s, went %.1f m" % [across["away"], across["fast"], across["went"]])
+	var off := _watch(Vector3(4.0, 0.0, 0.0), ball, Vector3(-0.7, 0.0, -0.7), 1.6)
+	_check("after pass: his place is behind him: a few steps back, never his back to the ball", off["away"] < 62.0 and off["fast"] < 1.8,
+		"%.0f degrees away, %.1f m/s" % [off["away"], off["fast"]])
+	var back := _watch(Vector3(4.0, 0.0, 0.0), Vector3(-9.0, 0.0, 2.0), Vector3.RIGHT, 1.6, 0.95)
+	_check("after pass: a ball played back: he stops, turns to it and waits, he does not run up the court", back["away"] < 62.0 and back["fast"] < 0.8,
+		"%.0f degrees away, %.1f m/s" % [back["away"], back["fast"]])
+	var stands := _watch(Vector3.ZERO, ball, Vector3.ZERO, 1.0)
+	_check("after pass: nowhere to go, he stands and looks at it", stands["away"] < 15.0 and stands["fast"] < 0.1)
+	# A long cross: he watches it to the end. A run forward asked meanwhile waits for it.
+	var cross := _watch(Vector3(4.0, 0.0, 0.0), Vector3(3.0, 0.0, 6.0), Vector3.RIGHT, 2.2)
+	var passer: Player = cross["man"]
+	_check("after pass: a cross of two seconds is watched to the end", passer.ai.watch.active and cross["away"] < 62.0 and cross["fast"] < 2.9)
+	passer.ai.go_left = 1.0
+	_step_after(passer, Vector3.RIGHT)
+	_check("after pass: a give-and-go waits for the ball to arrive", passer.ai.go_left > 0.99)
+	# His teammate has it: he runs where he likes, the other way too, and comes round first.
+	_ctx.possession.take(_home.players[3], _ctx.ball)
+	var from := passer.position
+	var twist := 0.0
+	for i in range(60):
+		_step_after(passer, Vector3.LEFT)
+		twist = maxf(twist, absf(passer.motion.turn_rate))
+	_check("after pass: the ball has arrived, he is free at once and runs off the other way", not passer.ai.watch.active
+		and passer.position.x < from.x - 2.0 and passer.motion.facing.x < -0.95, "went %.1f m" % (from.x - passer.position.x))
+	_check("after pass: he comes round without a snap", twist < deg_to_rad(430.0), "%.0f degrees a second" % rad_to_deg(twist))
+	# A short pass: no sprint before the calm moment is over, a run is fine.
+	passer = _watch(Vector3.ZERO, ball, Vector3.RIGHT, 0.5)["man"]
+	_ctx.possession.take(_home.players[3], _ctx.ball)
+	var intent := _step_after(passer, Vector3.RIGHT)
+	_check("after pass: a short pass has arrived: he runs, he does not sprint yet", not intent.sprint and not passer.ai.watch.active and passer.ai.after_pass > 0.5)
+	# The other side has it, or has touched it: he reacts at once.
+	passer = _watch(Vector3.ZERO, ball, Vector3.RIGHT, 0.4)["man"]
 	_ctx.possession.take(_away.players[3], _ctx.ball)
-	intent = PlayerIntent.new()
-	intent.move = Vector3.LEFT
-	intent.sprint = true
-	AfterPass.adjust(passer, intent, DT, _ctx)
-	_check("after pass: the other side winning the ball ends it", intent.sprint and passer.ai.after_pass <= 0.0)
+	intent = _step_after(passer, Vector3.LEFT)
+	_check("after pass: the other side winning the ball ends it at once", intent.sprint and intent.move.x < -0.9 and intent.face == Vector3.ZERO)
+	passer = _watch(Vector3.ZERO, ball, Vector3.RIGHT, 0.4)["man"]
+	_ctx.possession.touched(_away.players[3])
+	intent = _step_after(passer, Vector3.LEFT)
+	_check("after pass: so does an opponent who touches it", intent.move.x < -0.9 and intent.face == Vector3.ZERO and not passer.ai.watch.active)
 
 
 func _test_brains_run() -> void:

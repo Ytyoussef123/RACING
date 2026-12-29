@@ -199,7 +199,7 @@ static func kick(handling: BallHandling, player: Player, ctx: MatchContext, kick
 	player.ghost_timer = maxf(player.ghost_timer, _cfg("kick_pass_through_seconds", 0.15))
 	handling.after_kick()
 	if kind == "pass" and not player.is_keeper:
-		AfterPass.start(player)
+		AfterPass.start(player, ctx)
 
 
 ## The movement played when no swing was started before (KickSwing): first-time kicks, and the

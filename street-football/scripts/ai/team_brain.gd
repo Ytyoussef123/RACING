@@ -77,7 +77,8 @@ func update(delta: float, ctx: MatchContext, human_player: Player) -> void:
 		p.intent = _keep_running(p) if late and not p.is_keeper else _intent_for(p, delta, ctx)
 		if not p.is_keeper:
 			AfterPass.adjust(p, p.intent, delta, ctx)
-			SteadyRun.apply(p, p.intent, delta)
+			if not p.ai.watch.active:
+				SteadyRun.apply(p, p.intent, delta)
 
 
 ## True for pass_reaction seconds after a pass of the other side, until somebody has the ball.

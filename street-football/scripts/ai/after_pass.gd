@@ -1,46 +1,46 @@
 class_name AfterPass
 extends RefCounted
-## What a player does just after his pass (AI players, and the human's player once the control has
-## gone to the receiver): he slows down for a moment looking at the ball, then jogs to his next place
-## (backward, still facing the ball, when that place is behind him; forward otherwise), and only
-## then runs again. A give-and-go or a run in behind starts right after the short stop, at running
-## pace (no sprint) until the jog time is over.
-## The other side winning the ball ends it at once. Numbers: data/config/ai.json (after_pass_*).
+## What a player does after his pass or cross (AI players, and the human's player once the control has gone to the
+## receiver): as long as the ball travels he walks or jogs, turned to where he sent it (PassWatch). Once a teammate has
+## it he runs where he likes, without sprinting until the calm moment after his pass is over (after_pass_* seconds since
+## the kick). The other side winning the ball ends it at once.
+## Numbers: data/config/ai.json (after_pass_*, watch_pass_*).
 
 
 ## Called when `player` has just passed the ball.
-static func start(player: Player) -> void:
-	player.ai.passed_running = RunOn.running(player)
+static func start(player: Player, ctx: MatchContext) -> void:
 	player.ai.after_pass = Steering.num("after_pass_settle_seconds", 0.25) + Steering.num("after_pass_jog_seconds", 1.2)
+	player.ai.watch.begin(player, ctx)
 
 
 static func adjust(player: Player, intent: PlayerIntent, delta: float, ctx: MatchContext) -> void:
 	var state := player.ai
-	if state.after_pass <= 0.0:
-		state.passed_running = false
-		return
-	state.after_pass -= delta
-	var holder := ctx.possession.holder
-	if holder == player or (holder != null and holder.team != player.team):
-		state.after_pass = 0.0
-		state.passed_running = false
-		return
-	var to_ball := Steering.flat(ctx.ball.position - player.position)
-	if state.after_pass > Steering.num("after_pass_jog_seconds", 1.2):
-		# The steps that carry him on after the kick, slower and slower.
-		var run := Steering.flat(player.motion.velocity)
-		var carry := Steering.num("after_pass_carry_run", 0.8) if state.passed_running else Steering.num("after_pass_carry", 0.35)
-		intent.move = run.normalized() * carry if run.length() > 1.0 else Vector3.ZERO
-		intent.sprint = false
-		if state.passed_running:
-			# The person's pass on the run: he runs on out of it, only his head follows the ball.
+	state.after_pass = maxf(0.0, state.after_pass - delta)
+	if state.watch.active:
+		if state.watch.goes_on(player, ctx):
+			state.watch.adjust(player, intent, delta, ctx)
+			# A give-and-go or a run in behind waits for the ball to arrive.
+			state.go_left += delta if state.go_left > 0.0 else 0.0
+			state.run_left += delta if state.run_left > 0.0 else 0.0
 			return
-		intent.face = to_ball
-		return
-	intent.sprint = false
-	# A give-and-go or a run in behind: at running pace first, the sprint comes after.
-	if state.run_left > 0.0 or state.go_left > 0.0:
-		return
-	intent.move = intent.move.limit_length(Steering.num("after_pass_jog_speed", 0.7))
-	if intent.move.dot(to_ball) < 0.0:
-		intent.face = to_ball
+		_free(player, ctx)
+	var holder := ctx.possession.holder
+	if holder == player or (holder != null and holder.team != player.team) or ctx.possession.pass_target == player:
+		state.after_pass = 0.0
+		state.watch.stop()
+	if state.after_pass > 0.0:
+		intent.sprint = false
+	if state.watch.leaving > 0.0:
+		state.watch.come_round(intent, delta)
+
+
+## The ball has arrived: at a walk he may go any way at once, at a run he bends it (SteadyRun).
+static func _free(player: Player, ctx: MatchContext) -> void:
+	var holder := ctx.possession.holder
+	if holder != null and holder != player and holder.team == player.team:
+		player.ai.watch.leave()
+	else:
+		player.ai.watch.stop()
+	var run := Steering.flat(player.motion.velocity)
+	player.ai.heading = run.normalized() if run.length() > Steering.num("watch_pass_free_speed", 2.2) else Vector3.ZERO
+	player.ai.sprinting = false
