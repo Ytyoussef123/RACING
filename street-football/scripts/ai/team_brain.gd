@@ -227,10 +227,10 @@ func _second_presser(ctx: MatchContext, human_player: Player) -> Player:
 ## man each one had, whom he keeps unless another is clearly nearer (mark_keep_bonus).
 func _assign_marks(ctx: MatchContext, human_player: Player, before: Dictionary) -> void:
 	var court := ctx.court
-	var zone := Steering.num("mark_zone_frac", 0.62) if plays.press_left <= 0.0 else 1.0
+	var up_to := Steering.num("mark_zone_frac", 0.62) if plays.press_left <= 0.0 else 1.0
 	var free_opponents: Array[Player] = []
 	for opp in team.opponent.outfield():
-		if opp != ctx.possession.holder and team.to_frac(opp.position.x, court) < zone:
+		if opp != ctx.possession.holder and team.to_frac(opp.position.x, court) < up_to:
 			free_opponents.append(opp)
 	free_opponents.sort_custom(func(a: Player, b: Player) -> bool:
 		if plays.press_left > 0.0:

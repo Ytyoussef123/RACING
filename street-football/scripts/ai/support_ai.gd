@@ -25,7 +25,7 @@ static func intent_for(player: Player, delta: float, ctx: MatchContext, brain: T
 			chase.sprint = true
 		return chase
 	if brain.zone.on:
-		return brain.zone.intent_for(player, delta, ctx)
+		return ZoneRun.intent_for(brain.zone, player, delta, ctx)
 	if player == brain.presser2 and brain.plays.press_left > 0.0:
 		return _double(player, delta, ctx)
 	if player == brain.far_guard:
