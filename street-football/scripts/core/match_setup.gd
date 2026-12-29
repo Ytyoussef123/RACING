@@ -22,8 +22,18 @@ var test_seed: int = 0
 var test_warm_up: bool = false
 
 
+## The court of the next match: the one chosen since the game was opened, else the one chosen the last time (Settings.court).
 func get_court_id() -> String:
-	return court_id if not court_id.is_empty() else str(Config.get_value("match", "default_court", "cage_concrete"))
+	if not court_id.is_empty():
+		return court_id
+	if not test_mode and not Settings.court.is_empty() and SaveGame.court_unlocked(Settings.court):
+		return Settings.court
+	return str(Config.get_value("match", "default_court", "cage_concrete"))
+
+
+func choose_court(id: String) -> void:
+	court_id = id
+	Settings.set_court(id)
 
 
 func get_formation_id() -> String:

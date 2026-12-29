@@ -53,7 +53,7 @@ func _court_tile(court_id: String, group: ButtonGroup) -> PictureTile:
 	if not unlocked and MatchSetup.get_court_id() == court_id:
 		MatchSetup.court_id = ""
 	tile.button_pressed = unlocked and court_id == MatchSetup.get_court_id()
-	tile.pressed.connect(func() -> void: MatchSetup.court_id = court_id)
+	tile.pressed.connect(func() -> void: MatchSetup.choose_court(court_id))
 	return tile
 
 

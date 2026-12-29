@@ -200,6 +200,8 @@ func _test_anchor_presses_near_goal() -> void:
 
 ## Press back with a sheet: two at the ball, never the last man.
 func _test_press_back_without_anchor() -> void:
+	# The marking of before the zones (ai.json zone_sides 0): it still plays while nobody has the ball.
+	ZoneDefence.sides_override = 0
 	var def_p := _role(_home, "DEF")
 	_place([[-17, 0], [-6, 0], [4, 3], [2, 7], [8, -3]],
 		[[17, 0], [11, 1], [7, 7], [6, 2], [3, -5]], _home.players[2])
@@ -212,6 +214,7 @@ func _test_press_back_without_anchor() -> void:
 	_check("press back: it starts", brain.plays.press_left > 0.0)
 	_check("press back: a second player comes, not the last man", brain.presser2 != null
 		and brain.presser2 != def_p and brain.chaser != def_p and brain.presser2 != brain.chaser)
+	ZoneDefence.sides_override = -1
 
 
 ## The wide carrier is pressed: the striker runs to his corner.

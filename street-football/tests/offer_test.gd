@@ -108,6 +108,8 @@ func _test_marker_late() -> void:
 
 
 func _test_cover_leans() -> void:
+	# The marking of before the zones (ai.json zone_sides 0): it still plays while nobody has the ball.
+	ZoneDefence.sides_override = 0
 	_place([[-17, 0], [-7, 0], [-9, 2], [-8, -6], [6, 6]],
 		[[17, 0], [-9, -7], [-6, 6], [-3, 0], [-2, 9]], _away.players[3])
 	_home.brain.update(DT, _ctx, _home.players[4])
@@ -116,3 +118,4 @@ func _test_cover_leans() -> void:
 	var man := brain.cover_man
 	_check("cover: leans toward the opponent nobody marks", man != null and brain.cover != null
 		and SupportAI._cover_spot(brain.cover, man, _ctx).distance_to(man.position) < spot.distance_to(man.position) - 0.5)
+	ZoneDefence.sides_override = -1
