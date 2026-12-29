@@ -19,16 +19,29 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
-### 2026-12-29 (8): the pack of five corrections (branch `claude/corrections-pack`, joined to `claude/next-version`, no APK)
+### 2026-12-29 (10): version 0.9.22 (code 31), APK asked for by the user (branch `claude/next-version`)
+- The user, 22:26: "Generate the APK." and "Yes, added everything.", to the question whether the turns with the ball go in too. `claude/natural-turns` (6b79e57) joined on bbb796a: the version holds the pack of five corrections and the turns with the ball.
+- The APK comes from GitHub without a zip (`actions/upload-artifact@v7`, `archive: false`), under its own name `street-football-0.9.22.apk`: his phone's file app cut the one of 0.9.21 while it took it out of the zip.
+- Not in it: turning without the ball (same fault, nobody has corrected it yet).
+
+### 2026-12-29 (9): the pack of five corrections (branch `claude/corrections-pack`, joined to `claude/next-version`, no APK)
 - The user listed five points on a call after playing 0.9.21, and launched them together at 17:26: "Merci de lancer le pack maintenant". Films before and after first; sent at 20:12, his "Oui" to all five at 21:00: joined.
 - 1. **CLEAR in our half** also for a ball nobody has; TACKLE while an opponent has it; no flicker on the halfway line (`touch-controls-and-hud.md`).
 - 2. **The snow**: it never leaves during a match (two whole matches looked at). The choice of the court was only in memory: when the phone closed the game, the next match began on the first court. Kept now (`snow-court.md`). That the phone had closed the game is our conclusion.
 - 3. **First control by man**: directed for the winger and Kandere, heavy for every defender, everybody else as before (`passing-and-receiving.md`).
 - 4. **Defence in zones** after a study of five coaching sources: one man at the ball, the others close a zone; both sides (`defending.md`). Runs in which three men come at him: 10 to 23 % before, 0 to 5 % now; the same 75 moments of real matches played again: three at once 5.3 s before, 1.8 s now, two at once 46 s, 14 s; goals a match about as before on easy, normal and hard.
 - 5. **Long pass of an expert**, Kandere only ("Seulement le meneur"): 42 m, exactly in the run of the man the bar picks, a full swing (`passing-and-receiving.md`).
-- Left out on his word: the long shot from the centre circle (he decides later). `claude/natural-turns` is not in it (it waits for his own yes); the two merge but for one line (the seed of `body_crew_test`) and their suites pass together.
+- Left out on his word: the long shot from the centre circle (he decides later). `claude/natural-turns` is not in it (joined after it, see the entry above).
 - Found while looking at our own films and suites, corrected: a defender who stopped after side steps stood up in one picture, his hips 26 cm higher (`ModelBody.advance`, `_side_run`: older than this pack, met more often now that men wait in a zone); the expert's ball flew over his man when the finger stayed too long (`long_catch_share` 0.25 to 0.45); CLEAR stayed on the button while the ball was already far in their half.
 - Seen, left as it is: about one match in fourteen has a jump of the hips of 9 to 12 m/s in one picture while a man looks after his pass (a side pass he ends walking backward; a man who runs into the wall), as before the pack; a hand moves by 0.26 m in one picture when a side pass begins in the middle of a turn on the run (seeds 77 and 124 of `side_pass_play_test`, same in 0.9.21).
+
+### 2026-12-29 (8): turning on the spot with the ball (branch `claude/natural-turns`, on 0.9.21; joined on the user's yes of 22:26)
+- The user, 13:39, after 0.9.21: "It's looking better, but... when the player he turns on his place is not natural. It's so quick... When I have the ball... and I want to turn into the left, to the right, really is too quick"; "send me the video before after".
+- Audit: 450 degrees/s from the first picture to the last (a quarter turn in 0.17 to 0.2 s), hips first and head last, running sideways while his body still looks the other way, the ball gone before a foot is on it. The one slow turn with the ball in his UFL video: about twice as long.
+- Now: `SpotTurn` (the turn gathers speed and dies out, he sets off as he comes round), `BallRound` (inside of the foot across, or the sole rolls it back in a half turn), eyes, shoulders, hips, feet. A quarter turn about 0.3 s, a half turn about 0.5 s. At a sprint nothing changes.
+- Found by our own checks and corrected: the ball left behind twice as often in the first version, a sole 8 cm inside the ball, a foot that jumped as the legs passed (`LegsApart`, everywhere in the game).
+- What it costs him: from standing he is on his way 0.15 s later after a quarter turn, 0.3 s after a half turn. A pass or a shot does not wait. Balls lost in 12 matches: as before.
+- Not changed: turning without the ball (same fault). `spot_turn_test`, 44 suites.
 
 ### 2026-12-29 (7): version 0.9.21 (code 30), APK asked for by the user (branch `claude/next-version`)
 - The user, 09:54: "tu ne lances pas l'APK jusqu'à ce que tu finalises cette correction"; 09:59: "Tu le mets dans le jeu directement, une fois que tu finalises, pour que tu puisses automatiquement lancer la génération d'APK". The correction is the entry below.

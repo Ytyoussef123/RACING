@@ -10,7 +10,8 @@ const LOOKS := 7
 var _s: Skeleton3D
 ## Knees and ankles from his hips at the last picture, before this moved them.
 var _was: Array[Vector3] = []
-## Which side of the right leg the left one is on (+1 its own), and how far each leg goes out (m).
+## Which side of the right leg the left one is on (+1 its own), and how far each leg goes out (m, below 0 inward): when a leg
+## passes over to the other side of the other one, it goes round softly there too, it does not jump across.
 var _side: float = 1.0
 var _out: Array[float] = [0.0, 0.0]
 
@@ -69,10 +70,10 @@ func finish(delta: float, legs: Array, stands: Array[bool]) -> void:
 	elif not stands[1]:
 		goes = 1
 	for i in range(2):
-		_out[i] = lerpf(_out[i], most if i == goes else 0.0, 1.0 - exp(-_legs_rate * delta))
-		if _out[i] < 0.002:
+		_out[i] = lerpf(_out[i], most * _side if i == goes else 0.0, 1.0 - exp(-_legs_rate * delta))
+		if absf(_out[i]) < 0.002:
 			continue
-		var way := across * _side * (1.0 if i == 0 else -1.0)
+		var way := across * (1.0 if i == 0 else -1.0)
 		var down := (_at(legs[i][2]) - hip[i]).normalized()
 		var turn := Quaternion(down, (down + way.slide(down) * _out[i] / arm).normalized())
 		var thigh: int = legs[i][0]

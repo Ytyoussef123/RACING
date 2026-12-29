@@ -2,10 +2,10 @@ extends "res://tests/speed_lab.gd"
 ## Falls in the middle of the play (GetUp), whatever he was doing: whole matches in which somebody is brought down every half a second,
 ## in a pass, a control, a cut, at a sprint, at the edge of the picture. No joint of a man who is seen changes its speed too much in
 ## one picture. (get_up_test looks at falls from a straight run only: there his hips are over his place and nothing leans.)
-## Run: godot --headless --fixed-fps 60 --path street-football res://tests/falls_in_play_test.tscn
+## Run: godot --headless --fixed-fps 60 --path street-football res://tests/falls_in_play_test.tscn (-- seeds=60,61 for other matches)
 ## Prints the hardest pictures, one line per check and a last line "FALLS IN PLAY TESTS DONE: N failure(s)".
 
-const SEEDS: Array[int] = [21, 24, 33, 35]
+const SEEDS: Array[int] = [21, 24, 35, 46]
 const SECONDS := 17.0
 ## m/s in one picture. The falls made before reach 21, a run or a kick 25; a body that is put elsewhere in one picture, or a hand that
 ## flies to the other side and back, reached 22 to 36.
@@ -21,7 +21,8 @@ var _failures := 0
 
 func _ready() -> void:
 	super()
-	_seeds = SEEDS.duplicate()
+	if not Array(OS.get_cmdline_user_args()).any(func(a: String) -> bool: return a.begins_with("seeds=")):
+		_seeds = SEEDS.duplicate()
 	_falls = 0.5
 	MatchSetup.test_match_seconds = SECONDS
 
@@ -53,14 +54,14 @@ func picture_done() -> void:
 			var worst := 0
 			for i in range(at.size()):
 				worst = i if (speed[i] - was["speed"][i]).length() > (speed[worst] - was["speed"][worst]).length() else worst
-			_hard.append([(speed[worst] - was["speed"][worst]).length(), skeleton.get_bone_name(worst), p._animator.clip, p._animator.action_time, was["did"]])
+			_hard.append([(speed[worst] - was["speed"][worst]).length(), skeleton.get_bone_name(worst), p._animator.clip, p._animator.action_time, was["did"], _seeds[_index]])
 		_men[p] = {"at": at, "speed": speed, "did": was["did"] if gets_up else p._animator.clip if not p._animator.action.is_empty() else "run"}
 
 
 func _report() -> void:
 	_hard.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
 	for k in range(mini(5, _hard.size())):
-		print("FALLS IN PLAY %.1f m/s in one picture: %s, %s after %.2f s, before it: %s" % _hard[k])
+		print("FALLS IN PLAY %.1f m/s in one picture: %s, %s after %.2f s, before it: %s (seed %d)" % _hard[k])
 	_check("many falls were seen", _pictures_seen > 1500, "%d pictures" % _pictures_seen)
 	_check("nothing of him jumps, whatever he was doing", not _hard.is_empty() and _hard[0][0] < JOLT_MOST, "%.1f m/s at most" % (_hard[0][0] if not _hard.is_empty() else INF))
 	print("FALLS IN PLAY TESTS DONE: %d failure(s)" % _failures)
