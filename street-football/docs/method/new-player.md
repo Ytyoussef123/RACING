@@ -61,6 +61,8 @@ jewels stay. Only the sign of a real brand and stains are removed.
    pictures in big pieces, his folds and his shine from the model file. After it only
    `back_joints.py man_N.glb man_N.glb` (five joints in his back; it changes the bones' shares, nothing you see
    standing), and his name in `FIVE` of `tests/back_joints_test.gd`.
+   Then `body_places.py` (no argument): where a teammate's hands lie on him after a goal
+   (`data/config/places.json`); again whenever his shape or his bones change.
    Compare him with his model file: `tools/players/body_parts.py` (each part within 1 cm),
    `tests/player_look.tscn` with `models=<folder>` (file and game side by side in the light of a court) and
    `tests/body_compare.tscn` (same light, front, back, side).

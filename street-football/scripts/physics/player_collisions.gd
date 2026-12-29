@@ -17,6 +17,8 @@ static func resolve(ctx: MatchContext) -> void:
 		var a := players[i]
 		for j in range(i + 1, count):
 			var b := players[j]
+			if a.held and b.held:
+				continue
 			var d := Vector2(b.position.x - a.position.x, b.position.z - a.position.z)
 			var min_dist := a.radius + b.radius
 			var dist := d.length()

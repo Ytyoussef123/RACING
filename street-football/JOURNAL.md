@@ -19,6 +19,18 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
+### 2026-12-29 (5): the goal celebration seen from near, together (branch `claude/goal-celebration`; he saw the films and said "Okay, yes, added it" at 09:53: on `claude/next-version`; no APK)
+- His video of another game, 19:21: "la qualité des fêtes après les buts... c'est comme la réalité vraiment", "smooth et logique"; 22:10 "Yes" to starting on the close celebration, the film first. That game is a model for the feel only: a low camera close to the scorer, then a teammate who takes him in his arms. The movements are ours, posed for this project (`together_poses.py`).
+- Before: 6.4 s from the goal to the kick-off, all from the usual height, and teammates who stop beside the scorer. Now 9 to 10.5 s: the camera comes down in front of him in one move (`CelebrationCamera`), he plays one of the three celebrations of before, then the hug (after the fists and the knees) or three men side by side who jump together (after the leap). A tap skips it (`SkipTap`).
+- How: one clock and one frame for the men who hold each other (`CelebrationGroup`), curved runs that end at the right place at the right moment (`CelebrationRun`), hands laid on the real body of the man they hold (`TogetherHands`, `TogetherRoom`, `places.json`).
+- Found by our own checks and corrected: hands through a chest when they let go, elbows that turned over in one picture, a teammate who jumped 1 m to his place, one who came too early and ran round in circles, nobody who came beside a wall or when they were far, a hand inside the scorer's back, crossed legs hidden behind the others, men who leaned back as they stepped away, a lurch of one picture when somebody joins, an opponent's or a keeper's head filling the picture, feet that slid (now 1 to 6 cm).
+- Looked at from all sides with every scorer, both teams, the six courts; 16 goals of real matches played to the kick-off.
+- Joined on 61bb32f (warm-up, get-ups, faster game, five joints in the back, the detailed defender and winger). Eleven files met, both sides kept; the closer view of before (`close_up_*`) is gone, the nearer view of the warm-up (`opening`) stays.
+  - The hands' places measured again on the ten bodies, `man_1_real` and `man_2_real` now with their own; on the trunk they go with the bone that carries the skin there (`Back1Half` to `Back4Half`).
+  - The bodies are worked out on several cores now: the hands are laid after that. New check in `celebration_test`, in the running match; in the wrong order it fails (77 cm).
+  - Compared with the version of the films, picture by picture: the same places and moments, arms and hands as deep in the clothes as before (up to 7 to 8 cm for a moment), no crossed legs. Hug looked at from four sides with the detailed bodies.
+- Not asked, seen on the way: the fourth outfield player of My Crew wears the plain body of `man_0`, so close up he looks like Kanderé's twin (the work on the other players changes that).
+
 ### 2026-12-29 (4): the detailed defender and winger and the new kits, joined (branch `claude/next-version`; he said "Put them in" at 09:12; no APK)
 - The work of the entry "the defender and the winger with all their detail" below, with five joints in their backs, on 4cfcc0f. No conflict. The film he saw had three joints: standing and from the distance of a match the two cannot be told apart.
 - Looked at again on the joined game: both men getting up from the belly and from the back, the side stretch of the warm-up, arms up, a shot from behind. No fault. 42 suites, each in a new home: 0 failures.

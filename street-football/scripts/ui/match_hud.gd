@@ -61,6 +61,11 @@ func _place_corners() -> void:
 	_formation_button.position = Vector2(_menu_button.position.x - _formation_button.size.x, 0.0)
 
 
+## The buttons at the top: a tap on them is for them alone.
+func corner_buttons() -> Array[Control]:
+	return [_menu_button, _formation_button]
+
+
 ## Shows an already translated text in big letters.
 func show_message(text: String) -> void:
 	_message.text = text

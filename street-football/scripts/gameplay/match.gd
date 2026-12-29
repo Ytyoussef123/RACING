@@ -23,6 +23,7 @@ var _pause_menu: PauseMenu
 var _bench: MatchBench
 ## The goal being celebrated, or null.
 var _celebration: GoalCelebration = null
+var _show: CelebrationShow
 ## Everybody warms up before the first kick-off, or null.
 var _warm_up: WarmUp = null
 var _message_left: float = 0.0
@@ -68,6 +69,8 @@ func _ready() -> void:
 	if not MatchSetup.test_mode:
 		_human = HumanControl.new(ctx.teams[0])
 	_touch.visible = _human != null
+	_show = CelebrationShow.new(_touch)
+	add_child(_show)
 	_hud.pause_pressed.connect(_open_pause)
 	_pause_menu = PAUSE_MENU_SCENE.instantiate()
 	add_child(_pause_menu)
@@ -155,6 +158,8 @@ func _physics_process(delta: float) -> void:
 	if playing:
 		_check_play(event, delta)
 	else:
+		if _celebration != null and _celebration.over():
+			flow.end_stop()
 		_run_pending(flow.tick_stop(delta))
 	_commentator.update(delta)
 	_play_events()
@@ -165,16 +170,19 @@ func _physics_process(delta: float) -> void:
 ## Every picture: the camera, the pass line and the player's tag follow what is drawn (between two steps).
 func _process(delta: float) -> void:
 	var part := Engine.get_physics_interpolation_fraction()
-	_camera.close_up = _celebration != null
 	_camera.opening = _warm_up != null and _warm_up.seen_near()
+	_follow(delta, part)
+	_pass_line.follow(_human.controlled if _human != null and flow.state == MatchFlow.State.PLAYING else null, ctx, delta, part)
+	PlayerTag.update(_hud, _camera, _human.controlled if _human != null and _celebration == null else null, part)
+
+
+func _follow(delta: float, part: float) -> void:
 	if _celebration != null:
-		_camera.follow(delta, _celebration.scorer.shown_position(part), _celebration.scorer.motion.velocity, ctx.court)
+		_camera.follow(delta, _celebration.scorer.shown_position(part), _celebration.scorer.motion.velocity, ctx.court, part)
 	elif _warm_up != null:
 		_camera.follow(delta, _warm_up.looks_at(), Vector3.ZERO, ctx.court)
 	else:
 		_camera.follow(delta, ctx.ball.shown(part), ctx.ball.velocity, ctx.court)
-	_pass_line.follow(_human.controlled if _human != null and flow.state == MatchFlow.State.PLAYING else null, ctx, delta, part)
-	PlayerTag.update(_hud, _camera, _human.controlled if _human != null and _celebration == null else null, part)
 
 
 ## Turns this frame's match events into effects (and, with Sfx, sounds), then clears them.
@@ -223,7 +231,7 @@ func _check_play(event: CourtBounds.Event, delta: float) -> void:
 		_hud.show_message(tr("MSG_GOAL"))
 		Sfx.play("goal_horn")
 		# An own goal is not celebrated.
-		flow.stop(_celebration.seconds() if _celebration != null else float(Config.get_value("match", "goal_message_seconds", 2.0)),
+		flow.stop(float(Config.get_value("celebration", "longest_seconds", 20.0)) if _celebration != null else float(Config.get_value("match", "goal_message_seconds", 2.0)),
 			{"type": "kickoff", "team": scorer.opponent})
 		return
 	if not ctx.foul.is_empty():
@@ -304,6 +312,8 @@ func _whistle() -> void:
 
 func _kick_off(kicking: Team) -> void:
 	var celebrated := _celebration != null
+	if celebrated:
+		_show.end()
 	_celebration = null
 	_hud.hide_message()
 	Sfx.play("whistle_short")
@@ -379,6 +389,7 @@ func _record_goal(scorer_team: Team) -> void:
 		_celebration = GoalCelebration.new(ctx, kicker, str(ways[(_goals.size() + absi(hash(kicker.display_name))) % ways.size()]))
 		if _human != null:
 			_human.controlled.set_selected(false)
+		_show.begin(_celebration, _camera, ctx.court, _hud.corner_buttons())
 		_message_left = float(Config.get_value("celebration", "message_seconds", 2.0))
 	var goal_x := scorer_team.target_goal_x(ctx.court)
 	var colors: Array[Color] = [scorer_team.color, scorer_team.keeper_color, Color.WHITE]

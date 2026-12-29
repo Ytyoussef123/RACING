@@ -191,7 +191,9 @@ func update(delta: float, speed: float, forward: float, sideways: float, facing:
 		var rate := _posture_down_rate if _ready.amount > 0.0 or _a.action in ["pass", "pass_long"] else _posture_tall_rate
 		limbs.posture.tall = move_toward(limbs.posture.tall, 1.0 if still else 0.0, delta * rate)
 	var loose: Array = _cfg.get("plant_free_actions", [])
-	limbs.plant = move_toward(limbs.plant, 0.0 if loose.has(_a.action) and not (SlideTackle.playing(_a) and _slide.stands() or GetUp.playing(_a) and GetUp.stands(_a)) else 1.0, delta * _plant_weight_rate)
+	var part: Array = (_cfg.get("plant_free_parts", {}) as Dictionary).get(_a.action, [])
+	var steps_free := part.size() == 2 and _a.action_time > float(part[0]) and _a.action_time < float(part[1])
+	limbs.plant = move_toward(limbs.plant, 0.0 if steps_free or loose.has(_a.action) and not (SlideTackle.playing(_a) and _slide.stands() or GetUp.playing(_a) and GetUp.stands(_a)) else 1.0, delta * _plant_weight_rate)
 	_reach_for_ball()
 	if _a.touch_time >= 0.0 and (_a.action.is_empty() or _a.action == "cut"):
 		# His foot goes to the ball in a turn: his body stays over it. Leaning away from it on one leg he sat in the air.
@@ -204,7 +206,7 @@ func update(delta: float, speed: float, forward: float, sideways: float, facing:
 	_model.kicking = _a.side if _shape.swinging or _a.striking() else 0.0
 	_arms.update(delta, _a, limbs, _model.place(), _model.way())
 	# With a ball on his chest his head does what it does in the recording.
-	_head.update(delta, _a, _model.place(), _model.way(), loose.has(_a.action) or _a.action == ChestTouch.ACTION or warms and not _a.calm)
+	_head.update(delta, _a, _model.place(), _model.way(), loose.has(_a.action) or _a.action == ChestTouch.ACTION or _model.keeps(_a.clip, "own_head") or warms and not _a.calm)
 	limbs.look_yaw = _head.yaw
 	limbs.look_pitch = _head.pitch
 	limbs.look_hold = _head.hold

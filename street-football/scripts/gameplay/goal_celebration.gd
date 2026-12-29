@@ -8,7 +8,7 @@ extends RefCounted
 ## It writes every player's intent after the team brains, and leads the scorer during his movement
 ## (Player.lead). No random numbers. Numbers: data/config/celebration.json.
 
-enum Stage { REACT, RUN, MOVE, LEAVE }
+enum Stage { REACT, RUN, MOVE, TOGETHER, LEAVE }
 
 var scorer: Player
 ## The action of his movement ("celebrate", "celebrate_jump", "celebrate_knees").
@@ -29,6 +29,11 @@ var _speed_in: float = 0.0
 var _last: Vector3
 ## How many movements of "then" have begun.
 var _chained: int = 0
+## Those who take him in their arms after his movement, or null.
+var group: CelebrationGroup = null
+## The way from him to the camera (flat; CelebrationCamera).
+var seen_from: Vector3 = Vector3.ZERO
+var _skipped: bool = false
 ## Teammate -> {"angle", "delay", "circle", "arrived" (seconds, < 0: not yet), "arms" (gestures, one after the other)}.
 var _mates: Dictionary = {}
 
@@ -44,16 +49,57 @@ func _init(ctx: MatchContext, who: Player, new_action: String) -> void:
 	_choose_places()
 
 
-## How long the stop lasts: his run, then his movement.
-func seconds() -> float:
-	var run := float(_setup.get("run", 7.0))
-	return _n("react_seconds", 0.25) + run / maxf(1.0, _n("run_speed", 5.8)) + 0.7 + float(_setup.get("hold", 3.0)) + _n("leave_seconds", 1.5)
+## The kick-off comes now: they are all on their way back, or he was asked to go on (skip).
+func over() -> bool:
+	return _skipped or stage == Stage.LEAVE and _time >= _n("leave_seconds", 1.5)
+
+
+## Enough: straight to the kick-off.
+func skip() -> void:
+	_skipped = true
 
 
 ## True once he has stopped, where he stays.
 func settled() -> bool:
 	var speeds: Array = _setup.get("speeds", [])
 	return stage == Stage.LEAVE or stage == Stage.MOVE and (speeds.is_empty() or _time >= float(speeds[-1][0]))
+
+
+## Where he will be once he has stopped, and where he looks there.
+func end_place() -> Vector3:
+	var speeds: Array = _setup.get("speeds", [])
+	var length := maxf(0.0, float(_setup.get("run", 7.0)) - ran) if stage <= Stage.RUN else 0.0
+	for i in range(1, speeds.size()):
+		length += (float(speeds[i][0]) - float(speeds[i - 1][0])) * (float(speeds[i][1]) + float(speeds[i - 1][1])) * 0.5
+	return Steering.flat(scorer.position) + way * length
+
+
+func end_facing() -> Vector3:
+	return _ends_facing(way)
+
+
+func keepers() -> Array[Player]:
+	return _ctx.all_players.filter(func(p: Player) -> bool: return p.is_keeper)
+
+
+## How much his teammates hold him (0..1), for the camera.
+func held() -> float:
+	return group.share() if group != null else 0.0
+
+
+## What the camera follows (flat).
+func middle(part: float) -> Vector3:
+	return group.middle(part) if group != null and group.time >= 0.0 else Steering.flat(scorer.shown_position(part))
+
+
+func neck_height() -> float:
+	return scorer._animator.model.neck_height() if scorer._animator.model != null else scorer.height * 0.85
+
+
+## After everybody has been posed for this picture.
+func settle(delta: float) -> void:
+	if group != null:
+		group.settle(delta)
 
 
 ## Every step, after the brains and before the players move.
@@ -63,12 +109,19 @@ func update(delta: float) -> void:
 	ran += Steering.flat(scorer.position - _last).length() if stage == Stage.RUN else 0.0
 	_last = scorer.position
 	_lead_scorer(delta)
+	if stage == Stage.TOGETHER:
+		group.update(delta)
 	for team in _ctx.teams:
 		for p in team.players:
 			if p == scorer:
 				continue
 			p.intent = PlayerIntent.new()
-			if stage == Stage.LEAVE and team == scorer.team:
+			if stage <= Stage.TOGETHER and group != null and group.has(p) and not group.missed(p):
+				if not group.holds(p):
+					_watch(p, scorer.position)
+					if not p.is_down() and _clock >= _n("mates_delay", 0.2):
+						group.bring(p, float(_setup.get("together_after", 2.0)) - _time, delta)
+			elif stage == Stage.LEAVE and team == scorer.team:
 				_go_home(p, float(_mates[p]["delay"]) if _mates.has(p) else 0.3)
 			elif _mates.has(p):
 				_gather(p, _mates[p], delta)
@@ -107,6 +160,7 @@ func _lead_scorer(_delta: float) -> void:
 				scorer.animate(action, side)
 				_enter(Stage.MOVE)
 				scorer.lead(way * _speed_in)
+				_form_group()
 		Stage.MOVE:
 			var speed := lerpf(_speed_in, _speed_at(_time), smoothstep(0.0, _n("join_seconds", 0.15), _time))
 			scorer.lead(way * speed)
@@ -120,11 +174,37 @@ func _lead_scorer(_delta: float) -> void:
 			if _chained > 0 and _setup.has("ends_turned"):
 				scorer.watch(scorer.position + _ends_facing(way) * _n("look_ahead", 10.0) + Vector3.UP * _n("look_height", 1.8))
 			var late := _time - float(_setup.get("hold", 3.0))
-			if late >= 0.0 and (_beside() >= int(_n("mates_wait_for", 2.0)) or late >= _n("mates_wait_seconds", 0.8)):
+			if group != null:
+				late = _time - float(_setup.get("together_after", 2.0)) - _n("group_wait_seconds", 1.6)
+				if _time >= float(_setup.get("together_after", 2.0)) and group.try_begin(scorer.position):
+					_enter(Stage.TOGETHER)
+					return
+				if late >= 0.0:
+					# Nobody could come: he goes back with the others.
+					group = null
+			if group == null and late >= 0.0 and (_beside() >= int(_n("mates_wait_for", 2.0)) or late >= _n("mates_wait_seconds", 0.8)):
 				scorer.release()
+				_enter(Stage.LEAVE)
+		Stage.TOGETHER:
+			if group.done():
+				for p in scorer.team.players:
+					if p == scorer or group.holds(p):
+						p.release()
 				_enter(Stage.LEAVE)
 		Stage.LEAVE:
 			_go_home(scorer, 0.0)
+
+
+## The nearest of his teammates will take him in their arms, the others jump on them.
+func _form_group() -> void:
+	var move := str(_setup.get("together", ""))
+	var end := end_place()
+	var mates := scorer.team.players.filter(func(p: Player) -> bool: return p != scorer and not p.is_keeper and not p.is_down())
+	if move.is_empty() or mates.is_empty():
+		return
+	mates.sort_custom(func(a: Player, b: Player) -> bool: return a.flat_distance_to(end) < b.flat_distance_to(end))
+	var front := end_facing()
+	group = CelebrationGroup.new(scorer, move, mates, end, front, seen_from if seen_from != Vector3.ZERO else front, _ctx.court)
 
 
 ## How many teammates have reached him.
@@ -205,24 +285,32 @@ func _gather(p: Player, mate: Dictionary, delta: float) -> void:
 		_run(p, to / far, speed)
 
 
+## The other side goes back, slowly; their keeper to his goal. They leave the celebration alone, and the place where the camera is:
+## they wait beside it, and go around it.
 func _walk_back(p: Player) -> void:
-	if p.is_keeper or p.is_down():
+	if p.is_down():
 		return
 	var goal := FormationPositions.kickoff_position(p, _ctx.court, true)
+	if p.is_keeper:
+		goal = Vector3(-p.team.attack_sign * (_ctx.court.half_length - 1.0), 0.0, 0.0)
 	# His eyes on the ground ahead of him.
 	p.watch(p.position + p.motion.facing * 4.0)
-	var room := _n("others_room", 5.0)
-	# They leave the celebration alone: they wait beside it, and walk around it.
-	var end := scorer.position if stage >= Stage.MOVE else scorer.position + way * maxf(0.0, float(_setup.get("run", 7.0)) - ran)
-	var off := Steering.flat(goal - end)
-	if off.length() < room:
-		var out := Steering.flat(p.position - end)
-		goal = end + (out if out.length() > 0.1 else -way).normalized() * room
+	var end := scorer.position if stage >= Stage.MOVE else end_place()
+	var push := Vector3.ZERO
+	var hurry := 0.0
+	for spot: Array in [[end, _n("others_room", 5.0)], [end + seen_from * _n("others_camera", 4.2), _n("others_camera_room", 3.0)]]:
+		var room: float = spot[1]
+		var off := Steering.flat(goal - (spot[0] as Vector3))
+		var away := Steering.flat(p.position - (spot[0] as Vector3))
+		if off.length() < room:
+			goal = (spot[0] as Vector3) + (away if away.length() > 0.1 else -way).normalized() * room
+		var near := 1.0 - clampf(away.length() / room, 0.0, 1.0)
+		push += away.normalized() * 2.0 * near
+		hurry = maxf(hurry, near)
 	var to := Steering.flat(goal - p.position)
-	var away := Steering.flat(p.position - end)
-	if to.length() > 0.5:
-		p.intent.move = (to.normalized() + away.normalized() * 2.0 * (1.0 - clampf(away.length() / room, 0.0, 1.0))).normalized()
-		p.intent.walk = true
+	if to.length() > 0.5 or hurry > 0.0:
+		p.intent.move = (to.normalized() * minf(1.0, to.length()) + push).normalized()
+		p.intent.walk = hurry < 0.15
 
 
 static func _watch(p: Player, at: Vector3) -> void:
