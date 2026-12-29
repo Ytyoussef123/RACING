@@ -91,7 +91,7 @@ Last change: 2026-12-29, five suites: `zone_defence_test`, `own_half_buttons_tes
 - The screenshot tour renders every screen with Xvfb at 2400x1080 and prints each as base64 lines (`SHOT_BEGIN`, `SHOT_DATA`, `SHOT_END`). `.github/scripts/decode_screenshots.py <log> <folder>` turns them back into JPEG images. It never blocks the build.
 - Since 2026-11-14 the tour ends with the motion study (`tests/motion_study.gd`; since 2026-11-15 two more grids, `motion_walk_side` and `motion_knockon_side`): frame grids, line-up of bodies (poses since 2026-11-16: idle, keeper, jog, pass, kick, tackle_run, tackle, dive), close-up of heads, and "MOTION" log lines (ball distance ahead of the player per frame).
 - A final step (`if: always()`) prints the `SHOT_` lines again, because the `SHOT_DATA` lines were filtered out of the earlier log.
-- The APK is an artifact of every run (`street-football-debug-apk-<sha>`, kept 14 days). Since 2026-12-28 it is exported with `--export-release` (engine without its checks for developers, 10 to 20 % less work), signed with the same key; the names stay.
+- The APK is an artifact of every run (`street-football-<version>.apk`, the file itself and no zip since 0.9.22, kept 14 days). Since 2026-12-28 it is exported with `--export-release` (engine without its checks for developers, 10 to 20 % less work), signed with the same key.
 
 ## Where it lives
 - CI: `.github/workflows/street-football-apk.yml`; `.github/scripts/decode_screenshots.py`; `.github/keystore/debug.keystore` (debug only, password `android`).
@@ -100,6 +100,7 @@ Last change: 2026-12-29, five suites: `zone_defence_test`, `own_half_buttons_tes
 - Run in the workflow: `--quit-after 2000` (physics), `3000` (stats, progression, menus), `90000` with `--fixed-fps 60` (AI match).
 
 ## History (newest first)
+- 2026-12-29: the APK leaves GitHub without a zip, under its version (`actions/upload-artifact@v7`, `archive: false`), its size, sha256 and signature in the log (lines `CHECK`). Why: the phone's file app cut the one of 0.9.21 (172 MB of 173) and Android refused it. 49 suites with `spot_turn_test`. Branch `claude/next-version`.
 - 2026-12-29: five suites added, and `pack_film` (the same start and finger filmed in two versions; `moments=` plays moments of real matches again, `scan=` only measures them). New seeds: `body_crew_test` 62, `watch_pass_test` 40 and 51 (51 found the defender who stood up in one picture), `side_pass_play_test` 126. Branch `claude/corrections-pack`.
 - 2026-12-29: `spot_turn_test`; `way=spot` in `turn_film`; two more numbers in `dribble_stress`. Branch `claude/natural-turns`. Other matches, because they go another way now: `body_crew_test` seed 46 -> 47 (no goal any more), `side_pass_play_test` (too few of his passes), `falls_in_play_test` seed 33 -> 46 (a man brought down in his own tackle: one toe jumps, 35 m/s, not solved; such falls are in 0.9.21 too, 3 of 16 matches).
 - 2026-12-29: `watch_pass_test`, `_test_after_pass` rewritten (11 checks). Why: the old three checks knew only the first 1.45 s, not whether the ball had arrived. Branch `claude/watch-the-pass`.
