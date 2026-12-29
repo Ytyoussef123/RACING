@@ -5,7 +5,7 @@ extends Node3D
 ## A body without the helper bones is left alone. Prints "BACK JOINTS TESTS DONE: N failure(s)".
 
 const PLAYER_SCENE := preload("res://scenes/player/player.tscn")
-const FIVE: Array[String] = ["man_0", "man_0_real", "man_1", "man_2", "body_0", "body_1", "body_2", "body_3"]
+const FIVE: Array[String] = ["man_0", "man_0_real", "man_1", "man_1_real", "man_2", "man_2_real", "body_0", "body_1", "body_2", "body_3"]
 ## Turns of Spine, Spine1 and Spine2 (degrees: to the front, round, to the side).
 const POSES := [
 	[Vector3(-33, -2, -1), Vector3(-16, -4, 3), Vector3(-7, -2, 4)], [Vector3(8, -25, 6), Vector3(23, -17, -1), Vector3(25, -16, -3)],

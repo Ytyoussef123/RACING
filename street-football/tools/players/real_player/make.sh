@@ -20,5 +20,7 @@ for step in $SLIVERS b_arms_down c_normals d_creases e_find_cut f_cut_sleeves g_
 done
 python3 "$HERE/l_pack.py" $WIDE 2048 8
 python3 "$HERE/m_write.py" "${OUT:-$BODIES}/man_${WHO}_real.glb"
+# The five joints of his back, last: the shares of the light body bring them along, evened with the rest; here they are made again.
+python3 -B "$HERE/../back_joints.py" "${OUT:-$BODIES}/man_${WHO}_real.glb" "${OUT:-$BODIES}/man_${WHO}_real.glb"
 cp photo.png "${OUT:-$BODIES}/man_${WHO}_real_photo.png"
 cp relief.png "${OUT:-$BODIES}/man_${WHO}_real_relief.png"
