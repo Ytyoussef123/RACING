@@ -5,7 +5,7 @@ extends "res://tests/balance_lab.gd"
 ##   xvfb-run -a -s "-screen 0 1280x576x24" godot --path . --rendering-driver opengl3 --resolution 1280x576 \
 ##     --fixed-fps 60 res://tests/celebration_video.tscn -- out=/tmp/film seeds=2 way=celebrate goal=1234
 ## way: the celebration to film. goal: the frame of the goal, printed by a run without a screen (the
-## pictures before it are not drawn, which saves minutes). after: seconds filmed after the kick-off.
+## pictures before it are not drawn, which saves minutes). after: seconds filmed after the kick-off. from: the first picture to draw.
 
 const BEFORE := 75
 
@@ -16,6 +16,7 @@ var _frame := 0
 var _goal_seen := -1
 var _kicked_off := -1
 var _shot := 0
+var _from := 0
 var _rows: Array = []
 
 
@@ -27,6 +28,7 @@ func _ready() -> void:
 			"way": Config.get_section("animation")["celebrations"] = [parts[1]]
 			"goal": _goal = int(parts[1])
 			"after": _after = float(parts[1])
+			"from": _from = int(parts[1])
 	process_priority = 100
 	DirAccess.make_dir_recursive_absolute(_out)
 	if DisplayServer.get_name() != "headless":
@@ -55,6 +57,9 @@ func _process(_delta: float) -> void:
 	if _goal_seen < 0 and not _match._goals.is_empty():
 		_goal_seen = _frame
 		print("VIDEO goal=%d by %s, team %d" % [_frame, _match._goals[0]["scorer"], _match._goals[0]["team"]])
+		if _match._celebration != null:
+			# This match has nobody at the buttons: the words a person sees are shown all the same.
+			_match._show._tap.begin(0.8, _match._hud.corner_buttons())
 	if _goal_seen > 0 and _kicked_off < 0 and _match.flow.state == MatchFlow.State.PLAYING:
 		_kicked_off = _frame
 		print("VIDEO kick-off, %.1f s after the goal" % ((_frame - _goal_seen) / 60.0))
@@ -72,6 +77,9 @@ func _process(_delta: float) -> void:
 
 
 func _save() -> void:
+	if _shot < _from:
+		_shot += 1
+		return
 	RenderingServer.force_draw(false)
 	get_viewport().get_texture().get_image().save_jpg("%s/%04d.jpg" % [_out, _shot], 0.92)
 	_shot += 1

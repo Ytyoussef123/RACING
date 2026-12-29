@@ -68,6 +68,10 @@ Royal and proud: straight body, calm heads.
 | Hands go through the chest when they let go | Each arm goes home by the shortest way | The arms are withdrawn beside the body, and all let go in the same second (`_go_out`) |
 | An elbow turns over in one picture | The elbow has two solutions on a straight line | It keeps the side it has, and turns no faster than `hands_elbow_rate` |
 | A teammate jumps 1 m to his place | He was put at his place when he was still far | `CelebrationRun`: a curve that ends there at the right time, at a speed a man has. Too far: he does not hold |
+| A teammate stands still for one picture as they take him in, then lurches | His movement began at rest, or his run ended one picture early | He joins with the speed he has (`drift`), and his last strides are paced to that moment (`group_pace_*`) |
+| A man is late, turns away, then comes back | The group decided to wait only after he had been told he was late | `_last_moment`: one rule for who can still come |
+| Legs crossed under the third man, unseen behind the others | His two feet were exchanged in the poses | `together.py` prints `LEGS CROSSED`; look at each man alone too (`close_film` `look=1..3`) |
+| Two hands on the same spot of his back, one inside the other | Both teammates were given `blade_left` | Each hand has its own place; an arm round a back ends on the side (`flank_*`), where a wrist can lie flat |
 | A teammate runs round in circles beside the scorer | He came too early and kept running to where the hug will be | He waits a few steps away (`group_waits`) |
 | They hug through a wall, or nobody comes | The scorer stopped beside the wall | The side away from the wall is taken, and he stops 1.6 m from it (`way_wall`) |
 | A head fills the picture | An opponent or the keeper walked past the camera | They walk clear of its place, and the keepers cost points when it is chosen |
@@ -81,6 +85,6 @@ Royal and proud: straight body, calm heads.
 - [ ] No two teammates do the same thing at the same time.
 - [ ] No opponent inside the group. Nobody inside a wall or inside another player.
 - [ ] Filmed with the user's own men.
-- [ ] Hug and line: every hand lies on a body, none in the air or inside; the feet do not slide.
+- [ ] Hug and line: every hand lies on a body, none in the air or inside; the feet do not slide; no legs crossed; hips and hands without a jump when somebody joins (speeds from `dump=`).
 - [ ] The tap to skip, during the run, during the hug and at the end.
 - [ ] `celebration_test`: 0 failure (it checks distances, heads and poses, not beauty). It films nothing: `-- only=celebrate_knees` runs one celebration.
