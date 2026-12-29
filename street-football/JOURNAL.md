@@ -19,6 +19,14 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
+### 2026-12-28 (13): getting back up after a fall, as in his two files (branch `claude/standing-up`, waits for his yes to the film)
+- He sent two Mixamo files, "Standing Up 2" and "Standing Up 3", on his own man: "Coming up from folling down". They are one movement and its mirror: from the hip, on both hands, up in 1.6 s, a quarter turn from the way his head pointed.
+- They fit the falls on the belly (duels, a kick under pressure, a foul from behind) and on the back (a foul from the front, where he rolls onto that hip). Kept as before: a player who is hurt, one duel in three (new movements are extra), the slides, the celebration on the knees, the keeper's dive (it lies as his file begins, but he is up in 0.7 s, often with the ball).
+- Decided: each fall and his file are one movement in its own `get_up.glb`, seen from the way he faces at the end; the player is turned when he falls and goes where his hips go. The same 2.0 s out of play, so his file is played 1.1 times faster.
+- Found while checking, and corrected: his hands go 10 cm into the ground in the file itself (new `HandsDown`: palms on the ground, still); a knee that flipped to the other side; feet that dragged; the shoulder he lies on in the ground.
+- New: `GetUp`, `HandsDown`, `tests/get_up_test` (37 suites), `tests/get_up_match_film`. From `claude/next-version` 0083f6d. Not tested on a phone.
+- Seen on the way, not from this branch: `commentary_test` ("commentary does not change the match") fails on 0083f6d too on the computer used here: the last seconds of the two matches differ.
+
 ### 2026-12-28 (12): warming up before the first kick-off (branch `claude/warm-up`, from `claude/next-version` 0083f6d; not in a version before his yes to the film)
 - From his video of another game: "Les gestes au début de match... ils font comme des étirements, donc tu sens que vraiment c'est vraiment réel". Asked whether to start with this and the celebration, a film first, he said "Yes".
 - Seven real warm-up movements (CMU recordings, free to use), one plan for each man, not two neighbours the same, not at the same moment; both sides, the keepers, the one who kicks off. 5.5 s, then the whistle. **Whatever he touches starts the match at once**, and it counts. The camera begins nearer and moves back.

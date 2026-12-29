@@ -71,6 +71,7 @@ var slide_judged: bool = false
 var down_time: float = 0.0
 var injury_left: float = 0.0
 var _fall_way: Vector3 = Vector3.ZERO
+var _get_up: GetUp = GetUp.new()
 ## An opponent leans on him: seconds since (counting down), and where he is.
 var _contact_left: float = 0.0
 var _contact_way: Vector3 = Vector3.ZERO
@@ -314,6 +315,10 @@ func leg_coming(seconds: float) -> float:
 	return 1.0 if _animator.model == null else _animator.model.swinging_foot(seconds)
 
 
+func has_movement(clip: String) -> bool:
+	return _animator.model != null and _animator.model.has_clip(clip)
+
+
 ## The recorded movement he is playing (body.json model_clips).
 func movement_shown() -> String:
 	return _animator.clip
@@ -487,6 +492,7 @@ func reset_to(ground_position: Vector3, facing: Vector3) -> void:
 	tackle_pending = false
 	slide_wins = null
 	down_time = 0.0
+	_get_up.stop()
 	led = false
 	gesture = ""
 	_watching = false
@@ -506,7 +512,7 @@ func move(delta: float, court: CourtData, dribbling: bool) -> void:
 		down_time = maxf(0.0, down_time - delta)
 		_fall_way *= exp(-float(Config.get_value("player", "fall_slowing", 3.5)) * delta)
 		motion.velocity = _fall_way
-		position += motion.velocity * delta
+		position += motion.velocity * delta + _get_up.step(delta)
 		clamp_to_court(court)
 		_update_visual()
 		return
@@ -533,6 +539,9 @@ func move(delta: float, court: CourtData, dribbling: bool) -> void:
 		_update_visual()
 		return
 	var dir := intent.move
+	if dir.length() > 0.1:
+		_get_up.stop()
+	position += _get_up.step(delta)
 	var sprint := intent.sprint
 	var walk := intent.walk
 	var knock_on := intent.knock_on and dribbling
@@ -647,7 +656,13 @@ func _go_down(movement: String, side: float, longer: float) -> void:
 	slide_wins = null
 	roulette.cancel()
 	handling.reset()
-	_animator.play(movement, side)
+	var clip := GetUp.clip(self, movement, longer > 0.0)
+	_get_up.stop()
+	if not clip.is_empty():
+		if movement == "fall_light":
+			side = GetUp.side(self)
+		face_now(_get_up.begin(clip, motion.facing, side, _animator.model.size_for(clip) * _body.scale.y))
+	animate(movement, side, 0.0, 0.0, clip)
 	_animator.hold_left = longer
 	# He can walk again a moment before the movement ends.
 	down_time = _animator.action_duration + longer - 0.3
