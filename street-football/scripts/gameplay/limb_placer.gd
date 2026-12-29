@@ -55,7 +55,7 @@ var foot_open: float = 0.0
 var foot_on_top: bool = false
 ## It lies flat on it, as high as the ball is: he rolls it (BallRound).
 var foot_rolls: bool = false
-## A touch as he goes: the foot stays low when the ball is out of its reach.
+## A touch as he turns: the foot stays low when the ball is out of its reach.
 var foot_low: bool = false
 ## The top of the foot is under the ball.
 var foot_under: bool = false

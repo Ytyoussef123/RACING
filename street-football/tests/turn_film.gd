@@ -78,8 +78,9 @@ func _film() -> void:
 	add_child(eye)
 	eye.fov = 32.0
 	eye.look_at_from_position(Vector3(-0.6, 10.4, 16.0), Vector3(-0.6, 0.0, 0.5), Vector3.UP)
+	var goes_with := man.position
 	if _spot:
-		eye.fov = 20.0
+		eye.fov = 13.0
 	var dot := CylinderMesh.new()
 	dot.top_radius = 0.09
 	dot.bottom_radius = 0.09
@@ -101,6 +102,10 @@ func _film() -> void:
 			if p != man:
 				p.lead(Vector3.ZERO)
 		await get_tree().physics_frame
+		if _spot:
+			# From nearer, going along with him.
+			goes_with = goes_with.lerp(man.position, 1.0 - exp(-3.0 / 60.0))
+			eye.look_at_from_position(goes_with + Vector3(0.0, 10.4, 16.0), goes_with + Vector3(0.0, 0.75, 0.0), Vector3.UP)
 		if f % 6 == 0 and not _spot:
 			var mark := MeshInstance3D.new()
 			mark.mesh = dot

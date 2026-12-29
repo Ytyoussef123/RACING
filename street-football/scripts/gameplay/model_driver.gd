@@ -424,7 +424,7 @@ func _reach_for_ball() -> void:
 	limbs.hands_weight = 0.0
 	limbs.foot_on_top = false
 	limbs.foot_rolls = false
-	limbs.foot_low = _a.action.is_empty() or _a.action == "cut"
+	limbs.foot_low = _a.action == "cut" or _a.action.is_empty() and _pivot > 0.05
 	limbs.foot_follows = false
 	limbs.foot_lands = false
 	limbs.foot_rises = false
@@ -604,7 +604,7 @@ func _strike_speed() -> float:
 	return float((_cfg.get("reach_strike_speeds", {}) as Dictionary).get(_a.action, 0.0))
 
 
-## A touch that comes before the last one is over: the foot that is on its way goes on from there, it does not fall back.
+## Turning, a touch that comes before the last one is over: the foot that is on its way goes on from there, it does not fall back.
 func _keeps_the_foot(delta: float) -> void:
 	var limbs := _model.limbs
 	if limbs.foot_low and limbs.foot_side == _foot_was:
