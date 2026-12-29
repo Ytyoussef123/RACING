@@ -19,7 +19,17 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
-### 2026-12-28 (14): the game faster on the phone, nothing changed on the screen (branch `claude/faster-game`, waits for his yes)
+### 2026-12-29 (1): the warm-up, his two ways of getting back up and the faster game in one (branch `claude/next-version`, on his "Add all three" at 00:25; no APK, version still 0.9.20)
+- Joined on d84e6c1: `claude/warm-up` 50805b1, `claude/standing-up` 401f3cf, `claude/faster-game` d5926dd. The new code reads the numbers of data/config once for each body too, and is worked out on several cores.
+- The movements against their own branches, every bone at every picture, before the corrections below: 14 of the warm-up on eight bodies, 120 falls: not one number differs. After them a fall differs by 1 to 2 cm in its first eighth of a second, and by up to 5 cm for the hand he pushes himself up on; the warm-up not at all.
+- **Found in whole matches, and corrected:**
+  - A fall in the middle of a pass, a control or a leaning run threw a part of him 0.3 to 0.6 m away for a picture or two (22 to 36 m/s of change in one picture; the falls made before: up to 21). Now 15 to 19. In a match without staged falls it happened too. On `claude/standing-up` it was the same: its check only fell from a straight run.
+  - The hand he pushes himself up on flew to the other side of his body and back, on some bodies.
+  - During the warm-up nobody has the ball yet: a question asked by several cores at once was not safe then. Never seen to fail; found with an engine that watches for it.
+- New suite `tests/falls_in_play_test` (40 suites).
+- Seen on the way, in 0.9.20 too, not touched: now and then a hand jumps by up to half a meter for two pictures at the start of one of his side passes (`pass_side`, 0.05 to 0.08 s in) and in a keeper's dive.
+
+### 2026-12-28 (14): the game faster on the phone, nothing changed on the screen (branch `claude/faster-game`; he said "Add all three" at 00:25 on the 29th: now on `claude/next-version`)
 - He read 32, 36 and 41 pictures a second on his phone with 0.9.20, the same with the lighter body, and answered "Oui, lance-la" to: find what holds the game at 35 and bring it closer to 60 without touching the quality. One cause at a time, each in its own commit. Not in a version yet, no build.
 - New tools: `tests/speed_lab` (what a step of the game and a picture cost in a whole match), `tools/speed/profile.py` (function by function), `tools/speed/same.py` (the same match on two versions: every bone of every player at every picture, number for number).
 - The numbers of `data/config` are read once for each body instead of at every use (933 readings a picture before): `tools/speed/numbers_once.py` writes them as members at the end of the script; new code goes on using `_n("key", fallback)`, run the tool again after a merge.
@@ -34,7 +44,7 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 - Not done, would be seen or needs the phone: lighter shadows, resolution of the 3D picture. Only if he still reads less than 55.
 - Not tested on a phone. No build.
 
-### 2026-12-28 (13): getting back up after a fall, as in his two files (branch `claude/standing-up`, waits for his yes to the film)
+### 2026-12-28 (13): getting back up after a fall, as in his two files (branch `claude/standing-up`; "Add all three": now on `claude/next-version`)
 - He sent two Mixamo files, "Standing Up 2" and "Standing Up 3", on his own man: "Coming up from folling down". They are one movement and its mirror: from the hip, on both hands, up in 1.6 s, a quarter turn from the way his head pointed.
 - They fit the falls on the belly (duels, a kick under pressure, a foul from behind) and on the back (a foul from the front, where he rolls onto that hip). Kept as before: a player who is hurt, one duel in three (new movements are extra), the slides, the celebration on the knees, the keeper's dive (it lies as his file begins, but he is up in 0.7 s, often with the ball).
 - Decided: each fall and his file are one movement in its own `get_up.glb`, seen from the way he faces at the end; the player is turned when he falls and goes where his hips go. The same 2.0 s out of play, so his file is played 1.1 times faster.
@@ -42,7 +52,7 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 - New: `GetUp`, `HandsDown`, `tests/get_up_test` (37 suites), `tests/get_up_match_film`. From `claude/next-version` 0083f6d. Not tested on a phone.
 - Seen on the way, not from this branch: `commentary_test` ("commentary does not change the match") fails on 0083f6d too on the computer used here: the last seconds of the two matches differ.
 
-### 2026-12-28 (12): warming up before the first kick-off (branch `claude/warm-up`, from `claude/next-version` 0083f6d; not in a version before his yes to the film)
+### 2026-12-28 (12): warming up before the first kick-off (branch `claude/warm-up`, from `claude/next-version` 0083f6d; "Add all three": now on `claude/next-version`)
 - From his video of another game: "Les gestes au début de match... ils font comme des étirements, donc tu sens que vraiment c'est vraiment réel". Asked whether to start with this and the celebration, a film first, he said "Yes".
 - Seven real warm-up movements (CMU recordings, free to use), one plan for each man, not two neighbours the same, not at the same moment; both sides, the keepers, the one who kicks off. 5.5 s, then the whistle. **Whatever he touches starts the match at once**, and it counts. The camera begins nearer and moves back.
 - Found and corrected before he saw it: knees that turned inward on a straight foot, a foot that left the ground late and jumped, backs that leaned 14 to 28 degrees to the front (7 now, 13 when landing from a hop), heads that looked at the floor, a hand that went through the body when the match starts in the middle of a movement; and, in the first film, hips that shook by 1 cm while he holds a stretch and an arm that fell too fast at the end.

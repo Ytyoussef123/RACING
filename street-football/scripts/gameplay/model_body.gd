@@ -675,6 +675,7 @@ func _place_limbs(delta: float) -> void:
 	var loose := _falls or limbs.plant < 0.98
 	_carry.steps = not loose
 	_carry.steps_in = _side_pass
+	_carry.turned = _gets_up > 0
 	_carry.step_to = limbs.stand_ankle if _side_pass and kicking != 0.0 else Vector3.INF
 	_carry.step_seconds = maxf(0.03, limbs.stand_seconds * float(_anim_cfg("carry_step_share", 0.85)))
 	_carry.kicking = -1 if kicking == 0.0 else 0 if kicking < 0.0 else 1

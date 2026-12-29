@@ -335,6 +335,16 @@ jobs:
             exit 1
           fi
 
+      - name: Falls in the middle of the play tests (headless)
+        run: |
+          godot --headless --fixed-fps 60 --path "$PROJECT_DIR" res://tests/falls_in_play_test.tscn --quit-after 12000 2>&1 | tee falls_in_play.log
+          grep -E "TEST (PASS|FAIL)" falls_in_play.log || true
+          if ! grep -q "FALLS IN PLAY TESTS DONE: 0 failure" falls_in_play.log; then
+            echo "::error::Tests of the falls in the middle of the play failed or did not finish (see above)."
+            awk '/SCRIPT ERROR|ERROR:/ && !seen[$0]++' falls_in_play.log | head -30
+            exit 1
+          fi
+
       - name: Real player tests (headless)
         run: |
           godot --headless --path "$PROJECT_DIR" res://tests/real_player_test.tscn --quit-after 3000 2>&1 | tee real_player.log

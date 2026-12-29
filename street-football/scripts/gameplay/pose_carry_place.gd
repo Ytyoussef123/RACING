@@ -26,6 +26,17 @@ func reset() -> void:
 	_seconds = 0.0
 
 
+## What it is measured from has turned at once and the place itself has not moved: what it knows is turned back by `by`.
+func turn_back(by: Quaternion) -> void:
+	_asked = by * _asked
+	_asked_speed = by * _asked_speed
+	_shown = by * _shown
+	_shown_speed = by * _shown_speed
+	_from_speed = by * _from_speed
+	glide.gap = by * glide.gap
+	glide.speed = by * glide.speed
+
+
 func playing() -> bool:
 	return glide.playing()
 

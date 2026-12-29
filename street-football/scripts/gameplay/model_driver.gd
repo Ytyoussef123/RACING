@@ -135,11 +135,15 @@ func update(delta: float, speed: float, forward: float, sideways: float, facing:
 		var own := RigPose.envelope(clampf(_a.action_time / _a.action_duration, 0.0, 1.0), 0.12, 0.6)
 		limbs.lean_forward *= 1.0 - own
 		limbs.lean_side *= 1.0 - own
-	if (HardShot.is_one(_a.action) or SlideTackle.playing(_a) or GetUp.playing(_a) or _a.clip == SidePass.CLIP and _a.action == "pass") and _model.keeps(_a.clip, "own_arms"):
+	if (HardShot.is_one(_a.action) or SlideTackle.playing(_a) or _a.clip == SidePass.CLIP and _a.action == "pass") and _model.keeps(_a.clip, "own_arms"):
 		limbs.lean_forward *= 1.0 - _model.action_weight
 		limbs.lean_side *= 1.0 - _model.action_weight
 	limbs.lean_forward = lerpf(limbs.lean_forward, deg_to_rad(_cut.lean_forward), _cut.amount)
 	limbs.lean_side = lerpf(limbs.lean_side, deg_to_rad(_cut.lean_side), _cut.amount)
+	if GetUp.playing(_a):
+		# None of his run's from the first picture on: he has turned at once, they would lean him another way for one picture.
+		limbs.lean_forward = 0.0
+		limbs.lean_side = 0.0
 	_limp = move_toward(_limp, 1.0 if _a.hurt else 0.0, delta * 2.0)
 	if _limp > 0.0:
 		# Over the bad leg (the right one) he drops to its side, quickly; on the good one he takes his time.

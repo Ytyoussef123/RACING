@@ -35,6 +35,8 @@ var carried: Array[bool] = [false, false]
 ## The foot that comes to stand beside the ball he kicks (-1: none): it must be down in time, it stays low.
 var comes: int = -1
 var _rest: float = 0.0
+## How much an arm across him is sent to its own side (1), or stays on the side where it is because he pushes himself up on it (0).
+var _out: float = 1.0
 
 
 func setup(clips: ClipBlender) -> void:
@@ -77,6 +79,7 @@ func _clear(delta: float, i: int, leg: Array) -> void:
 func lie(delta: float, legs: Array, hinges: Array[Vector3], toe: float) -> void:
 	if delta <= 0.0:
 		return
+	_out = move_toward(_out, 0.0 if steps else 1.0, delta / _ground_out_fades)
 	if _height(_hips) > _ground_from:
 		_raise(maxf(_knees(legs), _rise - _ground_down_speed * delta) if kneels else 0.0)
 		_rest = 0.0
@@ -99,7 +102,7 @@ func lie(delta: float, legs: Array, hinges: Array[Vector3], toe: float) -> void:
 		_lay(leg[1], leg[2], clampf(_height(leg[2]) - _height(leg[3]) + toe, _ground_ankle, 0.22), Vector3.ZERO)
 		_lay(leg[2], leg[3], toe, Vector3.ZERO)
 		var arm: Array = arms[i]
-		var out := left if i == 0 else -left
+		var out := (left if i == 0 else -left) * _out
 		_lay(arm[0], arm[1], _ground_elbow, out)
 		if int(arm[2]) >= 0 and not carried[i]:
 			_lay(arm[1], arm[2], _ground_hand, out)
@@ -189,6 +192,7 @@ var _ground_hand: float = _n("ground_hand", 0.03)
 var _ground_knee: float = _n("ground_knee", 0.055)
 var _ground_lift_speed: float = _n("ground_lift_speed", 1.2)
 var _ground_out: float = _n("ground_out", 0.35)
+var _ground_out_fades: float = _n("ground_out_fades", 0.08)
 var _ground_rest_ankle: float = _n("ground_rest_ankle", 0.075)
 var _ground_rest_hips: float = _n("ground_rest_hips", 0.24)
 var _ground_rest_knee: float = _n("ground_rest_knee", 0.085)

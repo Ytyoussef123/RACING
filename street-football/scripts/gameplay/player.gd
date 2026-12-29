@@ -181,13 +181,15 @@ func update_look(delta: float, part: float = 1.0) -> void:
 	_animator.sliding = slide_time > 0.0
 	_animator.slide_took = slide_took
 	_animator.slide_wins = is_instance_valid(slide_wins)
-	_animator.ball_known = ball != null
+	# Nobody has the ball yet in a warm-up: "ball != null" asked by several cores at once is not safe while it is null (BodyCrew).
+	var ball_is := is_instance_valid(ball)
+	_animator.ball_known = ball_is
 	_animator.team = team
 	_animator.rival = _contact_way if _contact_left > 0.0 and down_time <= 0.0 else Vector3.ZERO
 	_animator.duel = footing.lean if down_time <= 0.0 else 0.0
 	_animator.hurt = injury_left > 0.0 and down_time <= 0.0
 	_animator.beat = float(number + (team.index * 7 if team != null else 0))
-	if ball != null:
+	if ball_is:
 		if ball_in_hands and _animator.model != null and not _animator.throwing():
 			_hold_under_chin(part)
 		_animator.ball_at = ball.shown(part)
@@ -216,14 +218,14 @@ func update_look(delta: float, part: float = 1.0) -> void:
 			_animator.windup_side = KickStance.foot(self, _animator.windup, Vector3.ZERO)
 	# As he is drawn (_show_at): a move can turn him after that, the next picture shows it.
 	_animator.update(delta, motion.velocity, Vector3(sin(_body.rotation.y), 0.0, cos(_body.rotation.y)), motion.turn_rate, motion.top_speed(true))
-	if ball_in_hands and ball != null and _animator.model != null and _animator.throwing():
+	if ball_in_hands and ball_is and _animator.model != null and _animator.throwing():
 		_in_hand.see(_animator.model.hand(_animator.side), delta)
 		ball.in_hand = _in_hand.drawn(_animator.action_time)
 	elif _in_hand.active():
 		_in_hand.forget()
-		if ball != null:
+		if ball_is:
 			ball.in_hand = Vector3.INF
-	elif ball != null and ball_in_hands == false and _held_ball:
+	elif ball_is and ball_in_hands == false and _held_ball:
 		ball.in_hand = Vector3.INF
 	_held_ball = ball_in_hands
 

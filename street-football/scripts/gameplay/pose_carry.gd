@@ -62,6 +62,8 @@ var steps_in: bool = false
 ## The same as he walks or runs: where that ankle comes (world, INF: as asked), whatever its leg reaches meanwhile, his body is on its way too.
 var step_to: Vector3 = Vector3.INF
 var step_seconds: float = 0.1
+## The movement that starts has turned the player at once (GetUp: he falls the way he faces, recorded from the way he will look).
+var turned: bool = false
 
 
 func reset() -> void:
@@ -90,7 +92,11 @@ func finish(delta: float, skeleton: Skeleton3D, bones: Array[int], hips: int, se
 	if _shown.size() != bones.size():
 		_setup(bones.size())
 	# The hips are turned in the world: if the player faces another way at once (Player.face_now), his body has not moved.
-	_way = skeleton.global_basis.orthonormalized().get_rotation_quaternion()
+	var way := skeleton.global_basis.orthonormalized().get_rotation_quaternion()
+	if turned and starts and _ready > 0:
+		# Nor have they moved: in a pass or a control they are up to half a meter beside his place, they went round it with him.
+		_places[0].turn_back(way.inverse() * _way)
+	_way = way
 	_hips_bone = hips
 	if delta <= 0.0:
 		return
