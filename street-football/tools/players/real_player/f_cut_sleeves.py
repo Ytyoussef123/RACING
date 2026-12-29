@@ -6,7 +6,7 @@ from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
 from scipy.spatial import cKDTree
 
-TOPS = {"Left": 1.357, "Right": 1.365}
+from men import TOPS
 STEP = 0.005
 s = np.load("step1.npz")
 p, t, uv, nrm = s["pos"], s["tri"].copy(), s["uv"].copy(), s["nrm"]

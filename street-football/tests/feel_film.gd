@@ -4,6 +4,7 @@ extends Node
 ##   xvfb-run -a -s "-screen 0 1200x540x24" godot --path . --rendering-driver opengl3 --resolution 1200x540 \
 ##     --fixed-fps 60 res://tests/feel_film.tscn -- out=/tmp/film seed=1 from=10 to=20
 ## from, to: seconds since the start. every=2: one picture every 2 steps (30 a second). hud=0: without the score and buttons.
+## follow=1: from close, a camera that goes along with the ball, to see the men themselves.
 ## formation=, difficulty=, court=50x28, place=<court id>, view=, try=...: as in feel_lab and pitch_film.
 
 const MATCH_SCENE := preload("res://scenes/match/match.tscn")
@@ -15,6 +16,7 @@ var _every := 2
 var _seed := 1
 var _view := "normal"
 var _hud := true
+var _follow := false
 
 
 func _ready() -> void:
@@ -30,6 +32,7 @@ func _ready() -> void:
 			"every": _every = int(parts[1])
 			"view": _view = parts[1]
 			"hud": _hud = parts[1] == "1"
+			"follow": _follow = parts[1] == "1"
 			"place": MatchSetup.court_id = parts[1]
 			"formation": MatchSetup.formation_id = parts[1]
 			"difficulty": MatchSetup.difficulty = parts[1]
@@ -67,11 +70,19 @@ func _film() -> void:
 	if not _hud:
 		game._hud.visible = false
 	var shot := 0
+	var near := Camera3D.new()
+	var at := Vector3.ZERO
+	near.fov = 26.0
+	add_child(near)
 	for f in range(int(_to * 60.0)):
 		await get_tree().physics_frame
+		at = at.lerp(ctx.ball.position * Vector3(1.0, 0.0, 1.0), 0.06)
 		if f < int(_from * 60.0) or f % _every != 0:
 			continue
 		await get_tree().process_frame
+		if _follow:
+			near.current = true
+			near.look_at_from_position(at + Vector3(0.0, 2.6, 11.0), at + Vector3(0.0, 0.75, 0.0))
 		RenderingServer.force_draw(false)
 		get_viewport().get_texture().get_image().save_jpg("%s/%05d.jpg" % [_out, shot], 0.92)
 		shot += 1

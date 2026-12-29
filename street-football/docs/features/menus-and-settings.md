@@ -19,7 +19,7 @@ Last change: 2026-12-28, the row "Kanderé's model" in Settings (branch `claude/
 - Results: YOU WIN / DRAW / YOU LOSE, score with badges, goals, six comparison bars, coins earned, REMATCH and MAIN MENU. The man on the left is your best scorer.
 - Settings has a "Commentary" switch (`Settings.commentary_on`, on by default, 2026-12-26).
 - Settings has a "Shadows" switch (`Settings.shadows_on`, on by default): off = only the soft disc under each player, faster.
-- Settings, saved in `user://settings.cfg`: pitch size (first row, over the whole width; `pitch-size.md`), Kanderé's model (second row, over the whole width: Real model / Light model, `Settings.real_bodies`, from the next match; `player-body-and-animation.md`), language (English / Français), show FPS, touch button size (small / normal / large), Sound on/off, Music on/off, camera view (Close / Normal / Wide).
+- Settings, saved in `user://settings.cfg`: pitch size (first row, over the whole width; `pitch-size.md`), My players' models (second row, over the whole width: Real model / Light model for the user's three men, `Settings.real_bodies`, from the next match; `player-body-and-animation.md`), language (English / Français), show FPS, touch button size (small / normal / large), Sound on/off, Music on/off, camera view (Close / Normal / Wide).
 - Android back button: quits on the opening screen and the home page, goes back on other screens, pauses or resumes in the match.
 - Look: dark glass pills on the court at night; white = the main action, blue = selected, light blue = numbers, yellow = coins only. No orange (user decision).
 - All visible text is translated (English and French) from `locale/strings.csv`.
