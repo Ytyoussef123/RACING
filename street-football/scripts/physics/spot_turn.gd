@@ -28,7 +28,6 @@ var _run_fastest: float
 var _run_gathers: float
 var _run_to: float
 var _run_none: float
-var _run_share: float
 var _dies: float
 var _free: float
 var _shut: float
@@ -45,7 +44,6 @@ func _init() -> void:
 	_run_gathers = deg_to_rad(_n("pivot_run_gathers", 4500.0))
 	_run_to = _n("pivot_run_speed_to", 4.0)
 	_run_none = _n("pivot_run_speed_none", 4.6)
-	_run_share = _n("pivot_run_share", 1.0)
 	_dies = deg_to_rad(_n("pivot_dies", 1900.0))
 	_free = deg_to_rad(_n("pivot_free_degrees", 12.0))
 	_shut = deg_to_rad(_n("pivot_shut_degrees", 65.0))
@@ -107,7 +105,7 @@ func update(speed: float, asked: bool) -> void:
 	slow = 1.0 - smoothstep(_from, _to, speed) if asked else 0.0
 	if absf(left) < _free:
 		# Between two turns: the next one is as soft as the speed he begins it with allows.
-		_soft = _run_share * (1.0 - smoothstep(_run_to, _run_none, speed))
+		_soft = 1.0 - smoothstep(_run_to, _run_none, speed)
 	if not asked:
 		left = 0.0
 		spin = 0.0

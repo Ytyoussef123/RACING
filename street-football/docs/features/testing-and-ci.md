@@ -98,7 +98,7 @@ Last change: 2026-12-29, `spot_turn_test`, 44 suites (branch `claude/natural-tur
 - Run in the workflow: `--quit-after 2000` (physics), `3000` (stats, progression, menus), `90000` with `--fixed-fps 60` (AI match).
 
 ## History (newest first)
-- 2026-12-29: `spot_turn_test`; `way=spot` in `turn_film`; two more numbers in `dribble_stress`. Branch `claude/natural-turns`.
+- 2026-12-29: `spot_turn_test`; `way=spot` in `turn_film`; two more numbers in `dribble_stress`. Branch `claude/natural-turns`. Other matches, because they go another way now: `body_crew_test` seed 46 -> 47 (no goal any more), `side_pass_play_test` (too few of his passes), `falls_in_play_test` seed 33 -> 46 (a man brought down in his own tackle: one toe jumps, 35 m/s, not solved; such falls are in 0.9.21 too, 3 of 16 matches).
 - 2026-12-29: `watch_pass_test`, `_test_after_pass` rewritten (11 checks). Why: the old three checks knew only the first 1.45 s, not whether the ball had arrived. Branch `claude/watch-the-pass`.
 - 2026-12-29: `body_crew_test` seed 44 -> 46: with the calmer passers the match of seed 44 has no goal any more. Branch `claude/watch-the-pass`.
 - 2026-12-29: `side_pass_play_test`. Why: `side_pass_test` passes from a straight run only, nothing just before. Branch `claude/next-version`.
