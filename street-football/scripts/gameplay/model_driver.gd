@@ -89,7 +89,8 @@ func update(delta: float, speed: float, forward: float, sideways: float, facing:
 	_cut.update(delta, _a, _model, facing, velocity)
 	_on_his_chest(delta, limbs, facing)
 	_slide.update(delta, _a, _model, velocity)
-	limbs.drops = not SlideTackle.playing(_a)
+	GetUp.update(_a, _model, velocity)
+	limbs.drops = not SlideTackle.playing(_a) and not GetUp.playing(_a)
 	if SlideTackle.playing(_a):
 		limbs.shift = _slide.shift()
 	var behind := _follow_way(delta, facing)
@@ -126,7 +127,7 @@ func update(delta: float, speed: float, forward: float, sideways: float, facing:
 		var own := RigPose.envelope(clampf(_a.action_time / _a.action_duration, 0.0, 1.0), 0.12, 0.6)
 		limbs.lean_forward *= 1.0 - own
 		limbs.lean_side *= 1.0 - own
-	if (HardShot.is_one(_a.action) or SlideTackle.playing(_a) or _a.clip == SidePass.CLIP and _a.action == "pass") and _model.keeps(_a.clip, "own_arms"):
+	if (HardShot.is_one(_a.action) or SlideTackle.playing(_a) or GetUp.playing(_a) or _a.clip == SidePass.CLIP and _a.action == "pass") and _model.keeps(_a.clip, "own_arms"):
 		limbs.lean_forward *= 1.0 - _model.action_weight
 		limbs.lean_side *= 1.0 - _model.action_weight
 	limbs.lean_forward = lerpf(limbs.lean_forward, deg_to_rad(_cut.lean_forward), _cut.amount)
@@ -155,7 +156,7 @@ func update(delta: float, speed: float, forward: float, sideways: float, facing:
 		_model.hands_under = _n("under_shot", 0.1)
 	if absf(sideways) > 0.3 and _model.guard < 0.05:
 		_model.guard_side = signf(sideways)
-	limbs.travel = move_toward(limbs.travel, 0.0 if side_steps != 0.0 or TurnBack.playing(_a) else (_a.travel + _stance.turn * _legs_run() + _behind) * _a.move, delta * _n("travel_turn_rate", 9.0))
+	limbs.travel = move_toward(limbs.travel, 0.0 if side_steps != 0.0 or TurnBack.playing(_a) or GetUp.playing(_a) else (_a.travel + _stance.turn * _legs_run() + _behind) * _a.move, delta * _n("travel_turn_rate", 9.0))
 	if _a.action == WingCross.ACTION or _a.action == Volley.ACTION or ChipPass.is_one(_a.action):
 		# His hips and chest are where the movement puts them.
 		limbs.travel *= 1.0 - _model.action_weight * smoothstep(0.0, 0.08 if _a.action == WingCross.ACTION else maxf(0.08, _a.lead), _a.action_time)
@@ -172,7 +173,7 @@ func update(delta: float, speed: float, forward: float, sideways: float, facing:
 		var rate := _n("posture_down_rate", 9.0) if _ready.amount > 0.0 or _a.action in ["pass", "pass_long"] else _n("posture_tall_rate", 3.0)
 		limbs.posture.tall = move_toward(limbs.posture.tall, 1.0 if still else 0.0, delta * rate)
 	var loose: Array = _cfg.get("plant_free_actions", [])
-	limbs.plant = move_toward(limbs.plant, 0.0 if loose.has(_a.action) and not (SlideTackle.playing(_a) and _slide.stands()) else 1.0, delta * _n("plant_weight_rate", 8.0))
+	limbs.plant = move_toward(limbs.plant, 0.0 if loose.has(_a.action) and not (SlideTackle.playing(_a) and _slide.stands() or GetUp.playing(_a) and GetUp.stands(_a)) else 1.0, delta * _n("plant_weight_rate", 8.0))
 	_reach_for_ball()
 	if _a.touch_time >= 0.0 and (_a.action.is_empty() or _a.action == "cut"):
 		# His foot goes to the ball in a turn: his body stays over it. Leaning away from it on one leg he sat in the air.
@@ -308,7 +309,7 @@ func _follow_way(delta: float, facing: Vector3) -> float:
 		# He faces the ball when he plays it.
 		seconds = clampf((_a.lead - _a.action_time) * 0.8, 0.05, seconds)
 	var at := Vector3(0.0, _way, 0.0)
-	return _turns.follow(delta, at, _turns.jumps(delta, at, _n("way_jump", 5.0)) and not _a.action.begins_with("celebrate"), seconds, INF).y
+	return _turns.follow(delta, at, _turns.jumps(delta, at, _n("way_jump", 5.0)) and not _a.action.begins_with("celebrate") and not GetUp.playing(_a), seconds, INF).y
 
 
 ## Running with the ball, his stride is stretched or shortened a little so that a foot is swinging

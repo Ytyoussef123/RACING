@@ -14,7 +14,7 @@ const TRUNK := {"Hips": "ground_hips", "Spine1": "ground_chest", "Spine2": "grou
 var _s: Skeleton3D
 var _hips: int = -1
 var _trunk: Dictionary = {}
-var _arms: Array = []
+var arms: Array = []
 ## His left, in the space of his hips.
 var _side: Vector3 = Vector3.RIGHT
 var _floor: float = 0.0
@@ -28,6 +28,10 @@ var _way: Array[float] = [0.0, 0.0]
 var fallen: bool = false
 ## He gets up over a knee: it holds him up until it leaves the ground, however high his hips are by then.
 var kneels: bool = false
+## He walks his feet under him as he gets up (GetUp): a foot leaves the ground as soon as it goes.
+var steps: bool = false
+## A hand that carries him (HandsDown): its forearm is not laid on the ground, it stays where it is.
+var carried: Array[bool] = [false, false]
 ## The foot that comes to stand beside the ball he kicks (-1: none): it must be down in time, it stays low.
 var comes: int = -1
 var _rest: float = 0.0
@@ -42,7 +46,7 @@ func setup(clips: ClipBlender) -> void:
 		if b.has(key):
 			_trunk[b[key]] = TRUNK[key]
 	for side: String in ["Left", "Right"]:
-		_arms.append([b[side + "Arm"], b[side + "ForeArm"], b.get(side + "Hand", -1)])
+		arms.append([b[side + "Arm"], b[side + "ForeArm"], b.get(side + "Hand", -1)])
 
 
 ## On his legs, before JointLimits. `ground`: the height of the court (world); `legs`, `hinges`: of LimbPlacer; `toe`: how
@@ -63,8 +67,8 @@ func _clear(delta: float, i: int, leg: Array) -> void:
 	var at := (_s.global_transform * _s.get_bone_global_pose(leg[2]).origin).slide(Vector3.UP)
 	var speed := 0.0 if _was[i] == Vector3.INF else _was[i].distance_to(at) / delta
 	_was[i] = at
-	var from := _n("ground_way_from", 2.0)
-	var asked := _n("ground_way", 0.05) * clampf((speed - from) / (_n("ground_way_comes" if i == comes else "ground_way_full", 8.0) - from), 0.0, 1.0)
+	var from := _n("ground_step_from" if steps else "ground_way_from", 2.0)
+	var asked := _n("ground_way", 0.05) * clampf((speed - from) / (_n("ground_way_comes" if i == comes else "ground_step_full" if steps else "ground_way_full", 8.0) - from), 0.0, 1.0)
 	_way[i] = move_toward(_way[i], asked, delta * (_n("ground_way_rate", 1.5) if asked > _way[i] else _n("ground_way_falls", 4.0)))
 
 
@@ -94,10 +98,10 @@ func lie(delta: float, legs: Array, hinges: Array[Vector3], toe: float) -> void:
 		# The shin comes up until the toes are clear too, so that the ankle keeps its shape.
 		_lay(leg[1], leg[2], clampf(_height(leg[2]) - _height(leg[3]) + toe, _n("ground_ankle", 0.05), 0.22), Vector3.ZERO)
 		_lay(leg[2], leg[3], toe, Vector3.ZERO)
-		var arm: Array = _arms[i]
+		var arm: Array = arms[i]
 		var out := left if i == 0 else -left
 		_lay(arm[0], arm[1], _n("ground_elbow", 0.045), out)
-		if int(arm[2]) >= 0:
+		if int(arm[2]) >= 0 and not carried[i]:
 			_lay(arm[1], arm[2], _n("ground_hand", 0.03), out)
 
 

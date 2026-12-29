@@ -19,6 +19,14 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
+### 2026-12-28 (11): getting back up after a fall, as in his two files (branch `claude/standing-up`, waits for his yes to the film)
+- He sent two Mixamo files, "Standing Up 2" and "Standing Up 3", on his own man: "Coming up from folling down". They are one movement and its mirror: from the hip, on both hands, up in 1.6 s, a quarter turn from the way his head pointed.
+- They fit the falls on the belly (duels, a kick under pressure, a foul from behind) and on the back (a foul from the front, where he rolls onto that hip). Kept as before: a player who is hurt, one duel in three (new movements are extra), the slides, the celebration on the knees, the keeper's dive (it lies as his file begins, but he is up in 0.7 s, often with the ball).
+- Decided: each fall and his file are one movement in its own `get_up.glb`, seen from the way he faces at the end; the player is turned when he falls and goes where his hips go. The same 2.0 s out of play, so his file is played 1.1 times faster.
+- Found while checking, and corrected: his hands go 10 cm into the ground in the file itself (new `HandsDown`: palms on the ground, still); a knee that flipped to the other side; feet that dragged; the shoulder he lies on in the ground.
+- New: `GetUp`, `HandsDown`, `tests/get_up_test` (37 suites), `tests/get_up_match_film`. From `claude/next-version` 0083f6d. Not tested on a phone.
+- Seen on the way, not from this branch: `commentary_test` ("commentary does not change the match") fails on 0083f6d too on the computer used here: the last seconds of the two matches differ.
+
 ### 2026-12-28 (10): the play calmer, after his video of another game (branch `claude/calmer-play`; he saw the film and said "Yes, put it in" at 22:10: now on `claude/next-version`, after 0.9.20)
 - He sent a match video of another mobile game: the men spread out and offer passes, "c'est comme la réalité", and "notre jeu il est rapide... trop rapide", "smooth et logique", "comment les joueurs ils tournent, comment ils réagissent". He asked to look at every picture of it. All 11,059 were read; the pitch lines gave the camera, the camera gave every man in meters, and the same measuring was done on whole matches of our game.
 - What it showed: their men run **faster** than ours (7.5 m/s at most, 6.7 here). Ours felt quicker because an opponent is on you at once (within 1.5 m 42 % of the time, 7 % there), nobody ever walks, all turn in the same picture and twice as sharply, passes go half as fast again, and the camera changes its way twice as often. So the sprint was not touched.

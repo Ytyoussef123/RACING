@@ -33,6 +33,14 @@ static func every() -> Dictionary:
 	for movement: String in ["throw", "throw_far", "catch", "scoop", "kick_long", "stumble", "drag_back", "receive_air", "fall_light",
 			"fall", "fall_back", "tackled", "tackle_stand", "tackle", "shoulder", "place", "dive", "celebrate_jump", "celebrate_knees"]:
 		all["act_" + movement] = {"play": "_act", "act": movement, "frames": 170, "skip": 10, "free": true, "cast": {"A": _at(TEO, 0.0, 0.0)}}
+	# "up_<fall>_<pace>_<side of the ball>_<what he does once he is up>": a fall and how he gets up (GetUp); "..._old": as before it.
+	for fall: String in ["duel", "belly", "back", "hurt"]:
+		for speed: String in ["stand", "run", "sprint"]:
+			for ball: String in ["left", "right"]:
+				for after: String in ["stays", "ahead", "back", "left", "right"]:
+					for old: String in ["", "_old"]:
+						all["_".join(["up", fall, speed, ball, after]) + old] = {"play": "_fall", "act": [fall, speed, ball, after, old],
+							"frames": 230, "skip": 30, "free": true, "cast": {"A": _at(TEO, -8.0, 0.0)}}
 	for arms: String in ["up", "clap", "pat", "open"]:
 		all["arms_" + arms] = {"play": "_arms", "act": arms, "frames": 140, "skip": 10, "free": true, "cast": {"A": _at(TEO, 0.0, 0.0), "B": _at(YANIS, 0.75, 0.0, Vector3.LEFT)}}
 	return all
@@ -44,13 +52,32 @@ func _arms(cast: Dictionary, _ctx: MatchContext, i: int) -> void:
 	cast["A"].gesture_at = cast["B"].shoulder_toward(cast["A"].position)
 
 
-## Set by move_film for _act.
-var act: String = ""
+## Set by move_film for _act, _arms and _fall.
+var act: Variant = ""
 
 
 func _act(cast: Dictionary, _ctx: MatchContext, i: int) -> void:
 	if i == 25:
 		cast["A"].animate(act)
+
+
+## He runs, falls at picture 70 (40 of the film), gets up, and goes where `after` says as soon as he may.
+func _fall(cast: Dictionary, ctx: MatchContext, i: int) -> void:
+	var a: Player = cast["A"]
+	var side := -1.0 if act[2] == "left" else 1.0
+	if i == 0:
+		(Config.get_section("animation")["get_up"] as Dictionary)["falls"] = [] if act[4] == "_old" else ["fall", "fall_light", "fall_back"]
+		ctx.ball.place(Vector3(2.0, ctx.ball.radius, 6.0 * side))
+	if i < 70:
+		a.intent.move = Vector3.ZERO if act[1] == "stand" else Vector3.RIGHT
+		a.intent.sprint = act[1] == "sprint"
+	elif i == 70:
+		if act[0] == "duel":
+			a.stumble_down()
+		else:
+			a.fall(act[0] != "back", side, 1.3 if act[0] == "hurt" else 0.0)
+	else:
+		a.intent.move = {"stays": Vector3.ZERO, "ahead": Vector3.RIGHT, "back": Vector3.LEFT, "left": Vector3.FORWARD, "right": Vector3.BACK}[act[3]]
 
 
 func _pace(cast: Dictionary, _ctx: MatchContext, _i: int) -> void:
