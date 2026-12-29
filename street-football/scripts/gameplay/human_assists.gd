@@ -1,7 +1,7 @@
 class_name HumanAssists
 extends RefCounted
 ## Assists for the human's player: receive assist while a pass comes to him; PRESS and MATCH-UP
-## when his side does not have the ball. PRESS with the joystick moved is a sprint where the stick
+## when his side does not have the ball, and CLEAR on a ball nobody has: he runs to it. PRESS with the joystick moved is a sprint where the stick
 ## points, pulled a little toward the press (PressAssist.pull); released, the automatic press.
 
 
@@ -13,6 +13,9 @@ static func apply(player: Player, intent: PlayerIntent, attacking: bool, delta: 
 		if human.is_receiving(ctx):
 			return ReceiveAssist.apply(player, intent, ctx)
 		return intent
+	if player.handling.clears_soon() and ctx.possession.holder == null:
+		# CLEAR on a ball nobody has: he runs to it, the stick says where it goes.
+		return ReceiveAssist.apply(player, intent, ctx)
 	if intent.press_held:
 		if Steering.flat(intent.move).length() > 0.2:
 			return PressAssist.pull(player, intent, ctx)

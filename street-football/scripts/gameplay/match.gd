@@ -121,8 +121,7 @@ func _physics_process(delta: float) -> void:
 	var human_player: Player = _human.controlled if _human != null else null
 	if _human != null:
 		var attacking := _human.is_attacking(ctx)
-		var clearing := attacking and _human.controlled.team.to_frac(_human.controlled.position.x, ctx.court) \
-			< float(Config.get_value("player", "clear_zone_frac", 0.5))
+		var clearing := _human.clears(ctx)
 		var intent := _input.read(attacking, clearing)
 		if _warm_up != null and (WarmUp.asked(intent) or _touch.consume_tap()):
 			_whistle()

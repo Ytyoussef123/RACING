@@ -12,6 +12,8 @@ const ATTACK_LABELS := {"shoot": "BTN_SHOOT", "pass": "BTN_PASS", "sprint": "BTN
 const DEFENSE_LABELS := {"shoot": "BTN_TACKLE", "pass": "BTN_SWITCH", "sprint": "BTN_PRESS", "through": "BTN_MATCH_UP"}
 ## With the ball in our own half, SHOOT is a clearance.
 const CLEAR_LABELS := {"shoot": "BTN_CLEAR", "pass": "BTN_PASS", "sprint": "BTN_SPRINT", "through": "BTN_THROUGH"}
+## Nobody has it in our own half: the ball is there to be sent away.
+const LOOSE_LABELS := {"shoot": "BTN_CLEAR", "pass": "BTN_SWITCH", "sprint": "BTN_PRESS", "through": "BTN_MATCH_UP"}
 ## Our keeper with the ball in his hands: throw, long kick, clear.
 const HANDS_LABELS := {"shoot": "BTN_CLEAR", "pass": "BTN_THROW", "sprint": "BTN_SPRINT", "through": "BTN_LONG_KICK"}
 ## Pictogram of each label (HudIcons).
@@ -107,10 +109,10 @@ func slide_direction(id: String) -> Vector2:
 
 
 ## Shows the defense labels (TACKLE, SWITCH, PRESS, MATCH-UP) or the attack labels.
-## Button labels: defense, attack, attack in our own half (SHOOT = CLEAR), or our keeper with
-## the ball in his hands (THROW, LONG KICK, CLEAR).
+## Button labels: defense, attack, both in our own half with no opponent on the ball (SHOOT = CLEAR), or our keeper
+## with the ball in his hands (THROW, LONG KICK, CLEAR).
 func set_defense_layout(defense: bool, clearing: bool = false, hands: bool = false) -> void:
-	var labels: Dictionary = DEFENSE_LABELS
+	var labels: Dictionary = LOOSE_LABELS if clearing else DEFENSE_LABELS
 	if not defense:
 		labels = HANDS_LABELS if hands else (CLEAR_LABELS if clearing else ATTACK_LABELS)
 	_show_labels(labels)

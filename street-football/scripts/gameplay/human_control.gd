@@ -12,6 +12,8 @@ var _switch_timer: float = 0.0
 ## The stick the thumb held for the player before a switch (ZERO: none). Until the thumb lets go or
 ## moves it, it still means what it meant for that player (see stick_carried).
 var _carried: Vector3 = Vector3.ZERO
+## His player is in our own half (see in_own_half).
+var _own_half: bool = false
 
 
 func _init(human_team: Team) -> void:
@@ -83,6 +85,30 @@ func is_attacking(ctx: MatchContext) -> bool:
 		return holder.team == team
 	var target := ctx.possession.pass_target
 	return target != null and target.team == team
+
+
+## SHOOT is CLEAR: his player is in our own half, and our side has the ball or nobody has it (a ball that rolls or bounces
+## there, an opponent's pass or cross that comes near him). TACKLE stays while an opponent has it. Past the halfway line the
+## buttons of the attack come back by themselves (user, 2026-12-29).
+func clears(ctx: MatchContext) -> bool:
+	if not in_own_half(ctx.court):
+		return false
+	if is_attacking(ctx):
+		return true
+	if ctx.possession.holder != null:
+		return false
+	return ctx.possession.pass_target == null \
+		or controlled.flat_distance_to(ctx.ball.position) < float(Config.get_value("player", "clear_near", 8.0))
+
+
+## Our own half (clear_zone_frac of the court). Walking along the line the button does not flicker: once past it he has to
+## come back clear_zone_back (share of the court) to be in our half again.
+func in_own_half(court: CourtData) -> bool:
+	var line := float(Config.get_value("player", "clear_zone_frac", 0.5))
+	if not _own_half:
+		line -= float(Config.get_value("player", "clear_zone_back", 0.02))
+	_own_half = team.to_frac(controlled.position.x, court) < line
+	return _own_half
 
 
 ## True while a pass is travelling to the human's player (receive assist runs him to the ball).
