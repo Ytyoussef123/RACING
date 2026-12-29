@@ -21,6 +21,9 @@ var _x_margin: float
 ## Nearer on the scorer while a goal is celebrated (match.gd), and how much it is there (0..1).
 var close_up: bool = false
 var _near: float = 0.0
+## Nearer while they warm up before the kick-off (WarmUp), then back to its place; how much it is there (0..1).
+var opening: bool = false
+var _opens: float = 0.0
 
 
 func _ready() -> void:
@@ -50,6 +53,7 @@ static func preset(preset_name: String) -> Dictionary:
 
 func snap_to(ball_position: Vector3, court: CourtData) -> void:
 	_near = 0.0
+	_opens = 1.0 if opening else 0.0
 	_glide = Vector3.ZERO
 	_focus = _target_for(ball_position, Vector3.ZERO, court)
 	_place(0.0)
@@ -57,6 +61,7 @@ func snap_to(ball_position: Vector3, court: CourtData) -> void:
 
 func follow(delta: float, ball_position: Vector3, ball_velocity: Vector3, court: CourtData) -> void:
 	_near = move_toward(_near, 1.0 if close_up else 0.0, delta / maxf(0.05, _cfg("close_up_seconds", 1.3)))
+	_opens = move_toward(_opens, 1.0 if opening else 0.0, delta / maxf(0.05, _cfg("opening_seconds", 1.3)))
 	var target := _target_for(ball_position, ball_velocity, court)
 	# The scorer who is celebrated stays in the middle.
 	var moved := glide(_focus, _glide, target, _free_room * (1.0 - _near), _follow_seconds, delta)
@@ -93,7 +98,8 @@ func shake(strength: float, seconds: float) -> void:
 
 
 func _place(delta: float) -> void:
-	var offset := Vector3(0.0, sin(_pitch), cos(_pitch)) * _distance * lerpf(1.0, _cfg("close_up_distance", 0.62), smoothstep(0.0, 1.0, _near))
+	var offset := Vector3(0.0, sin(_pitch), cos(_pitch)) * _distance * lerpf(1.0, _cfg("close_up_distance", 0.62), smoothstep(0.0, 1.0, _near)) \
+		* lerpf(1.0, _cfg("opening_distance", 0.62), smoothstep(0.0, 1.0, _opens))
 	var jitter := Vector3.ZERO
 	if _shake_left > 0.0:
 		_shake_left = maxf(0.0, _shake_left - delta)

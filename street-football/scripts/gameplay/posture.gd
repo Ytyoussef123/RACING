@@ -27,7 +27,7 @@ func begin(hips: Basis) -> void:
 	var body := hips * _upright[0]
 	_forward = (body * Vector3.BACK).slide(Vector3.UP).normalized()
 	var tilt := rad_to_deg((body * Vector3.UP).angle_to(Vector3.UP))
-	_weight = 0.0 if _forward == Vector3.ZERO else 1.0 - smoothstep(_n("posture_free_from", 28.0), _n("posture_free_to", 50.0), tilt)
+	_weight = 0.0 if _forward == Vector3.ZERO else 1.0 - smoothstep(_posture_free_from, _posture_free_to, tilt)
 
 
 ## The turn of trunk bone `k` (1: lowest of the spine), straightened. `turned`: in the skeleton's space.
@@ -38,11 +38,11 @@ func straighten(k: int, turned: Basis) -> Basis:
 	var lean := rad_to_deg(atan2(up.dot(_forward), up.y))
 	var wanted := lean
 	if k == _upright.size() - 1:
-		wanted = maxf(lean, -_n("posture_head_back_max", 20.0))
+		wanted = maxf(lean, -_posture_head_back_max)
 	elif lean > 0.0:
-		wanted = lean * lerpf(_n("posture_lean_share", 0.5), 1.0, own)
+		wanted = lean * lerpf(_posture_lean_share, 1.0, own)
 	elif k == _upright.size() - 2:
-		wanted = maxf(lean, -_n("posture_neck_back_max", 10.0))
+		wanted = maxf(lean, -_posture_neck_back_max)
 	var weight := _weight * (1.0 - smoothstep(60.0, 90.0, absf(lean)))
 	return Basis(Vector3.UP.cross(_forward), deg_to_rad((wanted - lean) * weight)) * turned
 
@@ -51,11 +51,11 @@ func straighten(k: int, turned: Basis) -> Basis:
 ## `resting`: how far ahead of the hip the ankle is on the resting body.
 func stand(reach: Array[Vector3], length: float, resting: float) -> Vector3:
 	var ahead := ((reach[0] + reach[1]) * 0.5).dot(_forward) - resting
-	var move := _forward * clampf(ahead, -length * 0.12, length * 0.12) * _n("posture_over_feet", 0.8)
+	var move := _forward * clampf(ahead, -length * 0.12, length * 0.12) * _posture_over_feet
 	var up := INF
 	for leg in reach:
 		var flat := (leg - move).slide(Vector3.UP).length()
-		var full := length * _n("posture_leg_stretch", 0.994)
+		var full := length * _posture_leg_stretch
 		up = minf(up, sqrt(maxf(0.0, full * full - flat * flat)) + leg.y)
 	return (move + Vector3.UP * maxf(0.0, up)) * tall
 
@@ -68,3 +68,13 @@ static func _n(key: String, fallback: float) -> float:
 	if _numbers.is_empty():
 		_numbers = Config.get_section("animation")
 	return _numbers.get(key, fallback)
+
+
+## The numbers of data/config above, read once for each body (tools/speed/numbers_once.py).
+var _posture_free_from: float = _n("posture_free_from", 28.0)
+var _posture_free_to: float = _n("posture_free_to", 50.0)
+var _posture_head_back_max: float = _n("posture_head_back_max", 20.0)
+var _posture_lean_share: float = _n("posture_lean_share", 0.5)
+var _posture_leg_stretch: float = _n("posture_leg_stretch", 0.994)
+var _posture_neck_back_max: float = _n("posture_neck_back_max", 10.0)
+var _posture_over_feet: float = _n("posture_over_feet", 0.8)

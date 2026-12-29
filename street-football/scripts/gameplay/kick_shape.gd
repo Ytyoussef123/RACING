@@ -31,24 +31,24 @@ func update(delta: float, a: PlayerAnimator, limbs: LimbPlacer) -> void:
 	swinging = false
 	if not shape.is_empty():
 		var after := a.action_time - a.lead
-		swinging = after < _n("kick_shape_rise", 0.12)
+		swinging = after < _kick_shape_rise
 		var hold := float(shape.get("hold", 0.15))
 		var share := clampf(a.action_time / a.lead, 0.0, 1.0)
 		# Back, then through the ball: nothing is left of it at the contact.
-		var back := pow(sin(PI * clampf(share / _n("kick_shape_back_until", 0.8), 0.0, 1.0)), 1.5) if after < 0.0 else 0.0
+		var back := pow(sin(PI * clampf(share / _kick_shape_back_until, 0.0, 1.0)), 1.5) if after < 0.0 else 0.0
 		# With no time to bring the leg far back, he strikes from nearer.
-		back *= clampf(a.lead / _n("kick_shape_full_lead", 0.2), _n("kick_shape_least", 0.35), 1.0)
-		var up := smoothstep(0.0, _n("kick_shape_rise", 0.12), after) * (1.0 - smoothstep(hold, hold + _n("kick_shape_fall", 0.2), after))
+		back *= clampf(a.lead / _kick_shape_full_lead, _kick_shape_least, 1.0)
+		var up := smoothstep(0.0, _kick_shape_rise, after) * (1.0 - smoothstep(hold, hold + _kick_shape_fall, after))
 		limbs.swing_thigh = deg_to_rad(float(shape.get("back", 0.0)) * back - float(shape.get("high", 0.0)) * up)
 		# The leg is straight only for a moment: past the ball its knee gives, as he slows it down.
-		var gives := smoothstep(0.03, _n("kick_shape_gives", 0.15), after) * (1.0 - smoothstep(hold, hold + _n("kick_shape_fall", 0.2), after))
+		var gives := smoothstep(0.03, _kick_shape_gives, after) * (1.0 - smoothstep(hold, hold + _kick_shape_fall, after))
 		limbs.swing_knee = deg_to_rad(float(shape.get("knee", 0.0)) * back + float(shape.get("bend", 0.0)) * gives)
 		if shape.has("out"):
 			var kicks := 0 if a.side < 0.0 else 1
 			var out := float(shape["out"])
 			limbs.swing_out[kicks] = deg_to_rad(lerpf(float(shape.get("out_stand", out)), out, a.move)) * up
 			limbs.swing_out[1 - kicks] = deg_to_rad(float(shape.get("out_other", 0.0))) * up
-		var lean := smoothstep(0.0, 1.0, share) * (1.0 - smoothstep(hold, hold + _n("kick_shape_fall", 0.2), after))
+		var lean := smoothstep(0.0, 1.0, share) * (1.0 - smoothstep(hold, hold + _kick_shape_fall, after))
 		limbs.lean_back = deg_to_rad(float(shape.get("lean", 0.0))) * lean
 		if shape.has("fold"):
 			# The belly closes as the leg goes through, the chest comes over it, then he stands up again.
@@ -56,17 +56,37 @@ func update(delta: float, a: PlayerAnimator, limbs: LimbPlacer) -> void:
 			var opens := smoothstep(0.0, 0.7, share) * (1.0 - smoothstep(-0.05, 0.04, after))
 			var closes := smoothstep(-0.03, float(fold[2]), after) * (1.0 - smoothstep(float(fold[2]) + 0.04, float(fold[3]), after))
 			limbs.fold = deg_to_rad(float(fold[1]) * closes - float(fold[0]) * opens)
-		goal = float(shape.get("arms", 0.0)) * (1.0 - smoothstep(hold, hold + _n("kick_shape_arms_out", 0.3), after))
+		goal = float(shape.get("arms", 0.0)) * (1.0 - smoothstep(hold, hold + _kick_shape_arms_out, after))
 		_side = a.side
 		_across = smoothstep(0.0, 0.2, after)
-	var rate := _n("kick_shape_arms_rate", 12.0) if goal > arms else _n("kick_shape_arms_back", 4.0)
+	var rate := _kick_shape_arms_rate if goal > arms else _kick_shape_arms_back
 	arms = move_toward(arms, goal, delta * rate)
 	if arms <= 0.0:
 		return
 	# The arm opposite the leg goes out in front, then comes across; the other one stays behind.
-	a.pose.blend_arm(-_side, lerpf(_n("kick_arm_front", 25.0), _n("kick_arm_front_after", 50.0), _across), _n("kick_arm_front_out", 80.0), lerpf(_n("kick_arm_elbow", 22.0), _n("kick_arm_elbow_after", 55.0), _across), 1.0)
-	a.pose.blend_arm(_side, -lerpf(_n("kick_arm_rear", 25.0), _n("kick_arm_rear_after", 45.0), _across), _n("kick_arm_rear_out", 58.0), _n("kick_arm_elbow", 22.0), 1.0)
+	a.pose.blend_arm(-_side, lerpf(_kick_arm_front, _kick_arm_front_after, _across), _kick_arm_front_out, lerpf(_kick_arm_elbow, _kick_arm_elbow_after, _across), 1.0)
+	a.pose.blend_arm(_side, -lerpf(_kick_arm_rear, _kick_arm_rear_after, _across), _kick_arm_rear_out, _kick_arm_elbow, 1.0)
 
 
 static func _n(key: String, fallback: float) -> float:
 	return float(Config.get_value("animation", key, fallback))
+
+
+## The numbers of data/config above, read once for each body (tools/speed/numbers_once.py).
+var _kick_arm_elbow: float = _n("kick_arm_elbow", 22.0)
+var _kick_arm_elbow_after: float = _n("kick_arm_elbow_after", 55.0)
+var _kick_arm_front: float = _n("kick_arm_front", 25.0)
+var _kick_arm_front_after: float = _n("kick_arm_front_after", 50.0)
+var _kick_arm_front_out: float = _n("kick_arm_front_out", 80.0)
+var _kick_arm_rear: float = _n("kick_arm_rear", 25.0)
+var _kick_arm_rear_after: float = _n("kick_arm_rear_after", 45.0)
+var _kick_arm_rear_out: float = _n("kick_arm_rear_out", 58.0)
+var _kick_shape_arms_back: float = _n("kick_shape_arms_back", 4.0)
+var _kick_shape_arms_out: float = _n("kick_shape_arms_out", 0.3)
+var _kick_shape_arms_rate: float = _n("kick_shape_arms_rate", 12.0)
+var _kick_shape_back_until: float = _n("kick_shape_back_until", 0.8)
+var _kick_shape_fall: float = _n("kick_shape_fall", 0.2)
+var _kick_shape_full_lead: float = _n("kick_shape_full_lead", 0.2)
+var _kick_shape_gives: float = _n("kick_shape_gives", 0.15)
+var _kick_shape_least: float = _n("kick_shape_least", 0.35)
+var _kick_shape_rise: float = _n("kick_shape_rise", 0.12)

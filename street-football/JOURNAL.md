@@ -19,13 +19,56 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
-### 2026-12-29: five joints in the back instead of three, on every player (branch `claude/five-joint-back`; he saw the film and chose "Use 5 joints" at 01:28)
+### 2026-12-29 (2): five joints in the back instead of three, on every player (branch `claude/five-joint-back`, now on `claude/next-version`; he saw the film and chose "Use 5 joints" at 01:28)
 - In a drawing of his player's skeleton he saw that "the back is creating like a triangle", asked if three is the maximum and thought more would make smoother movements. Offered a test on one player; he said "Yes try it". Film of the two backs side by side, advice to keep three; he chose five.
 - The skin bends at five places on a smooth line, the movements and his Mixamo files keep their three (`BackJoints`, `data/config/back.json`, `tools/players/back_joints.py`). Arms, neck, head and feet stay where they are, every bone of every movement too.
 - What it showed: the corner is in the line of the joints, not on the body. The skin was already shared gradually between the three. The back is now 0.4 to 0.5 cm elsewhere on average, 2 cm in the strongest bend and a few points of the waist 5 to 7 cm; at a run, standing or from the match camera nobody can tell the two apart. The third joint moved alone: 1 cm at most, nothing to see.
 - Then the defender, the winger and the four bodies of the kit players: each compared with the one of before in 32 movements (bones, volume, folds, stretch) and looked at from the side and from behind in the strongest bends. No fault to correct: folds of the belly and the waist a little fewer than before.
-- It costs almost nothing (3 microseconds a player on the PC). Not tested on a phone.
-- New suite `tests/back_joints_test`; film tool `tests/back_film`.
+- With the warm-up, the get-ups and the faster game (fa36fb6): 42 movements on eight bodies (79,680 pictures) and two whole matches from the warm-up on with a fall every 0.7 s (6,416 pictures): not one number of a bone of the movements differs, nor the ball. The new bones never turn faster than the back itself. Get-ups and warm-up looked at from the side and from behind: no fault.
+- It costs almost nothing (3 microseconds a player on the PC; a picture of a whole match takes as long as before). Not tested on a phone.
+- New suite `tests/back_joints_test`; film tool `tests/back_film`. 41 suites in new homes: 0 failures. No APK, version still 0.9.20.
+
+### 2026-12-29 (1): the warm-up, his two ways of getting back up and the faster game in one (branch `claude/next-version`, on his "Add all three" at 00:25; no APK, version still 0.9.20)
+- Joined on d84e6c1: `claude/warm-up` 50805b1, `claude/standing-up` 401f3cf, `claude/faster-game` d5926dd. The new code reads the numbers of data/config once for each body too, and is worked out on several cores.
+- The movements against their own branches, every bone at every picture, before the corrections below: 14 of the warm-up on eight bodies, 120 falls: not one number differs. After them a fall differs by 1 to 2 cm in its first eighth of a second, and by up to 5 cm for the hand he pushes himself up on; the warm-up not at all.
+- **Found in whole matches, and corrected:**
+  - A fall in the middle of a pass, a control or a leaning run threw a part of him 0.3 to 0.6 m away for a picture or two (22 to 36 m/s of change in one picture; the falls made before: up to 21). Now 15 to 19. In a match without staged falls it happened too. On `claude/standing-up` it was the same: its check only fell from a straight run.
+  - The hand he pushes himself up on flew to the other side of his body and back, on some bodies.
+  - During the warm-up nobody has the ball yet: a question asked by several cores at once was not safe then. Never seen to fail; found with an engine that watches for it.
+- New suite `tests/falls_in_play_test`; 40 suites on a fresh copy and in a new home: 0 failures.
+- Whole matches on one core and on several, from the warm-up on, whistle or tap, falls everywhere, a slow phone, all courts: not one number differs.
+- `balance_lab`, 24 matches of 2 min, before (d84e6c1) and now: person 1.75 and 2.04 goals, computer 0.54 and 0.67; shots 4.5 - 2.0 and 5.1 - 1.7; won, drawn, lost 15, 4, 5 and 18, 2, 4: no clear change.
+- Speed: about half the work of d84e6c1 for a picture, as with the faster game alone (6.6 ms instead of 12.6 on a computer); the warm-up costs no more than the play. Table in `docs/features/speed.md`. Not tested on a phone.
+- Seen on the way, in 0.9.20 too, not touched: now and then a hand jumps by up to half a meter for two pictures at the start of one of his side passes (`pass_side`, 0.05 to 0.08 s in) and in a keeper's dive.
+
+### 2026-12-28 (14): the game faster on the phone, nothing changed on the screen (branch `claude/faster-game`; he said "Add all three" at 00:25 on the 29th: now on `claude/next-version`)
+- He read 32, 36 and 41 pictures a second on his phone with 0.9.20, the same with the lighter body, and answered "Oui, lance-la" to: find what holds the game at 35 and bring it closer to 60 without touching the quality. One cause at a time, each in its own commit. Not in a version yet, no build.
+- New tools: `tests/speed_lab` (what a step of the game and a picture cost in a whole match), `tools/speed/profile.py` (function by function), `tools/speed/same.py` (the same match on two versions: every bone of every player at every picture, number for number).
+- The numbers of `data/config` are read once for each body instead of at every use (933 readings a picture before): `tools/speed/numbers_once.py` writes them as members at the end of the script; new code goes on using `_n("key", fallback)`, run the tool again after a merge.
+- The coded body that nobody sees under the 3D one is no longer moved at every picture.
+- Where the ball will be is worked out once a step for everybody who looks (`BallForecast`), and between the goals the posts and the net are not asked for it.
+- Mixing two recorded movements (17 times a picture) no longer builds tables: same turns, same order.
+- The ten bodies of a picture are worked out side by side on several cores (`BodyCrew`, `body_helpers` in performance.json: 3 beside the main one). The game itself stays on one core. Eight matches of 30 s on all the courts, with the light body, on a slow phone, with goals and new men: every bone equal to the version before. Found on the way: a man who comes on builds what all share, so that picture is worked out one after the other. Watched with an engine built to report two cores on the same memory (ThreadSanitizer): only two counters of the engine itself. New suite `tests/body_crew_test`.
+- The match overlay (score card, four buttons, joystick, pause and formation buttons) cost the phone 220 to 235 drawing orders a picture, four times the whole pitch with its men, and the joystick was built again at every picture. Each part is now drawn once into a picture of its own and shown as that picture until it changes (`DrawnOnce`): 14 orders. Compared pixel by pixel in seven states and three screen sizes: at most 3 levels of 255 (rounding), nothing late by a picture. New tool `tests/overlay_look`.
+- The next APK holds the engine without its checks for developers (`--export-release` in the workflow, signed with the same key, so it installs over the last one): 10 to 20 % less work for the scripts on a computer, the same match to the last bone (2,800 pictures compared). No build was made; the first one has to be looked at (signature, starts, sounds).
+- **Together, on a computer: a picture of a match takes 7.5 to 7.9 ms instead of 13.8** (0.9.18, that showed 53 to 61 on his phone: 9.5). Estimate for his phone: 50 to 60 instead of 35. Table in `docs/features/speed.md`.
+- Proof that the game is the same: six whole matches of 2 minutes (49,995 pictures), eight of 30 s on all the courts: every bone of every man and the ball equal, number for number; the engine of the APK (release) too; pictures of a match side by side: at most 2 levels of 255. 37 suites: 0 failures.
+- Not done, would be seen or needs the phone: lighter shadows, resolution of the 3D picture. Only if he still reads less than 55.
+- Not tested on a phone. No build.
+
+### 2026-12-28 (13): getting back up after a fall, as in his two files (branch `claude/standing-up`; "Add all three": now on `claude/next-version`)
+- He sent two Mixamo files, "Standing Up 2" and "Standing Up 3", on his own man: "Coming up from folling down". They are one movement and its mirror: from the hip, on both hands, up in 1.6 s, a quarter turn from the way his head pointed.
+- They fit the falls on the belly (duels, a kick under pressure, a foul from behind) and on the back (a foul from the front, where he rolls onto that hip). Kept as before: a player who is hurt, one duel in three (new movements are extra), the slides, the celebration on the knees, the keeper's dive (it lies as his file begins, but he is up in 0.7 s, often with the ball).
+- Decided: each fall and his file are one movement in its own `get_up.glb`, seen from the way he faces at the end; the player is turned when he falls and goes where his hips go. The same 2.0 s out of play, so his file is played 1.1 times faster.
+- Found while checking, and corrected: his hands go 10 cm into the ground in the file itself (new `HandsDown`: palms on the ground, still); a knee that flipped to the other side; feet that dragged; the shoulder he lies on in the ground.
+- New: `GetUp`, `HandsDown`, `tests/get_up_test` (37 suites), `tests/get_up_match_film`. From `claude/next-version` 0083f6d. Not tested on a phone.
+- Seen on the way, not from this branch: `commentary_test` ("commentary does not change the match") fails on 0083f6d too on the computer used here: the last seconds of the two matches differ.
+
+### 2026-12-28 (12): warming up before the first kick-off (branch `claude/warm-up`, from `claude/next-version` 0083f6d; "Add all three": now on `claude/next-version`)
+- From his video of another game: "Les gestes au début de match... ils font comme des étirements, donc tu sens que vraiment c'est vraiment réel". Asked whether to start with this and the celebration, a film first, he said "Yes".
+- Seven real warm-up movements (CMU recordings, free to use), one plan for each man, not two neighbours the same, not at the same moment; both sides, the keepers, the one who kicks off. 5.5 s, then the whistle. **Whatever he touches starts the match at once**, and it counts. The camera begins nearer and moves back.
+- Found and corrected before he saw it: knees that turned inward on a straight foot, a foot that left the ground late and jumped, backs that leaned 14 to 28 degrees to the front (7 now, 13 when landing from a hop), heads that looked at the floor, a hand that went through the body when the match starts in the middle of a movement; and, in the first film, hips that shook by 1 cm while he holds a stretch and an arm that fell too fast at the end.
+- New suite `tests/warm_up_test` (37 suites). Not tested on a phone.
 
 ### 2026-12-29: the defender and the winger with all their detail, real folds on every team kit (branch `claude/every-player-detailed`, from 0083f6d, d84e6c1 taken in; film first, not in the next version yet)
 - The user: "And why you have put only one player with high quality", "Okey give me the other players".
@@ -34,6 +77,7 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 - The other team and every team kit: the shirts and shorts had folds made from noise. Now the folds of the real clothes of his own men, laid flat (`kit_folds.png`, `tools/players/kit_folds.py`): two shirts, two pairs of shorts, each also turned over. Black shorts keep their folds, and the shaded side keeps its forms, as on his three men. Watching the film: steep folds were black spots on the back under the floodlights of the night court (no fold steeper than 0.75 now, none under the arms).
 - Settings: "Kandere's model" is now "My players' models" (Real model / Light model, for the three).
 - Cost, on the computer that made it (no graphics chip, not a phone), 2400 x 1080, camera of the match: 713,000 triangles a picture with the three full models, 344,000 with one, 152,000 with none; the same 136 draw calls; 26 MB more of buffers and 16 MB more of pictures than with one; 6 to 9 % longer to draw a picture than with one (with every picture unpacked: this computer unpacks compressed ones by hand, and measures with them only show that). The kit shader costs nothing more (120 ms against 134 for a man who fills the picture). On his phone 0.9.20 ran at the same speed with the full and the light model of the first man (his words: "Même chose"), so the limit is elsewhere: another task looks for it.
+- Five joints in the backs of these two as well (branch `claude/five-joint-detailed`: this work, the newest `claude/next-version` and the two bodies through `tools/players/back_joints.py`, now the last line of `real_player/make.sh`). It waits for the same answer: when he says yes, join that branch instead of `claude/every-player-detailed`.
 
 ### 2026-12-28 (11): the same match goes the same way on every computer (branch `claude/next-version`)
 - `commentary_test` ("commentary does not change the match") failed on 0083f6d in a new copy on another computer, and passed here every time. On a computer without the files of earlier runs it failed each time here too.

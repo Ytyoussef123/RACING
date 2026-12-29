@@ -2,8 +2,8 @@ class_name TouchControls
 extends Control
 ## On-screen controls: floating joystick on the left, four action buttons on the right
 ## (eFootball-style diamond; their meaning changes with possession, see HumanInput).
-## Handles every finger itself (multi-touch). The buttons are drawn on their own layer, again only when
-## one of them changes; the joystick is drawn every frame.
+## Handles every finger itself (multi-touch). Each button and the joystick's ring are pictures drawn again only when they
+## change (DrawnOnce); the joystick's knob, when the thumb moves it.
 ## Layout numbers: data/config/controls.json.
 
 const BUTTON_IDS: Array[String] = ["shoot", "pass", "sprint", "through"]
@@ -26,9 +26,14 @@ const MAIN_BUTTON := "shoot"
 var _joystick := FloatingStick.new()
 var _buttons: Dictionary = {}
 var _hit_scale: float = 1.45
-var _button_layer := Control.new()
-## What the buttons looked like when they were last drawn.
-var _drawn_state: Array = []
+## A finger has come down anywhere on the screen.
+var _tapped: bool = false
+## Button id -> its picture.
+var _pictures: Dictionary = {}
+var _stick_picture := DrawnOnce.new(_joystick.render_base, Rect2())
+var _knob := Control.new()
+## What each of them looked like when it was last drawn.
+var _drawn: Dictionary = {}
 
 
 func _ready() -> void:
@@ -37,10 +42,13 @@ func _ready() -> void:
 		var button := ActionButton.new()
 		_buttons[id] = button
 	_show_labels(ATTACK_LABELS)
-	_button_layer.mouse_filter = MOUSE_FILTER_IGNORE
-	_button_layer.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	_button_layer.draw.connect(_draw_buttons)
-	add_child(_button_layer)
+	add_child(_stick_picture)
+	_knob.mouse_filter = MOUSE_FILTER_IGNORE
+	_knob.draw.connect(func() -> void: _joystick.render_knob(_knob))
+	add_child(_knob)
+	for id in BUTTON_IDS:
+		_pictures[id] = DrawnOnce.new(_paint_button.bind(id), Rect2())
+		add_child(_pictures[id])
 	resized.connect(_layout)
 	_layout()
 
@@ -77,6 +85,13 @@ func is_held(id: String) -> bool:
 func consume_press(id: String) -> bool:
 	var button: ActionButton = _buttons.get(id)
 	return button != null and button.consume_press()
+
+
+## True once after a finger has touched the screen, wherever it is.
+func consume_tap() -> bool:
+	var was := _tapped
+	_tapped = false
+	return was
 
 
 ## Direction the finger slid on button `id` (held, or at its release; screen axes, length 1), or
@@ -120,14 +135,25 @@ func _notification(what: int) -> void:
 
 
 func _process(_delta: float) -> void:
-	queue_redraw()
-	var state: Array = []
+	var ring := [_joystick.place(), _joystick.radius, _joystick.ring_color()]
+	if _drawn.get("ring") != ring:
+		_drawn["ring"] = ring
+		_stick_picture.again(_around(_joystick.place(), _joystick.radius))
+	var knob := [_joystick.knob(), _joystick.radius, _joystick.finger >= 0]
+	if _drawn.get("knob") != knob:
+		_drawn["knob"] = knob
+		_knob.queue_redraw()
 	for id in BUTTON_IDS:
 		var button: ActionButton = _buttons[id]
-		state.append_array([button.label_key, button.is_held(), button.center, button.radius])
-	if state != _drawn_state:
-		_drawn_state = state
-		_button_layer.queue_redraw()
+		var state := [button.label_key, button.is_held(), button.center, button.radius]
+		if _drawn.get(id) != state:
+			_drawn[id] = state
+			(_pictures[id] as DrawnOnce).again(_around(button.center, button.radius))
+
+
+## The place a round control takes with its shadow and its ring.
+static func _around(center: Vector2, radius: float) -> Rect2:
+	return Rect2(center, Vector2.ZERO).grow(radius * 1.12 + 6.0)
 
 
 func _input(event: InputEvent) -> void:
@@ -148,6 +174,7 @@ func _input(event: InputEvent) -> void:
 
 
 func _finger_down(index: int, pos: Vector2) -> void:
+	_tapped = true
 	if _joystick.finger < 0 and _joystick.zone.has_point(pos):
 		_joystick.begin(index, pos, _now())
 		return
@@ -207,14 +234,9 @@ func _layout() -> void:
 		button.radius = short_side * _num(id + "_radius", 0.09)
 
 
-func _draw() -> void:
-	_joystick.render(self)
-
-
-func _draw_buttons() -> void:
-	for id in BUTTON_IDS:
-		var button: ActionButton = _buttons[id]
-		button.render(_button_layer, tr(button.label_key), id == MAIN_BUTTON)
+func _paint_button(canvas: CanvasItem, id: String) -> void:
+	var button: ActionButton = _buttons[id]
+	button.render(canvas, tr(button.label_key), id == MAIN_BUTTON)
 
 
 func _now() -> float:

@@ -8,5 +8,7 @@
 	"full_motion_wait_seconds": 5.0,
 	"_out_of_sight": "A player further than out_of_sight_margin (m) outside the picture, with no ball and no movement going on, has his body worked out every out_of_sight_every pictures.",
 	"out_of_sight_margin": 1.5,
-	"out_of_sight_every": 3
+	"out_of_sight_every": 3,
+	"_body_helpers": "The bodies of a picture are worked out side by side by the main core and body_helpers others (BodyCrew). 0: one after the other.",
+	"body_helpers": 3
 }

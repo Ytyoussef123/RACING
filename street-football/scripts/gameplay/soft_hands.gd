@@ -30,8 +30,8 @@ func reset() -> void:
 func finish(delta: float, holds: float) -> void:
 	if delta <= 0.0:
 		return
-	var follows := 1.0 - exp(-_n("hand_follows", 26.0) * delta)
-	var most := deg_to_rad(_n("hand_lag_most", 18.0)) * (1.0 - holds)
+	var follows := 1.0 - exp(-_hand_follows * delta)
+	var most := deg_to_rad(_hand_lag_most) * (1.0 - holds)
 	var to_world := _skeleton.global_basis.orthonormalized().get_rotation_quaternion()
 	for i in range(2):
 		var arm := to_world * _skeleton.get_bone_global_pose(_arms[i]).basis.get_rotation_quaternion()
@@ -50,3 +50,8 @@ func finish(delta: float, holds: float) -> void:
 
 static func _n(key: String, fallback: float) -> float:
 	return float(Config.get_value("animation", key, fallback))
+
+
+## The numbers of data/config above, read once for each body (tools/speed/numbers_once.py).
+var _hand_follows: float = _n("hand_follows", 26.0)
+var _hand_lag_most: float = _n("hand_lag_most", 18.0)

@@ -10,8 +10,10 @@ extends RefCounted
 ## Earliest point of the ball's predicted path (walls included) this player can reach in time,
 ## or where the ball will be at the end of the prediction.
 static func intercept_point(player: Player, ctx: MatchContext) -> Vector3:
-	var sim := ctx.ball.copy()
 	var step := 1.0 / maxf(1.0, _cfg("receive_prediction_rate", 20.0))
+	var ball := ctx.forecast.of(ctx.ball, ctx.court, step)
+	var place := ctx.ball.position
+	var steps := 0
 	var horizon := _cfg("receive_prediction_seconds", 2.0)
 	var speed := player.motion.top_speed(true) * _cfg("receive_speed_margin", 0.85)
 	var reach := _cfg("control_radius", 0.9)
@@ -21,21 +23,21 @@ static func intercept_point(player: Player, ctx: MatchContext) -> Vector3:
 	var late := 0.0
 	var before := Vector3.ZERO
 	while t < horizon:
-		sim.step(step)
-		CourtBounds.resolve(sim, ctx.court)
+		steps += 1
+		place = ball.place(steps)
 		t += step
-		if sim.position.y > max_height:
+		if place.y > max_height:
 			late = 0.0
 			continue
-		var run := maxf(0.0, player.flat_distance_to(sim.position) - reach)
-		var here := Vector3(sim.position.x, 0.0, sim.position.z)
+		var run := maxf(0.0, player.flat_distance_to(place) - reach)
+		var here := Vector3(place.x, 0.0, place.z)
 		var short := run - speed * t
 		if short <= 0.0:
 			# Between two steps: the meeting point glides instead of jumping, and he runs straight.
 			return before.lerp(here, late / maxf(0.0001, late - short)) if late > 0.0 else here
 		late = short
 		before = here
-	return Vector3(sim.position.x, 0.0, sim.position.z)
+	return Vector3(place.x, 0.0, place.z)
 
 
 ## A through pass is on its way to him: he runs onto it at full speed, without slowing down for it.
@@ -64,8 +66,9 @@ static func meeting(player: Player, ctx: MatchContext) -> Array:
 	if not chest.is_empty():
 		# There a little before the ball: the movement begins on the spot.
 		return [chest["at"], maxf(0.1, float(chest["t"]) - ChestBall.number("chest_lead", 0.37))]
-	var sim := ctx.ball.copy()
 	var step := 1.0 / maxf(1.0, _cfg("receive_prediction_rate", 20.0))
+	var ball := ctx.forecast.of(ctx.ball, ctx.court, step)
+	var steps := 0
 	var speed := player.motion.top_speed(true) * _cfg("receive_speed_margin", 0.85)
 	var reach := _cfg("receive_meet_reach", 0.5)
 	var max_height := _cfg("control_max_ball_height", 0.6)
@@ -77,14 +80,16 @@ static func meeting(player: Player, ctx: MatchContext) -> Array:
 	var point := Vector3.INF
 	var when := 0.0
 	var t := 0.0
-	while t < _cfg("receive_prediction_seconds", 2.0):
-		sim.step(step)
-		CourtBounds.resolve(sim, ctx.court)
+	var horizon := _cfg("receive_prediction_seconds", 2.0)
+	var from := Steering.flat(player.position)
+	while t < horizon:
+		steps += 1
+		var place := ball.place(steps)
 		t += step
-		if sim.position.y > max_height:
+		if place.y > max_height:
 			continue
-		var here := Vector3(sim.position.x, 0.0, sim.position.z)
-		var to := here - Steering.flat(player.position)
+		var here := Vector3(place.x, 0.0, place.z)
+		var to := here - from
 		var needed := to.normalized() * maxf(0.0, to.length() - reach) / t
 		if needed.length() > speed:
 			continue
@@ -171,17 +176,20 @@ static func _in_stride(player: Player, ctx: MatchContext, stick: Vector3) -> Vec
 		# defender near our goal would take the ball into his own net. He meets it instead.
 		return Vector3.ZERO
 	var run := stick.normalized() * player.motion.top_speed(false)
-	var sim := ctx.ball.copy()
 	var step := 1.0 / maxf(1.0, _cfg("receive_prediction_rate", 20.0))
+	var ball := ctx.forecast.of(ctx.ball, ctx.court, step)
+	var steps := 0
 	var best := _cfg("receive_stride_miss", 1.1)
 	var way := Vector3.ZERO
 	var t := 0.0
-	while t < _cfg("receive_stride_seconds", 1.2):
-		sim.step(step)
-		CourtBounds.resolve(sim, ctx.court)
+	var horizon := _cfg("receive_stride_seconds", 1.2)
+	var max_height := _cfg("control_max_ball_height", 0.6)
+	while t < horizon:
+		steps += 1
+		var place := ball.place(steps)
 		t += step
-		var miss := Steering.flat(sim.position - player.position) - run * t
-		if sim.position.y <= _cfg("control_max_ball_height", 0.6) and miss.length() < best:
+		var miss := Steering.flat(place - player.position) - run * t
+		if place.y <= max_height and miss.length() < best:
 			best = miss.length()
 			way = (run + miss / maxf(t, 0.25)).normalized()
 	return way

@@ -43,6 +43,7 @@ var _hands: SoftHands = null
 var _limits: JointLimits = null
 var _around: HandsApart = null
 var _ground: GroundKeeper = GroundKeeper.new()
+var _palms: HandsDown = HandsDown.new()
 var _hold: FootHold = FootHold.new()
 var _legs_apart: LegsApart = LegsApart.new()
 var _spine_most: Vector4 = Vector4.ONE
@@ -82,11 +83,15 @@ var _side_way: float = 1.0
 var _side_run: float = 0.0
 ## He falls, or lies where he fell.
 var _falls: bool = false
+## He gets up on his hands (HandsDown): 1, and 2 from the moment of the movement he pushes himself up (body.json "hands").
+var _gets_up: int = 0
 var _tick: int = 0
 ## Defending in front of the carrier: how much of the low guard stance, and its own cycle.
 var guard: float = 0.0
 ## Hands no higher than so far under his shoulders (m; -1: free), when they would come up before his face (HandsApart).
 var hands_under: float = -1.0
+## They leave his hips round the outside (HandsApart.wide).
+var hands_wide: bool = false
 ## He slides on the ground.
 var sliding: bool = false
 var guard_side: float = 1.0
@@ -170,6 +175,7 @@ func build(parent: Node3D, height: float, human: String = "", first_step: float 
 	var most: Array = _cfg("spine_most_degrees", [26.0, 70.0, 45.0, 32.0])
 	_spine_most = Vector4(deg_to_rad(most[0]), deg_to_rad(most[1]), deg_to_rad(most[2]), deg_to_rad(most[3]))
 	_ground.setup(_blender)
+	_palms.setup(_blender, human.get_file().get_basename())
 	_hold.setup(_blender)
 	_legs_apart.setup(_blender)
 	_around = HandsApart.new()
@@ -219,6 +225,7 @@ func _load_clips(pack: String) -> void:
 	for action: String in _setups:
 		var setup: Dictionary = _setups[action]
 		_clips[action] = setup["animation"]
+		_blender.know(setup["animation"])
 		setup["hips_ratio"] = _skeleton.get_bone_rest(_bones["Hips"]).origin.y / ModelLibrary.hips_height(str(setup.get("scene", pack)))
 	if not (_cfg("model_gaits", []) as Array).is_empty():
 		_stride_size = float((_setups[str(_cfg("model_gaits", [])[0]["clip"])] as Dictionary)["hips_ratio"]) * _unit
@@ -310,6 +317,14 @@ func keeps(action: String, what: String) -> bool:
 ## His size beside the skeleton of `action`'s movement (m of the world for one of the movement).
 func size_for(action: String) -> float:
 	return float((_setups[action] as Dictionary)["hips_ratio"]) * _unit if _setups.has(action) else 1.0
+
+
+## How far his hips are from his place at this moment of a movement on the spot (world, flat): over the feet, as recorded.
+func hips_beside(action: String, at: float, mirror: bool) -> Vector3:
+	if not _clips.has(action):
+		return Vector3.ZERO
+	var there := _blender.hips_beside(_clips[action], at) * float((_setups[action] as Dictionary)["hips_ratio"])
+	return _skeleton.global_basis * Vector3(-there.x if mirror else there.x, 0.0, there.y)
 
 
 ## The entry of a recorded movement (body.json model_clips).
@@ -543,6 +558,7 @@ func apply(delta: float, p: RigPose, action: String, time: float, duration: floa
 	var most := _spine_most
 	_side_pass = ready > 0.0 and ready_side
 	_falls = action.begins_with("fall")
+	_gets_up = 0
 	# The action's recorded movement.
 	var key := action + "_keeper" if keeper and _clips.has(action + "_keeper") else action
 	if _clips.has(key):
@@ -561,6 +577,8 @@ func apply(delta: float, p: RigPose, action: String, time: float, duration: floa
 		var at := float(setup.get("start", 0.0)) + from_key
 		if setup.has("clock"):
 			at = _clock_at(setup["clock"], time)
+			if setup.has("hands"):
+				_gets_up = 2 if at >= float(setup["hands"]) else 1
 		if HardShot.is_one(action):
 			_hard.clip = action
 			at = maxf(0.0, float(setup.get("start", 0.0)) + _hard.at(started, time, lead, _phase, side, _run))
@@ -662,6 +680,7 @@ func _place_limbs(delta: float) -> void:
 	var loose := _falls or limbs.plant < 0.98
 	_carry.steps = not loose
 	_carry.steps_in = _side_pass
+	_carry.turned = _gets_up > 0
 	_carry.step_to = limbs.stand_ankle if _side_pass and kicking != 0.0 else Vector3.INF
 	_carry.step_seconds = maxf(0.03, limbs.stand_seconds * float(_anim_cfg("carry_step_share", 0.85)))
 	_carry.kicking = -1 if kicking == 0.0 else 0 if kicking < 0.0 else 1
@@ -679,20 +698,27 @@ func _place_limbs(delta: float) -> void:
 	for i in range(2):
 		# While he kicks, the standing foot has its own place beside the ball (KickStance): held once it is there.
 		var side := -1.0 if i == 0 else 1.0
-		free[i] = loose or kicking == side or kicking != 0.0 and not limbs.foot_down[i] or on_ball and limbs.foot_side == side
+		free[i] = loose and _gets_up < 2 or kicking == side or kicking != 0.0 and not limbs.foot_down[i] or on_ball and limbs.foot_side == side
 		# One of the user's own passes: held where it lands, not a step before, still on its way there.
 		free[i] = free[i] or _side_pass and _carry.away[i] > 0.01
 	_hold.finish(delta, limbs.floor_height(), limbs.legs(), limbs.hinges(), free)
 	if not loose and not sliding:
 		_legs_apart.finish(delta, limbs.legs(), [free[0] and on_ball or limbs.foot_down[0], free[1] and on_ball or limbs.foot_down[1]])
 	_ground.comes = -1 if kicking == 0.0 else 1 if kicking < 0.0 else 0
+	_ground.steps = _gets_up == 2
 	_ground.stand(delta, limbs.floor_height() - toe, limbs.legs(), limbs.hinges(), toe)
 	if _limits != null:
 		_limits.finish(delta, limbs.foot_down)
 	_ground.fallen = _falls
 	_ground.kneels = not limbs.drops
 	_ground.lie(delta, limbs.legs(), limbs.hinges(), toe)
+	if _gets_up > 0:
+		_palms.finish(delta, limbs.floor_height() - toe, _ground.arms, _gets_up == 2)
+		_ground.carried = _palms.held
+	elif _palms.used:
+		_palms.reset()
 	if _around != null:
+		_around.wide = hands_wide
 		_around.finish(delta, limbs.hands_weight, hands_under)
 	if _hands != null:
 		_hands.finish(delta, limbs.hands_weight)
