@@ -97,6 +97,7 @@ Last change: 2026-12-29, `watch_pass_test`, 43 suites (branch `claude/watch-the-
 
 ## History (newest first)
 - 2026-12-29: `watch_pass_test`, `_test_after_pass` rewritten (11 checks). Why: the old three checks knew only the first 1.45 s, not whether the ball had arrived. Branch `claude/watch-the-pass`.
+- 2026-12-29: `body_crew_test` seed 44 -> 46: with the calmer passers the match of seed 44 has no goal any more. Branch `claude/watch-the-pass`.
 - 2026-12-29: `side_pass_play_test`. Why: `side_pass_test` passes from a straight run only, nothing just before. Branch `claude/next-version`.
 - 2026-12-29: `falls_in_play_test`; `body_crew_test` from the warm-up on, with falls; `speed_lab` takes `warm=1`, `tap=2`, `falls=0.7`. Why: each part was right alone, in staged moments; in a whole match a fall comes in the middle of a pass or a control. Branch `claude/next-version`.
 - 2026-12-28: `warm_up_test`; `move_film` cases `warm_*`, `cut_warm_*` (the match begins in the middle of the movement and he runs); `feel_film` takes `warm=1`. Branch `claude/warm-up`.
