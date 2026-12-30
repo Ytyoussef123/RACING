@@ -62,7 +62,7 @@ static func _plan(player: Player, ctx: MatchContext) -> Dictionary:
 		return _result(null, ctx.ball.position + aim * _n("open_length", 7.0), false)
 	if through:
 		return _result(target, _through_spot(player, target, ctx, power), false)
-	return _result(target, _meeting(player, target, PassTargeting.pass_velocity(player, target, Kicks.pass_speed(power))), false)
+	return _result(target, _meeting(player, target, PassTargeting.pass_velocity(player, target, Kicks.pass_speed(power), ctx)), false)
 
 
 ## The keeper's throw (PASS), or his long kick (THROUGH), which comes down far away.

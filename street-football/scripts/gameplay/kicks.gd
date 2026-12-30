@@ -18,13 +18,15 @@ static func pass_ball(handling: BallHandling, player: Player, ctx: MatchContext,
 	if player.ball_in_hands:
 		kick_velocity = KeeperHands.throw_velocity(player, target, aim, power)
 	elif target != null:
-		kick_velocity = PassTargeting.pass_velocity(player, target, pass_speed(power))
+		kick_velocity = PassTargeting.pass_velocity(player, target, pass_speed(power), ctx)
 	else:
 		kick_velocity = aim * pass_open(power) + Vector3.UP * _cfg("pass_lift", 0.0)
 	var error := player.stat("keeper_kick_error_degrees" if player.is_keeper else "pass_error_degrees", 0.0)
 	if player.ball_in_hands:
 		error *= _cfg("keeper_throw_error_mult", 0.6)
 	error *= KickAccuracy.weak_foot_mult(player, aim) * KickAccuracy.pace_mult(player) * red_zone_mult(power)
+	if ExpertPass.expert(player):
+		error = ExpertPass.error(player)
 	kick_velocity = KickAccuracy.with_error(kick_velocity, error, ctx)
 	ctx.stats.passes[player.team.index] += 1
 	kick(handling, player, ctx, kick_velocity, 0.0, target, "pass")
@@ -39,6 +41,8 @@ static func through_ball(handling: BallHandling, player: Player, ctx: MatchConte
 	var target := mate if mate != null else PassTargeting.choose(player, aim, ctx)
 	var error := player.stat("keeper_kick_error_degrees" if player.is_keeper else "through_error_degrees", 0.0)
 	error *= KickAccuracy.weak_foot_mult(player, aim) * KickAccuracy.pace_mult(player) * red_zone_mult(power)
+	if ExpertPass.expert(player):
+		error = ExpertPass.error(player)
 	ctx.stats.passes[player.team.index] += 1
 	if player.ball_in_hands:
 		var long_kick := KeeperHands.long_kick_velocity(player, target, aim, power)
@@ -80,8 +84,10 @@ static func through_open(power: float) -> float:
 	return by_power(power, _cfg("through_space_speed", 10.0), _cfg("through_power_speed_min", 7.0), _cfg("through_power_speed_max", 17.0))
 
 
-## The way between the defenders for a tapped through pass, or {} (held, the bar sets the lead).
+## The way between the defenders for a tapped through pass, or {} (held, the bar sets the lead). An expert always looks for one.
 static func through_lane(player: Player, target: Player, ctx: MatchContext, power: float) -> Dictionary:
+	if ExpertPass.expert(player):
+		return ExpertPass.lane(player, target, ctx, power)
 	return ThroughLane.best(player, target, ctx, 0.0, _cfg("through_lane_kick_margin", 0.0)) if power < 0.0 else {}
 
 

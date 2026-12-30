@@ -17,29 +17,32 @@ static func best(passer: Player, runner: Player, ctx: MatchContext, ahead: float
 	if least == INF:
 		least = _n("through_lane_min_margin", 0.2)
 	var team := passer.team
-	var court := ctx.court
 	var from := Steering.flat(ctx.ball.position) + Steering.flat(passer.motion.velocity) * ahead
 	var start := _later(runner, ahead)
 	# He never hits it perfectly: the way has to be wider for a long pass or a poor passer.
 	var stray := tan(deg_to_rad(passer.stat("through_error_degrees", 0.0))) * _n("through_lane_error_share", 0.4)
-	var wall := _n("through_wall_margin", 1.0)
 	var lead_mult := passer.stat("through_lead_mult", 1.0)
 	var found := {}
 	for lead: float in Config.get_value("player", "through_lane_leads", [3.0, 5.0, 7.0, 9.0]):
 		for side: float in Config.get_value("player", "through_lane_sides", [-4.0, -2.0, 0.0, 2.0, 4.0]):
 			# Vision: better players see the place further into the run.
-			var spot := start + Vector3(team.attack_sign * lead * lead_mult, 0.0, side)
-			if absf(spot.x) > court.half_length - _n("through_lane_goal_line", 3.0) or absf(spot.z) > court.half_width - wall:
-				continue
-			var way := spot - from
-			var distance := way.length()
-			if distance < _n("through_lane_min_distance", 5.0) or distance > _n("through_lane_max_distance", 22.0) \
-					or way.x * team.attack_sign < distance * _n("through_lane_min_forward", 0.35):
-				continue
-			var lane := _judge(from, spot, runner, ctx, ahead, stray, least)
+			var lane := at(from, start + Vector3(team.attack_sign * lead * lead_mult, 0.0, side), runner, ctx, ahead, stray, least)
 			if not lane.is_empty() and float(lane["score"]) > float(found.get("score", -INF)):
 				found = lane
 	return found
+
+
+## The pass from `from` to that place in front of him, as `best` gives it, or {}: off the pitch, too short or too long, not
+## forward enough, or cut out.
+static func at(from: Vector3, spot: Vector3, runner: Player, ctx: MatchContext, ahead: float, stray: float, least: float, first: float = 0.0) -> Dictionary:
+	if absf(spot.x) > ctx.court.half_length - _n("through_lane_goal_line", 3.0) or absf(spot.z) > ctx.court.half_width - _n("through_wall_margin", 1.0):
+		return {}
+	var way := spot - from
+	var distance := way.length()
+	if distance < _n("through_lane_min_distance", 5.0) or distance > _n("through_lane_max_distance", 22.0) \
+			or way.x * runner.team.attack_sign < distance * _n("through_lane_min_forward", 0.35):
+		return {}
+	return _judge(from, spot, runner, ctx, ahead, stray, least, first)
 
 
 ## The seconds a player needs to be at `spot`, from his place and the way he already runs.
@@ -59,40 +62,17 @@ static func _later(player: Player, ahead: float) -> Vector3:
 
 
 static func _judge(from: Vector3, spot: Vector3, runner: Player, ctx: MatchContext, ahead: float, stray: float,
-		least: float) -> Dictionary:
+		least: float, first: float) -> Dictionary:
 	var distance := from.distance_to(spot)
 	var runner_time := run_time(runner, spot, 0.0, ahead)
 	var speed := clampf(ctx.ball.speed_to_roll(distance, maxf(0.2, runner_time + _n("through_lane_slack_seconds", 0.1))),
 		_n("through_speed_min", 9.0), _n("through_speed_max", 20.0))
-	var way := (spot - from) / distance
-	var body := _n("through_lane_body", 1.0)
-	var react := _n("through_lane_react_seconds", 0.12)
-	var step := _n("through_lane_step", 1.0)
-	var margin := INF
-	var rolled := 0.0
-	var ball_time := 0.0
-	var ball_speed := speed
-	while true:
-		# How late (s) the best placed opponent comes to this point of the ball's way.
-		var at := from + way * rolled
-		for opp in runner.team.opponent.players:
-			var reach := opp.stat("intercept_radius", _n("control_radius", 0.9))
-			var gap := _later(opp, ahead).distance_to(at) - stray * rolled
-			if gap < maxf(body, reach):
-				# In the way: the more, the worse.
-				margin = minf(margin, gap - maxf(body, reach) - 0.5)
-			elif react + (gap - reach) / maxf(1.0, opp.motion.top_speed(true)) - ball_time < margin:
-				margin = minf(margin, react + run_time(opp, at, reach + stray * rolled, ahead) - ball_time)
-		if margin < least:
-			return {}
-		if rolled >= distance:
-			break
-		var next := ctx.ball.speed_after(ball_speed, minf(step, distance - rolled))
-		if next <= 0.0:
-			return {}
-		ball_time += 2.0 * minf(step, distance - rolled) / (ball_speed + next)
-		ball_speed = next
-		rolled = minf(distance, rolled + step)
+	var rolls := clear(from, (spot - from) / distance, distance, speed, runner.team, ctx.ball, ahead, stray, least, first)
+	if rolls.is_empty():
+		return {}
+	var margin: float = rolls[0]
+	var ball_time: float = rolls[1]
+	var ball_speed: float = rolls[2]
 	# Too fast to be taken in his run: it would go past him and out.
 	if ball_speed > _n("through_lane_arrive_speed", 13.0):
 		return {}
@@ -103,7 +83,43 @@ static func _judge(from: Vector3, spot: Vector3, runner: Player, ctx: MatchConte
 	score -= wait * _n("through_lane_wait_weight", 2.0)
 	score -= spot.distance_to(goal) * _n("through_lane_goal_weight", 0.12)
 	return {"spot": spot, "speed": speed, "margin": margin, "score": score,
-		"beaten": _beaten(from, spot, team), "wait": wait}
+		"beaten": _beaten(from, spot, team), "wait": wait, "seconds": ball_time, "to_goal": spot.distance_to(goal)}
+
+
+## A ball of `team` rolling from there along `way` for `distance` m: [the seconds by which the best placed opponent comes too late to
+## a point of its way, its time, its speed at the end], or []: it stops before, or somebody is there sooner than `least`.
+## `first`: who stands beside the ball before it has rolled that far (m) does not count.
+static func clear(from: Vector3, way: Vector3, distance: float, speed: float, team: Team, ball: BallPhysics, ahead: float, stray: float, least: float,
+		first: float = 0.0) -> Array:
+	var body := _n("through_lane_body", 1.0)
+	var react := _n("through_lane_react_seconds", 0.12)
+	var step := _n("through_lane_step", 1.0)
+	var margin := INF
+	var rolled := 0.0
+	var ball_time := 0.0
+	var ball_speed := speed
+	while true:
+		# How late (s) the best placed opponent comes to this point of the ball's way.
+		var here := from + way * rolled
+		for opp in (team.opponent.players if rolled >= first else [] as Array[Player]):
+			var reach := opp.stat("intercept_radius", _n("control_radius", 0.9))
+			var gap := _later(opp, ahead).distance_to(here) - stray * rolled
+			if gap < maxf(body, reach):
+				# In the way: the more, the worse.
+				margin = minf(margin, gap - maxf(body, reach) - 0.5)
+			elif react + (gap - reach) / maxf(1.0, opp.motion.top_speed(true)) - ball_time < margin:
+				margin = minf(margin, react + run_time(opp, here, reach + stray * rolled, ahead) - ball_time)
+		if margin < least:
+			return []
+		if rolled >= distance:
+			return [margin, ball_time, ball_speed]
+		var next := ball.speed_after(ball_speed, minf(step, distance - rolled))
+		if next <= 0.0:
+			return []
+		ball_time += 2.0 * minf(step, distance - rolled) / (ball_speed + next)
+		ball_speed = next
+		rolled = minf(distance, rolled + step)
+	return []
 
 
 ## How many opponents (not the keeper) the pass takes out: they were between the ball and the goal,

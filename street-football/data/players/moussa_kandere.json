@@ -11,7 +11,7 @@
 	],
 	"playstyle": "box_finisher",
 	"skill_moves": 2,
-	"special_skills": ["long_pass", "directed_touch"],
+	"special_skills": ["long_pass", "directed_touch", "playmaker_pass"],
 	"look": {
 		"skin": "#3f2716",
 		"hair": "#1b1410",

@@ -112,6 +112,12 @@ func speed_to_roll(distance: float, seconds: float) -> float:
 	return (distance + brake * seconds) * drag / (1.0 - exp(-drag * seconds)) - brake
 
 
+## The speed (m/s) to give a ball on the ground so that it still rolls at `arrives` after `distance`.
+func speed_to_arrive(distance: float, arrives: float) -> float:
+	var half := _rolling_drag * distance
+	return half + sqrt(half * half + 2.0 * _rolling_friction * distance + arrives * arrives)
+
+
 ## The speed left to a ball rolling at `speed` after `distance` more (0: it stops before).
 func speed_after(speed: float, distance: float) -> float:
 	return sqrt(maxf(0.0, speed * speed - 2.0 * (_rolling_friction + _rolling_drag * speed) * distance))

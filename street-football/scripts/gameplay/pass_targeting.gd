@@ -45,8 +45,10 @@ static func _score(passer: Player, mate: Player, cos_angle: float, dist: float, 
 
 
 ## Ground pass toward where the receiver will be, faster for longer passes; with `speed` given
-## (the power bar, >= 0) at that speed instead.
-static func pass_velocity(passer: Player, target: Player, speed: float = -1.0) -> Vector3:
+## (the power bar, >= 0) at that speed instead. With `ctx` an expert plays it his own way (ExpertPass).
+static func pass_velocity(passer: Player, target: Player, speed: float = -1.0, ctx: MatchContext = null) -> Vector3:
+	if ctx != null and ExpertPass.expert(passer):
+		return ExpertPass.velocity(passer, target, ctx, speed)
 	var d := passer.flat_distance_to(target.position)
 	if speed < 0.0:
 		speed = clampf(_cfg("pass_speed_base", 7.0) + d * _cfg("pass_speed_per_meter", 0.6),

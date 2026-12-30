@@ -29,7 +29,7 @@ static func asked(player: Player, ctx: MatchContext, kicks: bool) -> Dictionary:
 		else:
 			ball = aim * Kicks.through_open(power) if target == null else PassTargeting.through_velocity(player, target, ctx, Kicks.through_lead(power))
 	else:
-		ball = aim * Kicks.pass_open(power) if target == null else PassTargeting.pass_velocity(player, target, Kicks.pass_speed(power))
+		ball = aim * Kicks.pass_open(power) if target == null else PassTargeting.pass_velocity(player, target, Kicks.pass_speed(power), ctx)
 	ball.y = 0.0
 	return {"way": ball.normalized(), "pace": ball.length()}
 

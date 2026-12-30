@@ -23,5 +23,5 @@
 	},
 	"positions": ["GK", "DEF", "MID", "WING", "ATT"],
 	"playstyles": ["street_dribbler", "wall_passer", "rock_defender", "sweeper_keeper", "line_keeper", "box_finisher", "speedster", "playmaker", "engine", "enforcer"],
-	"special_skills": ["flip_flap", "rainbow", "nutmeg", "rabona", "first_time_shot", "roulette", "heel_flick", "long_pass", "directed_touch"]
+	"special_skills": ["flip_flap", "rainbow", "nutmeg", "rabona", "first_time_shot", "roulette", "heel_flick", "long_pass", "directed_touch", "playmaker_pass"]
 }
