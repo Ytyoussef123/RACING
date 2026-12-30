@@ -1,6 +1,6 @@
 # Speed of the game (pictures per second)
 
-Last change: 2026-12-29, joined with the warm-up and the get-ups (branch `claude/next-version`). Before that: 2026-12-28, the bodies on several cores, the match overlay drawn once, the release engine (branch `claude/faster-game`)
+Last change: 2026-12-30, the passes of an expert, about the same speed (branch `claude/playmaker-passes`). Before that: 2026-12-29, joined with the warm-up and the get-ups (branch `claude/next-version`). Before that: 2026-12-28, the bodies on several cores, the match overlay drawn once, the release engine (branch `claude/faster-game`)
 
 ## What it does now
 - What holds a match back on a phone is the work of the scripts, first of all the movements of the ten bodies, not the detail
@@ -41,6 +41,7 @@ Last change: 2026-12-29, joined with the warm-up and the get-ups (branch `claude
 - `scripts/core/frame_rate.gd` (FrameRate): on a phone that shows less than 54, movements are read every other picture.
 
 ## History (newest first)
+- 2026-12-30: the playmaker's passes measured with `speed_lab`, 20 pairs of matches of 40 s: scripts 5.88 ms before, 5.97 now (+1.6 %, give or take 1.8: nothing that can be told apart). The search for a way between the opponents looks them up once (`ThroughLane.foes_of`): a quarter of its cost, same ways. Branch `claude/playmaker-passes`.
 - 2026-12-28: APK exported with `--export-release`: the engine without its checks for developers, same key, same file name (workflow). Branch `claude/faster-game`.
 - 2026-12-28: the match overlay drawn once into pictures (`scripts/ui/drawn_once.gd`): 14 drawing orders a picture instead of 220 to 235; same pixels (tool `tests/overlay_look`). Branch `claude/faster-game`.
 - 2026-12-28: the bodies of a picture on several cores (`scripts/gameplay/body_crew.gd`, `body_helpers` in performance.json, suite `tests/body_crew_test`). Branch `claude/faster-game`.
