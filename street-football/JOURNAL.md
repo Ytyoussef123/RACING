@@ -22,6 +22,9 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 ### 2026-12-30 (6): version 0.9.23 (code 32), APK asked for by the user (branch `claude/next-version`)
 - The user, 22:15: "Build the New apk". A new agent does the work from now on, in place of the one before (his hand-over of 22:05); nothing in the game was changed for this version but its number.
 - New since 0.9.22, each in its own entry below: the three speeds with the ball and real touches, his playmaker's short, through and back-heel passes, clothes that look like cloth, natural shoulders, his three detailed men lighter from afar.
+- 55 suites on 8dce528, each in a new home: 0 failures. Menus, a match by day and a celebration at night in the rain looked at: no fault seen.
+- GitHub's machines gave nobody a turn that evening (incident of 30 Dec, asked for at 22:28 and still waiting at 22:45): the same APK was made on the session's own computer with the official engine and the same key, 189,610,616 bytes (0.9.22: 172,923,595; the lighter copies and the clothes). How: `docs/method/apk.md`.
+- Seen in the logs, older than this version, harmless: `pass_line.gd` closes an empty drawing when the receiver is nearer than the start of the line ("No vertices were added").
 - Not in it, asked and not answered yet: a fast ball just received can be played at once (`claude/project-thread-1kwv6j`), the keeper stops a very hard back pass with his feet (`claude/project-thread-61h5kw`). Both start from 0.9.18: by hand, a film first.
 - To read on his phone: pictures a second with "Real model", then "Light model", by day, at night in the rain and in a celebration (goal about 60); how the back-heel starts (0.3 s after the finger); the three speeds, and whether the ball is too easy to lose; shoulders and shirts in a celebration at night; how hard Normal is; whether the defender feels heavy.
 

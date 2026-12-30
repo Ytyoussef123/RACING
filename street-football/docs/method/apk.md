@@ -46,6 +46,19 @@ every pushed commit has `[skip ci]` in its message (the last commit of the push 
 10. Send to the user: the link of the artifact, what is new, **what to try first**, and what was not
     tested on a phone.
 
+### When GitHub's machines do not start (2026-12-30)
+
+The run stays "queued" with no step for more than a few minutes: look for an incident, do not push again, do not cancel. The same
+APK can be made here in a minute, once all the suites have passed on that commit:
+
+- Godot 4.7.2 and its export templates from `godotengine/godot-builds` (compare with `SHA512-SUMS.txt`); only `android_release.apk`
+  and `version.txt` are needed in `~/.local/share/godot/export_templates/4.7.2.stable/`.
+- `apt-get install apksigner zipalign aapt`; a folder that looks like the Android SDK: `build-tools/34.0.0/apksigner` (a link) and
+  `platform-tools/adb` (an empty script is enough). Its path and the one of Java go in `~/.config/godot/editor_settings-4.7.tres`, as in the workflow.
+- The three `GODOT_ANDROID_KEYSTORE_RELEASE_*` of the workflow, then `--export-release "Android"`.
+- Check: `apksigner verify --print-certs` gives the same certificate as the last APK (f0452b23...), `aapt dump badging` the new number,
+  `unzip -tq` no error, and the size goes in the message.
+
 ## Problems we had, and what fixed them
 
 | What was seen | Cause | Fix |
