@@ -19,6 +19,12 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
+### 2026-12-30 (2): clothes that look like cloth (branch `claude/natural-clothes`, from fa270df; waits for the user's yes, no APK)
+- The user, 09:50, with four phone pictures of a goal by night: "the shirt or the clothes of the player in the game, they are looking like a lot artificial... You see them as a solid part, not as a clothes. It's not like the video that you generate. In the video they are look natural." He plays with the Real model (38 to 59 pictures a second in that celebration).
+- Not the phone: the same moment drawn here looks the same. Every film we had sent was made on the day court. By night two lamps without shadows made the black shirts shine like wet plastic.
+- Now: no point of light on cloth, the folds of his own model files have their shade, new folds come and go with his arms, waist and thighs, loose cloth hangs and swings, the orange and white lines are whole again, the hair is soft. Opponents and team kits too, and the light bodies. Everything in `docs/features/player-clothes.md`.
+- Same speed within 1 to 2 % on this computer, in the match and close up. Not measured on a phone.
+
 ### 2026-12-30: short, through and back-heel passes for the playmaker (branch `claude/playmaker-passes`, joined to `claude/next-version`, no APK)
 - The user, Dec 29 23:52: "I see that you have improved the long pass, so now I want you to also to improve the talked pass, for example, for my playmaker." Short, through or back-heel? "The three of them."
 - Measured first, the same moments of real matches in both versions (`tests/pass_lab`). What was wrong: the speed came from the distance alone and the ball went where the mate would be, opponents not looked at (1 in 5 cut out; now 1 in 7); at a run the old movement, leaning 10 to 27 degrees to the front; a ball back meant a turn of 117 degrees and a third of his speed left.

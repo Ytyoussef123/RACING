@@ -26,18 +26,18 @@ const SKINS: Array[Texture2D] = [
 ]
 
 ## Shader numbers of the cloth, hair and skin: key in body.json, fallback.
-const CLOTH := {"fold_slope": ["cloth_fold_slope", 0.75], "fold_shade": ["cloth_fold_shade", 0.3], "sheen": ["cloth_sheen", 0.5],
+const CLOTH := {"fold_slope": ["cloth_fold_slope", 0.75],
 	"cloth_white": ["cloth_white", 0.8], "hair_tiles": ["hair_tiles", 9.0], "hair_slope": ["hair_slope", 0.8],
-	"skin_glow": ["skin_glow", 0.35], "skin_light": ["skin_light", 0.6], "cloth_light": ["cloth_light", 0.85], "glove_thick": ["glove_thick", 0.005],
+	"skin_glow": ["skin_glow", 0.35], "skin_light": ["skin_light", 0.6], "cloth_light": ["cloth_light", 0.7], "glove_thick": ["glove_thick", 0.005],
 	"shade_fill": ["shade_fill", 0.15], "cloth_soft": ["cloth_soft", 0.35], "cloth_fuzz": ["cloth_fuzz", 0.35],
-	"cloth_fill": ["cloth_fill", 0.6],
-	"cloth_hollow": ["cloth_hollow", 0.6], "cloth_top": ["cloth_top", 0.7], "live_slope": ["cloth_live_slope", 0.5],
-	"live_shade": ["cloth_live_shade", 0.6], "cloth_grain": ["cloth_grain", 0.12], "hair_shine": ["hair_shine", 0.35],
+	"cloth_fill": ["cloth_fill", 0.9], "cloth_hollow": ["cloth_hollow", 0.6], "cloth_top": ["cloth_top", 0.7],
+	"live_slope": ["cloth_live_slope", 0.5], "live_shade": ["cloth_live_shade", 0.5], "cloth_grain": ["cloth_grain", 0.05],
+	"hair_shine": ["hair_shine", 0.35],
 	"blink_period": ["blink_period", 3.7], "blink_seconds": ["blink_seconds", 0.16]}
 
 ## Shader numbers of a photographed man in his own clothes: key in body.json (and in own_looks, for one man), fallback.
-const OWN := {"own_light": 1.0, "own_white": 0.72, "own_black": 0.1, "own_shine": 0.5, "own_shade": 0.25, "sharp": -0.7,
-	"shade_fill": 0.15, "black_fill": 0.0}
+const OWN := {"own_light": 1.0, "own_white": 0.72, "own_black": 0.115, "own_shine": 0.5, "own_shade": 0.25, "sharp": -0.7,
+	"shade_fill": 0.15}
 
 ## On a court whose light swallows black clothes they are not darker than this (Match, snow.json own_black).
 static var darkest: float = 0.0
@@ -152,19 +152,12 @@ func wear(meshes: Array[MeshInstance3D], body: String) -> void:
 	var hems: Dictionary = _cfg("cloth_hem", {})
 	_material.set_shader_parameter("hem", float(hems.get(body.get_file().get_basename(), hems.get("", 0.622))))
 	if _photo:
-		var own := (_cfg("photo_own", []) as Array).has(body.get_file().get_basename())
-		_material.set_shader_parameter("own_outfit", own)
 		var looks: Dictionary = (_cfg("own_looks", {}) as Dictionary).get(body.get_file().get_basename(), {})
 		for key: String in OWN:
 			_material.set_shader_parameter(key, float(looks.get(key, _cfg(key, OWN[key]))))
-		if own:
-			_material.set_shader_parameter("own_black", maxf(darkest, float(looks.get("own_black", _cfg("own_black", 0.1)))))
-		for map: String in ["photo", "relief"] if own else ["photo", "kit", "relief"]:
+		_material.set_shader_parameter("own_black", maxf(darkest, float(looks.get("own_black", _cfg("own_black", OWN["own_black"])))))
+		for map: String in ["photo", "relief"]:
 			_material.set_shader_parameter(map + "_map", load("%s_%s.png" % [body.get_basename(), map]))
-		var tone: Array = _cfg("photo_tone", [0.356, 0.253, 0.186])
-		_material.set_shader_parameter("photo_tone", Vector3(tone[0], tone[1], tone[2]))
-		_material.set_shader_parameter("photo_contrast", float(_cfg("photo_contrast", 1.45)))
-		_material.set_shader_parameter("photo_gain", float(_cfg("photo_gain", 1.75)))
 	else:
 		_material.set_shader_parameter("head_skin", HEADS[which])
 		_material.set_shader_parameter("body_skin", SKINS[which / 2])

@@ -16,7 +16,7 @@ from scipy import ndimage
 from scipy.interpolate import PchipInterpolator
 from scipy.spatial import cKDTree
 
-from cloth_look import (BACK, BODIES, CORDS, FRONT, SHORTS, Man, around, cloth_points, loose_things, of_pixels, paint, places, regions,
+from cloth_look import (BACK, BODIES, CORDS, FRONT, SHORTS, SLEEVES, Man, around, cloth_points, loose_things, of_pixels, paint, places, regions,
                         shirt_edge, step, wet)
 
 # Where the lines are: (round, height) points, in degrees round the trunk or the thigh (0 in front, 90 on his outside for a
@@ -85,7 +85,7 @@ def draw(man, region, cloth):
     """His picture with the lines drawn again, and which pixels changed."""
     plan = LINES[man.n]
     on, share = man.on, man.share
-    seen = (on >= 0) & (np.isin(region, (FRONT, BACK, SHORTS, CORDS))[man.skin_faces[np.maximum(on, 0)]].any(-1))
+    seen = (on >= 0) & (np.isin(region, (FRONT, BACK, SLEEVES, SHORTS, CORDS))[man.skin_faces[np.maximum(on, 0)]].any(-1))
     worn = of_pixels(on, share, man.skin_faces, cloth.astype(float))[seen] > .3
     place = of_pixels(on, share, man.faces, man.place)[seen]
     turn = of_pixels(on, share, man.faces, man.normal)[seen]
@@ -122,13 +122,34 @@ def draw(man, region, cloth):
     arm = sum(man.held[:, k] for k, x in enumerate(man.bones) if any(q in x for q in ("Arm", "Hand")))
     over = place[:, 1] - shirt_edge(man, cloth & (arm < .5))[0][around(man, place)[0]]
     much *= np.where(shorts, step(.004, .005, -over), step(-.0005, .0005, over))
-    much[kept | ~worn] = 0
+    much[kept | ~worn | (kind == SLEEVES).any(1)] = 0
     new += (np.array(plan["color"], float) - new) * much[:, None]
     photo = man.photo.copy()
     photo[seen] = np.clip(np.round(new), 0, 255).astype(np.uint8)
     changed = np.zeros(on.shape, bool)
     changed[seen] = rub | (much > 0)
     return photo, changed
+
+
+def clean_hands(man, photo):
+    """The defender's palms: where his hands touched his black shorts, black stains were left on the skin."""
+    hand = sum(man.held[:, k] for k, x in enumerate(man.bones) if "Hand" in x)
+    seen = (man.on >= 0) & (of_pixels(man.on, man.share, man.skin_faces, hand) > .7)
+    place = of_pixels(man.on, man.share, man.faces, man.place)[seen]
+    old = photo[seen].astype(float)
+    light = old.max(-1)
+    some = np.arange(0, len(place), 7)
+    tree = cKDTree(place[some])
+    around_it = np.median(light[some][tree.query(place, 200, workers=-1)[1]], 1)
+    stain = light < .42 * np.maximum(around_it, 90)
+    near = cKDTree(place[stain]).query(place, distance_upper_bound=.003, workers=-1)[0] < .003
+    fine = np.nonzero(~near)[0][::5]
+    new = old.copy()
+    new[near] = np.median(old[fine][cKDTree(place[fine]).query(place[near], 60, workers=-1)[1]], 1)
+    out = photo.copy()
+    out[seen] = np.round(new).astype(np.uint8)
+    print("stains on his hands: %.2f %% of them" % (100 * near.mean()))
+    return out
 
 
 def written(man, photo, out, name):
@@ -157,4 +178,6 @@ if __name__ == "__main__":
     for body, name, of in ((man, "man_%d_real" % n, slice(None)), (light, "man_%d" % n, near)):
         photo, changed = draw(body, region[of], cloth[of])
         print(name, "changed %.1f %% of his picture" % (100 * changed.mean()))
+        if n == 1:
+            photo = clean_hands(body, photo)
         written(body, photo, out, name)

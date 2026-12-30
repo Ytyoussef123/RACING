@@ -1,6 +1,6 @@
 # Rainy night court ("City Night")
 
-Last change: 2026-12-28, lamps, signs, light and rain follow the pitch size (branch `claude/bigger-pitch`). Before that: 2026-12-26, first version (branch `claude/project-thread-htee3s`)
+Last change: 2026-12-30, the clothes under the lamps look like cloth, not like wet plastic (branch `claude/natural-clothes`, [player-clothes.md](player-clothes.md)). Before that: 2026-12-28, lamps, signs, light and rain follow the pitch size (branch `claude/bigger-pitch`). Before that: 2026-12-26, first version (branch `claude/project-thread-htee3s`)
 
 ## What it does now
 - A fifth court on the court page, free for everybody (also in older saves): the cage by night, in the rain. Same size and same play as the Concrete Cage; only the look changes. The day court is unchanged and stays the default.
@@ -21,11 +21,13 @@ Last change: 2026-12-28, lamps, signs, light and rain follow the pitch size (bra
 - Same instant (seed 2, picture 600, on the computer): day 309 draw calls and 196,876 triangles, night 325 and 156,860. **Not measured on a phone yet.**
 
 ## History (newest first)
+- 2026-12-30: clothes of cloth. The user's phone pictures of a goal by night showed grey, shining shirts; all our films had been made by day. Branch `claude/natural-clothes`.
 - 2026-12-28: `lamp_places`, `signs`, `rain_box` and the numbers of drops are those of a 42 x 25 court and are multiplied by `CourtData.growth`: at a bigger pitch size the lamps stood inside the pitch. At 42 x 25 nothing changes. Branch `claude/bigger-pitch`.
 - 2026-12-26: first version. Why: the user showed 6 pictures of a racing game in the rain, asked for pictures first, and chose "B: City lights" (against "A: Blue night"). The court, its name and the lighter steps are our choices. Branch `claude/project-thread-htee3s`.
 
 ## Do not undo
-- The clothes of the players in black are not made lighter (`black_fill`): they turn grey. More light on the ground instead.
+- The clothes of the players in black are not made lighter (`cloth_fill` 0.15 here, 0.9 by day): they turn grey. More light on the ground instead.
+- The two lamps on the players have no shadow: a surface with a point of light shines all over. Nothing on the clothes sends light back like a mirror.
 - `NightRain` has its own random numbers and nothing here writes to the play: `night_test` compares a match by day and by night.
 - After a replacement `NightMatch.show_players()` must be called, or the new man is not in the reflections.
 

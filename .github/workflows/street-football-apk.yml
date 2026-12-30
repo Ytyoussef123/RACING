@@ -305,6 +305,16 @@ jobs:
             exit 1
           fi
 
+      - name: Clothes tests (headless)
+        run: |
+          godot --headless --path "$PROJECT_DIR" res://tests/clothes_test.tscn --quit-after 3000 2>&1 | tee clothes.log
+          grep -E "CLOTHES |TEST (PASS|FAIL)" clothes.log || true
+          if ! grep -q "CLOTHES TESTS DONE: 0 failure" clothes.log; then
+            echo "::error::Clothes tests failed or did not finish (see above)."
+            awk '/SCRIPT ERROR|ERROR:/ && !seen[$0]++' clothes.log | head -30
+            exit 1
+          fi
+
       - name: Smooth tests (headless)
         run: |
           godot --headless --path "$PROJECT_DIR" res://tests/smooth_test.tscn --quit-after 3000 2>&1 | tee smooth.log
