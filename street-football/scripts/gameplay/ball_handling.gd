@@ -36,6 +36,12 @@ var _shoulder_cooldown: float = 0.0
 var _skill_cooldown: float = 0.0
 ## The skill move asked by name (SPRINT slide) that waits, "" for a flick (`_queued_aim`).
 var _queued_move: String = ""
+## The game's steps when he began to go for an opponent's ball, and when he last could have it.
+var _steal_from: int = 0
+var _steal_last: int = -9
+var _steps: int = 0
+## Seconds until the foot is at the ball for the move that waits (below 0: it has not started).
+var _skill_wait: float = -1.0
 ## Kick waiting for the ball: "" (none), "pass", "through", "heel" (BackHeel) or "shot".
 var _queued: String = ""
 var _queued_charge: float = 0.0
@@ -74,6 +80,7 @@ func reset() -> void:
 	_shoulder_cooldown = 0.0
 	_skill_cooldown = 0.0
 	_queued = ""
+	_skill_wait = -1.0
 	_queue_timer = 0.0
 	_swing.cancel()
 	_first_touch.reset()
@@ -295,6 +302,7 @@ func _in_hands(player: Player, ctx: MatchContext, delta: float) -> void:
 
 
 func _tick_timers(delta: float, player: Player, ctx: MatchContext) -> void:
+	_steps += 1
 	_cooldown = maxf(0.0, _cooldown - delta)
 	_tackle_cooldown = maxf(0.0, _tackle_cooldown - delta)
 	_shoulder_cooldown = maxf(0.0, _shoulder_cooldown - delta)
@@ -308,6 +316,7 @@ func _tick_timers(delta: float, player: Player, ctx: MatchContext) -> void:
 		_queue_timer = maxf(0.0, _queue_timer - delta)
 	if _queue_timer <= 0.0:
 		_queued = ""
+		_skill_wait = -1.0
 		_swing.cancel()
 		_volley.reset()
 
@@ -344,6 +353,8 @@ func _try_take(player: Player, ctx: MatchContext) -> void:
 		ctx.possession.take(player, ctx.ball)
 		dribbling.on_take(rolling, ctx.ball.position.y - ctx.ball.radius, FirstControl.of(player) if received else FirstControl.Kind.USUAL)
 	elif Dribbling.can_steal(player, ctx):
+		if not _foot_is_there(player, ctx):
+			return
 		holder.handling.block_control(_cfg("dribble_steal_cooldown", 0.4))
 		holder.handling.dribbling.reset()
 		ctx.possession.take(player, ctx.ball)
@@ -355,6 +366,16 @@ func _try_take(player: Player, ctx: MatchContext) -> void:
 		KeeperHands.take(player, ctx)
 	elif received and not _air_touch.ready(ctx):
 		_first_touch.surprised(player, ctx)
+
+
+## A ball that ran too far from its dribbler is taken with a foot: it comes to it first (dribble_steal_steps of the game).
+func _foot_is_there(player: Player, ctx: MatchContext) -> bool:
+	var step := _steps
+	if step - _steal_last > 1:
+		_steal_from = step
+		player.animate_touch(Dribbling.foot_for(player, Steering.flat(ctx.ball.position - player.position)), _cfg("dribble_steal_steps", 5.0) / 60.0, true)
+	_steal_last = step
+	return step - _steal_from >= int(_cfg("dribble_steal_steps", 5.0))
 
 
 ## A ball on its way to his chest is his when it is there; with an opponent close to it, as soon as it is in reach, as any
@@ -395,6 +416,7 @@ func _queue(kind: String, charge: float, aim: Vector3, dribbling_now: bool, loft
 	_queued_mate = null
 	_queued_shot_type = ""
 	_queued_move = ""
+	_skill_wait = -1.0
 	# A clearance waits while he runs to a ball nobody has.
 	_wait_left = _cfg("clear_wait_seconds", 1.6) if kind == "clear" else 0.0
 	_queue_timer = _cfg("kick_buffer_dribble_seconds", 1.2) if dribbling_now else _cfg("kick_buffer_seconds", 0.5)
@@ -410,11 +432,31 @@ func _kick_when_ready(player: Player, ctx: MatchContext, delta: float) -> void:
 		_volley.reset()
 		_play_queued(player, ctx)
 		return
-	if _queued != "skill":
+	if _queued == "skill":
+		if _foot_goes_first(player, ctx, delta):
+			_queue_timer = maxf(_queue_timer, delta * 2.0)
+			return
+	else:
 		if not _swing.ready(player, ctx, KeeperHands.movement(_queued) if player.ball_in_hands else _movement(), _kick_way(player, ctx), delta):
 			_queue_timer = maxf(_queue_timer, delta * 2.0)
 			return
 	_play_queued(player, ctx)
+
+
+## A skill move plays the ball with a foot: it comes to the ball first, a tenth of a second, then the ball goes. True: on its way.
+func _foot_goes_first(player: Player, ctx: MatchContext, delta: float) -> bool:
+	if _skill_wait < 0.0:
+		var move := SkillMoves.asked(player, ctx, _queued_move, _queued_aim)
+		if move.is_empty() or move == "roulette":
+			return false
+		_skill_wait = float(Config.get_value("skills", "foot_first_seconds", 0.1))
+		player.animate_touch(Dribbling.foot_for(player, Steering.flat(ctx.ball.position - player.position)), _skill_wait, true)
+		return true
+	_skill_wait -= delta
+	if _skill_wait > 0.0:
+		return true
+	_skill_wait = -1.0
+	return false
 
 
 ## The movement of the kick that waits for the ball ("" when none).
@@ -461,6 +503,7 @@ func _play_queued(player: Player, ctx: MatchContext) -> void:
 			if done.is_empty():
 				_skill_cooldown = 0.0
 	_queued = ""
+	_skill_wait = -1.0
 	_queue_timer = 0.0
 	is_charging = false
 	shot_charge = 0.0

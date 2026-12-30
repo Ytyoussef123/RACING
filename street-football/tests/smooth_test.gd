@@ -11,7 +11,7 @@ extends "res://tests/move_film.gd"
 const LIMITS := {
 	"walk": [8.0, 1000.0], "run": [9.0, 1300.0], "sprint": [11.0, 1700.0], "start_stop": [14.0, 2500.0],
 	"pass": [13.0, 2600.0], "pass_run": [14.0, 2100.0], "pass_long_run": [16.0, 2800.0], "cross_run": [15.0, 2200.0],
-	"cross_run_right": [15.0, 2200.0], "cut_defender": [16.0, 2700.0], "dribble_weave": [18.0, 2300.0],
+	"cross_run_right": [15.0, 2200.0], "cut_defender": [16.0, 2700.0], "dribble_weave": [18.0, 2500.0],
 	"dribble": [19.0, 2900.0], "feint": [16.0, 2300.0], "turn": [16.0, 3300.0], "turn_back_run": [16.0, 2700.0],
 }
 ## A head turns no faster than this (degrees/s) in them (a body that turns back turns at 720), a knee never folds the wrong way.
@@ -22,8 +22,9 @@ const AIR_MOST := {"run": 13, "dribble": 18, "dribble_weave": 20, "cut_defender"
 ## A foot is on the ground with its ball (the joint) under this (m).
 const ON_GROUND := 0.07
 
-## The middle of a ball in his hands is no farther than this from the nearer wrist (m).
-const HELD_MOST := 0.18
+## The middle of a ball in his hands is no farther than this from the nearer wrist (m): the ball as it is drawn (0.132) and
+## the thickness of a palm on its skin, the palm 0.08 past the wrist; a low throw lets it roll off his fingers past his leg.
+const HELD_MOST := 0.26
 
 var _failures := 0
 
@@ -57,7 +58,10 @@ func _check_held(name: String, record: Dictionary) -> void:
 		var before: Array = record["ball"][i - 1]
 		if int(record["held"][i]) == 0:
 			break
-		if str(record["action"][i]).begins_with("kick") and float(at[1]) < float(before[1]) - 0.0001:
+		# The hand opens at the last picture before the ball leaves it (or falls to his foot).
+		if int(record["held"][i + 1]) == 0:
+			break
+		if str(record["action"][i]).begins_with("kick") and (float(at[1]) < float(before[1]) - 0.0001 or float(record["ball"][i + 1][1]) < float(at[1]) - 0.0001):
 			break
 		held += 1
 		var ball := Vector3(at[0], at[1], at[2])

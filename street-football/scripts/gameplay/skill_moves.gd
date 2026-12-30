@@ -74,6 +74,15 @@ static func perform_named(player: Player, ctx: MatchContext, move: String, roll:
 	return kind
 
 
+## The move that perform() (`flick`) or perform_named() (`named`) would do now, "" for none.
+static func asked(player: Player, ctx: MatchContext, named: String, flick: Vector3) -> String:
+	if not named.is_empty():
+		var kind := "dodge" if named.begins_with("dodge") else named
+		return kind if kind in ["dodge", "roulette"] and _can(player, kind) else ""
+	var dir := Steering.flat(flick).normalized()
+	return "" if dir == Vector3.ZERO else _choose(player, ctx, dir, rad_to_deg(player.motion.facing.angle_to(dir)))
+
+
 ## Stars and dribbling decide how often a move works.
 static func success_chance(player: Player) -> float:
 	var stars := player.profile.skill_moves if player.profile != null else 3

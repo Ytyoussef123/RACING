@@ -3,7 +3,7 @@ extends Node
 ## the stick turns by random angles, smoothly or at once, sprint on and off, the stick sometimes not
 ## pushed fully. Counts how many times the ball ends behind him (along the way he runs) while he keeps
 ## going, and how many times he loses it with nobody near.
-##   godot --headless --path . res://tests/dribble_stress.tscn -- trials=300 seed=1 [model=1] [verbose=1]
+##   godot --headless --path . res://tests/dribble_stress.tscn -- trials=300 seed=1 [model=1] [calm=1] [verbose=1]
 ## Prints "STRESS ..." lines (measures only: it checks nothing).
 
 const DT := 1.0 / 60.0
@@ -14,6 +14,8 @@ const FRAMES := 4
 
 var _trials := 300
 var _seed := 1
+## The stick alone is the person's calm speed (calm=1), or the run of the computer's players.
+var _calm := false
 var _model := false
 var _verbose := false
 var _trace := -1
@@ -28,6 +30,7 @@ func _ready() -> void:
 		match parts[0]:
 			"trials": _trials = int(parts[1])
 			"seed": _seed = int(parts[1])
+			"calm": _calm = parts[1] == "1"
 			"model": _model = parts[1] == "1"
 			"verbose": _verbose = parts[1] == "1"
 			"trace": _trace = int(parts[1])
@@ -121,6 +124,7 @@ func _trial(index: int) -> Dictionary:
 		var intent := PlayerIntent.new()
 		intent.move = stick * power
 		intent.sprint = sprint
+		intent.calm = _calm and not sprint
 		if held > 0.0:
 			held -= DT
 			intent.pass_held = held > 0.0
@@ -145,7 +149,7 @@ func _trial(index: int) -> Dictionary:
 		result["far"] += 1 if away > float(Config.get_value("player", "dribble_exposed_distance", 0.8)) else 0
 		if index == _trace:
 			var tb := Steering.flat(ctx.ball.position - player.position)
-			print("TRACE %d stick=(%.2f,%.2f)%s v=(%.2f,%.2f) |v|=%.2f ball_rel=(%.2f,%.2f) dist=%.2f ballv=(%.2f,%.2f) windup=%.2f timer=%.2f sprint_touch=%s" % [i, stick.x, stick.z, " S" if sprint else "", player.motion.velocity.x, player.motion.velocity.z, Steering.flat(player.motion.velocity).length(), tb.x, tb.z, tb.length(), ctx.ball.velocity.x, ctx.ball.velocity.z, player.handling.dribbling._windup, player.handling.dribbling._touch_timer, player.handling.dribbling.sprint_touch])
+			print("TRACE %d stick=(%.2f,%.2f)%s v=(%.2f,%.2f) |v|=%.2f ball_rel=(%.2f,%.2f) dist=%.2f ballv=(%.2f,%.2f) brake=%.1f goal=%.1f windup=%.2f timer=%.2f sprint_touch=%s" % [i, stick.x, stick.z, " S" if sprint else "", player.motion.velocity.x, player.motion.velocity.z, Steering.flat(player.motion.velocity).length(), tb.x, tb.z, tb.length(), ctx.ball.velocity.x, ctx.ball.velocity.z, player.motion.soft_braking, player.motion.goal_speed(), player.handling.dribbling._windup, player.handling.dribbling._touch_timer, player.handling.dribbling.sprint_touch])
 		var vel := Steering.flat(player.motion.velocity)
 		if i < 20 or vel.length() < 1.0:
 			behind_run = 0
@@ -187,6 +191,7 @@ func _take_trial(index: int, player: Player, ctx: MatchContext, result: Dictiona
 		var intent := PlayerIntent.new()
 		intent.move = Vector3.RIGHT
 		intent.sprint = sprint
+		intent.calm = _calm and not sprint
 		player.intent = intent
 		DribbleAssist.adjust(player, ctx)
 		player.move(DT, ctx.court, ctx.possession.holder == player)

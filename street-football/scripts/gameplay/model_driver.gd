@@ -64,6 +64,8 @@ var _last_step: float = 0.0
 var _room: Vector3 = Vector3.ZERO
 ## How much he turns on the spot (SpotTurn), softly.
 var _pivot: float = 0.0
+## How much lower he is for a ball that is far from him (m).
+var _stoops: float = 0.0
 ## The foot that played the ball at the last picture, and how much.
 var _foot_was: float = 0.0
 var _weight_was: float = 0.0
@@ -198,6 +200,7 @@ func update(delta: float, speed: float, forward: float, sideways: float, facing:
 		limbs.feet_near = _warm_feet_near
 	# Only with the ball or in a movement: a plain run lands by itself.
 	limbs.supports = (_a.has_ball or not _a.action.is_empty()) and not (_cfg.get("support_free_actions", []) as Array).has(_a.action)
+	limbs.strikes = _a.striking()
 	limbs.air_most = _support_air_cut if _a.action == "cut" and _a.has_ball else _support_air_seconds
 	if limbs.posture != null:
 		var still := _a.action.is_empty() and _a.move < 0.2 and not _a.keeper and _model.guard < 0.05 and _ready.amount <= 0.0 and _low <= 0.0
@@ -209,6 +212,8 @@ func update(delta: float, speed: float, forward: float, sideways: float, facing:
 	var steps_free := part.size() == 2 and _a.action_time > float(part[0]) and _a.action_time < float(part[1])
 	limbs.plant = move_toward(limbs.plant, 0.0 if steps_free or loose.has(_a.action) and not (SlideTackle.playing(_a) and _slide.stands() or GetUp.playing(_a) and GetUp.stands(_a)) else 1.0, delta * _plant_weight_rate)
 	_reach_for_ball()
+	_goes_down_for_it(delta, limbs)
+	_model.ball_drawn = _a.ball_at + Vector3.UP * (_model.ball_round - _ball_radius) if _a.ball_known and not _a.holding and not _a.calm else Vector3.INF
 	_keeps_the_foot(delta)
 	if _a.touch_time >= 0.0 and (_a.action.is_empty() or _a.action == "cut"):
 		# His foot goes to the ball in a turn: his body stays over it. Leaning away from it on one leg he sat in the air.
@@ -376,7 +381,7 @@ func _steer(delta: float, speed: float) -> float:
 	_expected = -1.0
 	var left := _a.touch_lead - _a.touch_time
 	if not touching:
-		left = _seconds_to_ball(speed)
+		left = _a.ball_meets
 		if left > 0.0:
 			_expected = left
 			left = maxf(0.03, left - _early)
@@ -388,20 +393,6 @@ func _steer(delta: float, speed: float) -> float:
 	# The touch has begun: the foot that plays it is brought in front in time.
 	var most := _touch_stride_catch if touching else lerpf(_touch_stride_steer_walk, _touch_stride_steer, smoothstep(1.8, 3.0, speed))
 	return clampf(_model.stride_error(left) / left, -most, most)
-
-
-## Seconds until he catches up with the ball he pushed ahead (-1: not soon).
-func _seconds_to_ball(speed: float) -> float:
-	var gap := Vector2(_a.ball_at.x - _model.place().x, _a.ball_at.z - _model.place().z).length() - _touch_catch_distance
-	var ball := _a.ball_speed.length()
-	var t := 0.0
-	while t < 1.0:
-		if gap <= 0.0:
-			return t
-		t += 0.02
-		gap += (ball - speed) * 0.02
-		ball = maxf(0.0, ball - _touch_ball_slowing * 0.02)
-	return -1.0
 
 
 ## Shoulder duel: he leans into the opponent; the one who is pushed is thrown to the other side.
@@ -436,6 +427,7 @@ func _reach_for_ball() -> void:
 	limbs.foot_weight = 0.0
 	limbs.hands_weight = 0.0
 	limbs.foot_on_top = false
+	limbs.foot_stretches = 0.0
 	limbs.foot_rolls = false
 	limbs.foot_low = _a.action == "cut" or _a.action.is_empty() and _pivot > 0.05
 	limbs.foot_follows = false
@@ -467,6 +459,8 @@ func _reach_for_ball() -> void:
 		if _pivot > 0.2 and _a.action.is_empty() and _a.wanted.length() > 0.3:
 			# Turning on the spot: the inside of the foot plays it across him.
 			limbs.foot_inside = _a.wanted.normalized()
+		elif _a.touch_push != Vector3.ZERO:
+			_plays_it_with(limbs)
 	# He pushes the ball on before the end of his control or kick: that touch has the foot.
 	var touch_again := contact >= 0.0 and _a.lead > 0.0 and _a.action_time - _a.touch_time > _a.lead + _reach_touch_again
 	if touch_again:
@@ -505,6 +499,9 @@ func _reach_for_ball() -> void:
 			limbs.foot_lands = time > contact
 			if time < contact:
 				w = pow(clampf(1.0 - (contact - time) / _touch_reach_seconds, 0.0, 1.0), 2.0)
+		if _a.touch_time >= 0.0 and _a.action == "cut" and time < contact:
+			# In a cut it leaves the ground as late as it can: until then it carries him.
+			w = smoothstep(0.0, 1.0, 1.0 - (contact - time) / minf(contact, _touch_cut_seconds))
 		if not touch_again and time < contact and _a.action == "receive":
 			# He waits on both feet: the foot goes out to the ball when it comes, it is not held out for it.
 			w = smoothstep(_receive_reach_from, 1.0, time / contact)
@@ -582,6 +579,31 @@ func _reach_for_ball() -> void:
 			limbs.hands_weight = 1.0 - smoothstep(opens, opens + _keeper_opens_seconds, _a.action_time)
 		else:
 			_held_at = _a.ball_at
+
+
+## A touch that sends the ball another way: pushed to the side the inside (or the outside) of the foot is square behind it, the
+## farther the ball the nearer to his toes; pushed back or stopped, his sole comes on top of it.
+func _plays_it_with(limbs: LimbPlacer) -> void:
+	var ahead := _model.way().z
+	var turn := Vector3(ahead.x, 0.0, ahead.z).angle_to(_a.touch_push)
+	if turn > _touch_sole_from:
+		limbs.foot_on_top = true
+	elif turn > _touch_inside_from:
+		limbs.foot_inside = _a.touch_push
+		limbs.foot_stretches = smoothstep(_touch_inside_near, _touch_inside_far, Vector2(_a.ball_at.x - _model.place().x, _a.ball_at.z - _model.place().z).length())
+
+
+## A ball farther than his leg reaches from up there: his hips go down as his foot goes out to it, and come up again after.
+func _goes_down_for_it(delta: float, limbs: LimbPlacer) -> void:
+	var wanted := 0.0
+	var plays := _a.touch_time >= 0.0 and _a.touch_time < _a.touch_lead + 0.03 or _a.sole_time >= 0.0 and _a.sole_time < _a.sole_lead + 0.1
+	if plays and _a.ball_known and _a.action.is_empty():
+		var size := _model.shape.size
+		var out := Vector2(_a.ball_at.x - _model.place().x, _a.ball_at.z - _model.place().z).length() - _touch_shoe * size
+		if out > 0.0:
+			wanted = clampf(_touch_hips * size - sqrt(maxf(0.0, pow(_touch_leg * size, 2.0) - out * out)), 0.0, _touch_down_most)
+	_stoops = lerpf(_stoops, wanted, 1.0 - exp(-(_touch_down_rate if wanted > _stoops else _touch_up_rate) * delta))
+	limbs.crouch = maxf(limbs.crouch, _stoops)
 
 
 ## Bent over the ball in his hands, his hips go back so that it stays in front of his chest.
@@ -782,8 +804,17 @@ var _stride_out: float = _n("stride_out", 0.16)
 var _stride_through: float = _n("stride_through", 0.02)
 var _support_air_cut: float = _n("support_air_cut", 0.07)
 var _support_air_seconds: float = _n("support_air_seconds", 0.16)
-var _touch_ball_slowing: float = _n("touch_ball_slowing", 6.0)
-var _touch_catch_distance: float = _n("touch_catch_distance", 0.6)
+var _ball_radius: float = float(Config.get_value("ball", "radius", 0.11))
+var _touch_down_most: float = _n("touch_down_most", 0.16)
+var _touch_down_rate: float = _n("touch_down_rate", 22.0)
+var _touch_hips: float = _n("touch_hips", 0.78)
+var _touch_leg: float = _n("touch_leg", 0.82)
+var _touch_shoe: float = _n("touch_shoe", 0.33)
+var _touch_up_rate: float = _n("touch_up_rate", 8.0)
+var _touch_inside_far: float = _n("touch_inside_far", 0.75)
+var _touch_inside_from: float = deg_to_rad(_n("touch_inside_from", 45.0))
+var _touch_inside_near: float = _n("touch_inside_near", 0.45)
+var _touch_sole_from: float = deg_to_rad(_n("touch_sole_from", 125.0))
 var _touch_lets_go: float = _n("touch_lets_go", 0.12)
 var _pivot_crouch: float = _n("pivot_crouch", 0.04)
 var _pivot_rate: float = _n("pivot_rate", 18.0)
@@ -793,6 +824,7 @@ var _pivot_shoulders_share: float = _n("pivot_shoulders_share", 0.5)
 var _sole_out_seconds: float = _n("sole_out_seconds", 0.12)
 var _sole_until: float = _n("sole_until", 0.75)
 var _touch_reach_seconds: float = _n("touch_reach_seconds", 0.16)
+var _touch_cut_seconds: float = _n("touch_cut_seconds", 0.14)
 var _touch_steer_min_speed: float = _n("touch_steer_min_speed", 0.8)
 var _touch_stride_catch: float = _n("touch_stride_catch", 0.9)
 var _touch_stride_steer: float = _n("touch_stride_steer", 0.25)

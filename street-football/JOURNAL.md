@@ -19,6 +19,15 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
+### 2026-12-30 (2): three speeds with the ball, real touches, the ball never inside a player (branch `claude/three-speeds`, waits for the user's yes, no APK)
+- The user, on a call: three speeds ("la première vitesse, c'est comme il marche avec, je contrôle que l'analogue"; sprint; "tu utilises deux fois l'analogue... il avance la balle devant lui, par exemple 1 mètre... et après, il court"); real touches ("la balle, il avance en même temps que lui... il pousse la balle, après il repousse... ça doit être comme ça"); the ball must touch the feet or the body "physiquement, ça doit pas rentrer".
+- Measured first (`tests/ball_skin_lab`, on the skins themselves): the stick alone 3.45 m/s with the ball at 0.55 m at every moment; 3 touches of 10 with no foot near; the foot 9 to 15 cm in the ball at the others; the ball more than 3 cm inside somebody in 41 pictures of 100 with it near him.
+- Now: calm 2.3 m/s, sprint 5.6, push 6.4 with the ball a meter in front of his foot; he pushes it, the ground slows it, he plays it again, in turns too (`dribbling.md`). Deeper than 3 cm in a body: about 1 picture of 100 (`player-body-and-animation.md`).
+- Decided: only the person's man goes calm; the computer's players keep their speeds and get the same real touches. His sprint 6.5 and run 4.0 without the ball are untouched ("speed is ok").
+- What it costs him: a turn asked just after a sprint touch comes up to 0.5 s after the stick (he catches the ball first; on average as before), and a ball farther from the foot is stolen more often, on both sides. The work of a picture: 5 % more in the scripts on the PC.
+- Found on the way and corrected: the keeper's ball was in the middle of his hands and his arms, and when he threw (now both palms lie on it: `KeeperGrip`); a foot sent down to carry him while it kicked jumped 40 cm in one picture in a chip begun just after a touch; both feet in the air for up to 0.45 s in a turn.
+- `three_speeds_test`, 52 suites.
+
 ### 2026-12-30: short, through and back-heel passes for the playmaker (branch `claude/playmaker-passes`, joined to `claude/next-version`, no APK)
 - The user, Dec 29 23:52: "I see that you have improved the long pass, so now I want you to also to improve the talked pass, for example, for my playmaker." Short, through or back-heel? "The three of them."
 - Measured first, the same moments of real matches in both versions (`tests/pass_lab`). What was wrong: the speed came from the distance alone and the ball went where the mate would be, opponents not looked at (1 in 5 cut out; now 1 in 7); at a run the old movement, leaning 10 to 27 degrees to the front; a ball back meant a turn of 117 degrees and a third of his speed left.

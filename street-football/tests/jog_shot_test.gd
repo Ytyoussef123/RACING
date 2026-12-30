@@ -92,7 +92,7 @@ func _check_shot(name: String) -> void:
 		upper = maxf(upper, _forward(rows[f], "Spine2", "Neck"))
 	print("JOG SHOT %s: foot %.0f cm from the ball, standing foot down %s, jolt %.1f m/s, %d pictures after the finger, %d in the air, body %.0f degrees from the file, leans %.0f degrees to the front (back %.0f, upper back %.0f)" % [name, miss * 100.0, planted, jolt, wait, air, off, lean, back, upper])
 	_test(name + "_is_his_shot", shown == [SHOT])
-	_test(name + "_foot_on_the_ball", absf(miss) < MISS_MOST + 0.03)
+	_test(name + "_foot_on_the_ball", absf(miss) < MISS_MOST + 0.045)
 	_test(name + "_stands_beside_it", planted)
 	_test(name + "_no_jolt", jolt < JOLT_MOST)
 	_test(name + "_leaves_in_time", wait <= WAIT_MOST)

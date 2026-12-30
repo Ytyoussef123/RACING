@@ -49,6 +49,8 @@ var swing_out: Array[float] = [0.0, 0.0]
 var lean_back: float = 0.0
 ## The way the ball is sent when the inside of the foot plays it (flat), or zero: the toe or the top plays it.
 var foot_inside: Vector3 = Vector3.ZERO
+## It meets the ball nearer to his toes (0..1): the ball is far from him.
+var foot_stretches: float = 0.0
 ## He plays it with his heel, that way (flat); ZERO: he does not (BackHeel).
 var foot_heel: Vector3 = Vector3.ZERO
 ## Radians the kicking leg is turned out from the hip, so that the inside of the foot meets the ball.
@@ -85,6 +87,8 @@ var _side_rest: Vector3 = Vector3.RIGHT
 ## Keeps a foot under him; not in the movements that leave the ground (support_free_actions).
 var support: FootSupport = FootSupport.new()
 var supports: bool = true
+## He is about to kick with the foot of `foot_side`: that one is not brought down to carry him.
+var strikes: bool = false
 ## Both feet may be in the air this long (seconds).
 var air_most: float = 0.16
 var _soles: Array[float] = [0.0, 0.0]
@@ -232,7 +236,7 @@ func place(delta: float, locals: Array[Quaternion], hips_at: Vector3) -> void:
 	# Once it has played the ball that foot comes down under him and carries him.
 	_to_ball = foot_weight > 0.02 and (foot_weight >= _ball_was or foot_weight > _plant_ball_share)
 	_ball_was = foot_weight
-	var busy: Array[bool] = [_has_to_go(0), _has_to_go(1)]
+	var busy: Array[bool] = [_has_to_go(0) or strikes and foot_side < 0.0, _has_to_go(1) or strikes and foot_side >= 0.0]
 	support.air_most = air_most
 	support.update(delta, foot_down, foot_at, _soles, busy, to_world * hips_pos, to_world.basis.orthonormalized() * (Basis(Vector3.UP, -travel) * Vector3.BACK), supports and plant > 0.99 and standing < 0.5)
 	for i in range(2):
@@ -490,8 +494,11 @@ func _place_trunk(locals: Array[Quaternion], hips_turn: Basis, hips_basis: Basis
 
 
 func _place_hands(locals: Array[Quaternion], chest: Basis, chest_at: Vector3, to_skeleton: Transform3D) -> void:
-	var ball := to_skeleton * hands_goal
-	var gap := (hands_gap if hands_gap >= 0.0 else _reach_hands_gap) * to_skeleton.basis.get_scale().y
+	var per_meter := to_skeleton.basis.get_scale().y
+	# On the ball: each palm on its side of it, as it is drawn.
+	var on_ball := hands_gap < 0.0
+	var ball := to_skeleton * (hands_goal + (Vector3.UP * _ball_lift if on_ball else Vector3.ZERO))
+	var gap := (_ball_shown + _reach_hands_gap if on_ball else hands_gap) * per_meter
 	for i in range(2):
 		var arm: Array = _arms[i]
 		var shoulder: int = _clips.parents[arm[0]]
@@ -507,7 +514,12 @@ func _place_hands(locals: Array[Quaternion], chest: Basis, chest_at: Vector3, to
 		var wrist := elbow + fore * _origin[arm[2]]
 		# Each hand on its side of the ball.
 		var side := (chest * Vector3.RIGHT) * (gap if i == 0 else -gap)
-		var goal := wrist.lerp(ball + side, hands_weight)
+		var place := ball + side
+		if on_ball:
+			# The wrist is a palm's length before it, the way the arm comes.
+			var comes := place - at
+			place -= comes.normalized() * _reach_hands_palm * per_meter
+		var goal := wrist.lerp(place, hands_weight)
 		if touch_weight > 0.001 and (touch_side < 0.0) == (i == 0):
 			goal = wrist.lerp(to_skeleton * touch_goal, touch_weight)
 		var turns := LimbSolver.solve(at, elbow, wrist, goal, 0.98)
@@ -521,7 +533,7 @@ func _ankle_at_ball(to_world: Transform3D, toe_from_ankle: Vector3, unit: float)
 	var ahead := Vector3(to_world.basis.z.x, 0.0, to_world.basis.z.z).normalized()
 	var way := (to_world.basis * toe_from_ankle)
 	if foot_rolls:
-		return foot_goal - Vector3(way.x, 0.0, way.z) * _sole_rolls_share + Vector3.UP * (_ball_radius + _toe_rest * unit - way.y)
+		return foot_goal - Vector3(way.x, 0.0, way.z) * _sole_rolls_share + Vector3.UP * (_ball_top + _toe_rest * unit - way.y)
 	if foot_on_top:
 		return foot_goal - Vector3(way.x, 0.0, way.z) * 0.7 + Vector3.UP * _reach_sole_height
 	if foot_under:
@@ -533,10 +545,12 @@ func _ankle_at_ball(to_world: Transform3D, toe_from_ankle: Vector3, unit: float)
 		return foot_goal - foot_heel * _reach_heel_gap + Vector3.UP * (_reach_heel_height * unit - foot_goal.y + _ankle_rest * unit)
 	if foot_inside != Vector3.ZERO:
 		# The middle of the foot, square behind the ball.
-		var square := foot_goal - foot_inside * lerpf(_reach_inside_gap, _pivot_inside_gap, pivots) - way * _reach_inside_share
+		var square := foot_goal - foot_inside * lerpf(_reach_inside_gap, _pivot_inside_gap, pivots) - way * lerpf(_reach_inside_share, _reach_toe_share, foot_stretches)
 		square.y = maxf(square.y, _ankle_rest * unit)
 		return square
-	var goal := foot_goal - ahead * _reach_ball_gap - way * _reach_foot_share
+	# The toe of the shoe on the skin of the ball.
+	var goal := foot_goal - ahead * _reach_ball_gap - Vector3(way.x, 0.0, way.z) * _reach_toe_share
+	goal.y -= way.y * _reach_foot_share
 	goal.y = maxf(goal.y, _ankle_rest * unit)
 	return goal
 
@@ -569,7 +583,9 @@ var _plant_leg_stretch: float = _n("plant_leg_stretch", 0.995)
 var _plant_overreach: float = _n("plant_overreach", 0.05)
 var _plant_underreach: float = _n("plant_underreach", 0.4)
 var _reach_ball_gap: float = _n("reach_ball_gap", 0.12)
+var _reach_toe_share: float = _n("reach_toe_share", 1.24)
 var _reach_foot_share: float = _n("reach_foot_share", 0.75)
+var _reach_hands_palm: float = _n("reach_hands_palm", 0.08)
 var _reach_hands_gap: float = _n("reach_hands_gap", 0.13)
 var _reach_heel_gap: float = _n("reach_heel_gap", 0.18)
 var _reach_heel_height: float = _n("reach_heel_height", 0.04)
@@ -579,7 +595,10 @@ var _reach_near_enough: float = _n("reach_near_enough", 0.6)
 var _reach_over_ground: float = _n("reach_over_ground", 0.035)
 var _pivot_inside_gap: float = _n("pivot_inside_gap", 0.17)
 var _sole_rolls_share: float = _n("sole_rolls_share", 0.85)
-var _ball_radius: float = float(Config.get_value("ball", "radius", 0.11))
+## The top of the ball as it is drawn, over its middle in the game.
+var _ball_lift: float = float(Config.get_value("ball", "radius", 0.11)) * (_n("ball_visual_scale", 1.2) - 1.0)
+var _ball_shown: float = float(Config.get_value("ball", "radius", 0.11)) * _n("ball_visual_scale", 1.2)
+var _ball_top: float = float(Config.get_value("ball", "radius", 0.11)) * (2.0 * _n("ball_visual_scale", 1.2) - 1.0)
 var _reach_sole_height: float = _n("reach_sole_height", 0.2)
 var _reach_step_lift: float = _n("reach_step_lift", 0.06)
 var _reach_too_near: float = _n("reach_too_near", 0.35)

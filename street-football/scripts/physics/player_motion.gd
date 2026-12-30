@@ -26,6 +26,10 @@ var turn_factor: float = 1.0
 var bend_factor: float = 1.0
 ## He slides for the ball or gets up from it: his body, not seen turning then, turns at turn_grip_slide at most (Player).
 var in_a_slide: bool = false
+## Above 0: with the ball he goes at this speed (m/s) instead of his run (DribblePace), set by Player every frame.
+var calm_to: float = 0.0
+## The speed he is on his way to (m/s).
+var _goal: float = 0.0
 ## Above 0: he slows down this hard (m/s2) instead of `deceleration` (RunOn), set by Player every frame.
 var soft_braking: float = 0.0
 
@@ -48,6 +52,7 @@ var _turn_speed: float
 var _dribble_turn_speed: float
 var _turn_ease: float
 var _walk_speed: float
+var _calm_speed: float
 var _grip_walk: float
 var _grip_sprint: float
 var _grip_body: float
@@ -74,6 +79,7 @@ func _init() -> void:
 	_dribble_turn_speed = deg_to_rad(_cfg("dribble_turn_speed_degrees", 540.0))
 	_turn_ease = _cfg("turn_ease", 16.0)
 	_walk_speed = _cfg("walk_speed", 1.8)
+	_calm_speed = _cfg("dribble_calm_speed", 2.7)
 	_grip_walk = _cfg("turn_grip_walk", 1.3)
 	_grip_sprint = _cfg("turn_grip_sprint", 0.6)
 	_grip_body = _cfg("turn_grip_body", 1.3)
@@ -100,6 +106,29 @@ func reset(new_facing: Vector3) -> void:
 	facing = flat.normalized() if flat.length() > 0.001 else Vector3.RIGHT
 
 
+## Becomes `other` as it is now, to run ahead in thought (TouchPlan).
+func copy_from(other: PlayerMotion) -> void:
+	velocity = other.velocity
+	facing = other.facing
+	speed_factor = other.speed_factor
+	energy_mult = other.energy_mult
+	duel_mult = other.duel_mult
+	turn_factor = other.turn_factor
+	bend_factor = other.bend_factor
+	in_a_slide = other.in_a_slide
+	calm_to = other.calm_to
+	soft_braking = other.soft_braking
+	at_once = other.at_once
+	_push = other._push
+	_dribble_factor = other._dribble_factor
+	_run_mult = other._run_mult
+	_sprint_mult = other._sprint_mult
+	_accel_mult = other._accel_mult
+	_turn_mult = other._turn_mult
+	_dribble_turn_mult = other._dribble_turn_mult
+	spot.copy_from(other.spot)
+
+
 ## Current top speed, m/s.
 func top_speed(sprint: bool, dribbling: bool = false) -> float:
 	var speed := (_sprint_speed * _sprint_mult if sprint else _run_speed * _run_mult) * speed_factor * energy_mult * duel_mult
@@ -110,6 +139,16 @@ func top_speed(sprint: bool, dribbling: bool = false) -> float:
 func walk_speed(dribbling: bool = false) -> float:
 	var speed := _walk_speed * _run_mult * speed_factor * energy_mult
 	return speed * _dribble_factor if dribbling else speed
+
+
+## With the ball and the person's joystick fully pushed, m/s.
+func calm_speed() -> float:
+	return _calm_speed * _run_mult * speed_factor * energy_mult * duel_mult * _dribble_factor
+
+
+## The speed he is on his way to, m/s (0: he stops).
+func goal_speed() -> float:
+	return _goal
 
 
 ## Knock-on speed: full sprint, without the dribbling slowdown (the ball is pushed ahead).
@@ -129,7 +168,8 @@ func step(delta: float, move: Vector3, sprint: bool, dribbling: bool, walk: bool
 	elif walk:
 		target = wanted.normalized() * walk_speed(dribbling) if moving else Vector3.ZERO
 	else:
-		target = wanted * top_speed(sprint, dribbling)
+		target = wanted * (calm_to if calm_to > 0.0 and dribbling and not sprint else top_speed(sprint, dribbling))
+	_goal = target.length()
 	var speed := Vector2(velocity.x, velocity.z).length()
 	var grip := _grip(speed)
 	# `face`: the body looks there instead of where he goes (jogging backward).

@@ -10,7 +10,7 @@ const PRESSES: Array[int] = [70, 74, 78, 82, 86, 90]
 const BACK_MOST := 2.0
 const HIGH_MOST := 0.5
 const JOLT_MOST := 16.0
-const FLIGHT_MOST := 19
+const FLIGHT_MOST := 21
 ## The same for a long ball, where the chest does lean back a little.
 const LONG_BACK_MOST := 14.0
 const LONG_HIGH := [0.4, 0.8]

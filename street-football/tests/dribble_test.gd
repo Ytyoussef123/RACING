@@ -21,6 +21,7 @@ func _ready() -> void:
 		_scenario(scenario)
 	_touch_lengths()
 	_fast_passes()
+	_stops()
 	print("DRIBBLE TESTS DONE: %d failure(s)" % _failures)
 	get_tree().quit(1 if _failures > 0 else 0)
 
@@ -168,6 +169,36 @@ func _fast_passes() -> void:
 	_check("a fast pass from in front stops at his foot, never through his legs", worst < 0.2 and lost == 0, "behind=%.2f lost=%d" % [worst, lost])
 
 
+## He lets go of the joystick at any moment of the real sprint (second pull of the stick): the ball dies in front of him, he
+## never runs over it. Until 2026-12-30 his last touch was too short for his way to stop: 7 moments of 60 left it between his feet.
+func _stops() -> void:
+	var least := INF
+	for at in range(100, 160, 3):
+		var team := _make_team(0, 1.0)
+		var player := _spawn(team, Vector3(-18.0, 0.0, 0.0), Vector3.RIGHT)
+		var ctx := MatchContext.new()
+		ctx.court = CourtData.load_court("cage_concrete")
+		ctx.add_team(team)
+		ctx.ball = BallPhysics.new()
+		ctx.ball.place(Vector3(-17.45, float(Config.get_value("ball", "radius", 0.11)), 0.0))
+		ctx.possession.take(player, ctx.ball)
+		for i in range(at + 80):
+			var intent := PlayerIntent.new()
+			intent.move = Vector3.RIGHT if i < at else Vector3.ZERO
+			intent.sprint = i < at
+			intent.knock_on = i > 30 and i < at
+			player.intent = intent
+			DribbleAssist.adjust(player, ctx)
+			player.move(DT, ctx.court, ctx.possession.holder == player)
+			player.handling.update(DT, player, ctx)
+			ctx.ball.step(DT)
+			CourtBounds.resolve(ctx.ball, ctx.court)
+			if i >= at:
+				least = minf(least, ctx.ball.position.x - player.position.x)
+		player.free()
+	_check("he stops out of the real sprint with the ball in front of him", least > 0.2, "%.2f m ahead at least" % least)
+
+
 ## Long touches in a straight sprint, short ones once he slows down or turns, whenever he does it
 ## between two touches (24 moments).
 func _touch_lengths() -> void:
@@ -192,7 +223,9 @@ func _touch_lengths() -> void:
 				slowest = maxi(slowest, wait)
 				total += wait
 			print("DRIBBLE TURN %s: he answers the stick after %.1f frames on average, %d at most" % [change, total / 24.0, slowest])
-			_check("touches: %s answers the stick at once" % change, slowest <= 13, "slowest=%d frames" % slowest)
+			# At once when the ball is near his foot. Asked just after a sprint touch, he runs it down first (at most half a
+			# second): nobody turns a ball that rolls a meter in front of him.
+			_check("touches: %s answers the stick at once" % change, total / 24.0 <= 14.0 and slowest <= 31, "average=%.1f slowest=%d frames" % [total / 24.0, slowest])
 		print("DRIBBLE CHANGE %s: ball at most %.2f m from him, %.2f m from 0.7 s on" % [change, far, settled])
 		# Turning, he sprints on: only the turn itself counts.
 		var close := far < 1.3 if change.begins_with("turn") else far < 1.4 and settled < 1.1

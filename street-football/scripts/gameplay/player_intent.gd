@@ -7,6 +7,8 @@ var move: Vector3 = Vector3.ZERO
 var sprint: bool = false
 ## Soft joystick: the player walks (walk_speed) in the `move` direction, whatever its length.
 var walk: bool = false
+## The person's joystick fully pushed, without SPRINT: with the ball he goes calmly, the ball near his foot (dribble_calm_speed).
+var calm: bool = false
 ## Knock-on mode, with the ball (joystick pulled hard twice): the ball is pushed a fixed distance
 ## ahead and the player runs onto it at full speed, again and again.
 var knock_on: bool = false

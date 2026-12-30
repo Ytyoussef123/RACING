@@ -23,17 +23,27 @@ static func adjust(player: Player, ctx: MatchContext) -> void:
 		intent.walk = false
 		intent.move = move.normalized()
 		move = intent.move
+	if d > float(Config.get_value("player", "dribble_hurry_sprint_from" if player.handling.dribbling.sprint_touch else "dribble_hurry_from", 1.15)) and not (no_input or intent.sprint or intent.knock_on):
+		# It got away from him: he hurries after it.
+		intent.calm = false
+		intent.walk = false
+		# Pushed for a sprint just before he let go of it: he does not brake before he has it again.
+		intent.sprint = player.handling.dribbling.sprint_touch
+		intent.move = move.normalized()
+		move = intent.move
 	if not (wants_kick or no_input):
 		# After a sprint touch he turns at once: braking, he slides on to the ball, and turns it on the way.
-		var sliding := player.handling.dribbling.sprint_touch and d <= float(Config.get_value("player", "dribble_sprint_turn_reach", 1.3))
+		var sliding := player.handling.dribbling.sprint_touch and DribblePace.in_reach(to_ball, player.motion.facing, true)
 		# Only when he really turns: the stick still along his run with the ball behind him, he would run
 		# on and leave it there (user's match video, 0:46): he goes back to it at once.
+		if player.handling.dribbling.meeting():
+			return
 		if not sliding or _along_run(player, move):
-			_turn_to_ball(intent, move, to_ball, d)
+			_turn_to_ball(player, intent, move, to_ball, d)
 		if intent.dribble_dir == Vector3.ZERO:
 			_chase_drift(player, intent, move, to_ball, d, Steering.flat(ctx.ball.velocity))
 		return
-	if d <= float(Config.get_value("player", "dribble_touch_reach", 0.75)) * 0.8:
+	if d <= float(Config.get_value("player", "stop_near", 0.75)) and (wants_kick or Steering.flat(ctx.ball.velocity).length() < 1.0 or d <= 0.6):
 		return
 	var speed := 1.0 if wants_kick or far else float(Config.get_value("player", "dribble_trap_move", 0.6))
 	intent.move = to_ball / d * speed
@@ -42,8 +52,9 @@ static func adjust(player: Player, ctx: MatchContext) -> void:
 
 ## Turning away from a ball that is out of reach: he goes to the ball first, keeping where he
 ## wants to take it in dribble_dir.
-static func _turn_to_ball(intent: PlayerIntent, move: Vector3, to_ball: Vector3, d: float) -> void:
-	if d <= float(Config.get_value("player", "dribble_turn_reach", 1.0)) * 0.8:
+static func _turn_to_ball(player: Player, intent: PlayerIntent, move: Vector3, to_ball: Vector3, d: float) -> void:
+	var near := to_ball * float(Config.get_value("player", "dribble_turn_near", 1.05))
+	if DribblePace.in_reach(near, player.motion.facing) or player.motion.spot.slow >= 0.5 and DribblePace.in_round_reach(near, player.motion.facing):
 		return
 	var away := cos(deg_to_rad(float(Config.get_value("player", "dribble_turn_assist_degrees", 50.0))))
 	if to_ball.dot(move.normalized()) >= away * d:

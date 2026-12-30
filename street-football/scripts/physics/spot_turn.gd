@@ -59,6 +59,15 @@ func reset() -> void:
 	_soft = 1.0
 
 
+func copy_from(other: SpotTurn) -> void:
+	on = other.on
+	slow = other.slow
+	left = other.left
+	spin = other.spin
+	good_side = other.good_side
+	_soft = other._soft
+
+
 ## 0..1: how much he is seen turning on the spot (his look only).
 func shown() -> float:
 	return slow * smoothstep(0.05, 0.6, absf(left))

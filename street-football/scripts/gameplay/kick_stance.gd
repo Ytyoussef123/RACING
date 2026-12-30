@@ -324,7 +324,8 @@ func _carry_own(delta: float, a: PlayerAnimator, limbs: LimbPlacer, place: Vecto
 	var quick := goes if kicks and a.lead < SidePass._n("soon", 0.2) else 0.0
 	if left > 0.0 and quick <= 0.0:
 		# With time until the ball, he gets there as he goes, not at once to wait for it.
-		var comes := smoothstep(0.0, maxf(0.02, a.lead - SidePass._n("there_before", 0.1)), a.action_time)
+		var early := minf(SidePass._n("there_before", 0.1), a.lead * SidePass._n("there_before_share", 0.25))
+		var comes := smoothstep(0.0, maxf(0.02, a.lead - early), a.action_time)
 		there *= lerpf(1.0, comes, goes)
 	# Without, he is asked there at once and joining the movements brings him, by one way until the ball, as his standing foot.
 	limbs.shift_seconds = SidePass._n("there_share", 0.9) * a.lead * quick if left > 0.0 else 0.0

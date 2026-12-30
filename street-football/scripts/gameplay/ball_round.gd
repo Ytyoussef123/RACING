@@ -27,10 +27,10 @@ func stop() -> void:
 	kind = 0
 
 
-## He begins to turn on the spot toward `dir`, the ball at `to_ball` from him. False: this is no such turn.
-func starts(player: Player, to_ball: Vector3, dir: Vector3) -> bool:
+## He begins to turn on the spot toward `dir`, the ball at `to_ball` from him, rolling at `rolls`. False: this is no such turn.
+func starts(player: Player, to_ball: Vector3, rolls: Vector3, dir: Vector3) -> bool:
 	var spot := player.motion.spot
-	if spot.slow < 0.5 or to_ball.length() > _n("round_reach", 0.8):
+	if spot.slow < 0.5 or not DribblePace.in_round_reach(to_ball + (Steering.flat(rolls) - Steering.flat(player.motion.velocity)) * _n("round_wait", 0.12), player.motion.facing):
 		return false
 	# On his way there already: his next step pushes it on.
 	if player.motion.velocity.dot(dir) > _n("round_on_his_way", 0.9):
@@ -44,7 +44,8 @@ func starts(player: Player, to_ball: Vector3, dir: Vector3) -> bool:
 	_wait = _n("round_wait", 0.12)
 	kind = 2 if absf(left) > deg_to_rad(_n("round_sole_degrees", 125.0)) else 1
 	if kind == 2:
-		_rolls = _n("round_sole_seconds", 0.36)
+		# From farther away it takes longer.
+		_rolls = _n("round_sole_seconds", 0.36) * maxf(1.0, to_ball.length() / _n("round_sole_near", 0.62))
 		# The foot of the side he turns to: he opens that way over the other one.
 		player.animate_sole(-_side, _wait, _rolls)
 	else:
@@ -71,9 +72,7 @@ func step(player: Player, ball: BallPhysics, delta: float, dir: Vector3, far: fl
 	var before := _time
 	_time += delta
 	if _time < _wait:
-		# Held under his foot until it is played.
-		ball.velocity.x = lerpf(ball.velocity.x, player.motion.velocity.x, 0.3)
-		ball.velocity.z = lerpf(ball.velocity.z, player.motion.velocity.z, 0.3)
+		# His foot is on its way to it: it still rolls by itself.
 		return false
 	var from := Steering.flat(ball.position - player.position)
 	if before < _wait:

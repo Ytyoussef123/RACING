@@ -42,6 +42,9 @@
 	"double_pull_in_fraction": 0.6,
 	"double_pull_seconds": 0.5,
 	"double_pull_max_degrees": 45.0,
+	"_walk_wait": "walk_wait_seconds: the joystick must stay soft this long before he walks (a second pull passes there). lifted_pull_seconds: in a sprint, the thumb lifted and back at the edge the same way within this time is a second pull too.",
+	"walk_wait_seconds": 0.12,
+	"lifted_pull_seconds": 0.3,
 	"stick_run_color": "#ffd23a",
 	"stick_knock_on_color": "#ff7a1a"
 }

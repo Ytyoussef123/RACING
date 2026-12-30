@@ -41,6 +41,8 @@ func read(attacking: bool, _clearing: bool = false) -> PlayerIntent:
 			_decide(me, mine)
 		intent.move = _stick
 		intent.sprint = _sprint
+		# The stick alone: he goes calmly with the ball.
+		intent.calm = not _sprint and intent.move.length() > 0.0
 		_down -= delta
 		if _down > 0.0:
 			intent.pass_held = _button == "pass"

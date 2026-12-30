@@ -6,6 +6,9 @@ extends Node3D
 const SHADOW_LIFT := 0.012
 
 var physics: BallPhysics
+## The match it is in: whose bodies it is not drawn into (BallRoom); null: nobody's.
+var ctx: MatchContext = null
+var _room: BallRoom = BallRoom.new()
 var _visual_scale: float = 1.0
 ## Its place after the last step, and where it was last drawn.
 var _placed: Vector3 = Vector3.ZERO
@@ -31,8 +34,8 @@ func _ready() -> void:
 	_show()
 
 
-func _process(_delta: float) -> void:
-	_show(Engine.get_physics_interpolation_fraction())
+func _process(delta: float) -> void:
+	_show(Engine.get_physics_interpolation_fraction(), delta)
 
 
 ## One fixed physics step: movement, then walls / posts / nets. Returns OUT on open courts.
@@ -46,9 +49,14 @@ func simulate(delta: float, court: CourtData) -> CourtBounds.Event:
 	return event
 
 
-## Draws it `part` (0..1) of the way through the last step, rolled by the way it went since.
-func _show(part: float = 1.0) -> void:
+## Draws it `part` (0..1) of the way through the last step, rolled by the way it went since, out of the players' bodies.
+func _show(part: float = 1.0, delta: float = 0.0) -> void:
 	position = physics.shown(part)
+	if ctx == null or delta <= 0.0 or physics.controlled and physics.in_hand != Vector3.INF or ctx.possession.holder != null and ctx.possession.holder.ball_in_hands:
+		_room.reset()
+	else:
+		var lift := Vector3.UP * physics.radius * (_visual_scale - 1.0)
+		position += _room.step(delta, ctx, position + lift, physics.radius * _visual_scale, position.y < physics.radius + 0.03)
 	var travelled := Vector3(position.x - _drawn.x, 0.0, position.z - _drawn.z)
 	var dist := travelled.length()
 	_drawn = position

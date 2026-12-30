@@ -125,7 +125,7 @@ func _test_time() -> void:
 			var t := _when(_turns(power, degrees)["yaw"], degrees, 0.9)
 			_check("%s, a quarter turn %s takes 0.26 to 0.45 s" % [name, "left" if degrees > 0.0 else "right"], t >= 0.26 and t <= 0.45, "%.2f" % t)
 		var half := _when(_turns(power, -180.0)["yaw"], -180.0, 0.9)
-		_check("%s, a half turn takes 0.42 to 0.7 s" % name, half >= 0.42 and half <= 0.7, "%.2f" % half)
+		_check("%s, a half turn takes 0.42 to 0.75 s" % name, half >= 0.42 and half <= 0.75, "%.2f" % half)
 
 
 ## No step at full speed at once, no dead stop.

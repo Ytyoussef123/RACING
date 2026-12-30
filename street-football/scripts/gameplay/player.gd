@@ -44,6 +44,9 @@ var sprinting: bool = false
 ## Keeper only: the ball is in his hands (KeeperHands), and for how long (seconds).
 var ball_in_hands: bool = false
 var _in_hand := BallInHand.new()
+var _grip := KeeperGrip.new()
+## What keeps the ball he holds out of his body (look only).
+var _held_room := BallRoom.new()
 ## The foot of the volley in progress (+1 right, -1 left), set by Volley (look: KickStance.foot).
 var volley_side: float = 1.0
 var hands_time: float = 0.0
@@ -198,10 +201,11 @@ func update_look(delta: float, part: float = 1.0) -> void:
 	_animator.beat = float(number + (team.index * 7 if team != null else 0))
 	if ball_is:
 		if ball_in_hands and _animator.model != null and not _animator.throwing():
-			_hold_under_chin(part)
+			_hold_under_chin(part, delta)
 		_animator.ball_at = ball.shown(part)
 		_animator.ball_speed = Vector3(ball.velocity.x, 0.0, ball.velocity.z)
 		_animator.ball_rise = ball.velocity.y
+		_animator.ball_meets = handling.dribbling.next_touch(self, ball) if handling.dribbling.active else -1.0
 	if _watching:
 		_animator.ball_known = true
 		_animator.ball_at = _watched
@@ -228,12 +232,17 @@ func update_look(delta: float, part: float = 1.0) -> void:
 	if ball_in_hands and ball_is and _animator.model != null and _animator.throwing():
 		_in_hand.see(_animator.model.hand(_animator.side), delta)
 		ball.in_hand = _in_hand.drawn(_animator.action_time)
+		if ball.in_hand == Vector3.INF:
+			ball.in_hand = ball.shown(part)
+		ball.in_hand += _out_of_him(ball.in_hand, delta)
 	elif _in_hand.active():
 		_in_hand.forget()
 		if ball_is:
 			ball.in_hand = Vector3.INF
 	elif ball_is and ball_in_hands == false and _held_ball:
 		ball.in_hand = Vector3.INF
+	if ball_in_hands or _grip.active():
+		_grip.finish(self, delta, ball.shown(part) + Vector3.UP * (_animator.model.ball_round - ball.radius) if ball_is and ball_in_hands and _animator.model != null else Vector3.INF)
 	_held_ball = ball_in_hands
 
 
@@ -251,13 +260,24 @@ func _hold_side_pass() -> void:
 	_animator.held_across = SidePass.across(motion.facing, held["way"], _animator.windup_side)
 
 
-## The keeper gathers the ball: it comes up to his chest as his back does, not in front of his face (look only).
-func _hold_under_chin(part: float) -> void:
+## The keeper gathers the ball: it comes up to his chest as his back does, not in front of his face (look only). His
+## hands go to it (LimbPlacer) and lie on it (KeeperGrip).
+func _hold_under_chin(part: float, delta: float) -> void:
 	ball.in_hand = Vector3.INF
 	var at := ball.shown(part)
 	var over := at.y - (_animator.model.neck_height() - float(Config.get_value("player", "keeper_ball_under_neck", 0.3)))
 	if over > 0.0 and not _animator.playing("dive"):
-		ball.in_hand = at + Vector3.DOWN * minf(over, 0.35)
+		at += Vector3.DOWN * minf(over, 0.35)
+	ball.in_hand = at + _out_of_him(at, delta)
+
+
+## What keeps the ball he holds at `at` out of his chest and his legs, as he was at the last picture.
+func _out_of_him(at: Vector3, delta: float) -> Vector3:
+	var model := _animator.model
+	var round := model.ball_round
+	# On the ground after a dive his arms lie on it, too.
+	return _held_room.out_of(delta, model.shape.trunk(_animator.playing("dive")) + model.shape.leg(0) + model.shape.leg(1), at + Vector3.UP * (round - ball.radius),
+		round + (0.0 if _animator.throwing() else float(Config.get_value("player", "keeper_ball_room", 0.03))), false)
 
 
 ## Plays a short animation: "kick", "tackle", "shoulder", "dive", "skill", "celebrate".
@@ -397,8 +417,13 @@ func thrown_ball(at: Vector3) -> Vector3:
 
 
 ## Dribble touch with the right (+1) or left (-1) foot: the foot reaches the ball in `lead` seconds.
-func animate_touch(side: float, lead: float, turning: bool = false) -> void:
-	_animator.play_touch(side, lead, turning)
+func animate_touch(side: float, lead: float, turning: bool = false, push: Vector3 = Vector3.ZERO) -> void:
+	_animator.play_touch(side, lead, turning, push)
+
+
+## The ball is not there yet when the foot of a touch is: it waits for it.
+func touch_waits(delta: float) -> void:
+	_animator.touch_lead += delta
 
 
 ## The sole of the right (+1) or left (-1) foot comes onto the ball in `lead` seconds and rolls it for `seconds` (BallRound).
@@ -626,6 +651,7 @@ func move(delta: float, court: CourtData, dribbling: bool) -> void:
 	motion.turn_factor *= roulette.turn_share(delta)
 	motion.in_a_slide = in_a_slide()
 	motion.soft_braking = RunOn.braking(self, dribbling)
+	motion.calm_to = RunOn.calm_pace(self) if dribbling and intent.calm else 0.0
 	motion.at_once = handling.has_queued_kick() or handling.is_charging or not handling.held_kick.kind.is_empty()
 	motion.spot.good_side = 1.0 if preferred_foot == "left" else -1.0
 	motion.step(delta, dir, sprint, dribbling, walk, knock_on, face)
@@ -743,6 +769,11 @@ func is_down() -> bool:
 func set_selected(on: bool) -> void:
 	selected = on
 	_ring.visible = on
+
+
+## His body as it is in this picture, for the ball (look only); null without a skinned body.
+func shape() -> BodyShape:
+	return _animator.model.shape if _animator.model != null else null
 
 
 func flat_distance_to(pos: Vector3) -> float:

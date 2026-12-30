@@ -31,7 +31,8 @@ func update(delta: float, a: PlayerAnimator, model: ModelBody, facing: Vector3, 
 	_push = _push.lerp((velocity - _last) / delta, 1.0 - exp(-_cut_push_smoothing * delta))
 	_last = velocity
 	_rest = maxf(0.0, _rest - delta)
-	if _rest <= 0.0 and a.action.is_empty() and _turning_hard(a.wanted, velocity):
+	# With the ball he runs on until he has caught it: the cut goes with the touch that turns it.
+	if _rest <= 0.0 and a.action.is_empty() and a.ball_meets < _cut_before_touch and _turning_hard(a.wanted, velocity):
 		_start(a, limbs, place, velocity)
 		if TurnBack.wants(a, velocity):
 			back.start(a, model, facing, velocity)
@@ -124,6 +125,7 @@ static func _n(key: String, fallback: float) -> float:
 
 
 ## The numbers of data/config above, read once for each body (tools/speed/numbers_once.py).
+var _cut_before_touch: float = _n("cut_before_touch", 0.2)
 var _cut_braking: float = _n("cut_braking", 20.0)
 var _cut_crouch: float = _n("cut_crouch", 0.09)
 var _cut_foot_speed: float = _n("cut_foot_speed", 5.5)

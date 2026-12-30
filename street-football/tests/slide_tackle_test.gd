@@ -5,15 +5,16 @@ extends "res://tests/slide_film.gd"
 ## soon as with the slide made before. Prints "SLIDE TACKLE TESTS DONE: N failure(s)".
 
 ## Situation, the moment of the stride TACKLE is pressed (frames), what becomes of it, how far his foot may be from the
-## ball's skin when it leaves (m; it rolls away from him when he comes from behind).
+## ball's skin when it leaves (m, from the middle of his shoe, whose own skin is 0.07 out: beside the ball, not in it; it
+## rolls away from him when he comes from behind).
 const TACKLES := [
-	["left", 45, "won", 0.05], ["left", 57, "won", 0.05], ["left", 51, "missed", 0.0],
-	["right", 51, "won", 0.05], ["right", 63, "won", 0.05], ["right", 45, "foul", 0.0],
-	["beside_left", 54, "won", 0.05], ["beside_right", 60, "won", 0.05],
-	["front", 57, "won", 0.1], ["behind", 45, "won", 0.1], ["behind", 57, "won", 0.15],
+	["left", 45, "won", 0.085], ["left", 57, "won", 0.085], ["left", 51, "missed", 0.0],
+	["right", 51, "won", 0.085], ["right", 63, "won", 0.085], ["right", 45, "foul", 0.0],
+	["beside_left", 54, "won", 0.085], ["beside_right", 60, "won", 0.085],
+	["front", 57, "won", 0.115], ["behind", 45, "won", 0.115], ["behind", 57, "won", 0.15],
 ]
-## A ball so far to one side (m) is taken with the other leg.
-const ASIDE := 0.16
+## A ball so far to one side (m) is taken with the other leg (seen a picture after he chose, and it rolls).
+const ASIDE := 0.2
 ## Degrees: his trunk and upper arms from the recording; from hips to neck to the front (in his file 34 as he gets up).
 const BODY_MOST := 14.0
 const BACK_MOST := 35.0
@@ -97,7 +98,8 @@ func _check(one: Array) -> void:
 			back = maxf(back, rad_to_deg(atan2(line.x, line.y)))
 			if f in [14, 26, 38, 54]:
 				off = maxf(off, _from_file(rows[f]))
-		if up < 0 and f > 40 and _at(rows[f], "Hips").y > 0.85:
+		# Back on his feet: he may set off at once, low on his legs, after the ball he won.
+		if up < 0 and f > 40 and _at(rows[f], "Hips").y > (0.85 if rows[f]["clip"] == SlideTackle.CLIP else 0.78):
 			up = f
 		if f < 48 and alike:
 			same = maxf(same, Vector2(rows[f]["place"][0] - before[f]["place"][0], rows[f]["place"][1] - before[f]["place"][1]).length())

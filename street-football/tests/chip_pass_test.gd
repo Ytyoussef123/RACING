@@ -10,10 +10,13 @@ const STRIDES: Array[int] = [62, 70, 78, 86, 94]
 ## Pictures (60 a second) from the finger to the ball, at most.
 const AHEAD_WAIT := 18
 const WING_WAIT := 22
+## In a sprint the ball may be a meter ahead of him: he catches it first.
+const SPRINT_WAIT := 9
 ## Where his toes are at the strike: meters behind the ball's middle, and to its side.
-const TOES_LEAST := 0.05
-const TOES_MOST := 0.17
-const TOES_SIDE := 0.13
+# The joint of the toes, 7 cm behind the tip of the shoe: the shoe is at the skin of the ball (13 cm), not in it.
+const TOES_LEAST := 0.16
+const TOES_MOST := 0.27
+const TOES_SIDE := 0.145
 ## Meters the standing foot may slide from 3 pictures before the ball to 3 after it.
 const SLIDE_MOST := 0.08
 const CHIP_JOLT := 13.0
@@ -76,7 +79,11 @@ func _check_chip(name: String, clip: String) -> void:
 	var toes := ball - _at(hit, strikes + "ToeBase")
 	var behind := toes.dot(way)
 	var aside := absf(toes.dot(Vector3(-way.z, 0.0, way.x)))
-	var slides := _at(rows[3], stands + "ToeBase").distance_to(_at(rows[-3], stands + "ToeBase"))
+	# As long as it stands: it leaves the ground a picture or two after the ball.
+	var last := 3
+	while last > 0 and _at(rows[last], stands + "ToeBase").y > 0.06:
+		last -= 1
+	var slides := _at(rows[last], stands + "ToeBase").distance_to(_at(rows[-3], stands + "ToeBase"))
 	var jolt := 0.0
 	var back := 0.0
 	var shins := INF
@@ -103,7 +110,7 @@ func _check_chip(name: String, clip: String) -> void:
 	_test(label + "_standing_foot_stays", slides < SLIDE_MOST)
 	_test(label + "_legs_do_not_touch", shins > SHINS_LEAST)
 	_test(label + "_no_jolt", jolt < CHIP_JOLT)
-	_test(label + "_leaves_in_time", wait <= (WING_WAIT if wing else AHEAD_WAIT))
+	_test(label + "_leaves_in_time", wait <= (WING_WAIT if wing else AHEAD_WAIT) + (SPRINT_WAIT if "sprint" in name else 0))
 	_test(label + "_back_as_in_the_file", strike < BACK_STRIKE and back < (BACK_WING if wing else BACK_AHEAD))
 	_test(label + "_lands_on_that_foot", lands)
 

@@ -25,9 +25,19 @@ static func braking(player: Player, dribbling: bool) -> float:
 	return _n("run_on_braking", 5.0)
 
 
+## The person's joystick alone: his calm speed with the ball (m/s). While a kick is held or waits he does not brake for it: he goes
+## on as he goes, up to his run.
+static func calm_pace(player: Player) -> float:
+	var calm := player.motion.calm_speed()
+	if player.handling.has_queued_kick() or player.handling.bar_shown() or not player.handling.held_kick.kind.is_empty():
+		return clampf(Steering.flat(player.motion.velocity).length(), calm, maxf(calm, player.motion.top_speed(false, true)))
+	return calm
+
+
 ## How hard he is slowing from his sprint into his run (m/s2), 0 when he runs steadily.
 static func easing(player: Player) -> float:
-	var fast := Steering.flat(player.motion.velocity).length() > player.motion.top_speed(false, true) + 0.3
+	var steady := player.motion.calm_to if player.motion.calm_to > 0.0 else player.motion.top_speed(false, true)
+	var fast := Steering.flat(player.motion.velocity).length() > steady + 0.3
 	return player.motion.soft_braking if fast and not player.intent.sprint and not player.intent.knock_on else 0.0
 
 

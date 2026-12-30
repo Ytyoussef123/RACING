@@ -43,7 +43,8 @@ func picture_done() -> void:
 		var clip: String = p._animator.clip if not p._animator.action.is_empty() else "run"
 		var was: Dictionary = _men.get(p, {"at": {}, "speed": {}, "did": "", "clip": ""})
 		var now := {"at": {}, "speed": {}, "did": was["did"] if was["clip"] == clip else was["clip"], "clip": clip}
-		var put := p.position.distance_to(was.get("place", p.position)) > 1.0
+		# Put at his place for a kick-off, however near he was.
+		var put := p.position.distance_to(was.get("place", p.position)) > 0.3
 		now["place"] = p.position
 		for part: String in HANDS + ["Hips"]:
 			now["at"][part] = s.global_transform * s.get_bone_global_pose(body._blender.bones[part]).origin

@@ -488,6 +488,9 @@ func _test_steal_ball_knocked_ahead() -> void:
 	_check("steal: a ball just taken cannot be stolen yet", ctx.possession.holder == holder)
 	holder.handling.time_on_ball = defender.team.tuning.steal_wait
 	defender.handling.update(DT, defender, ctx)
+	_check("steal: his foot goes to the ball first", ctx.possession.holder == holder and defender._animator.touch_time >= 0.0)
+	for i in range(int(Config.get_value("player", "dribble_steal_steps", 5.0))):
+		defender.handling.update(DT, defender, ctx)
 	_check("steal: ball knocked ahead is taken by the closer opponent", ctx.possession.holder == defender)
 	ctx.ball.place(Vector3(0.5, ball_radius(), 0.0))
 	holder.handling.reset()

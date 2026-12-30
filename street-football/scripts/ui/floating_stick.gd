@@ -27,6 +27,8 @@ var pull_out: float = 0.9
 var pull_in: float = 0.6
 var double_pull_seconds: float = 0.5
 var double_pull_max_degrees: float = 45.0
+## The same with the thumb lifted between the two: back at the edge within this many seconds of the lift.
+var lifted_pull_seconds: float = 0.3
 ## Ring colors: run zone, and knock-on mode (knock_on_active is set from the input).
 var run_color: Color = Color(1.0, 0.82, 0.23)
 var knock_on_color: Color = Color(1.0, 0.48, 0.1)
@@ -44,6 +46,10 @@ var _pull_stage: int = 0
 var _pull_time: float = 0.0
 var _pull_dir: Vector2 = Vector2.ZERO
 var _double_pull: Vector2 = Vector2.ZERO
+## When and which way the thumb was lifted with the stick pushed, and the pull that followed at once.
+var _lift_time: float = -100.0
+var _lift_dir: Vector2 = Vector2.ZERO
+var _lifted_pull: Vector2 = Vector2.ZERO
 
 
 func begin(index: int, pos: Vector2, now: float) -> void:
@@ -73,6 +79,9 @@ func _track_pulls(now: float) -> void:
 	match _pull_stage:
 		0:
 			if strength >= pull_out:
+				if now - _lift_time <= lifted_pull_seconds and v.normalized().dot(_lift_dir) >= cos(deg_to_rad(double_pull_max_degrees)):
+					_lifted_pull = v.normalized()
+				_lift_time = -100.0
 				_start_pull(now, v)
 		1:
 			if strength <= pull_in:
@@ -100,6 +109,9 @@ func end(now: float) -> void:
 		_last_tap_pos = _base
 	elif finger >= 0 and now - _down_time <= flick_max_seconds and swipe.length() >= radius * flick_min_fraction:
 		_flick = swipe.normalized()
+	elif finger >= 0 and value().length() >= walk_threshold:
+		_lift_time = now
+		_lift_dir = swipe.normalized()
 	finger = -1
 
 
@@ -116,10 +128,11 @@ func consume_flick() -> Vector2:
 	return flick
 
 
-## Direction of the last double pull (screen axes), once; ZERO when there was none.
-func consume_double_pull() -> Vector2:
-	var pull := _double_pull
+## Direction of the last double pull (screen axes), once; ZERO when there was none. `lifted`: also with the thumb lifted between.
+func consume_double_pull(lifted: bool = false) -> Vector2:
+	var pull := _double_pull if _double_pull != Vector2.ZERO or not lifted else _lifted_pull
 	_double_pull = Vector2.ZERO
+	_lifted_pull = Vector2.ZERO
 	return pull
 
 

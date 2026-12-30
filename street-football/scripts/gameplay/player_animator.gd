@@ -60,6 +60,7 @@ var poke_left: float = 0.0
 var _reach: float = 0.0
 ## Dribble touch: time since it started (< 0: none), time to the contact, foot (+1 right).
 var touch_time: float = -1.0
+var touch_push: Vector3 = Vector3.ZERO
 var touch_lead: float = 0.1
 var touch_side: float = 1.0
 ## A sole on the ball that rolls it round with him (BallRound): seconds since it started (< 0: none), when it is on the ball,
@@ -77,6 +78,8 @@ var lead: float = 0.0
 var ball_at: Vector3 = Vector3.ZERO
 var ball_known: bool = false
 var ball_speed: Vector3 = Vector3.ZERO
+## Seconds until his foot plays it again as he dribbles (-1: not soon).
+var ball_meets: float = -1.0
 ## How fast it goes up (+) or falls (-).
 var ball_rise: float = 0.0
 ## How he goes (m/s, world).
@@ -245,10 +248,12 @@ func foot_from_ball(foot: float, facing: Vector3) -> float:
 	return INF if _driver == null else _driver.foot_from_ball(foot, facing)
 
 
-## `turning`: the ball is sent another way, with that foot whatever the stride.
+## `turning`: the ball is sent another way, with that foot whatever the stride. `push`: the way the foot pushes it (flat, one
+## long; ZERO: straight on): his toes, the inside of his foot or his sole plays it (ModelDriver).
 ## Dribble touch with the right (+1) or left (-1) foot, reaching the ball in `lead` seconds.
-func play_touch(foot: float, seconds: float, turning: bool = false) -> void:
+func play_touch(foot: float, seconds: float, turning: bool = false, push: Vector3 = Vector3.ZERO) -> void:
 	touch_time = 0.0
+	touch_push = push
 	touch_lead = maxf(0.0, seconds)
 	joins(touch_lead)
 	touch_side = 1.0 if foot >= 0.0 else -1.0

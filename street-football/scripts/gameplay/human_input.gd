@@ -15,8 +15,9 @@ extends RefCounted
 ## with the ball: left or right = side dodge to his left or right, down = roulette (only a player
 ## with the roulette special skill; the others just sprint). Keys: Z dodge left, X dodge right,
 ## Y roulette.
-## Speed steps: joystick pushed softly = walk, fully = run, SPRINT = sprint; pulled hard twice with
-## the ball = knock-on mode (until the stick is softened or released, or a pass / shot / skill).
+## Speed steps: joystick pushed softly = walk, fully = run (with the ball: calm, the ball near his foot), SPRINT = sprint;
+## pulled hard twice with the ball = knock-on mode: he pushes it far ahead and runs after it (until the stick is softened or
+## released, or a pass / shot / skill). In a sprint the thumb may also lift and push again.
 ## Without the ball, PRESS with the joystick moved sprints where it points; PRESS alone presses.
 ## Keyboard, same order: R, Space, E, Shift; WASD / arrows move; Q always switches; F shoulder;
 ## C skill move in the direction held; Ctrl walk; K knock-on; T lofted pass, G lofted through ball; H back-heel;
@@ -35,6 +36,8 @@ var _cancelled: Dictionary = {"pass": false, "through": false, "shoot": false}
 ## turns a held button into another kick (no accidental shot after a tackle, no shot from a held
 ## clearance, no clearance fired by crossing the line).
 var _pressed_as: Dictionary = {"shoot": "", "pass": "", "through": ""}
+## Seconds the joystick has been pushed softly.
+var _soft: float = 1.0
 ## The SPRINT press can still ask for a skill move by a slide (one move per press).
 var _sprint_fresh: bool = false
 
@@ -51,9 +54,11 @@ func read(attacking: bool, clearing: bool = false) -> PlayerIntent:
 	var strength := stick.length()
 	if strength > 0.0:
 		intent.move = stick / strength
-		intent.walk = strength < float(Config.get_value("controls", "walk_threshold", 0.6)) \
-			or Input.is_physical_key_pressed(KEY_CTRL)
-	var double_pull := _touch.consume_stick_double_pull()
+		# On its way back for a second pull it is soft only for a moment: he does not slow down for that.
+		_soft = _soft + 1.0 / Engine.physics_ticks_per_second if strength < float(Config.get_value("controls", "walk_threshold", 0.6)) else 0.0
+		intent.walk = _soft > float(Config.get_value("controls", "walk_wait_seconds", 0.12)) or Input.is_physical_key_pressed(KEY_CTRL)
+	else:
+		_soft = 1.0
 	# Key edges first, then the touch buttons (taps are always consumed so none fires later).
 	var space_tap := _key_tapped(KEY_SPACE)
 	var e_tap := _key_tapped(KEY_E)
@@ -82,6 +87,8 @@ func read(attacking: bool, clearing: bool = false) -> PlayerIntent:
 	var through_hold := _touch.is_held("through") or Input.is_physical_key_pressed(KEY_R) \
 		or Input.is_physical_key_pressed(KEY_G)
 	var sprint_hold := _touch.is_held("sprint") or Input.is_physical_key_pressed(KEY_SHIFT)
+	# The thumb lifted and pushed again counts as the second pull only in a sprint: at other times it only finds its place again.
+	var double_pull := _touch.consume_stick_double_pull(sprint_hold)
 	var shoot_as := _pressed_kind("shoot", shoot_tap, shoot_hold,
 		"clear" if clearing else "shot" if attacking else "tackle")
 	var pass_as := _pressed_kind("pass", pass_tap, pass_hold, "pass" if attacking else "switch")
@@ -129,6 +136,7 @@ func read(attacking: bool, clearing: bool = false) -> PlayerIntent:
 				or intent.clear_held or intent.skill != Vector3.ZERO or not intent.skill_move.is_empty():
 			_knock_on = false
 		intent.knock_on = _knock_on or (Input.is_physical_key_pressed(KEY_K) and strength > 0.0)
+		intent.calm = strength > 0.0 and not (intent.walk or intent.sprint or intent.knock_on)
 	else:
 		_knock_on = false
 		intent.tackle_pressed = shoot_tap and not clearing

@@ -69,9 +69,10 @@ func consume_stick_double_tap() -> bool:
 	return _joystick.consume_double_tap()
 
 
-## Direction of a double pull on the joystick (screen axes), once; ZERO when there was none.
-func consume_stick_double_pull() -> Vector2:
-	return _joystick.consume_double_pull()
+## Direction of a double pull on the joystick (screen axes), once; ZERO when there was none. `lifted`: the thumb lifted
+## between the two pulls counts too.
+func consume_stick_double_pull(lifted: bool = false) -> Vector2:
+	return _joystick.consume_double_pull(lifted)
 
 
 ## Colors the joystick ring while the knock-on mode is on.
@@ -224,6 +225,7 @@ func _layout() -> void:
 	_joystick.pull_out = _num("double_pull_out_fraction", 0.9)
 	_joystick.pull_in = _num("double_pull_in_fraction", 0.6)
 	_joystick.double_pull_seconds = _num("double_pull_seconds", 0.5)
+	_joystick.lifted_pull_seconds = _num("lifted_pull_seconds", 0.3)
 	_joystick.double_pull_max_degrees = _num("double_pull_max_degrees", 45.0)
 	_joystick.run_color = Color.html(str(Config.get_value("controls", "stick_run_color", "#ffd23a")))
 	_joystick.knock_on_color = Color.html(str(Config.get_value("controls", "stick_knock_on_color", "#ff7a1a")))

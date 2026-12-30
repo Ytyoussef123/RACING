@@ -49,6 +49,7 @@ func _ready() -> void:
 		ctx.rng.randomize()
 	ctx.court = CourtData.load_court(MatchSetup.get_court_id(), Settings.pitch_size)
 	ctx.ball = _ball.physics
+	_ball.ctx = ctx
 	ctx.ball.apply_surface(ctx.court.ball_friction_mult, ctx.court.ball_bounce_mult)
 	_builder.build(ctx.court)
 	CourtLight.apply($Sun, $WorldEnvironment)

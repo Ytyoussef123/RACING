@@ -48,6 +48,11 @@ var _ground: GroundKeeper = GroundKeeper.new()
 var _palms: HandsDown = HandsDown.new()
 var _hold: FootHold = FootHold.new()
 var _legs_apart: LegsApart = LegsApart.new()
+## His shape for the ball, and his feet out of it: the middle of the ball as it is drawn (INF: none, or it is in his hands).
+var shape: BodyShape = BodyShape.new()
+var _ball_apart: BallApart = BallApart.new()
+var ball_drawn: Vector3 = Vector3.INF
+var ball_round: float = 0.132
 var _spine_most: Vector4 = Vector4.ONE
 ## How far his chest may be turned from his hips in this picture (radians).
 var _waist: float = 1.0
@@ -195,6 +200,7 @@ func build(parent: Node3D, height: float, human: String = "", first_step: float 
 	if not _hands.setup(_blender):
 		_hands = null
 	limbs.setup(_blender, BodyDress.is_photo(human))
+	ball_round = float(Config.get_value("ball", "radius", 0.11)) * float(_anim_cfg("ball_visual_scale", 1.2))
 	_locals.resize(_skeleton.get_bone_count())
 	var top := float(_skeleton.get_bone_global_rest(_bones.get("HeadTop_End", _bones["Neck"])).origin.y)
 	var low := float(_skeleton.get_bone_global_rest(_bones.get("LeftToeBase", _bones["LeftLeg"])).origin.y)
@@ -204,6 +210,8 @@ func build(parent: Node3D, height: float, human: String = "", first_step: float 
 	_model.scale = Vector3.ONE * factor
 	_model.position = Vector3(0.0, -low * skeleton_scale * factor + float(_cfg("human_foot_height" if is_human else "model_foot_height", 0.03)), 0.0)
 	_unit = maxf(0.0001, skeleton_scale * factor)
+	shape.setup(_blender, limbs.legs())
+	_ball_apart.setup(_blender, shape)
 	_collect_meshes(_model)
 	if is_human:
 		dress = BodyDress.new()
@@ -252,6 +260,7 @@ func reset() -> void:
 		_limits.reset()
 	_hold.reset()
 	_legs_apart.reset()
+	_ball_apart.reset()
 	if _around != null:
 		_around.reset()
 	if _hands != null:
@@ -266,10 +275,22 @@ func shoulder_toward(from: Vector3) -> Vector3:
 	return left if left.distance_to(from) < right.distance_to(from) else right
 
 
-## The palm of his right (+1) or left (-1) hand (world).
+## The middle of a ball that lies on the palm of his right (+1) or left (-1) hand (world): on it, not in it.
 func hand(side: float) -> Vector3:
 	var pose := _skeleton.global_transform * _skeleton.get_bone_global_pose(_bones["RightHand" if side > 0.0 else "LeftHand"])
-	return pose.origin + pose.basis.orthonormalized().y * float(_cfg("model_hand_ball", 0.14))
+	return pose.origin + pose.basis.orthonormalized().y * float(_cfg("model_hand_ball", 0.09)) + palm_way(side) * (ball_round + float(_cfg("model_hand_palm", 0.02))) \
+		+ Vector3.DOWN * (ball_round - float(Config.get_value("ball", "radius", 0.11)))
+
+
+## The way the palm that throws looks (world). Where the movement turns it to the ground, the ball would hang under it: it looks up
+## as much (KeeperGrip turns the hand).
+func palm_way(side: float) -> Vector3:
+	var bone: int = _bones["RightHand" if side > 0.0 else "LeftHand"]
+	var turned := (_skeleton.global_transform * _skeleton.get_bone_global_pose(bone)).basis.orthonormalized()
+	# At rest his arms are out and his palms look down.
+	var way := (turned * (_blender.rest_global[bone].inverse() * Vector3.DOWN).slide(Vector3.UP)).normalized()
+	way.y = absf(way.y)
+	return way.slide(turned.y).normalized()
 
 
 ## His arms have been moved after apply() (TogetherHands): the helper bones follow.
@@ -726,6 +747,9 @@ func _place_limbs(delta: float) -> void:
 	_ground.stand(delta, limbs.floor_height() - toe, limbs.legs(), limbs.hinges(), toe)
 	if _limits != null:
 		_limits.finish(delta, limbs.foot_down)
+	if not _falls and _gets_up == 0:
+		var plays := (0 if limbs.foot_side < 0.0 else 1) if limbs.foot_weight > 0.05 else -1
+		_ball_apart.finish(delta, ball_drawn, ball_round, limbs.legs(), limbs.hinges(), _carries_him(), plays, limbs.floor_height() - toe)
 	_ground.fallen = _falls
 	_ground.kneels = not limbs.drops
 	_ground.lie(delta, limbs.legs(), limbs.hinges(), toe)
@@ -743,6 +767,16 @@ func _place_limbs(delta: float) -> void:
 		_joints.finish()
 	if _five != null:
 		_five.finish()
+
+
+## The feet that stand on the ground and carry him: not the one that plays the ball.
+func _carries_him() -> Array[bool]:
+	var carries: Array[bool] = [false, false]
+	for i in range(2):
+		var side := -1.0 if i == 0 else 1.0
+		var plays := limbs.foot_weight > 0.05 and limbs.foot_side == side
+		carries[i] = not plays and kicking != side and (limbs.foot_down[i] or kicking != 0.0)
+	return carries
 
 
 ## The jointed body's pose (RigPose): each joint angle turns the matching bone from its T-pose.
