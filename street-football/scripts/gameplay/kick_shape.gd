@@ -6,7 +6,7 @@ extends RefCounted
 ## The ball still leaves at the same moment. Numbers: data/config/animation.json -> kick_shapes, per movement:
 ## back, knee (degrees the thigh goes back and the knee folds before the ball), high (degrees the thigh goes
 ## further up after it, below 0: less than recorded), out, out_other (degrees that leg and the
-## other one stay out to their own side then, so that they do not cross; out_stand: the same standing), hold (seconds it stays up), arms (0..1), lean (degrees the chest goes back), fold ([degrees the
+## other one stay out to their own side then, so that they do not cross; out_stand: the same standing), hold (seconds it stays up), arms (0..1), lean (degrees the chest goes back; lean_run: the same running), fold ([degrees the
 ## chest opens as the leg goes back, degrees it folds over the hips after the ball, seconds when most, seconds when he is up again]),
 ## bend (degrees the knee gives after the ball). pass_expert: the ground passes of an expert (PassStep), high and bend whole for a ball of
 ## soft_from m/s and nothing left of them from soft_to: his leg goes as far through as the ball needs.
@@ -57,7 +57,7 @@ func update(delta: float, a: PlayerAnimator, limbs: LimbPlacer) -> void:
 			limbs.swing_out[kicks] = deg_to_rad(lerpf(float(shape.get("out_stand", out)), out, a.move)) * up
 			limbs.swing_out[1 - kicks] = deg_to_rad(float(shape.get("out_other", 0.0))) * up
 		var lean := smoothstep(0.0, 1.0, share) * (1.0 - smoothstep(hold, hold + _kick_shape_fall, after))
-		limbs.lean_back = deg_to_rad(float(shape.get("lean", 0.0))) * lean
+		limbs.lean_back = deg_to_rad(lerpf(float(shape.get("lean", 0.0)), float(shape.get("lean_run", shape.get("lean", 0.0))), a.move)) * lean
 		if shape.has("fold"):
 			# The belly closes as the leg goes through, the chest comes over it, then he stands up again.
 			var fold: Array = shape["fold"]

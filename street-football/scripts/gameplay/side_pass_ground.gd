@@ -13,6 +13,9 @@ var leaves: float = 0.5
 var fits: bool = true
 ## An expert plays it at a sprint too: his foot goes as fast as that needs, and stands as long as he takes to pass it (PassStep).
 var sprints: bool = false
+## So much farther in front (m) he holds his hips over that foot when he runs: with his chest up (KickShape, lean_run) the whole of him
+## stays upright. The user: "the back you make it a little bit inclined to the front... You should not."
+var hips_ahead: float = 0.0
 ## How fast he went as he struck the ball (m/s).
 var _struck: float = 0.0
 
@@ -57,7 +60,9 @@ func stand(way: Vector3, across: float, side: float, size: float) -> Vector3:
 ## How far his hips are from where the game has him (`place`), `since` seconds after the ball (below 0: before; `left`: seconds until it).
 func shift(place: Vector3, speed: Vector3, since: float, left: float, way: Vector3, across: float, side: float, size: float) -> Vector3:
 	var from := start - place - speed * left
-	var hips := SidePass.hips(across, since, side, SidePass.yaw(way, across, side), size)
+	var faces := SidePass.yaw(way, across, side)
+	var hips := SidePass.hips(across, since, side, faces, size)
+	hips += Vector3(sin(faces), 0.0, cos(faces)) * hips_ahead * moves(pace(speed.length())) * smoothstep(-0.15, 0.0, since)
 	# Standing, he goes back to where he started at the end of the movement, as in the file.
 	var stays := from * (1.0 - smoothstep(0.45, 0.9, since)) + hips
 	var runs := (from + hips) * (1.0 - smoothstep(leaves, leaves + SidePass._n("catch_up", 0.45), since))
