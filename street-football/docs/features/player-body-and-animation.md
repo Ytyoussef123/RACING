@@ -221,6 +221,11 @@ Last change: 2026-12-30, the ball is never drawn inside a player, and a foot pla
 - Numbers (0.9.0): `animation.json` -> `plant_*`, `reach_*`, `look_*`, `travel_*`, `dive_seconds` 1.9; `body.json` -> `model_clips` (entry key "scene" = another GLB), `model_shoulder_slope_degrees`.
 - Tests (0.9.0): `tests/feet_test.tscn` (foot slide, limit 0.45 m/s).
 
+## Faults seen, not corrected yet
+- **The shorts of the opponents' keeper show through his shirt (seen 2026-12-30).** When he bends to pick the ball up, a dark patch of his shorts comes through the back of the white shirt for about half a second, until he stands up again. It came with the new clothes (it is there on `9c2bd4d`, without the three speeds). The user's own men do not have it (looked at `man_0` and `man_2`, same movement). To see it: `tests/move_film` with `case=keeper_throw views=left from=8 to=40 every=8 near=1.5`. The loose edge of the shirt probably does not follow the hips enough when the trunk folds: not looked into.
+- **The ball still goes into a body in about 1 match picture of 100** (deeper than 3 cm): a man who falls or slides on the ball, the keeper's hands in a dive. Listed by kind with `tests/ball_skin_lab` and `tools/motion_lab/ball_skin.py`.
+- In a low throw the ball rolls off the keeper's fingers past his leg, up to 25 cm from the wrist for a picture or two.
+
 ## How to add a new clip
 (Coded-body clips only; movements of the Mixamo body now come from `mouvements.glb`, see `motionforge-pipeline.md`.) `python3 tools/mixamo_to_clip.py file.fbx data/animations/name.json [before] [after]` (binary FBX, needs numpy). It keeps joint angles only (RigPose's 22 channels), cuts from just before the contact frame (the fastest foot) to `after` seconds after it, and mirrors to right-footed. Then play it with `PoseClips` from `PlayerActions`. List the source in `README.md` (asset licenses).
 ## History (newest first)

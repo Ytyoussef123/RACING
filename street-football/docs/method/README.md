@@ -63,6 +63,7 @@ When the user corrects something, or a fix took more than one try:
 ## Tools used everywhere
 
 Run from `street-football/`. After adding a script with a `class_name`, a picture or a sound, import first.
+Let the import finish (about 80 s on 4 cores after the bodies have changed, no time limit on it): cut short, it says nothing and then `clothes_test`, `shoulders_test` and `back_joints_test` fail for missing pictures and bones (2026-12-30).
 
     godot --headless --path . --import
     godot --headless --path . res://tests/<suite>.tscn --quit-after 3000

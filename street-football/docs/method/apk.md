@@ -58,6 +58,7 @@ every pushed commit has `[skip ci]` in its message (the last commit of the push 
 | A kick lost when two moves meet for the first time (2026-12-27) | Each branch was tested alone | Film the moves one after the other: `tests/moves_film.tscn` |
 | Green here, red on GitHub (0.9.15) | A fresh copy has nothing imported yet | Try from a fresh copy when an autoload changed |
 | Movements "failed loading" after a merge | Old import | Delete `.godot/imported/mouvements*`, import again |
+| `clothes_test`, `shoulders_test`, `back_joints_test` fail after a merge that changed the bodies | The import was stopped before its end | Run `--import` again until it has nothing left to do, then the suites |
 | Unwanted files in the commit | Godot writes `.uid`, `.import` and extracted pictures | Read `git status` before the commit |
 | Import crashed (signal 11, `propagate_notification`), then many suites failed for missing files | Import after a merge in a folder already imported | Import and test in a fresh worktree (that worked) |
 | A suite with no DONE line locally | `night_test` needs `--fixed-fps 60 --quit-after 6000` | Use the exact flags of the workflow |

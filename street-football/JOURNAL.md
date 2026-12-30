@@ -27,6 +27,12 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 - What it costs him: a turn asked just after a sprint touch comes up to 0.5 s after the stick (he catches the ball first; on average as before), and a ball farther from the foot is stolen more often, on both sides. The work of a picture: 5 % more in the scripts on the PC.
 - Found on the way and corrected: the keeper's ball was in the middle of his hands and his arms, and when he threw (now both palms lie on it: `KeeperGrip`); a foot sent down to carry him while it kicked jumped 40 cm in one picture in a chip begun just after a touch; both feet in the air for up to 0.45 s in a turn.
 - `three_speeds_test`; 55 suites with the clothes, the shoulders and the lighter copies.
+- Settings that decide the feel, all in `data/config/player.json`: `dribble_calm_speed` 2.7 (the ball at his foot takes it down to 2.3), `touch_modes` (how far each speed pushes the ball), `stop_fastest`, `reach_*`; `data/config/controls.json` for the second pull of the stick.
+- Balance, ten simulated matches of 2 minutes on Normal, before and now (before the join): goals 16 to 3 and 13 to 3, shots 43 to 14 and 51 to 12, balls lost to a steal or a tackle 20 and 35 (the person's side), 23 and 37 (the computer's). If he says that he loses the ball too easily: `dribble_exposed_distance` 0.8 -> 0.9 first.
+- To ask him once he has it on his phone: do the three speeds come easily with the stick, is the calm speed slow enough, is the ball too easy to take from him, does a turn just after a sprint touch feel late, his FPS.
+- Offered, not decided by him: the computer's players go calm too when nobody is near, and push the ball ahead when they have room.
+- Before the APK: the version numbers in the files are still 0.9.22 / 31; raise them to 0.9.23 / 32 only when he asks for the APK, in his own words. Until then every push has `[skip ci]`.
+- Seen on the way: the shorts of the opponents' keeper show through his shirt when he bends (`player-body-and-animation.md`, "Faults seen"), from the new clothes.
 
 ### 2026-12-30 (4): his real players are lighter from afar (branch `claude/lighter-from-afar`, from 3cb7e0d; joined to `claude/next-version` on the user's yes, 19:54: "Oui, mets-les", no APK)
 - The user, on a call at 14:19: with the Real model on he falls from 60 to about 40. Offered: every detail from near, lighter only from afar. 14:23: "Je comprends l'idée. Oui, oui, tout à fait d'accord. On peut faire comme ça."
