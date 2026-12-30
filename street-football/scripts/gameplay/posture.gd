@@ -11,6 +11,10 @@ var tall: float = 0.0
 ## 0..1: the movement played leans as a person does, it is left as it is ("own_lean" of body.json).
 var own: float = 0.0
 
+## 0..1: he opens his chest and lifts his head all the same (KickShape: the passes of an expert on the run). The user: "the back you
+## make it a little bit inclined to the front... You should not."
+var opens: float = 0.0
+
 var _upright: Array[Basis] = []
 var _forward: Vector3 = Vector3.BACK
 var _weight: float = 1.0
@@ -39,8 +43,10 @@ func straighten(k: int, turned: Basis) -> Basis:
 	var wanted := lean
 	if k == _upright.size() - 1:
 		wanted = maxf(lean, -_posture_head_back_max)
+		if opens > 0.0 and lean > 0.0:
+			wanted = lean * lerpf(1.0, _posture_open_head, opens)
 	elif lean > 0.0:
-		wanted = lean * lerpf(_posture_lean_share, 1.0, own)
+		wanted = lean * lerpf(_posture_lean_share, 1.0, own * (1.0 - opens))
 	elif k == _upright.size() - 2:
 		wanted = maxf(lean, -_posture_neck_back_max)
 	var weight := _weight * (1.0 - smoothstep(60.0, 90.0, absf(lean)))
@@ -76,5 +82,6 @@ var _posture_free_to: float = _n("posture_free_to", 50.0)
 var _posture_head_back_max: float = _n("posture_head_back_max", 20.0)
 var _posture_lean_share: float = _n("posture_lean_share", 0.5)
 var _posture_leg_stretch: float = _n("posture_leg_stretch", 0.994)
+var _posture_open_head: float = _n("posture_open_head", 0.75)
 var _posture_neck_back_max: float = _n("posture_neck_back_max", 10.0)
 var _posture_over_feet: float = _n("posture_over_feet", 0.8)

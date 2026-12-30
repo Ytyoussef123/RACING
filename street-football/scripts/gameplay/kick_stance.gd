@@ -130,6 +130,7 @@ func update(delta: float, a: PlayerAnimator, limbs: LimbPlacer, place: Vector3, 
 	if own:
 		ground.sprints = a.meets != Vector3.INF
 		ground.hips_ahead = SidePass._n("expert_hips_ahead", 0.07) if ground.sprints and not BackHeel.behind(a.across) else 0.0
+		ground.hips_up = SidePass._n("expert_hips_up", 0.0) if ground.hips_ahead > 0.0 else 0.0
 	if own and a.action_time < a.lead or own_ready:
 		var wait := maxf(0.0, a.lead - a.action_time) if own else 0.0
 		ground.plan(_flat(a.ball_at + a.ball_speed * wait if not own or a.meets == Vector3.INF or wait <= 0.0 else place + velocity * wait + a.meets), _flat(place + velocity * wait), _flat(velocity), a.kick_way if own else a.held_way,

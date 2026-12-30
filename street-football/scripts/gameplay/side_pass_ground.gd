@@ -16,6 +16,8 @@ var sprints: bool = false
 ## So much farther in front (m) he holds his hips over that foot when he runs: with his chest up (KickShape, lean_run) the whole of him
 ## stays upright. The user: "the back you make it a little bit inclined to the front... You should not."
 var hips_ahead: float = 0.0
+## And so much higher (m), his knee straighter.
+var hips_up: float = 0.0
 ## How fast he went as he struck the ball (m/s).
 var _struck: float = 0.0
 
@@ -62,7 +64,7 @@ func shift(place: Vector3, speed: Vector3, since: float, left: float, way: Vecto
 	var from := start - place - speed * left
 	var faces := SidePass.yaw(way, across, side)
 	var hips := SidePass.hips(across, since, side, faces, size)
-	hips += Vector3(sin(faces), 0.0, cos(faces)) * hips_ahead * moves(pace(speed.length())) * smoothstep(-0.15, 0.0, since)
+	hips += (Vector3(sin(faces), 0.0, cos(faces)) * hips_ahead + Vector3.UP * hips_up) * moves(pace(speed.length())) * smoothstep(-0.15, 0.0, since)
 	# Standing, he goes back to where he started at the end of the movement, as in the file.
 	var stays := from * (1.0 - smoothstep(0.45, 0.9, since)) + hips
 	var runs := (from + hips) * (1.0 - smoothstep(leaves, leaves + SidePass._n("catch_up", 0.45), since))
