@@ -58,9 +58,17 @@ func _test_players(stage: Node) -> void:
 	_check("after a replacement he is", _all_mirrored(p))
 
 
+## All that is seen of him is in the reflections. Of one of the user's men: his lightest copy, and no other of his bodies.
 func _all_mirrored(p: Player) -> bool:
+	var mirror := NightMatch.MIRROR_LAYER | LighterCopy.MIRROR_ONLY
+	var bodies: Array = []
+	for copies: LighterCopy in p.get_node("Body").find_children("*", "LighterCopy", true, false):
+		var his: Array = copies._full + copies._copies
+		if his.filter(func(m: MeshInstance3D) -> bool: return (m.layers & mirror) != 0) != [copies._copies[-1]]:
+			return false
+		bodies.append_array(his)
 	for mesh: MeshInstance3D in p.get_node("Body").find_children("*", "MeshInstance3D", true, false):
-		if mesh.layers & NightMatch.MIRROR_LAYER == 0:
+		if not bodies.has(mesh) and mesh.layers & NightMatch.MIRROR_LAYER == 0:
 			return false
 	return true
 

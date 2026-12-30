@@ -23,7 +23,7 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 - The user, on a call at 14:19: with the Real model on he falls from 60 to about 40. Offered: every detail from near, lighter only from afar. 14:23: "Je comprends l'idée. Oui, oui, tout à fait d'accord. On peut faire comme ça."
 - Counted: a picture of a match had 4 times as many triangles as with the Light model by day, and 10 times by night in the rain, because the wet ground is a second picture of everything. The scripts are the same.
 - Now: two lighter copies of each of his men, made of his own points only, worn when a meter of him is small on the screen (`LighterCopy`); the lightest throws his shadow and is the one the wet ground mirrors. A match picture has about as many triangles as with the Light model. The match itself is the same, number for number.
-- From near nothing changes, so a celebration gains little by day and about half of the triangles by night. Everything in `docs/features/speed.md`. Not measured on a phone.
+- From near nothing changes, so a celebration gains little (about a tenth by night on this computer). The fine copy from near too would bring it to the Light model's speed: an offer for later, not done. Everything in `docs/features/speed.md`. Not measured on a phone.
 - The copies are made from `man_N_real.glb` as it is on `claude/natural-clothes`: run `tools/players/lighter_copies.mjs` again after any change to these files.
 
 ### 2026-12-30 (2): clothes that look like cloth (branch `claude/natural-clothes`, from fa270df; waits for the user's yes, no APK)

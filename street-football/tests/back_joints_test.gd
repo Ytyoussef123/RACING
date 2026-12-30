@@ -22,7 +22,7 @@ func _ready() -> void:
 	# Every body a player can wear has them: one added later without them would bend otherwise than the others.
 	for file in DirAccess.get_files_at("res://assets/art/players/bodies"):
 		if file.ends_with(".glb"):
-			_test(file + " is in this list", FIVE.has(file.get_basename()))
+			_test(file + " is in this list, or a lighter copy of one that is, on the same bones", FIVE.has(file.get_basename()) or _copies_bones(file))
 	var plain := ModelBody.new()
 	var stand := Node3D.new()
 	add_child(stand)
@@ -30,6 +30,26 @@ func _ready() -> void:
 	stand.free()
 	print("BACK JOINTS TESTS DONE: %d failure(s)" % _failures)
 	get_tree().quit(1 if _failures > 0 else 0)
+
+
+## LighterCopy: worn on the skeleton of the full model, so each bone of its skin must be the same one there.
+func _copies_bones(file: String) -> bool:
+	var copies: Dictionary = Config.get_value("body", "lighter_copies", {})
+	for full: String in copies:
+		if FIVE.has(full) and (copies[full] as Array).any(func(entry: Dictionary) -> bool: return str(entry["scene"]).get_file() == file):
+			var a := _binds(full + ".glb")
+			return a == _binds(file) and a.size() > 20
+	return false
+
+
+func _binds(file: String) -> Array:
+	var scene: Node = (load("res://assets/art/players/bodies/" + file) as PackedScene).instantiate()
+	var skin := (scene.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).skin
+	var all := []
+	for i in range(skin.get_bind_count()):
+		all.append([skin.get_bind_name(i), skin.get_bind_bone(i), skin.get_bind_pose(i)])
+	scene.free()
+	return all
 
 
 func _player(body: String) -> Player:

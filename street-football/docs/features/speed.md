@@ -16,9 +16,11 @@ Last change: 2026-12-30, the user's full models are lighter from afar and in the
     that threw their shadows), 41,000 now, 45,000 with the Light model.
   - Time to draw the same instant on a computer without a graphics chip: day 1,715 ms before, 1,079 now (Light model 1,272); night
     1,871 before, 879 now (Light model 1,038). The shapes alone (a picture of 240 x 108): 199 and 64 by day, 301 and 61 by night.
-  - From near nothing is taken out, so a celebration gains little by day (807,000 triangles, 793,000 now) and half by night
-    (1,374,000, 783,000 now). There the time goes to the points of the picture his men cover (6,000 ms a picture against 1,100
-    in a match), the same with the Light model's shader.
+  - From near nothing is taken out, so a celebration gains little: by day 807,000 triangles, 793,000 now; by night 1,374,000, 783,000
+    now, and the same picture in 7.6 s before, 6.9 now (Light model 4.0 to 4.7). With the fine copy from near too it would take
+    4.2, and it can hardly be told apart there (`close_film` `copy=1`, `time=2`): not done, he was promised every detail from near
+    and refused a lighter player on Dec 28. To offer if his FPS still fall in celebrations. (This computer is not steady: 5.1
+    to 7.3 s for the same picture; only times taken one after the other compare.)
   - **Not measured on his phone.** That the triangles were the cause is concluded from these numbers and from what he reads (60 with
     the Light model, about 40 with the Real one), after the scripts had been made faster (0.9.21).
 - Before 0.9.21 what held a match back on his phone was the work of the scripts, first of all the movements of the ten bodies, not the
