@@ -19,11 +19,13 @@ static func plan(player: Player, ctx: MatchContext) -> Dictionary:
 	return found
 
 
-## True while the way between the defenders is searched (THROUGH, before the bar starts): the costly
-## plan, which PassLine asks for less often.
+## True while the way between the defenders is searched (THROUGH, before the bar starts; any pass of an expert): the
+## costly plan, which PassLine asks for less often.
 static func searching(player: Player, ctx: MatchContext) -> bool:
 	var asked := _asked(player, ctx)
-	return asked.get("kind", "") == "through" and float(asked["power"]) < 0.0 and not player.ball_in_hands
+	if asked.is_empty() or player.ball_in_hands:
+		return false
+	return asked["kind"] == "through" and float(asked["power"]) < 0.0 or ExpertPass.expert(player) and not bool(asked["lofted"])
 
 
 static func _asked(player: Player, ctx: MatchContext) -> Dictionary:
