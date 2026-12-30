@@ -368,8 +368,11 @@ func _mark(game: Node, n: int) -> void:
 	var row: Array = []
 	for at: Vector3 in _ball_way + ([ctx.ball.position] as Array[Vector3]):
 		var on := eye.unproject_position(at)
-		row.append([snappedf(on.x / size.x, 0.0001), snappedf(on.y / size.y, 0.0001)])
+		# Without a screen the window is square: as wide as the film (1200x540) is.
+		row.append([snappedf(0.5 + (on.x / size.x - 0.5) * (size.x / size.y) / (1200.0 / 540.0), 0.0001), snappedf(on.y / size.y, 0.0001)])
 	_marks[n] = row
+	if n % 100 == 0:
+		print("PASS LAB size ", size)
 	FileAccess.open(str(_opt["film"]) + "/marks.json", FileAccess.WRITE).store_string(JSON.stringify(_marks))
 
 
