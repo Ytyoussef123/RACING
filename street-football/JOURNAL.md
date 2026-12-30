@@ -19,14 +19,34 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
-### 2026-12-30 (2): three speeds with the ball, real touches, the ball never inside a player (branch `claude/three-speeds`, waits for the user's yes, no APK)
+### 2026-12-30 (5): three speeds with the ball, real touches, the ball never inside a player (branch `claude/three-speeds`, from fa270df; joined to `claude/next-version` on the user's "Oui, mets-les" of 30 Dec 21:43, no APK)
 - The user, on a call: three speeds ("la première vitesse, c'est comme il marche avec, je contrôle que l'analogue"; sprint; "tu utilises deux fois l'analogue... il avance la balle devant lui, par exemple 1 mètre... et après, il court"); real touches ("la balle, il avance en même temps que lui... il pousse la balle, après il repousse... ça doit être comme ça"); the ball must touch the feet or the body "physiquement, ça doit pas rentrer".
 - Measured first (`tests/ball_skin_lab`, on the skins themselves): the stick alone 3.45 m/s with the ball at 0.55 m at every moment; 3 touches of 10 with no foot near; the foot 9 to 15 cm in the ball at the others; the ball more than 3 cm inside somebody in 41 pictures of 100 with it near him.
 - Now: calm 2.3 m/s, sprint 5.6, push 6.4 with the ball a meter in front of his foot; he pushes it, the ground slows it, he plays it again, in turns too (`dribbling.md`). Deeper than 3 cm in a body: about 1 picture of 100 (`player-body-and-animation.md`).
 - Decided: only the person's man goes calm; the computer's players keep their speeds and get the same real touches. His sprint 6.5 and run 4.0 without the ball are untouched ("speed is ok").
 - What it costs him: a turn asked just after a sprint touch comes up to 0.5 s after the stick (he catches the ball first; on average as before), and a ball farther from the foot is stolen more often, on both sides. The work of a picture: 5 % more in the scripts on the PC.
 - Found on the way and corrected: the keeper's ball was in the middle of his hands and his arms, and when he threw (now both palms lie on it: `KeeperGrip`); a foot sent down to carry him while it kicked jumped 40 cm in one picture in a chip begun just after a touch; both feet in the air for up to 0.45 s in a turn.
-- `three_speeds_test`, 52 suites.
+- `three_speeds_test`; 55 suites with the clothes, the shoulders and the lighter copies.
+
+### 2026-12-30 (4): his real players are lighter from afar (branch `claude/lighter-from-afar`, from 3cb7e0d; joined to `claude/next-version` on the user's yes, 19:54: "Oui, mets-les", no APK)
+- The user, on a call at 14:19: with the Real model on he falls from 60 to about 40. Offered: every detail from near, lighter only from afar. 14:23: "Je comprends l'idée. Oui, oui, tout à fait d'accord. On peut faire comme ça."
+- Counted: a picture of a match had 4 times as many triangles as with the Light model by day, and 10 times by night in the rain, because the wet ground is a second picture of everything. The scripts are the same.
+- Now: two lighter copies of each of his men, made of his own points only, worn when a meter of him is small on the screen (`LighterCopy`); the lightest throws his shadow and is the one the wet ground mirrors. A match picture has about as many triangles as with the Light model. The match itself is the same, number for number.
+- From near nothing changes, so a celebration gains little (about a tenth by night on this computer). The fine copy from near too would bring it to the Light model's speed: an offer for later, not done. Everything in `docs/features/speed.md`. Not measured on a phone.
+- The copies are made from `man_N_real.glb`: made again on the bodies with the new shoulders as they were joined. Run `tools/players/lighter_copies.mjs` again after any change to these files.
+
+### 2026-12-30 (3): shoulders that move like shoulders (branch `claude/natural-shoulders`, from 3cb7e0d; joined to `claude/next-version` on the user's "Oui, mets les deux" of 30 Dec 19:54, with the clothes below; no APK)
+- The user, 14:24, on a call: "quand le joueur lève la main, tu vois cette zone des épaules durant les célébrations ou durant même quand il ouvre cette partie-là, bah, vraiment, cette zone-là n'est pas vraiment parfaite... tu sens que c'est de l'IA."
+- Seen from near, by day and by night, on his three men (Real and Light) and on the opponents: the shoulder folds in one point, the sleeve is a stiff tube, a step at the armpit, a corner at the shoulder blade. Hips, knees and elbows had helper bones, the shoulders none.
+- Now three helper bones a side carry the top, the front and the back of the shoulder, on every body. The movements are the same to the last digit, and standing nobody changed. Everything in `docs/features/player-body-and-animation.md`.
+- For the lighter copies of his three men (branch `claude/lighter-from-afar`): make them again from these bodies (`tools/players/lighter_copies.mjs`), a copy takes the shares of the body it is made from.
+- Not measured on a phone.
+
+### 2026-12-30 (2): clothes that look like cloth (branch `claude/natural-clothes`, from fa270df; joined with the shoulders above, 30 Dec; no APK)
+- The user, 09:50, with four phone pictures of a goal by night: "the shirt or the clothes of the player in the game, they are looking like a lot artificial... You see them as a solid part, not as a clothes. It's not like the video that you generate. In the video they are look natural." He plays with the Real model (38 to 59 pictures a second in that celebration).
+- Not the phone: the same moment drawn here looks the same. Every film we had sent was made on the day court. By night two lamps without shadows made the black shirts shine like wet plastic.
+- Now: no point of light on cloth, the folds of his own model files have their shade, new folds come and go with his arms, waist and thighs, loose cloth hangs and swings, the orange and white lines are whole again, the hair is soft. Opponents and team kits too, and the light bodies. Everything in `docs/features/player-clothes.md`.
+- Same speed within 1 to 2 % on this computer, in the match and close up. Not measured on a phone.
 
 ### 2026-12-30: short, through and back-heel passes for the playmaker (branch `claude/playmaker-passes`, joined to `claude/next-version`, no APK)
 - The user, Dec 29 23:52: "I see that you have improved the long pass, so now I want you to also to improve the talked pass, for example, for my playmaker." Short, through or back-heel? "The three of them."

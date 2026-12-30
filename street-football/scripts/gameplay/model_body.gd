@@ -41,6 +41,8 @@ var _wing: WingCross = WingCross.new()
 var _joints: JointHelpers = null
 ## The five joints of a back whose skin does not follow the three of the movements; null for a body without them.
 var _five: BackJoints = null
+## The top, the front and the back of each shoulder; null for a body whose shoulders follow the chest and the arm alone.
+var _shoulders: ShoulderJoints = null
 var _hands: SoftHands = null
 var _limits: JointLimits = null
 var _around: HandsApart = null
@@ -213,10 +215,14 @@ func build(parent: Node3D, height: float, human: String = "", first_step: float 
 	shape.setup(_blender, limbs.legs())
 	_ball_apart.setup(_blender, shape)
 	_collect_meshes(_model)
+	_shoulders = ShoulderJoints.new()
+	if _meshes.is_empty() or not _shoulders.setup(_blender, worn, _meshes[0].skin, _five):
+		_shoulders = null
 	if is_human:
 		dress = BodyDress.new()
 		dress.wear(_meshes, human)
-		ShadowTwin.wear(_meshes, human, _skeleton)
+		if LighterCopy.wear(_meshes, human, _skeleton) == null:
+			ShadowTwin.wear(_meshes, human, _skeleton)
 	if bool(_cfg("model_hide_joints", false)):
 		for mesh in _meshes:
 			if mesh.name.to_lower().contains("joint"):
@@ -297,6 +303,8 @@ func palm_way(side: float) -> Vector3:
 func rejoin() -> void:
 	if _joints != null:
 		_joints.finish()
+	if _shoulders != null:
+		_shoulders.finish()
 
 
 ## How high the bottom of his neck is (world), as he was last drawn.
@@ -767,6 +775,8 @@ func _place_limbs(delta: float) -> void:
 		_joints.finish()
 	if _five != null:
 		_five.finish()
+	if _shoulders != null:
+		_shoulders.finish()
 
 
 ## The feet that stand on the ground and carry him: not the one that plays the ball.

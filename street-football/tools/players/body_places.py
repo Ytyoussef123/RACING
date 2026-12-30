@@ -8,7 +8,9 @@ the skin, in the bone's own axes (meters of the body's own file). On the trunk t
 there: a back with five joints (back_joints.py) has its own. `deep`: how far his chest is in front of his hips, and
 his belly: two men stand chest to chest at the sum of both. `palm_*`: which way the palm looks and the fingers point, in
 the hand's own axes, and how far the middle of the palm is from the wrist and from the bone. `rounds`: his trunk, his upper arms and his head as
-egg shapes, for the arms that have to go around him: the bone, the middle and the three half axes, in the bone's own axes."""
+egg shapes, for the arms that have to go around him: the bone, the middle and the three half axes, in the bone's own axes.
+Before shoulders.py: a body whose shoulders have their helper bones keeps the places it had (its shape is the same, but those
+bones hold skin that goes with the chest here)."""
 import glob
 import json
 import os
@@ -148,7 +150,13 @@ def places(path):
 
 
 def main():
-    found = {os.path.basename(p)[:-4]: places(p) for p in sorted(glob.glob(BODIES))}
+    with open(OUT, encoding="utf-8") as f:
+        known = json.load(f)
+    found = {}
+    for path in sorted(glob.glob(BODIES)):
+        name = os.path.basename(path)[:-4]
+        ready = any("ShoulderTopHalf" in n.get("name", "") for n in Glb(path).doc["nodes"])
+        found[name] = known[name] if ready and name in known else places(path)
     note = "Where a hand lies on each body, and how deep his chest is: written by tools/players/body_places.py, do not edit. A body that is not here takes the places of the first one."
     lines = ['\t"_note": %s' % json.dumps(note)] + ['\t%s: %s' % (json.dumps(k), json.dumps(v)) for k, v in found.items()]
     with open(OUT, "w", encoding="utf-8") as f:

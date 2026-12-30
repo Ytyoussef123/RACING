@@ -60,16 +60,20 @@ func build(ctx: MatchContext, court: Node3D, sun: DirectionalLight3D, world: Wor
 	_apply_step(maxi(_step, 0 if Settings.shadows_on else 1))
 
 
-## The players of now are in the reflections, and their black clothes keep some light. Called again
+## The players of now are in the reflections, and the clothes of the user's men get less light
+## from around them than by day. Called again
 ## when somebody comes on.
 func show_players() -> void:
 	for p: Player in _ctx.all_players:
 		var body := p.get_node("Body")
 		_mirrored(body)
+		# The wet ground needs no more of the user's men than their lightest copy.
+		for copies: LighterCopy in body.find_children("*", "LighterCopy", true, false):
+			copies.leave(MIRROR_LAYER)
 		for mesh: MeshInstance3D in body.find_children("*", "MeshInstance3D", true, false):
 			var cloth := mesh.material_override as ShaderMaterial
-			if cloth != null and cloth.get_shader_parameter("black_fill") != null:
-				cloth.set_shader_parameter("black_fill", number("black_fill", 0.21))
+			if cloth != null and cloth.get_shader_parameter("own_black") != null:
+				cloth.set_shader_parameter("cloth_fill", number("cloth_fill", 0.15))
 
 
 func _process(delta: float) -> void:
@@ -90,7 +94,7 @@ func _build_mirror() -> void:
 	_mirror.msaa_3d = Viewport.MSAA_DISABLED
 	add_child(_mirror)
 	_eye = Camera3D.new()
-	_eye.cull_mask = MIRROR_LAYER
+	_eye.cull_mask = MIRROR_LAYER | LighterCopy.MIRROR_ONLY
 	_eye.environment = _air(0.4, 0.9)
 	_mirror.add_child(_eye)
 	_eye.make_current()

@@ -3,7 +3,7 @@ extends Node
 ## same match, the same pictures, one choice at a time (rendered, not headless):
 ##   xvfb-run -a -s "-screen 0 960x432x24" godot --path . --rendering-driver opengl3 --resolution 960x432 \
 ##     res://tests/real_lab.tscn -- body=real court=cage_concrete
-## body: "real", "light" or "one" (only the first player's full model). shadow=own: his shadow thrown by the full model too. out=/tmp/x: also saves pictures.
+## body: "real", "light" or "one" (only the first player's full model). copies=0: never his lighter copies (LighterCopy). out=/tmp/x: also saves pictures.
 ## step=20: draws and measures one frame of 20. near=1: the camera stays 4 m beside him. Prints one "REAL LAB {...}" line (measures only: it checks nothing).
 
 const MATCH_SCENE := preload("res://scenes/match/match.tscn")
@@ -13,7 +13,7 @@ const WATCHED: Dictionary = {
 }
 
 var _body := "real"
-var _own_shadow := false
+var _copies := true
 var _court := "cage_concrete"
 var _out := ""
 var _near := false
@@ -29,8 +29,8 @@ func _ready() -> void:
 		match parts[0]:
 			"body":
 				_body = parts[1]
-			"shadow":
-				_own_shadow = parts[1] == "own"
+			"copies":
+				_copies = parts[1] != "0"
 			"court":
 				_court = parts[1]
 			"out":
@@ -46,8 +46,8 @@ func _ready() -> void:
 	Settings.real_bodies = _body != "light"
 	if _body == "one":
 		Config.get_section("body")["real_men"] = {"moussa_kandere": BodyDress.real_man("moussa_kandere")}
-	if _own_shadow:
-		Config.get_section("body")["shadow_bodies"] = {}
+	if not _copies:
+		LighterCopy.forced = 0
 	MatchSetup.test_mode = true
 	MatchSetup.test_seed = 3
 	MatchSetup.home_team_id = SaveGame.MY_CREW_ID

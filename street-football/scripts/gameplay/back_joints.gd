@@ -20,6 +20,9 @@ var _places: Array[Vector3] = []
 var _past: Array[Vector4] = []
 var _part: PackedFloat32Array = []
 var _chest: Vector3 = Vector3.ZERO
+## The chest in this picture: its turn from the standing one, and where its bone (Spine2) is (ShoulderJoints).
+var chest_turn: Quaternion = Quaternion.IDENTITY
+var chest_place: Vector3 = Vector3.ZERO
 
 
 ## False for a body whose skin follows the three joints.
@@ -74,6 +77,8 @@ func finish() -> void:
 		b = -b
 	if c.dot(b) < 0.0:
 		c = -c
+	chest_turn = c
+	chest_place = chest
 	var turns: Array[Quaternion] = []
 	var at: Vector3 = _places[0]
 	var places: Array[Vector3] = [at]

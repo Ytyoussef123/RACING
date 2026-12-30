@@ -5,6 +5,7 @@
 # What is only one man's (heights of the cut, signs, stains) is in men.py: 0 Kandere, 1 Benzerrak, 2 Achterbosch.
 # Men 1 and 2: the FBX comes from 0_skeleton.py (209,000 triangles, like the file the user has of man_0); n_fbx.py then
 # writes the one he gets for Mixamo, sleeves free. About 3 minutes.
+# The light body it reads must be the one from before shoulders.py (git); then run shoulders.py on both, its header says how.
 # Needs: pip install numpy scipy pillow matplotlib bpy (Python 3.13). Then open the project once (import).
 set -e
 HERE="$(cd "$(dirname "$0")" && pwd)"

@@ -87,7 +87,7 @@ func _used(meshes: Array[MeshInstance3D], s: Skeleton3D) -> int:
 			var bone_name := str(skin.get_bind_name(bind))
 			if bone_name.is_empty():
 				bone_name = s.get_bone_name(skin.get_bind_bone(bind))
-			count += 1 if bone_name.ends_with("Half") and not bone_name.contains("Back") else 0
+			count += 1 if bone_name.ends_with("Half") and not bone_name.contains("Back") and not bone_name.contains("Shoulder") else 0
 		return count
 	return 0
 

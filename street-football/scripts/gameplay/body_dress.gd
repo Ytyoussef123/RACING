@@ -13,6 +13,7 @@ const TEXTURES := {
 	"digits": preload("res://assets/art/players/bodies/digits.png"),
 	"kit_folds": preload("res://assets/art/players/bodies/kit_folds.png"),
 	"hair_map": preload("res://assets/art/players/bodies/hair.png"),
+	"cloth_folds": preload("res://assets/art/players/bodies/cloth_folds.png"),
 }
 
 ## The photographed skin of each body (body_N.glb): its head, its arms and legs.
@@ -25,15 +26,18 @@ const SKINS: Array[Texture2D] = [
 ]
 
 ## Shader numbers of the cloth, hair and skin: key in body.json, fallback.
-const CLOTH := {"fold_slope": ["cloth_fold_slope", 0.75], "fold_shade": ["cloth_fold_shade", 0.3], "sheen": ["cloth_sheen", 0.5],
+const CLOTH := {"fold_slope": ["cloth_fold_slope", 0.75],
 	"cloth_white": ["cloth_white", 0.8], "hair_tiles": ["hair_tiles", 9.0], "hair_slope": ["hair_slope", 0.8],
-	"skin_glow": ["skin_glow", 0.35], "skin_light": ["skin_light", 0.6], "cloth_light": ["cloth_light", 0.85], "glove_thick": ["glove_thick", 0.005],
-	"shade_fill": ["shade_fill", 0.15],
+	"skin_glow": ["skin_glow", 0.35], "skin_light": ["skin_light", 0.6], "cloth_light": ["cloth_light", 0.7], "glove_thick": ["glove_thick", 0.005],
+	"shade_fill": ["shade_fill", 0.15], "cloth_soft": ["cloth_soft", 0.35], "cloth_fuzz": ["cloth_fuzz", 0.35],
+	"cloth_fill": ["cloth_fill", 0.9], "cloth_hollow": ["cloth_hollow", 0.6], "cloth_top": ["cloth_top", 0.7],
+	"live_slope": ["cloth_live_slope", 0.5], "live_shade": ["cloth_live_shade", 0.5], "cloth_grain": ["cloth_grain", 0.05],
+	"hair_shine": ["hair_shine", 0.35],
 	"blink_period": ["blink_period", 3.7], "blink_seconds": ["blink_seconds", 0.16]}
 
 ## Shader numbers of a photographed man in his own clothes: key in body.json (and in own_looks, for one man), fallback.
-const OWN := {"own_light": 1.0, "own_white": 0.72, "own_black": 0.1, "own_shine": 0.5, "own_shade": 0.25, "sharp": -0.7,
-	"shade_fill": 0.15, "black_fill": 0.0}
+const OWN := {"own_light": 1.0, "own_white": 0.72, "own_black": 0.115, "own_shine": 0.5, "own_shade": 0.25, "sharp": -0.7,
+	"shade_fill": 0.15}
 
 ## On a court whose light swallows black clothes they are not darker than this (Match, snow.json own_black).
 static var darkest: float = 0.0
@@ -41,6 +45,8 @@ static var darkest: float = 0.0
 var _material: ShaderMaterial
 var _photo: bool = false
 var _sway: ClothSway = ClothSway.new()
+## Null for a body without the usual bones.
+var _folds: ClothFolds = ClothFolds.new()
 var _hair_meshes: Array[MeshInstance3D] = []
 
 
@@ -131,6 +137,9 @@ static func eye_tint(player_id: String, skin: Color) -> Vector3:
 ## `body`: the scene they come from (body_scene).
 func wear(meshes: Array[MeshInstance3D], body: String) -> void:
 	_photo = is_photo(body)
+	var bones := meshes[0].get_node_or_null(meshes[0].skeleton) as Skeleton3D if not meshes.is_empty() else null
+	if bones == null or not _folds.setup(bones):
+		_folds = null
 	var which := clampi(body.get_basename().right(1).to_int(), 0, HEADS.size() - 1)
 	_material = ShaderMaterial.new()
 	_material.shader = SHADER
@@ -143,19 +152,12 @@ func wear(meshes: Array[MeshInstance3D], body: String) -> void:
 	var hems: Dictionary = _cfg("cloth_hem", {})
 	_material.set_shader_parameter("hem", float(hems.get(body.get_file().get_basename(), hems.get("", 0.622))))
 	if _photo:
-		var own := (_cfg("photo_own", []) as Array).has(body.get_file().get_basename())
-		_material.set_shader_parameter("own_outfit", own)
 		var looks: Dictionary = (_cfg("own_looks", {}) as Dictionary).get(body.get_file().get_basename(), {})
 		for key: String in OWN:
 			_material.set_shader_parameter(key, float(looks.get(key, _cfg(key, OWN[key]))))
-		if own:
-			_material.set_shader_parameter("own_black", maxf(darkest, float(looks.get("own_black", _cfg("own_black", 0.1)))))
-		for map: String in ["photo", "relief"] if own else ["photo", "kit", "relief"]:
+		_material.set_shader_parameter("own_black", maxf(darkest, float(looks.get("own_black", _cfg("own_black", OWN["own_black"])))))
+		for map: String in ["photo", "relief"]:
 			_material.set_shader_parameter(map + "_map", load("%s_%s.png" % [body.get_basename(), map]))
-		var tone: Array = _cfg("photo_tone", [0.356, 0.253, 0.186])
-		_material.set_shader_parameter("photo_tone", Vector3(tone[0], tone[1], tone[2]))
-		_material.set_shader_parameter("photo_contrast", float(_cfg("photo_contrast", 1.45)))
-		_material.set_shader_parameter("photo_gain", float(_cfg("photo_gain", 1.75)))
 	else:
 		_material.set_shader_parameter("head_skin", HEADS[which])
 		_material.set_shader_parameter("body_skin", SKINS[which / 2])
@@ -205,11 +207,23 @@ func set_kit(kit: Dictionary, number: int, keeper: bool) -> void:
 	_material.set_shader_parameter("glove_color", Color.html(str(_cfg("glove_color", "#f4f4f0"))))
 
 
-## Every frame: his clothes follow his run. `body`: how the model is turned in the world.
+## Every frame: his clothes follow his run and what his body does. `body`: how the model is turned in the world.
 func blow(delta: float, velocity: Vector3, body: Basis) -> void:
 	_sway.update(delta, velocity)
-	_material.set_shader_parameter("sway", body.orthonormalized().inverse() * _sway.away)
+	var away := body.orthonormalized().inverse() * _sway.away
 	_material.set_shader_parameter("flutter", _sway.flutter)
+	if _folds == null:
+		_material.set_shader_parameter("sway", away)
+		return
+	_folds.update(delta, velocity.length())
+	_material.set_shader_parameter("sway", away + _folds.shirt)
+	_material.set_shader_parameter("hang_left", away * 0.6 + _folds.left)
+	_material.set_shader_parameter("hang_right", away * 0.6 + _folds.right)
+	_material.set_shader_parameter("cloth_arms", _folds.arms)
+	_material.set_shader_parameter("cloth_legs", _folds.legs)
+	_material.set_shader_parameter("cloth_trunk", _folds.trunk)
+	_material.set_shader_parameter("cloth_thigh_left", _folds.thigh_left)
+	_material.set_shader_parameter("cloth_thigh_right", _folds.thigh_right)
 
 
 static func _cfg(key: String, fallback: Variant) -> Variant:

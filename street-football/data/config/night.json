@@ -1,5 +1,5 @@
 {
-	"_note": "Look of a court whose file says \"look\": \"night\" (City Night): a wet court in the rain, no gameplay effect. lamp_*: the floodlights (places [x, z], meters). lamp_places, signs (x), rain_box and the numbers of drops are for a 42 x 25 court and grow with the pitch (CourtData.growth). lantern_*: the small lamps on the houses. signs: [x, height, picture in signs.png: 0 ball, 1 bolt, 2 crown, 3 arrows, color]. windows_lit: share of the windows with light. black_fill: light kept by black clothes (body.json black_fill by day): higher turns them grey.",
+	"_note": "Look of a court whose file says \"look\": \"night\" (City Night): a wet court in the rain, no gameplay effect. lamp_*: the floodlights (places [x, z], meters). lamp_places, signs (x), rain_box and the numbers of drops are for a 42 x 25 court and grow with the pitch (CourtData.growth). lantern_*: the small lamps on the houses. signs: [x, height, picture in signs.png: 0 ball, 1 bolt, 2 crown, 3 arrows, color]. windows_lit: share of the windows with light. cloth_fill: light on the shaded side of the clothes of the user's men (body.json cloth_fill by day): higher turns black clothes grey.",
 	"lamp_color": "#eef0ff",
 	"lamp_energy": 0.95,
 	"lamp_height": 8.5,
@@ -21,7 +21,7 @@
 	"sky": "#171e3a",
 	"ambient_energy": 0.55,
 	"exposure": 0.9,
-	"black_fill": 0.21,
+	"cloth_fill": 0.15,
 	"lantern_color": "#ffeecb",
 	"lantern_spacing": 6.0,
 	"lantern_height": 3.35,

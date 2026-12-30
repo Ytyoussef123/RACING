@@ -315,6 +315,26 @@ jobs:
             exit 1
           fi
 
+      - name: Shoulders tests (headless)
+        run: |
+          godot --headless --path "$PROJECT_DIR" res://tests/shoulders_test.tscn --quit-after 3000 2>&1 | tee shoulders.log
+          grep -E "SHOULDERS |TEST (PASS|FAIL)" shoulders.log || true
+          if ! grep -q "SHOULDERS TESTS DONE: 0 failure" shoulders.log; then
+            echo "::error::Shoulders tests failed or did not finish (see above)."
+            awk '/SCRIPT ERROR|ERROR:/ && !seen[$0]++' shoulders.log | head -30
+            exit 1
+          fi
+
+      - name: Clothes tests (headless)
+        run: |
+          godot --headless --path "$PROJECT_DIR" res://tests/clothes_test.tscn --quit-after 3000 2>&1 | tee clothes.log
+          grep -E "CLOTHES |TEST (PASS|FAIL)" clothes.log || true
+          if ! grep -q "CLOTHES TESTS DONE: 0 failure" clothes.log; then
+            echo "::error::Clothes tests failed or did not finish (see above)."
+            awk '/SCRIPT ERROR|ERROR:/ && !seen[$0]++' clothes.log | head -30
+            exit 1
+          fi
+
       - name: Smooth tests (headless)
         run: |
           godot --headless --path "$PROJECT_DIR" res://tests/smooth_test.tscn --quit-after 3000 2>&1 | tee smooth.log
@@ -472,6 +492,16 @@ jobs:
           if ! grep -q "REAL PLAYER TESTS DONE: 0 failure" real_player.log; then
             echo "::error::Real player tests failed or did not finish (see above)."
             awk '/SCRIPT ERROR|ERROR:/ && !seen[$0]++' real_player.log | head -30
+            exit 1
+          fi
+
+      - name: Lighter copies tests (headless)
+        run: |
+          godot --headless --fixed-fps 60 --path "$PROJECT_DIR" res://tests/lighter_copy_test.tscn --quit-after 3000 2>&1 | tee lighter_copy.log
+          grep -E "TEST (PASS|FAIL)" lighter_copy.log || true
+          if ! grep -q "LIGHTER COPY TESTS DONE: 0 failure" lighter_copy.log; then
+            echo "::error::Lighter copies tests failed or did not finish (see above)."
+            awk '/SCRIPT ERROR|ERROR:/ && !seen[$0]++' lighter_copy.log | head -30
             exit 1
           fi
 

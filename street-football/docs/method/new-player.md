@@ -63,6 +63,13 @@ jewels stay. Only the sign of a real brand and stains are removed.
    standing), and his name in `FIVE` of `tests/back_joints_test.gd`.
    Then `body_places.py` (no argument): where a teammate's hands lie on him after a goal
    (`data/config/places.json`); again whenever his shape or his bones change.
+   Then his shoulders, the very last step on a body, light and full: `shoulders.py` (its header has the three lines). `settle` needs
+   his poses with the arms everywhere (`tests/move_film.tscn` and the goal celebrations of `tests/close_film.tscn`, `dump=`), about
+   3 minutes; `measure` writes his numbers in `data/config/shoulders.json`; `fit` each body, under a minute. Then `tests/shoulders_test`.
+   When his body is made again: from the body without these bones, all of this once more.
+   Then his clothes: `cloth_trims.py N` (if his file has thin lines on the cloth: add them to `LINES`, read on a chart of the
+   cloth laid flat) and `cloth_look.py N` (what is cloth, its folds, how it hangs; it writes the full and the light body, so
+   run it after `real_player/make.sh` when he has a full model). Both on the bodies and pictures as the steps before left them.
    Compare him with his model file: `tools/players/body_parts.py` (each part within 1 cm),
    `tests/player_look.tscn` with `models=<folder>` (file and game side by side in the light of a court) and
    `tests/body_compare.tscn` (same light, front, back, side).
@@ -102,8 +109,12 @@ jewels stay. Only the sign of a real brand and stains are removed.
 | "He is not like the defender and the winger... why you have modified?" | He was put in the team shirt, his jewels taken off, his body reshaped | `own=True`, `build=False`. Don't change his look without asking |
 | "The animation is bad": clothes tear, a hole under the arm | Sleeves glued to the shirt, one leg pulled by the other | `slit` cuts the sleeves free; each arm and leg follows only its own bones |
 | The tool says "an arm still holds to the shirt" | The cut failed on a rough surface | Try another `ease` for him (`limbs=.75` worked twice) |
-| "They have lost their body" (0.9.15) | A tube of cloth, narrow shoulders, short legs, joints like rubber, and pure black cloth that hides the shape | `Athlete` (with the user's yes), elbows and knees that bend in one place (`Rig.bend`), black shown as dark grey (`own_black`, `black_fill`, `shade_fill`) |
+| "They have lost their body" (0.9.15) | A tube of cloth, narrow shoulders, short legs, joints like rubber, and pure black cloth that hides the shape | `Athlete` (with the user's yes), elbows and knees that bend in one place (`Rig.bend`), black shown as dark grey (`own_black`, `cloth_fill`, `shade_fill`) |
 | Low shoulders, round back, bent knees, head back | Slope of the shoulders meant for the old bodies; the recorded posture is round | `posture.gd` (`posture_*` in `animation.json`) and the photo men's own shoulder values in `body.json` |
+| Arms up, the shoulder folds in one point and the sleeve is a stiff tube | The skin had the chest and the arm only to follow | Three helper bones a side (`shoulders.py`): soft flesh shows where the skin wants to go, the bones follow it |
+| New bones, and the legs of another body fly up | `ClipBlender` keeps one list of bone numbers for all bodies | New bones last, under the hips |
+| New bones move, but the wrong way | The skeleton rests with level arms, his file has them down | Start from the skin's own pose (`Skin.get_bind_pose`), not from the bones' rest |
+| Creases on the shirt where the bones that hold it change | Four bones a point at most: the fifth was cut off, and what the chest lost went to the arm | Each family of bones keeps its share (`few` in `shoulder_shares.py`), and shares are evened in space, not along the skin |
 | Bits of arm painted on the shirt | Two triangles share the same pixels | The line "pixels of two triangles" must be about 0 |
 | Another player gets his body when the formation changes | Body given by role | Body given by player id (`home_men`) |
 | His face in the menu is not his face in the match | Old menu pictures | Make the menu pictures again (step 12) |
@@ -120,6 +131,12 @@ jewels stay. Only the sign of a real brand and stains are removed.
 | Crumpled shirts, hard spots of light on the lips and under the nose, although the relief picture is right (2026-12-28) | The Compatibility renderer gives one `TANGENT` for a whole body with bones: slopes turned inside out | The shader takes the way of the picture from the triangle itself (`along` in `footballer_photo.gdshader`), the bake too. To check: `tests/player_look.tscn`, view `nape`, by night, beside his file |
 | White sparks in black hair from the camera of the match, by night | Many curls in one pixel, each with its own point of light | `calm` in the shader: rougher from afar |
 | A crumpled patch under the arm when he runs (2026-12-28) | Sleeve and shirt are one lump in the model file; with shine it shows | `covered` in `sharp_pictures.py`: plain cloth there |
+| "You see them as a solid part, not as a clothes... In the video they are look natural" (2026-12-30) | Our films were all by day. By night two lamps without shadows shine on everything that has a point of light: black shirts like wet plastic | No point of light on cloth, folds with their own shade, cloth that hangs (`docs/features/player-clothes.md`). Always look by day **and** by night, arms up too |
+| Orange or white lines broken, double, with holes, seen when he lifts his arms (2026-12-30) | The model was painted from pictures with his arms down: hands and thighs were in the way | `cloth_trims.py`: rubbed out and drawn again at the same place |
+| The edge of the shirt torn into points when it swings (2026-12-30) | Shirt and shorts parted 2 to 6 cm over the true edge, in teeth | `shirt_edge` in `cloth_look.py` |
+| A dead black patch with a ragged edge under the arm (2026-12-30) | In his file the sleeve touches the side of the shirt: that contact was read as a deep fold in full shade | `under_arm` in `cloth_look.py` |
+| White or brown points under the arm, a flat pale plate behind the armpit (2026-12-30) | Spots of cloth marked as skin, thin triangles that read the pixel beside them; folds over 3 mm all cut at one height | `cloth_specks.py`; the soft top in `cloth_look.py` |
+| Teeth of skin inside the shorts of a team kit when a thigh lifts, steps in the hem (2026-12-30) | The leg was cut 4 to 7 cm over the edge, the hem had steps of up to 1 cm | `higher_legs`, `even_hem` in `loose_kit.py` |
 
 ## His full model in the match
 
@@ -134,11 +151,14 @@ When the user wants his file as it is, with nothing taken out (Kanderé, 2026-12
    maker's sign to take out: `j_pictures.py`; the others go through `j_stains.py`.
 3. `.import` files: the pictures as `man_0_real_photo.png.import` (compressed, high quality), the body with `generate_lods=false`.
 4. `body.json`: `photo_own`, `cloth_hem`, `real_men`, `shadow_bodies`, `closed_bodies`, his `own_looks` if `man_N` has one.
-5. A file for Mixamo, if he wants one: `n_fbx.py` (T-pose, 23 bones, sleeves free).
-6. Look, from close: the back in a low light (dents: `a2_slivers.py`), the collar with the arms up, the edge of the shirt and the
+5. His lighter copies for the camera of a match: add him to the list at the end of `tools/players/lighter_copies.mjs` and run it (its header),
+   `.import` files as `man_0_far.glb.import`, then `body.json` `lighter_copies`. **Last of all, and again after any change to
+   `man_N_real.glb`**: `lighter_copy_test` says when it was forgotten. Look: `tests/copies_look.tscn`.
+6. A file for Mixamo, if he wants one: `n_fbx.py` (T-pose, 23 bones, sleeves free).
+7. Look, from close: the back in a low light (dents: `a2_slivers.py`), the collar with the arms up, the edge of the shirt and the
    legs of the shorts with a leg lifted (`tests/real_film.tscn`, `steps_side`, `near=4.4`), beside his file (`file=<his.fbx>`,
    with or without bones).
-7. Check: `tests/real_player_test.tscn` (add his numbers to `FILES`), every movement beside the light body, `tests/real_lab.tscn`
+8. Check: `tests/real_player_test.tscn` (add his numbers to `FILES`), every movement beside the light body, `tests/real_lab.tscn`
    for the cost.
 
 ## Check before showing
@@ -150,6 +170,7 @@ When the user wants his file as it is, with nothing taken out (Kanderé, 2026-12
 - [ ] Standing: straight back, shoulders level, knees not bent, chin level.
 - [ ] Run, sprint, turn and kick seen in a **real match**, on a bright court and on a dark one.
 - [ ] Dark clothes: the shape of the body is still visible, on snow too. White shoes keep their form in the sun.
+- [ ] Close to him by night in the rain (`tests/close_film.tscn`, `court=city_night way=celebrate`), arms up: the clothes look like cloth, no hole, the lines whole.
 - [ ] Beside his model file in the light of every court (`tests/player_look.tscn`): skin, hair, folds, trims.
 - [ ] He keeps his body in all five formations, on the bench and after a replacement.
 - [ ] Menu face = match face. Power and position are right.
