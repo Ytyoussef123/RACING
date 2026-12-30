@@ -26,14 +26,14 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 - From near nothing changes, so a celebration gains little (about a tenth by night on this computer). The fine copy from near too would bring it to the Light model's speed: an offer for later, not done. Everything in `docs/features/speed.md`. Not measured on a phone.
 - The copies are made from `man_N_real.glb`: made again on the bodies with the new shoulders as they were joined. Run `tools/players/lighter_copies.mjs` again after any change to these files.
 
-### 2026-12-30 (3): shoulders that move like shoulders (branch `claude/natural-shoulders`, from 3cb7e0d; waits for the user's yes, no APK)
+### 2026-12-30 (3): shoulders that move like shoulders (branch `claude/natural-shoulders`, from 3cb7e0d; joined to `claude/next-version` on the user's "Oui, mets les deux" of 30 Dec 19:54, with the clothes below; no APK)
 - The user, 14:24, on a call: "quand le joueur lève la main, tu vois cette zone des épaules durant les célébrations ou durant même quand il ouvre cette partie-là, bah, vraiment, cette zone-là n'est pas vraiment parfaite... tu sens que c'est de l'IA."
 - Seen from near, by day and by night, on his three men (Real and Light) and on the opponents: the shoulder folds in one point, the sleeve is a stiff tube, a step at the armpit, a corner at the shoulder blade. Hips, knees and elbows had helper bones, the shoulders none.
 - Now three helper bones a side carry the top, the front and the back of the shoulder, on every body. The movements are the same to the last digit, and standing nobody changed. Everything in `docs/features/player-body-and-animation.md`.
-- For the lighter copies of his three men (branch `claude/far-detail`): make them from these bodies, a copy takes the shares of the body it is made from; or run `tools/players/shoulders.py fit` on them.
+- For the lighter copies of his three men (branch `claude/lighter-from-afar`): make them again from these bodies (`tools/players/lighter_copies.mjs`), a copy takes the shares of the body it is made from.
 - Not measured on a phone.
 
-### 2026-12-30 (2): clothes that look like cloth (branch `claude/natural-clothes`, from fa270df; waits for the user's yes, no APK)
+### 2026-12-30 (2): clothes that look like cloth (branch `claude/natural-clothes`, from fa270df; joined with the shoulders above, 30 Dec; no APK)
 - The user, 09:50, with four phone pictures of a goal by night: "the shirt or the clothes of the player in the game, they are looking like a lot artificial... You see them as a solid part, not as a clothes. It's not like the video that you generate. In the video they are look natural." He plays with the Real model (38 to 59 pictures a second in that celebration).
 - Not the phone: the same moment drawn here looks the same. Every film we had sent was made on the day court. By night two lamps without shadows made the black shirts shine like wet plastic.
 - Now: no point of light on cloth, the folds of his own model files have their shade, new folds come and go with his arms, waist and thighs, loose cloth hangs and swings, the orange and white lines are whole again, the hair is soft. Opponents and team kits too, and the light bodies. Everything in `docs/features/player-clothes.md`.
