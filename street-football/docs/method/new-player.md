@@ -127,6 +127,7 @@ jewels stay. Only the sign of a real brand and stains are removed.
 | Orange or white lines broken, double, with holes, seen when he lifts his arms (2026-12-30) | The model was painted from pictures with his arms down: hands and thighs were in the way | `cloth_trims.py`: rubbed out and drawn again at the same place |
 | The edge of the shirt torn into points when it swings (2026-12-30) | Shirt and shorts parted 2 to 6 cm over the true edge, in teeth | `shirt_edge` in `cloth_look.py` |
 | A dead black patch with a ragged edge under the arm (2026-12-30) | In his file the sleeve touches the side of the shirt: that contact was read as a deep fold in full shade | `under_arm` in `cloth_look.py` |
+| White or brown points under the arm, a flat pale plate behind the armpit (2026-12-30) | Spots of cloth marked as skin, thin triangles that read the pixel beside them; folds over 3 mm all cut at one height | `cloth_specks.py`; the soft top in `cloth_look.py` |
 | Teeth of skin inside the shorts of a team kit when a thigh lifts, steps in the hem (2026-12-30) | The leg was cut 4 to 7 cm over the edge, the hem had steps of up to 1 cm | `higher_legs`, `even_hem` in `loose_kit.py` |
 
 ## His full model in the match

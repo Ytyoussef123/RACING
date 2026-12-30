@@ -24,6 +24,8 @@ from scipy.sparse.csgraph import connected_components
 from scipy.sparse.linalg import splu
 from scipy.spatial import cKDTree
 
+import cloth_specks
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 BODIES = os.path.join(HERE, "../../assets/art/players/bodies")
 SKIN, HANDS, EYES, FRONT, BACK, SLEEVES, SHORTS, SOCKS, BOOTS, HAIR, CORDS = range(11)
@@ -417,7 +419,8 @@ def fold_heights(man, region):
 
 def under_arm(man, region):
     """How much each point (0..1) is cloth that only shows when his arm goes up: side of the shirt and inside of the sleeve, face
-    to face as he stands in his file. It is no fold, and it is not in the shade once the arm is away."""
+    to face as he stands in his file. It is no fold, and it is not in the shade once the arm is away. Second: the same, reaching
+    further, for the lump where sleeve and shirt are one in his file."""
     shirt, sleeve = np.isin(region, (FRONT, BACK)), region == SLEEVES
     hidden = np.zeros(len(region), bool)
     for here, there in ((shirt, sleeve), (sleeve, shirt)):
@@ -427,7 +430,7 @@ def under_arm(man, region):
         facing[found] = (man.turned[here][found] * man.turned[there][who[found]]).sum(1)
         hidden[np.nonzero(here)[0][facing < -.3]] = True
     far = cKDTree(man.at[hidden]).query(man.at)[0]
-    return np.where(shirt | sleeve, 1 - step(.004, .03, far), 0)
+    return tuple(np.where(shirt | sleeve, 1 - step(.004, wide, far), 0) for wide in (.03, .08))
 
 
 def wet(picture, seen, pixels=8):
@@ -459,17 +462,31 @@ def dress(man, region, loose, flat, fold, cloth, bare, of=None):
         place = of_pixels(man.on, man.share, man.faces, man.place)[seen]
         turn = of_pixels(man.on, man.share, man.faces, man.normal)[seen]
         turn /= np.maximum(1e-9, np.linalg.norm(turn, axis=1, keepdims=True))
-        far, who = cKDTree(np.c_[from_place, from_turn * .03]).query(np.c_[place, turn * .03], 3, workers=-1)
-        much = 1 / (far + 5e-4) ** 2
+        far, who = cKDTree(np.c_[from_place, from_turn * .015]).query(np.c_[place, turn * .015], 32, workers=-1)
+        # Where the light body runs beside the full one, the nearest pixel jumps: there it takes the mean of more of them.
+        soft = np.clip(1.5 * far[:, :1], .002, .008)
+        much = np.exp(-(far ** 2 - far[:, :1] ** 2) / (2 * soft ** 2))
         much /= much.sum(1, keepdims=True)
         high, worn = (np.zeros(man.on.shape) for _ in range(2))
         high[seen], worn[seen] = ((x[who] * much).sum(1) for x in (fold, cloth))
     worn = step(.3, .7, worn)
+    at = lambda x: of_pixels(man.on, man.share, man.faces, x)[seen]
+    turn = at(man.normal)
+    turn /= np.maximum(1e-9, np.linalg.norm(turn, axis=1, keepdims=True))
+    is_cloth, tall, color = worn[seen], high[seen], man.photo[seen]
+    print("spots cleaned (pixels):", cloth_specks.clean(at(man.place), turn, region[man.one][man.faces[man.on[seen], 0]], is_cloth, tall, color,
+        (250, 144, 100) if man.n == 1 else None))
+    man.photo = man.photo.copy()
+    worn[seen], high[seen], man.photo[seen] = is_cloth, tall, color
+    wrote = cloth_specks.slivers(man.faces, man.uv, man.place, man.normal, region[man.one], (at(man.place), turn,
+        region[man.one][man.faces[man.on[seen], 0]], seen), worn, high, man.photo, (250, 144, 100) if man.n == 1 else None)
+    print("pixels beside thin triangles:", wrote.sum())
     rough = man.relief[..., 2] / 255
     if man.photo_alpha is not None:
         # He was dressed before: under the cloth the picture holds folds, not how rough he is.
         rough = np.where(man.photo_alpha > .5, .7, rough)
     blue = np.where(worn > .5, high, rough)
+    seen = seen | wrote
     blue[seen & (worn > .5)] = np.clip(blue, .02, 1)[seen & (worn > .5)]
     man.photo = np.dstack([man.photo, np.round(255 * wet(worn, seen)).astype(np.uint8)])
     man.relief = np.dstack([man.relief[..., :2], np.round(255 * wet(blue, seen)).astype(np.uint8)])
@@ -483,13 +500,17 @@ if __name__ == "__main__":
     man.on, man.share = paint(man.uv, man.faces, man.photo.shape[1], man.photo.shape[0])
     cloth = cloth_points(man)
     region = regions(man, cloth)
+    region = cloth_specks.one_side(man.at, man.turned, region, man.at, man.turned, region)
     loose = looseness(man, region)
     height = fold_heights(man, region)
     print(n, "regions", np.bincount(region, minlength=10), "changed %.1f %%" % (100 * (region != np.round(man.color[man.first, 0] * 15)).mean()),
           "folds (mm)", np.round(np.quantile(height[cloth], (.01, .1, .5, .9, .99)) * 1000, 1))
-    bare = under_arm(man, region)
-    fold = np.where(region == CORDS, .5, np.clip(.5 + height / HIGH / 2, 0, 1))
-    fold += (.5 - fold) * bare
+    bare, lump = under_arm(man, region)
+    # Big folds go up less and less: cut at one height, they were flat pale plates.
+    tall = np.abs(height) / HIGH * 2
+    tall = np.where(tall < .6, tall, 1 - .4 * np.exp((.6 - tall) / 1.2))
+    fold = np.where(region == CORDS, .5, .5 + np.sign(height) * tall / 2)
+    fold += (.5 - fold) * lump
     dress(man, region, loose, laid(man, region), fold, cloth.astype(float), bare)
     man.save(out, "man_%d_real" % n)
     light = Man(n, folder, "")
@@ -499,6 +520,6 @@ if __name__ == "__main__":
     much /= much.sum(1, keepdims=True)
     mix = lambda x: (x[near[1]] * much).sum(1)
     # The fine folds are painted on his picture from the full body, pixel by pixel.
-    region = region[near[1][:, 0]]
+    region = cloth_specks.one_side(light.at, light.turned, region[near[1][:, 0]], man.at, man.turned, region)
     dress(light, region, mix(loose), laid(light, region), None, None, mix(bare), (man, fold, cloth.astype(float)))
     light.save(out, "man_%d" % n)
