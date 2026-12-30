@@ -19,6 +19,13 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
+### 2026-12-30 (4): his real players are lighter from afar (branch `claude/lighter-from-afar`, from 3cb7e0d; joined to `claude/next-version` on the user's yes, 19:54: "Oui, mets-les", no APK)
+- The user, on a call at 14:19: with the Real model on he falls from 60 to about 40. Offered: every detail from near, lighter only from afar. 14:23: "Je comprends l'idée. Oui, oui, tout à fait d'accord. On peut faire comme ça."
+- Counted: a picture of a match had 4 times as many triangles as with the Light model by day, and 10 times by night in the rain, because the wet ground is a second picture of everything. The scripts are the same.
+- Now: two lighter copies of each of his men, made of his own points only, worn when a meter of him is small on the screen (`LighterCopy`); the lightest throws his shadow and is the one the wet ground mirrors. A match picture has about as many triangles as with the Light model. The match itself is the same, number for number.
+- From near nothing changes, so a celebration gains little (about a tenth by night on this computer). The fine copy from near too would bring it to the Light model's speed: an offer for later, not done. Everything in `docs/features/speed.md`. Not measured on a phone.
+- The copies are made from `man_N_real.glb`: made again on the bodies with the new shoulders as they were joined. Run `tools/players/lighter_copies.mjs` again after any change to these files.
+
 ### 2026-12-30 (3): shoulders that move like shoulders (branch `claude/natural-shoulders`, from 3cb7e0d; waits for the user's yes, no APK)
 - The user, 14:24, on a call: "quand le joueur lève la main, tu vois cette zone des épaules durant les célébrations ou durant même quand il ouvre cette partie-là, bah, vraiment, cette zone-là n'est pas vraiment parfaite... tu sens que c'est de l'IA."
 - Seen from near, by day and by night, on his three men (Real and Light) and on the opponents: the shoulder folds in one point, the sleeve is a stiff tube, a step at the armpit, a corner at the shoulder blade. Hips, knees and elbows had helper bones, the shoulders none.

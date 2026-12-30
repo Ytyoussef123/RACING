@@ -67,6 +67,9 @@ func show_players() -> void:
 	for p: Player in _ctx.all_players:
 		var body := p.get_node("Body")
 		_mirrored(body)
+		# The wet ground needs no more of the user's men than their lightest copy.
+		for copies: LighterCopy in body.find_children("*", "LighterCopy", true, false):
+			copies.leave(MIRROR_LAYER)
 		for mesh: MeshInstance3D in body.find_children("*", "MeshInstance3D", true, false):
 			var cloth := mesh.material_override as ShaderMaterial
 			if cloth != null and cloth.get_shader_parameter("own_black") != null:
@@ -91,7 +94,7 @@ func _build_mirror() -> void:
 	_mirror.msaa_3d = Viewport.MSAA_DISABLED
 	add_child(_mirror)
 	_eye = Camera3D.new()
-	_eye.cull_mask = MIRROR_LAYER
+	_eye.cull_mask = MIRROR_LAYER | LighterCopy.MIRROR_ONLY
 	_eye.environment = _air(0.4, 0.9)
 	_mirror.add_child(_eye)
 	_eye.make_current()

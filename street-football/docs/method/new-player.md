@@ -151,11 +151,14 @@ When the user wants his file as it is, with nothing taken out (Kanderé, 2026-12
    maker's sign to take out: `j_pictures.py`; the others go through `j_stains.py`.
 3. `.import` files: the pictures as `man_0_real_photo.png.import` (compressed, high quality), the body with `generate_lods=false`.
 4. `body.json`: `photo_own`, `cloth_hem`, `real_men`, `shadow_bodies`, `closed_bodies`, his `own_looks` if `man_N` has one.
-5. A file for Mixamo, if he wants one: `n_fbx.py` (T-pose, 23 bones, sleeves free).
-6. Look, from close: the back in a low light (dents: `a2_slivers.py`), the collar with the arms up, the edge of the shirt and the
+5. His lighter copies for the camera of a match: add him to the list at the end of `tools/players/lighter_copies.mjs` and run it (its header),
+   `.import` files as `man_0_far.glb.import`, then `body.json` `lighter_copies`. **Last of all, and again after any change to
+   `man_N_real.glb`**: `lighter_copy_test` says when it was forgotten. Look: `tests/copies_look.tscn`.
+6. A file for Mixamo, if he wants one: `n_fbx.py` (T-pose, 23 bones, sleeves free).
+7. Look, from close: the back in a low light (dents: `a2_slivers.py`), the collar with the arms up, the edge of the shirt and the
    legs of the shorts with a leg lifted (`tests/real_film.tscn`, `steps_side`, `near=4.4`), beside his file (`file=<his.fbx>`,
    with or without bones).
-7. Check: `tests/real_player_test.tscn` (add his numbers to `FILES`), every movement beside the light body, `tests/real_lab.tscn`
+8. Check: `tests/real_player_test.tscn` (add his numbers to `FILES`), every movement beside the light body, `tests/real_lab.tscn`
    for the cost.
 
 ## Check before showing
