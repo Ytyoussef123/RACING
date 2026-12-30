@@ -415,17 +415,33 @@ def fold_heights(man, region):
     return out
 
 
+def under_arm(man, region):
+    """How much each point (0..1) is cloth that only shows when his arm goes up: side of the shirt and inside of the sleeve, face
+    to face as he stands in his file. It is no fold, and it is not in the shade once the arm is away."""
+    shirt, sleeve = np.isin(region, (FRONT, BACK)), region == SLEEVES
+    hidden = np.zeros(len(region), bool)
+    for here, there in ((shirt, sleeve), (sleeve, shirt)):
+        far, who = cKDTree(man.at[there]).query(man.at[here], distance_upper_bound=.03)
+        found = far < .03
+        facing = np.zeros(len(far))
+        facing[found] = (man.turned[here][found] * man.turned[there][who[found]]).sum(1)
+        hidden[np.nonzero(here)[0][facing < -.3]] = True
+    far = cKDTree(man.at[hidden]).query(man.at)[0]
+    return np.where(shirt | sleeve, 1 - step(.004, .03, far), 0)
+
+
 def wet(picture, seen, pixels=8):
     """The colors of the pieces carried over their edges, so that the small copies of the picture mix no emptiness in."""
     far, (y, x) = ndimage.distance_transform_edt(~seen, return_indices=True)
     return np.where((far <= pixels)[..., None] if picture.ndim > 2 else far <= pixels, picture[y, x], picture)
 
 
-def dress(man, region, loose, flat, fold, cloth, of=None):
-    """Writes it all in his file and his pictures. `of`: the full body whose folds he gets, with its folds and cloth."""
+def dress(man, region, loose, flat, fold, cloth, bare, of=None):
+    """Writes it all in his file and his pictures. `bare`: under_arm(). `of`: the full body whose folds he gets, with its folds and cloth."""
     c = man.color.copy()
     c[:, 0] = region[man.one] / 15
     c[:, 1] = loose[man.one]
+    c[:, 2] = np.maximum(c[:, 2], .7 * bare[man.one])
     c[:, 3] = np.clip(.5 + 2 * man.place[:, 2], 0, 1)
     man.glb.write("COLOR_0", c)
     man.glb.write("TEXCOORD_1", flat[man.one])
@@ -471,8 +487,10 @@ if __name__ == "__main__":
     height = fold_heights(man, region)
     print(n, "regions", np.bincount(region, minlength=10), "changed %.1f %%" % (100 * (region != np.round(man.color[man.first, 0] * 15)).mean()),
           "folds (mm)", np.round(np.quantile(height[cloth], (.01, .1, .5, .9, .99)) * 1000, 1))
+    bare = under_arm(man, region)
     fold = np.where(region == CORDS, .5, np.clip(.5 + height / HIGH / 2, 0, 1))
-    dress(man, region, loose, laid(man, region), fold, cloth.astype(float))
+    fold += (.5 - fold) * bare
+    dress(man, region, loose, laid(man, region), fold, cloth.astype(float), bare)
     man.save(out, "man_%d_real" % n)
     light = Man(n, folder, "")
     light.on, light.share = paint(light.uv, light.faces, light.photo.shape[1], light.photo.shape[0])
@@ -482,5 +500,5 @@ if __name__ == "__main__":
     mix = lambda x: (x[near[1]] * much).sum(1)
     # The fine folds are painted on his picture from the full body, pixel by pixel.
     region = region[near[1][:, 0]]
-    dress(light, region, mix(loose), laid(light, region), None, None, (man, fold, cloth.astype(float)))
+    dress(light, region, mix(loose), laid(light, region), None, None, mix(bare), (man, fold, cloth.astype(float)))
     light.save(out, "man_%d" % n)
