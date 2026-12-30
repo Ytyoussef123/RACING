@@ -19,6 +19,12 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
+### 2026-12-30 (6): version 0.9.23 (code 32), APK asked for by the user (branch `claude/next-version`)
+- The user, 22:15: "Build the New apk". A new agent does the work from now on, in place of the one before (his hand-over of 22:05); nothing in the game was changed for this version but its number.
+- New since 0.9.22, each in its own entry below: the three speeds with the ball and real touches, his playmaker's short, through and back-heel passes, clothes that look like cloth, natural shoulders, his three detailed men lighter from afar.
+- Not in it, asked and not answered yet: a fast ball just received can be played at once (`claude/project-thread-1kwv6j`), the keeper stops a very hard back pass with his feet (`claude/project-thread-61h5kw`). Both start from 0.9.18: by hand, a film first.
+- To read on his phone: pictures a second with "Real model", then "Light model", by day, at night in the rain and in a celebration (goal about 60); how the back-heel starts (0.3 s after the finger); the three speeds, and whether the ball is too easy to lose; shoulders and shirts in a celebration at night; how hard Normal is; whether the defender feels heavy.
+
 ### 2026-12-30 (5): three speeds with the ball, real touches, the ball never inside a player (branch `claude/three-speeds`, from fa270df; joined to `claude/next-version` on the user's "Oui, mets-les" of 30 Dec 21:43, no APK)
 - The user, on a call: three speeds ("la première vitesse, c'est comme il marche avec, je contrôle que l'analogue"; sprint; "tu utilises deux fois l'analogue... il avance la balle devant lui, par exemple 1 mètre... et après, il court"); real touches ("la balle, il avance en même temps que lui... il pousse la balle, après il repousse... ça doit être comme ça"); the ball must touch the feet or the body "physiquement, ça doit pas rentrer".
 - Measured first (`tests/ball_skin_lab`, on the skins themselves): the stick alone 3.45 m/s with the ball at 0.55 m at every moment; 3 touches of 10 with no foot near; the foot 9 to 15 cm in the ball at the others; the ball more than 3 cm inside somebody in 41 pictures of 100 with it near him.
