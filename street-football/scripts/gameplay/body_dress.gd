@@ -228,7 +228,9 @@ func blow(delta: float, velocity: Vector3, body: Basis) -> void:
 	_material.set_shader_parameter("hang_right", away * 0.6 + _folds.right)
 	_material.set_shader_parameter("cloth_arms", _folds.arms)
 	_material.set_shader_parameter("cloth_legs", _folds.legs)
-	_material.set_shader_parameter("cloth_ahead", _folds.ahead)
+	_material.set_shader_parameter("cloth_trunk", _folds.trunk)
+	_material.set_shader_parameter("cloth_thigh_left", _folds.thigh_left)
+	_material.set_shader_parameter("cloth_thigh_right", _folds.thigh_right)
 
 
 static func _cfg(key: String, fallback: Variant) -> Variant:

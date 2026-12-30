@@ -47,9 +47,6 @@ uniform float sharp = -0.7;
 // The light on his shaded side: without it dark clothes and skin are one black shape there.
 uniform float shade_fill = 0.0;
 
-// Which way his hips look (body axes).
-uniform vec3 cloth_ahead = vec3(0.0, 0.0, 1.0);
-
 varying flat int region;
 // The cloth on a thigh that is lifted looks up.
 varying float lifted;
@@ -57,7 +54,7 @@ varying float lifted;
 void vertex() {
 	region = int(COLOR.r * 15.0 + 0.5);
 	lifted = smoothstep(0.1, 0.8, NORMAL.y);
-	// The cords and loops of his shorts are thin and round: they go where the cloth under them goes, not each side its own way.
+	// The cords and loops of his shorts have no folds.
 	bool cord = region == 10;
 	bool dressed = region >= 3 && region <= 7 || cord;
 	if (dressed) {
@@ -70,9 +67,7 @@ void vertex() {
 	int part = region == 5 ? PART_SLEEVE : region == 6 || cord ? PART_SHORTS : region == 7 ? PART_SOCK : PART_SHIRT;
 	vec3 at;
 	vec4 live;
-	float turn = (UV2.x - 0.5) * TAU;
-	vec3 out_there = cloth_ahead * sin(turn) + cross(vec3(0.0, 1.0, 0.0), cloth_ahead) * cos(turn) * (UV2.x > 1.5 ? -1.0 : 1.0);
-	cloth_moves(VERTEX, cord ? out_there : NORMAL, part, UV2.x, UV2.y, dressed ? COLOR.g : 0.0, at, live);
+	cloth_moves(VERTEX, NORMAL, part, UV2.x, UV2.y, dressed ? COLOR.g : 0.0, at, live);
 	cloth_at = at;
 	cloth_live = cord ? vec4(0.0) : live;
 }

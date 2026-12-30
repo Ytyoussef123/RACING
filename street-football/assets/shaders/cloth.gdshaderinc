@@ -15,6 +15,10 @@ uniform vec3 sway = vec3(0.0);
 uniform vec3 hang_left = vec3(0.0);
 uniform vec3 hang_right = vec3(0.0);
 uniform float flutter = 0.0;
+// How his hips and his two thighs are turned (body axes): x to his left, for a thigh outside; y up along it; z ahead.
+uniform mat3 cloth_trunk = mat3(1.0);
+uniform mat3 cloth_thigh_left = mat3(1.0);
+uniform mat3 cloth_thigh_right = mat3(1.0);
 // 0..1: left arm up, right arm up; how far he leans to his left and ahead (-1..1).
 uniform vec4 cloth_arms = vec4(0.0);
 // How far his chest is turned from his hips (-1..1), left and right thigh lifted, how fast he runs (0..1).
@@ -54,7 +58,10 @@ void cloth_moves(inout vec3 vertex, vec3 normal, int part, float round, float do
 	float pressed = 0.0;
 	float shear = 0.0;
 	vec3 goes = sway;
+	// Which way is off the body here. Not from the normal: at a hem it turns inside, and the edge would go into waves.
+	vec3 off = normal;
 	if (part == PART_SHIRT) {
+		off = cloth_trunk * vec3(beside, 0.0, ahead);
 		float arm = mix(cloth_arms.y, cloth_arms.x, smoothstep(-0.6, 0.6, beside));
 		float waist = smoothstep(0.12, 0.34, down) * (1.0 - smoothstep(0.56, 0.72, down));
 		pulled = 0.4 + 0.2 * cloth_legs.w + 0.8 * arm * (1.0 - smoothstep(0.2, 0.7, down)) * (0.4 + 0.6 * abs(beside)) + 0.5 * abs(cloth_legs.x);
@@ -67,6 +74,7 @@ void cloth_moves(inout vec3 vertex, vec3 normal, int part, float round, float do
 	} else if (part == PART_SHORTS) {
 		float thigh = right ? cloth_legs.z : cloth_legs.y;
 		goes = right ? hang_right : hang_left;
+		off = (right ? cloth_thigh_right : cloth_thigh_left) * vec3(ahead, 0.0, beside);
 		pulled = 0.4 + 0.5 * abs(thigh);
 		pressed = 0.15 + 0.9 * max(0.0, thigh) * smoothstep(-0.3, 0.7, beside) * (1.0 - smoothstep(0.7, 0.85, down));
 		shear = down * thigh * 0.5;
@@ -82,8 +90,8 @@ void cloth_moves(inout vec3 vertex, vec3 normal, int part, float round, float do
 		float high = loose * flutter;
 		live.zw = high * (cos(first) * vec2(17.0, 9.0) + 0.6 * cos(second) * vec2(11.0, -14.0));
 		// Cloth goes away from the body freely, but hardly into it.
-		vec3 away = goes - normal * min(dot(goes, normal), 0.0) * 0.85;
-		vertex += loose * away + normal * high * (1.0 + sin(first) + 0.6 * sin(second));
+		vec3 away = goes - off * min(dot(goes, off), 0.0) * 0.85;
+		vertex += loose * away + off * high * (1.0 + sin(first) + 0.6 * sin(second));
 	}
 }
 

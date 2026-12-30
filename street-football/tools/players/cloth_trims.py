@@ -131,22 +131,6 @@ def draw(man, region, cloth):
     return photo, changed
 
 
-def same_on(light, full, photo, changed):
-    """The light body gets what was drawn on the full one: the color of the nearest pixel, where that one changed."""
-    a, b = full.on >= 0, light.on >= 0
-    at = lambda man, some, what: of_pixels(man.on, man.share, man.faces, what)[some]
-    here, there = at(full, a, full.place), at(light, b, light.place)
-    here_turn, there_turn = at(full, a, full.normal), at(light, b, light.normal)
-    far, who = cKDTree(np.c_[here, here_turn * .01]).query(np.c_[there, there_turn * .01], 3, workers=-1)
-    much = 1 / (far + 2e-4)
-    much /= much.sum(1, keepdims=True)
-    share = (changed[a][who] * much).sum(1)[:, None]
-    color = (photo[a][who] * much[..., None]).sum(1)
-    out = light.photo.copy()
-    out[b] = np.round(out[b] * (1 - share) + color * share).astype(np.uint8)
-    return out
-
-
 def written(man, photo, out, name):
     # The empty pixels beside a piece of the picture mix with it in the game: they get its new colors too.
     seen = man.on >= 0
@@ -165,10 +149,12 @@ if __name__ == "__main__":
     for which in ("_real", ""):
         man = men[which] = Man(n, folder, which)
         man.on, man.share = paint(man.uv, man.faces, man.photo.shape[1], man.photo.shape[0])
-    man = men["_real"]
+    man, light = men["_real"], men[""]
     cloth = cloth_points(man)
-    photo, changed = draw(man, regions(man, cloth), cloth)
-    print(n, "changed %.1f %% of his picture" % (100 * changed.mean()))
-    light = same_on(men[""], man, photo, changed)
-    written(man, photo, out, "man_%d_real" % n)
-    written(men[""], light, out, "man_%d" % n)
+    region = regions(man, cloth)
+    # What is cloth, and which, the light body takes from the full one: the nearest point that looks the same way.
+    near = cKDTree(np.c_[man.at, man.turned * .03]).query(np.c_[light.at, light.turned * .03])[1]
+    for body, name, of in ((man, "man_%d_real" % n, slice(None)), (light, "man_%d" % n, near)):
+        photo, changed = draw(body, region[of], cloth[of])
+        print(name, "changed %.1f %% of his picture" % (100 * changed.mean()))
+        written(body, photo, out, name)

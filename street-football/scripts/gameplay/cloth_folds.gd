@@ -11,8 +11,10 @@ var legs: Vector4 = Vector4.ZERO
 var shirt: Vector3 = Vector3.ZERO
 var left: Vector3 = Vector3.ZERO
 var right: Vector3 = Vector3.ZERO
-## Which way his hips look (body axes).
-var ahead: Vector3 = Vector3(0.0, 0.0, 1.0)
+## How his hips and his thighs are turned (x to his left, for a thigh outside; y up along it; z ahead).
+var trunk: Basis = Basis.IDENTITY
+var thigh_left: Basis = Basis.IDENTITY
+var thigh_right: Basis = Basis.IDENTITY
 
 var _skeleton: Skeleton3D
 var _bones: Array[int] = []
@@ -37,7 +39,7 @@ func update(delta: float, speed: float) -> void:
 	var up := (at[2] - at[1]).normalized()
 	var hips := (at[7] - at[9]).normalized()
 	var chest := (at[3] - at[5]).normalized()
-	ahead = hips.cross(Vector3.UP).normalized()
+	var ahead := hips.cross(Vector3.UP).normalized()
 	# -1 hanging down, 1 straight up.
 	var left_arm := smoothstep(-0.55, 0.75, (at[4] - at[3]).normalized().dot(up))
 	var right_arm := smoothstep(-0.55, 0.75, (at[6] - at[5]).normalized().dot(up))
@@ -46,6 +48,9 @@ func update(delta: float, speed: float) -> void:
 	var new_arms := Vector4(left_arm, right_arm, clampf(up.dot(hips) * 2.2, -1.0, 1.0), clampf(up.dot(ahead) * 1.6, -1.0, 1.0))
 	var twist := clampf(hips.cross(chest).dot(up) * 1.6, -1.0, 1.0)
 	var new_legs := Vector4(twist, clampf(thigh_l.dot(ahead) * 1.2, -1.0, 1.0), clampf(thigh_r.dot(ahead) * 1.2, -1.0, 1.0), clampf(speed / _cloth_run, 0.0, 1.0))
+	trunk = Basis(hips, ahead.cross(hips), ahead)
+	thigh_left = _thigh(thigh_l, hips, 1.0)
+	thigh_right = _thigh(thigh_r, hips, -1.0)
 	# Cloth is a little late.
 	var share := 1.0 - exp(-_cloth_late * delta)
 	arms = arms.lerp(new_arms, share)
@@ -53,6 +58,11 @@ func update(delta: float, speed: float) -> void:
 	shirt = shirt.lerp((up - Vector3.UP) * _cloth_hang, share)
 	left = left.lerp((Vector3.DOWN - thigh_l) * _cloth_hang_shorts, share)
 	right = right.lerp((Vector3.DOWN - thigh_r) * _cloth_hang_shorts, share)
+
+
+static func _thigh(down: Vector3, hips: Vector3, side: float) -> Basis:
+	var front := down.cross(hips).normalized()
+	return Basis(front.cross(down) * side, -down, front)
 
 
 static func _n(key: String, fallback: float) -> float:

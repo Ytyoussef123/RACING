@@ -126,7 +126,8 @@ void vertex() {
 	float loose = 0.0;
 	float ahead = (COLOR.a - 0.5) * 0.5;
 	// Where he is on the cloth laid flat, as cloth_moves wants it: how far round, and down.
-	vec2 flat_at = vec2(atan(UV.x - 0.5, ahead - 0.015) / TAU + 0.5, UV.y);
+	// (His back is painted mirrored: its left half is on his right.)
+	vec2 flat_at = vec2(atan((UV.x - 0.5) * (region == 4 ? -1.0 : 1.0), ahead - 0.015) / TAU + 0.5, UV.y);
 	float side = UV.x < 0.5 ? -1.0 : 1.0;
 	if (region == 3 || region == 4) {
 		loose = smoothstep(0.22, 0.62, UV.y);
