@@ -160,6 +160,11 @@ We tried five ways. From the best to the worst:
 | Hands on his hips, then a run at once: the hand goes behind his back and through him in 2 pictures (2026-12-28) | The shortest way from there to the arms of a run crosses the body | `HandsApart.wide` for half a second. Film every movement cut in the middle, not only until its end |
 | A movement is good and nobody sees it (2026-12-28, warm-up) | From the match camera a man is 45 pixels high | Film it from the match camera first; bring the camera nearer when the moment is about the men |
 
+| The hips jump back in one picture just after a pass (2026-12-30), only in real matches | His body was placed over the standing foot by the speed he has **now**; he brakes at once after the pass, and the place jumped | Keep the speed of the strike until that foot leaves (`SidePassGround.pace`). Look at the joints until 0.5 s after the ball, with him braking, turning and going on |
+| His own pass is played standing and jogging, and at a run the old one comes back, leaning | One leg and one moment were tried; the standing foot was in the wrong half of its stride | Try both legs and a few moments, take the soonest one that leaves the standing foot beside the ball (`PassStep`): 125 of 130 instead of 44 of 100 |
+| The foot goes through the ball on its way over it (2026-12-30, back-heel) | The pose is right at the ball and nobody looked before it | Measure ankle, toes and shin to the ball from 0.3 s before to 0.2 s after, **both feet**: the one that will stand may be the one that has just touched the ball |
+| Pictures of "before" and "after" are two pictures apart | The first try, which looks for the moment of the ball, began in another pose than the second | Play it again until the ball leaves at the same picture (`kick_film`) |
+
 **Before the game is sold:** the DeepMotion clips (`pass_long`, `cross_run`, `cross_wing`, `receive_front`) come
 from the free plan, not for commercial use. Make them again with a paid plan, or go back to the older clips.
 

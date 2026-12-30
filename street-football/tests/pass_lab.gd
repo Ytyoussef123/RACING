@@ -6,8 +6,8 @@ extends Node
 ## what: short (a tap on PASS to a mate up to 13 m away), through (a tap on THROUGH to a mate in front), back (a mate behind him).
 ## held=0.5: the button that long instead of a tap. men=0: another man's passes (his place in the team). slide=1: PASS with the
 ## finger slid to a side (the back-heel, where the game has it). Prints "PASS LAB" lines, and writes one row for each pass.
-## tell=12_3: only that one (moment 12, mate 3), told. film=/tmp/a with it, under xvfb-run and without --headless: 60 pictures a
-## second by the camera of the match, from 0.75 s before the button; the ball leaves at the number in left.txt.
+## tell=12_3: only that one (moment 12, mate 3), told. film=/tmp/a with it (fov=22: nearer; near=left, right, front or back: from near him, alone; hud=1: the buttons and the stick, his fingers in fingers.json), under xvfb-run and without --headless: 60 pictures a
+## second by the camera of the match, from 0.4 s before the button; left.txt: the picture in which the ball leaves, and the finger.
 
 const MATCH_SCENE := preload("res://scenes/match/match.tscn")
 const HIM := "moussa_kandere"
@@ -15,6 +15,13 @@ const DT := 1.0 / 60.0
 
 var _opt := {"what": "short", "part": "0/1", "seeds": "1,2,3", "seconds": "120", "held": "0.1", "slide": "0", "him": HIM, "most": "400"}
 var _rows: Array = []
+## near=: the camera beside him, and where it looks.
+var _beside: Camera3D = null
+var _filming := false
+## Where his fingers are on the screen, for each picture: [stick x, y, button x, y] (-1: none).
+var _fingers: Array = []
+var _look := Vector3.ZERO
+var _from := Vector3.ZERO
 
 
 ## The thumb on the stick and one button.
@@ -110,7 +117,7 @@ func _play_all() -> void:
 			asked.append([n, mate])
 	var part := int(str(_opt["part"]).get_slice("/", 0))
 	var parts := int(str(_opt["part"]).get_slice("/", 1))
-	MatchSetup.test_match_seconds = 100000.0
+	MatchSetup.test_match_seconds = 300.0 if _opt.has("tell") else 100000.0
 	MatchSetup.test_seed = 4
 	var game: Node = MATCH_SCENE.instantiate()
 	add_child(game)
@@ -236,7 +243,9 @@ func _play(game: Node, moment: Dictionary, n: int, mate_i: int) -> void:
 		var before := ctx.ball.position
 		await get_tree().physics_frame
 		if _opt.has("film") and f >= press - 45:
-			await _shoot(game, f - press + 45)
+			if _opt.has("hud"):
+				_show_fingers(game._touch, finger, f, lifts)
+			await _shoot(game, f - press + 45, me)
 		if _opt.has("tell") and f % 6 == 0 and left >= 0:
 			var foe: Player = home.opponent.closest_outfield_to(ctx.ball.position)
 			print("  holder ", ctx.possession.holder.name if ctx.possession.holder != null else "none", " target ", ctx.possession.pass_target.name if ctx.possession.pass_target != null else "none", " kicks ", ctx.possession.kick_count, " state ", game.flow.state)
@@ -310,17 +319,59 @@ func _play(game: Node, moment: Dictionary, n: int, mate_i: int) -> void:
 	_rows.append(out)
 
 
-func _shoot(game: Node, n: int) -> void:
-	if n == 0:
+func _shoot(game: Node, n: int, me: Player) -> void:
+	if not _filming:
+		_filming = true
 		DirAccess.make_dir_recursive_absolute(str(_opt["film"]))
 		RenderingServer.render_loop_enabled = false
-		game._touch.visible = false
-		game._hud.visible = false
+		game._touch.visible = _opt.has("hud")
 		game._camera.apply_preset("normal")
+		# fov=22: nearer than in the game (32).
+		game._camera._view_fov = float(_opt.get("fov", game._camera._view_fov))
+		game._camera.fov = game._camera._view_fov
 		game._camera.snap_to(game.ctx.ball.position, game.ctx.court)
+		if _opt.has("near"):
+			_beside = Camera3D.new()
+			_beside.fov = 30.0
+			add_child(_beside)
+			_look = me.position
+			var turn: float = {"left": 90.0, "right": -90.0, "front": 12.0, "back": 170.0}[_opt["near"]]
+			_from = me.motion.facing.rotated(Vector3.UP, deg_to_rad(turn)) * float(_opt.get("away", 6.4)) + Vector3.UP * 1.5
+	if _beside != null:
+		_look = _look.lerp(me.position, 0.3)
+		_beside.look_at_from_position(_look + _from, _look + Vector3.UP * 0.85, Vector3.UP)
 	await get_tree().process_frame
+	if _beside != null:
+		_beside.make_current()
+		game._hud.visible = false
+		for p: Player in game.ctx.all_players:
+			p.visible = p == me
 	RenderingServer.force_draw(false)
 	get_viewport().get_texture().get_image().save_jpg("%s/%04d.jpg" % [_opt["film"], n], 0.93)
+
+
+## The buttons and the stick as his fingers hold them (to be seen: `finger` plays them).
+func _show_fingers(touch: TouchControls, finger: Finger, f: int, lifts: int) -> void:
+	var stick: FloatingStick = touch._joystick
+	if stick.finger < 0:
+		stick.begin(1, stick.rest_position, 0.0)
+	stick.drag(stick._base + Vector2(finger.way.x, finger.way.z) * stick.radius * 0.95)
+	if finger.way == Vector3.ZERO:
+		stick.cancel()
+	var row := [stick.knob().x, stick.knob().y, -1.0, -1.0] if stick.finger >= 0 else [-1.0, -1.0, -1.0, -1.0]
+	var button: ActionButton = touch._buttons["through" if str(_opt["what"]) == "through" else "pass"]
+	if finger.button.is_empty():
+		button.release()
+	else:
+		if not button.is_held():
+			button.press(5, button.center)
+		if finger.slides:
+			var held := float(_opt["held"]) * 60.0
+			button.drag(button.center + Vector2(-button.radius * 0.95 * smoothstep(0.25, 0.85, 1.0 - (lifts - f) / held), 0.0))
+		row[2] = button._finger_pos.x
+		row[3] = button._finger_pos.y
+	_fingers.append(row)
+	FileAccess.open(str(_opt["film"]) + "/fingers.json", FileAccess.WRITE).store_string(JSON.stringify(_fingers))
 
 
 ## What the game itself expects of that ball (0: as in ThroughLane.clear, where the version has it): the margin, and how long it goes.

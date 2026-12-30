@@ -16,7 +16,7 @@ The file name (without `.json`) is the player id, for example `teo_varmanetti`.
 | `positions` | Natural positions, best first: `GK`, `DEF`, `MID`, `WING`, `ATT`. |
 | `playstyle` | One of the ids in `data/config/ratings.json` → `playstyles`. |
 | `skill_moves` | 1–5 stars (used by skill moves in Phase 6). |
-| `special_skills` | Ids from `ratings.json` → `special_skills` (`flip_flap`, `rainbow`, `nutmeg`, `rabona`, `first_time_shot`, `roulette`, `heel_flick`). |
+| `special_skills` | Ids from `ratings.json` → `special_skills` (`flip_flap`, `rainbow`, `nutmeg`, `rabona`, `first_time_shot`, `roulette`, `heel_flick`, `long_pass`, `directed_touch`, `playmaker_pass`). |
 | `look` | `skin` and `hair` colors (`#rrggbb`), `hair_style`: `bald`, `buzz`, `short`, `afro`, `long`, `mohawk` (shapes in `data/config/body.json`). Boot colors are picked from a palette by player id. |
 | `attributes` | The 25 attributes below, 0–99. |
 
