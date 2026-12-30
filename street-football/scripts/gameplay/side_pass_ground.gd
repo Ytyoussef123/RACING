@@ -11,6 +11,8 @@ var start: Vector3 = Vector3.ZERO
 ## How many seconds after the ball his standing foot leaves the ground.
 var leaves: float = 0.5
 var fits: bool = true
+## An expert plays it at a sprint too: his foot goes as fast as that needs, and stands as long as he takes to pass it (PassStep).
+var sprints: bool = false
 
 
 ## `ball` and `body`: where the ball and he will be at the strike (flat); `speed`: how he goes (flat).
@@ -25,8 +27,18 @@ func plan(ball: Vector3, body: Vector3, speed: Vector3, way: Vector3, across: fl
 	leaves = SidePass._n("stand_most", 0.5)
 	if pace > 0.05:
 		leaves = clampf((goes.dot(speed / pace) + SidePass._n("behind_him", 0.42)) / pace, 0.0, leaves)
-	fits = moves(pace) <= 0.0 or need.distance_to(goes) <= SidePass._n("leg_reaches", 0.2) and leaves >= SidePass._n("stand_least", 0.1) \
+	fits = moves(pace) <= 0.0 or need.distance_to(goes) <= SidePass._n("leg_reaches", 0.2) and leaves >= stands_least(pace) \
 		and need.dot(speed.normalized()) >= -SidePass._n("goes_back", 0.12)
+
+
+## How many seconds after the ball that foot stands at least, and how fast (m/s) it may have to go to be there.
+func stands_least(pace: float) -> float:
+	var least := SidePass._n("stand_least", 0.1)
+	return minf(least, SidePass._n("sprint_passes", 0.36) / maxf(0.1, pace)) if sprints else least
+
+
+func steps_most(pace: float) -> float:
+	return SidePass._n("foot_most", 7.5) + (maxf(0.0, pace - SidePass._n("sprint_from", 2.5)) * SidePass._n("sprint_foot", 2.2) if sprints else 0.0)
 
 
 ## The place of his standing foot (world, flat).

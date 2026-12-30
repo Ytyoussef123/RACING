@@ -34,9 +34,9 @@ static func asked(player: Player, ctx: MatchContext, kicks: bool) -> Dictionary:
 	return {"way": ball.normalized(), "pace": ball.length()}
 
 
-## He goes slowly enough for one of these.
+## He goes slowly enough for one of these. An expert plays them faster too (PassStep).
 static func may(player: Player) -> bool:
-	return Steering.flat(player.motion.velocity).length() <= _n("speed_most", 2.2)
+	return Steering.flat(player.motion.velocity).length() <= (_n("speed_most", 2.2) if not ExpertPass.expert(player) else float(Config.get_value("player", "expert_step_speed", 5.0)))
 
 
 ## Whether a ground pass along `way` is one of these. `pace`: how fast the ball will leave (m/s, below 0: not known, a ball
@@ -48,7 +48,7 @@ static func plays(player: Player, way: Vector3, pace: float, lead: float) -> boo
 	var aside := absf(rad_to_deg(_turn(player.motion.facing, way)))
 	if aside > _n("behind_most", 140.0) and Steering.flat(player.motion.velocity).length() > _n("goes_all", 1.0):
 		return false
-	return pace >= _n("strong_from", 14.0) or aside >= _n("aside_from", 15.0)
+	return pace >= _n("strong_from", 14.0) or aside >= _n("aside_from", 15.0) or ExpertPass.expert(player)
 
 
 ## The foot (+1 right, -1 left) that sends it across his body: his good one, the other one for a ball that goes more than

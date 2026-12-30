@@ -13,11 +13,14 @@ var _waited: float = 0.0
 var _wing: bool = false
 ## The swing in progress is one of the user's chips on the run (ChipPass).
 var _chip: bool = false
+## The last step of an expert's ground pass in progress (PassStep.choose), {} for another kick.
+var _step: Dictionary = {}
 
 
 func cancel() -> void:
 	_left = -1.0
 	_waited = 0.0
+	_step = {}
 
 
 func active() -> bool:
@@ -36,6 +39,11 @@ func ready(player: Player, ctx: MatchContext, action: String, way: Vector3, delt
 				ctx.ball.velocity.z = rolls.z
 			if _wing and RunOn.running(player) and ctx.possession.holder == player:
 				var rolls := WingCross.ball_speed(Steering.flat(ctx.ball.position - player.position), Steering.flat(ctx.ball.velocity),
+					Steering.flat(player.motion.velocity), _left, delta)
+				ctx.ball.velocity.x = rolls.x
+				ctx.ball.velocity.z = rolls.z
+			if not _step.is_empty() and ctx.possession.holder == player:
+				var rolls := PassStep.ball_speed(_step["meets"], Steering.flat(ctx.ball.position - player.position), Steering.flat(ctx.ball.velocity),
 					Steering.flat(player.motion.velocity), _left, delta)
 				ctx.ball.velocity.x = rolls.x
 				ctx.ball.velocity.z = rolls.z
@@ -82,7 +90,13 @@ func ready(player: Player, ctx: MatchContext, action: String, way: Vector3, delt
 	if _wing:
 		# The ball leaves on a whole step of the game, and his look is one step ahead: the foot is there at that very picture.
 		seconds = (ceilf(seconds / delta) + 1.0) * delta
-	player.animate_kick(action, player.flat_distance_to(ctx.ball.position), seconds, way, SidePass.asked(player, ctx, true) if action == "pass" else {})
+	var asked := SidePass.asked(player, ctx, true) if action == "pass" else {}
+	_step = PassStep.choose(player, asked, ctx) if ExpertPass.expert(player) else {}
+	if not _step.is_empty():
+		seconds = float(_step["lead"])
+		_left = HardShot.on_step(SidePass.CLIP, seconds) - 0.001
+		asked.merge(_step)
+	player.animate_kick(action, player.flat_distance_to(ctx.ball.position), seconds, way, asked)
 	player.swings_long(long)
 	return false
 

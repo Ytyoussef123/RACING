@@ -258,9 +258,14 @@ func update(delta: float, speed: float, forward: float, sideways: float, facing:
 		_a.keeper, _a.windup, _a.windup_amount, _a.lead)
 
 
-func can_stand(way: Vector3, degrees: float, foot: float, seconds: float, place: Vector3, velocity: Vector3) -> bool:
+func can_stand(way: Vector3, degrees: float, foot: float, seconds: float, place: Vector3, velocity: Vector3, met: Vector3) -> bool:
 	_stance.size = _model.size_for(SidePass.CLIP)
-	return _stance.can_stand(_a.ball_at + _a.ball_speed * seconds, place + velocity * seconds, velocity, way, degrees, foot, seconds)
+	var body := place + velocity * seconds
+	return _stance.can_stand(_a.ball_at + _a.ball_speed * seconds if met == Vector3.INF else body + met, body, velocity, way, degrees, foot, seconds, met != Vector3.INF)
+
+
+func swings_back(foot: float, seconds: float, place: Vector3, facing: Vector3) -> float:
+	return _stance.swings_back(foot, seconds, place, facing)
 
 
 ## A ball on his chest: his feet stay where they are in the recording, so his hips go back and to the side over them as they

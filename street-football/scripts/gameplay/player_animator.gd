@@ -89,6 +89,10 @@ var long_swing: bool = false
 var kick_way: Vector3 = Vector3.ZERO
 ## One of the user's own passes (SidePass): how far across his body it goes (degrees).
 var across: float = 0.0
+## How fast its ball leaves (m/s), for the leg that goes only as far through as that needs (KickShape); INF: as in the file.
+var pace: float = INF
+## Where the ball will be from him when his foot meets it (flat), when he has it roll there (PassStep); INF: as it rolls now.
+var meets: Vector3 = Vector3.INF
 ## The same for the one he waits for while PASS is held: where it would go (ZERO: today's pass), and how far across.
 var held_way: Vector3 = Vector3.ZERO
 var held_across: float = 0.0
@@ -228,8 +232,13 @@ func new_body() -> bool:
 
 
 ## Whether he can stand upright over the foot beside the ball for one of the user's own passes, `seconds` from now (KickStance.can_stand).
-func can_stand(way: Vector3, degrees: float, foot: float, seconds: float, place: Vector3, velocity: Vector3) -> bool:
-	return _driver == null or _driver.can_stand(way, degrees, foot, seconds, place, velocity)
+## `met`: where the ball is from him then (INF: as it rolls now).
+func can_stand(way: Vector3, degrees: float, foot: float, seconds: float, place: Vector3, velocity: Vector3, met: Vector3 = Vector3.INF) -> bool:
+	return _driver == null or _driver.can_stand(way, degrees, foot, seconds, place, velocity, met)
+
+
+func swings_back(foot: float, seconds: float, place: Vector3, facing: Vector3) -> float:
+	return 0.0 if _driver == null else _driver.swings_back(foot, seconds, place, facing)
 
 
 ## `turning`: the ball is sent another way, with that foot whatever the stride.

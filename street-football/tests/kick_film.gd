@@ -86,6 +86,7 @@ var _press := 70
 var _near := 0.05
 var _ring := true
 var _man := ""
+var _him := ""
 var _away := 1.0
 ## What was played at the last contact: the movement, the foot, the speed of his run.
 var _shown_clip := ""
@@ -149,6 +150,9 @@ func _ready() -> void:
 			"man":
 				# man=man_0: with that man's body.
 				_man = parts[1]
+			"him":
+				# him=moussa_kandere: that player.
+				_him = parts[1]
 			"from":
 				_from = float(parts[1])
 			"to":
@@ -242,7 +246,7 @@ func _play(name: String, contact: int) -> int:
 	var a: Player = ctx.teams[0].outfield()[0]
 	for p in ctx.teams[0].outfield():
 		var body := p.model_scene().get_file().get_basename()
-		if BodyDress.is_photo(body) and (_man.is_empty() or body == _man):
+		if p.profile.id == _him or _him.is_empty() and BodyDress.is_photo(body) and (_man.is_empty() or body == _man):
 			a = p
 			break
 	DumpBones.dress(a)

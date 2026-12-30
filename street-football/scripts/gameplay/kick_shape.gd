@@ -8,7 +8,8 @@ extends RefCounted
 ## further up after it, below 0: less than recorded), out, out_other (degrees that leg and the
 ## other one stay out to their own side then, so that they do not cross; out_stand: the same standing), hold (seconds it stays up), arms (0..1), lean (degrees the chest goes back), fold ([degrees the
 ## chest opens as the leg goes back, degrees it folds over the hips after the ball, seconds when most, seconds when he is up again]),
-## bend (degrees the knee gives after the ball).
+## bend (degrees the knee gives after the ball). pass_expert: the ground passes of an expert (PassStep), high and bend whole for a ball of
+## soft_from m/s and nothing left of them from soft_to: his leg goes as far through as the ball needs.
 
 ## What is shown now: how open the arms are (0..1).
 var arms: float = 0.0
@@ -20,11 +21,15 @@ var _across: float = 0.0
 
 func update(delta: float, a: PlayerAnimator, limbs: LimbPlacer) -> void:
 	var shape: Dictionary = {}
+	var soft := 1.0
 	if a.lead > 0.0 and not a.action.is_empty():
 		var shapes: Dictionary = Config.get_value("animation", "kick_shapes", {})
 		shape = shapes.get(a.clip, {})
 		if a.long_swing:
 			shape = shapes.get("long_expert", shape)
+		if a.clip == SidePass.CLIP and a.pace < INF:
+			shape = shapes.get("pass_expert", shape)
+			soft = 1.0 - smoothstep(float(shape.get("soft_from", 9.0)), float(shape.get("soft_to", 15.0)), a.pace)
 	limbs.swing_thigh = 0.0
 	limbs.swing_knee = 0.0
 	limbs.swing_out = [0.0, 0.0]
@@ -42,10 +47,10 @@ func update(delta: float, a: PlayerAnimator, limbs: LimbPlacer) -> void:
 		# With no time to bring the leg far back, he strikes from nearer.
 		back *= clampf(a.lead / _kick_shape_full_lead, _kick_shape_least, 1.0)
 		var up := smoothstep(0.0, _kick_shape_rise, after) * (1.0 - smoothstep(hold, hold + _kick_shape_fall, after))
-		limbs.swing_thigh = deg_to_rad(float(shape.get("back", 0.0)) * back - float(shape.get("high", 0.0)) * up)
+		limbs.swing_thigh = deg_to_rad(float(shape.get("back", 0.0)) * back - float(shape.get("high", 0.0)) * up * soft)
 		# The leg is straight only for a moment: past the ball its knee gives, as he slows it down.
 		var gives := smoothstep(0.03, _kick_shape_gives, after) * (1.0 - smoothstep(hold, hold + _kick_shape_fall, after))
-		limbs.swing_knee = deg_to_rad(float(shape.get("knee", 0.0)) * back + float(shape.get("bend", 0.0)) * gives)
+		limbs.swing_knee = deg_to_rad(float(shape.get("knee", 0.0)) * back + float(shape.get("bend", 0.0)) * gives * soft)
 		if shape.has("out"):
 			var kicks := 0 if a.side < 0.0 else 1
 			var out := float(shape["out"])

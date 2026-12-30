@@ -129,7 +129,7 @@ func update(delta: float, a: PlayerAnimator, limbs: LimbPlacer, place: Vector3, 
 	limbs.stand_jumps = HardShot.is_one(a.action) and HardShot.jumping(a.clip, a.action_time - a.lead)
 	if own and a.action_time < a.lead or own_ready:
 		var wait := maxf(0.0, a.lead - a.action_time) if own else 0.0
-		ground.plan(_flat(a.ball_at + a.ball_speed * wait), _flat(place + velocity * wait), _flat(velocity), a.kick_way if own else a.held_way,
+		ground.plan(_flat(a.ball_at + a.ball_speed * wait if not own or a.meets == Vector3.INF or wait <= 0.0 else place + velocity * wait + a.meets), _flat(place + velocity * wait), _flat(velocity), a.kick_way if own else a.held_way,
 			a.across if own else a.held_across, a.side if own else a.windup_side, size)
 	_carry_hips(delta, a, limbs, place, facing, velocity)
 	if ready > 0.0 and not kicking and a.ball_known:
@@ -228,17 +228,24 @@ func update(delta: float, a: PlayerAnimator, limbs: LimbPlacer, place: Vector3, 
 
 
 ## Whether one of the user's own passes can be played upright: his body over the standing foot (SidePassGround), and that foot there in
-## time. `ball` and `body`: where they will be at the strike, `seconds` from now.
-func can_stand(ball: Vector3, body: Vector3, speed: Vector3, way: Vector3, across: float, side: float, seconds: float) -> bool:
+## time. `ball` and `body`: where they will be at the strike, `seconds` from now. `sprints`: SidePassGround.sprints.
+func can_stand(ball: Vector3, body: Vector3, speed: Vector3, way: Vector3, across: float, side: float, seconds: float, sprints: bool) -> bool:
 	var pace := _flat(speed).length()
 	if SidePassGround.moves(pace) <= 0.0:
 		return true
 	var there := SidePassGround.new()
+	there.sprints = sprints
 	there.plan(_flat(ball), _flat(body), _flat(speed), way, across, side, size)
 	var foot := 0 if side > 0.0 else 1
 	# How fast that foot would have to go, and how much faster than it goes now: in the wrong part of his stride it is not there.
 	var step := _flat(there.stand(way, across, side, size) - _feet[foot]) / maxf(0.01, seconds)
-	return there.fits and step.length() <= SidePass._n("foot_most", 7.5) and step.distance_to(_flat(_feet_speed[foot])) <= SidePass._n("foot_change", 9.0)
+	return there.fits and step.length() <= there.steps_most(pace) and step.distance_to(_flat(_feet_speed[foot])) <= SidePass._n("foot_change", 9.0)
+
+
+## How fast the foot that kicks would have to go, beside his body, to be behind him in time for one of those passes (m/s).
+func swings_back(side: float, seconds: float, place: Vector3, facing: Vector3) -> float:
+	var there := _flat(_feet[1 if side > 0.0 else 0] - place) + facing * SidePass._n("swings_from", 0.42)
+	return maxf(0.0, there.dot(facing)) / maxf(0.03, seconds - SidePass._n("whip", 0.1))
 
 
 ## Where the standing foot goes for a pass along `way`: beside the ball, as far as his leg reaches from `body`.

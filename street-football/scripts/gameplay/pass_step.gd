@@ -1,0 +1,61 @@
+class_name PassStep
+extends RefCounted
+## The last step of an expert's ground pass (ExpertPass): he plays every one of them with the user's own movement (SidePass),
+## upright over the foot beside the ball. Running, that foot is not always free: this looks for the soonest moment at which it
+## can be there, with one leg or the other, and the ball rolls to the place where the kicking foot meets it.
+## Numbers: data/config/player.json (expert_step_*).
+
+
+## The step for the pass `asked` (SidePass.asked): "foot" (+1 right), "across" (degrees), "lead" (s until the ball leaves) and
+## "meets" (where the ball is from him then, flat). {} when he cannot stand for it: today's pass plays.
+static func choose(player: Player, asked: Dictionary, ctx: MatchContext) -> Dictionary:
+	if asked.is_empty() or not player.has_movement(SidePass.CLIP):
+		return {}
+	var way: Vector3 = asked["way"]
+	var goes := Steering.flat(player.motion.velocity)
+	var gap := Steering.flat(ctx.ball.position - player.position)
+	var rolls := Steering.flat(ctx.ball.velocity)
+	var usual := player.pass_foot(way)
+	var size := player.pass_size()
+	var best := {}
+	var most := INF
+	for foot: float in ([usual, -usual] if goes.length() > SidePass._n("goes_all", 1.0) and player.handling.kick_foot == 0.0 else [usual]):
+		var across := SidePass.across(player.motion.facing, way, foot)
+		var faces := SidePass.yaw(way, across, foot)
+		# What his leg does not do his body has to turn: with the other foot no more than a little.
+		if foot != usual and absf(angle_difference(faces, atan2(player.motion.facing.x, player.motion.facing.z))) > deg_to_rad(_n("expert_step_other_turns", 12.0)):
+			continue
+		# There his hips are over the foot that stands, as in the user's file.
+		var wanted := SidePass.place("ball", across, foot, faces, size) - SidePass.hips(across, 0.0, foot, faces, size)
+		for lead: float in Config.get_value("player", "expert_step_leads", [0.12]):
+			var costs := lead + (_n("expert_step_other_foot", 0.05) if foot != usual else 0.0)
+			if costs >= most:
+				break
+			if not SidePass.plays(player, way, asked["pace"], lead):
+				continue
+			var meets := reached(wanted, gap, rolls - goes, lead)
+			if not player.stands_for(way, across, foot, lead, meets):
+				continue
+			# A leg that has just come forward needs time to go back first: from there it would jump to the ball.
+			costs += maxf(0.0, player.swings_back(foot, lead) - _n("expert_step_leg_free", 3.0)) * _n("expert_step_leg_cost", 0.012)
+			if costs < most:
+				most = costs
+				best = {"foot": foot, "across": across, "lead": lead, "meets": meets}
+	return best
+
+
+## Where the ball can be from him in `lead` seconds, as near as possible to `wanted`: slowed or taken along, never kicked there.
+static func reached(wanted: Vector3, gap: Vector3, speed: Vector3, lead: float) -> Vector3:
+	var free := gap + speed * lead
+	return free + (wanted - free).limit_length(0.5 * _n("expert_step_ball", 12.0) * lead * lead)
+
+
+## The ball's speed (flat) that brings it to `meets` from him in `left` seconds.
+static func ball_speed(meets: Vector3, gap: Vector3, ball: Vector3, him: Vector3, left: float, delta: float) -> Vector3:
+	if left < delta:
+		return ball
+	return ball + (him + (meets - gap) / left - ball).limit_length(_n("expert_step_ball", 12.0) * 1.5 * delta)
+
+
+static func _n(key: String, fallback: float) -> float:
+	return float(Config.get_value("player", key, fallback))

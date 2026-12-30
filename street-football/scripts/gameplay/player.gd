@@ -277,10 +277,13 @@ func animate_kick(action: String, reach: float, lead: float = 0.0, way: Vector3 
 		return
 	var foot := KickStance.foot(self, action, way)
 	var movement := CrossKick.movement(self, action, way)
+	_animator.meets = asked.get("meets", Vector3.INF)
 	if not asked.is_empty() and SidePass.plays(self, asked["way"], asked["pace"], lead) and _animator.model != null:
-		var side := _side_foot(asked["way"])
+		# An expert has chosen his foot and his moment already (PassStep).
+		var side: float = asked.get("foot", _side_foot(asked["way"]))
 		var across := SidePass.across(motion.facing, asked["way"], side)
-		if _animator.can_stand(asked["way"], across, side, lead, position, motion.velocity):
+		if asked.has("meets") or _animator.can_stand(asked["way"], across, side, lead, position, motion.velocity):
+			_animator.pace = asked["pace"] if ExpertPass.expert(self) else INF
 			way = asked["way"]
 			foot = side
 			movement = SidePass.CLIP
@@ -311,6 +314,25 @@ func _side_foot(way: Vector3) -> float:
 	if handling.kick_foot != 0.0:
 		return signf(handling.kick_foot)
 	return SidePass.foot(motion.facing, way, -1.0 if preferred_foot == "left" else 1.0, _animator.windup_side if _animator.held_way != Vector3.ZERO else 0.0)
+
+
+## PassStep: the foot he would play that ground pass with, his size beside the skeleton of the movement, and whether he can stand upright
+## for it in `lead` seconds, the ball at `meets` from him then.
+func pass_foot(way: Vector3) -> float:
+	return _side_foot(way)
+
+
+func pass_size() -> float:
+	return _animator.model.size_for(SidePass.CLIP)
+
+
+func stands_for(way: Vector3, across: float, foot: float, lead: float, meets: Vector3) -> bool:
+	return _animator.can_stand(way, across, foot, lead, position, motion.velocity, meets)
+
+
+## How fast (m/s, beside his body) the leg that kicks would have to go back to swing for a ball that leaves in `lead` seconds.
+func swings_back(foot: float, lead: float) -> float:
+	return _animator.swings_back(foot, lead, position, motion.facing)
 
 
 ## Seconds his last step takes before a hard shot (HardShot) or a cross from the wing (WingCross), from the stride he is in.
