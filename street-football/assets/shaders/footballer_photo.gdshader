@@ -85,7 +85,7 @@ void fragment() {
 	float most = max(photo.r, max(photo.g, photo.b));
 	// Black cloth and black hair are never darker than this: the light finds their folds and curls.
 	float ink = 1.0 - smoothstep(0.09, 0.2, most);
-	color = mix(color, color * 0.3 + own_black * (UV2.y < -0.05 ? vec3(1.0, 0.92, 0.86) : vec3(0.95, 0.97, 1.08)), ink);
+	color = mix(color, color * 0.3 + own_black * (UV2.y < -0.05 ? vec3(1.0, 0.92, 0.86) : vec3(0.985, 0.98, 1.025)), ink);
 	// White cloth and white shoes keep their folds in the sun.
 	color *= min(1.0, mix(1.0, own_white, max(worn, float(region == 8))) / max(0.001, max(color.r, max(color.g, color.b))));
 	// How rough he is there, from his model file: the light on the curls, the skin, the chain.

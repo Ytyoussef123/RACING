@@ -342,7 +342,7 @@ void fragment() {
 		NORMAL = cloth_folded(NORMAL, VERTEX, 1.0, high);
 		float most = max(color.r, max(color.g, color.b));
 		// Black cloth keeps a little light, or its folds are one flat black shape.
-		color += cloth_black * (1.0 - smoothstep(0.02, 0.14, most)) * vec3(0.95, 0.97, 1.05);
+		color += cloth_black * (1.0 - smoothstep(0.02, 0.14, most)) * vec3(0.985, 0.98, 1.025);
 		color *= fold_light(high, smoothstep(0.1, 0.7, most));
 		rough = 0.95;
 		shine = 0.0;
