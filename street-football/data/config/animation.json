@@ -244,6 +244,8 @@
 	"reach_strike_most": 0.6,
 	"reach_inside_through": 0.25,
 	"reach_inside_out": 0.16,
+	"reach_heel_gap": 0.18,
+	"reach_heel_height": 0.04,
 	"reach_inside_gap": 0.12,
 	"reach_inside_share": 0.45,
 	"reach_foot_near": 0.8,
@@ -295,6 +297,7 @@
 		"turn_hold": 0.35, "carry_most": [0.5, 0.5], "carry_rate": 30.0, "soon": 0.2, "there_share": 0.9, "carry_farthest": [0.5, 0.6], "there_before": 0.1, "leg_reaches": 0.28, "goes_back": 0.12,
 		"stand_most": 0.5, "stand_least": 0.1, "behind_him": 0.42, "catch_up": 0.45, "foot_change": 9.0, "sprint_from": 2.5, "sprint_foot": 2.2, "sprint_passes": 0.36, "foot_most": 7.5,
 		"goes_from": 0.3, "goes_all": 1.0, "legs_out": [-0.02, 0.2], "chest_out": [0.03, 0.35], "stride_after": 0.06,
+		"heel": {"ball": [-0.05, 0.48], "stand": [0.148, 0.394], "stand_degrees": 6, "foot_turns": 25.0},
 		"ways": [
 			{"degrees": 1.0, "ball": [0.032, 0.493], "stand": [0.210, 0.359], "stand_degrees": 5},
 			{"degrees": 19.7, "ball": [-0.003, 0.472], "stand": [0.165, 0.329], "stand_degrees": 21},

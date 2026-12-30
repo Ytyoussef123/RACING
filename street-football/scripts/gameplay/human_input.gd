@@ -7,7 +7,8 @@ extends RefCounted
 ## In our own half SHOOT is CLEAR, also for a ball nobody has (HumanControl.clears).
 ## PASS, THROUGH and CLEAR (SHOOT in our own half) kick on release: a tap with the automatic
 ## power, a longer hold with the power bar's (BallHandling). PASS or THROUGH with the finger slid
-## up on the button: the ball goes in the air (lofted pass, lofted through ball). SHOOT with the
+## up on the button: the ball goes in the air (lofted pass, lofted through ball). PASS slid to a side: the
+## back-heel of a player who has it (BackHeel). SHOOT with the
 ## finger slid: up = chip, left or right = curled shot to the left or right post, down = low shot.
 ## Double-tap the joystick without the ball: shoulder charge. Flick it with the ball: skill move.
 ## SPRINT with the finger slid on the button (a fresh press: while sprinting, lift and press again),
@@ -18,7 +19,7 @@ extends RefCounted
 ## the ball = knock-on mode (until the stick is softened or released, or a pass / shot / skill).
 ## Without the ball, PRESS with the joystick moved sprints where it points; PRESS alone presses.
 ## Keyboard, same order: R, Space, E, Shift; WASD / arrows move; Q always switches; F shoulder;
-## C skill move in the direction held; Ctrl walk; K knock-on; T lofted pass, G lofted through ball;
+## C skill move in the direction held; Ctrl walk; K knock-on; T lofted pass, G lofted through ball; H back-heel;
 ## V chip, B curled shot, N low shot (hold for power).
 
 const SKILL_KEYS := {KEY_Z: "dodge_left", KEY_X: "dodge_right", KEY_Y: "roulette"}
@@ -66,7 +67,8 @@ func read(attacking: bool, clearing: bool = false) -> PlayerIntent:
 	var shoot_tap := _touch.consume_press("shoot") or space_tap or shot_keys.has(true)
 	var t_tap := _key_tapped(KEY_T)
 	var g_tap := _key_tapped(KEY_G)
-	var pass_tap := _touch.consume_press("pass") or e_tap or t_tap
+	var h_tap := _key_tapped(KEY_H)
+	var pass_tap := _touch.consume_press("pass") or e_tap or t_tap or h_tap
 	var through_tap := _touch.consume_press("through") or r_tap or g_tap
 	var sprint_tap := _touch.consume_press("sprint")
 	var sprint_move := _sprint_skill(sprint_tap)
@@ -76,7 +78,7 @@ func read(attacking: bool, clearing: bool = false) -> PlayerIntent:
 	var shoot_hold := _touch.is_held("shoot") or Input.is_physical_key_pressed(KEY_SPACE) \
 		or not _shot_key().is_empty()
 	var pass_hold := _touch.is_held("pass") or Input.is_physical_key_pressed(KEY_E) \
-		or Input.is_physical_key_pressed(KEY_T)
+		or Input.is_physical_key_pressed(KEY_T) or Input.is_physical_key_pressed(KEY_H)
 	var through_hold := _touch.is_held("through") or Input.is_physical_key_pressed(KEY_R) \
 		or Input.is_physical_key_pressed(KEY_G)
 	var sprint_hold := _touch.is_held("sprint") or Input.is_physical_key_pressed(KEY_SHIFT)
@@ -105,6 +107,7 @@ func read(attacking: bool, clearing: bool = false) -> PlayerIntent:
 			intent.through_held = intent.through_held and not _cancelled["through"]
 			intent.clear_held = intent.clear_held and not _cancelled["shoot"]
 		intent.pass_lofted = _slid_up("pass") or Input.is_physical_key_pressed(KEY_T)
+		intent.pass_heel = _slid_aside("pass") or Input.is_physical_key_pressed(KEY_H)
 		intent.through_lofted = _slid_up("through") or Input.is_physical_key_pressed(KEY_G)
 		intent.shot_type = _shot_key()
 		if intent.shot_type.is_empty() and _touch != null:
@@ -184,6 +187,11 @@ func _slid_down(button: String) -> bool:
 
 func _slid_up(button: String) -> bool:
 	return _touch != null and _touch.slide_direction(button).y < -0.7
+
+
+## To the left or to the right: between the slides up and down.
+func _slid_aside(button: String) -> bool:
+	return _touch != null and absf(_touch.slide_direction(button).x) > 0.72
 
 
 ## The shot type of a slide on SHOOT (screen axes): up = chip, down = low, left or right = curl,

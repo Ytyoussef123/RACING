@@ -29,6 +29,8 @@ var kick_cancel: bool = false
 ## the AI chose it). Its length comes from the power bar (or kick_power).
 var pass_lofted: bool = false
 var through_lofted: bool = false
+## With PASS, human only: the finger slid to a side of the button (BackHeel).
+var pass_heel: bool = false
 ## AI only: the power of this frame's PASS / THROUGH press, 0..1 (-1: automatic).
 var kick_power: float = -1.0
 ## Type of the shot (ShotTypes), from a slide on SHOOT or the AI: "" normal, "low" (slide down),

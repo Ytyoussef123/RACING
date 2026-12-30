@@ -36,7 +36,7 @@ var _shoulder_cooldown: float = 0.0
 var _skill_cooldown: float = 0.0
 ## The skill move asked by name (SPRINT slide) that waits, "" for a flick (`_queued_aim`).
 var _queued_move: String = ""
-## Kick waiting for the ball: "" (none), "pass", "through" or "shot".
+## Kick waiting for the ball: "" (none), "pass", "through", "heel" (BackHeel) or "shot".
 var _queued: String = ""
 var _queued_charge: float = 0.0
 var _queued_lofted: bool = false
@@ -96,7 +96,7 @@ var held_pass: Dictionary = {}
 
 ## His leg swings for a pass and the ball is close enough: he shortens his last steps (Player.move).
 func steps_in(player: Player) -> bool:
-	return _swing.active() and _queued in ["pass", "through"] and player.ball != null \
+	return _swing.active() and _queued in ["pass", "through", BackHeel.KIND] and player.ball != null \
 		and player.flat_distance_to(player.ball.position) < _cfg("kick_swing_slow_room", 0.75)
 
 
@@ -113,9 +113,11 @@ func has_queued_kick() -> bool:
 ## "lofted", "aim" and "mate" (the teammate the computer chose, or null). PassPreview shows it.
 func asked_pass(player: Player) -> Dictionary:
 	if held_kick.kind in ["pass", "through"]:
+		if held_kick.kind == "pass" and BackHeel.asked(player):
+			return {"kind": BackHeel.KIND, "power": Kicks.AUTO, "lofted": false, "aim": aim_direction(player, player.intent), "mate": null}
 		return {"kind": held_kick.kind, "power": held_kick.power(), "lofted": held_kick.lofted,
 			"aim": aim_direction(player, player.intent), "mate": null}
-	if _queued in ["pass", "through"]:
+	if _queued in ["pass", "through", BackHeel.KIND]:
 		return {"kind": _queued, "power": _queued_charge, "lofted": _queued_lofted, "aim": _queued_aim, "mate": _queued_mate}
 	return {}
 
@@ -206,7 +208,12 @@ func update(delta: float, player: Player, ctx: MatchContext) -> void:
 		_queued_move = intent.skill_move
 	var released := held_kick.update(intent, delta)
 	if not released.is_empty():
-		_queue(str(released["kind"]), float(released["power"]), aim, has_ball, bool(released["lofted"]))
+		var heel := BackHeel.plan(player, ctx) if released["kind"] == "pass" and BackHeel.asked(player) else {}
+		if heel.is_empty():
+			_queue(str(released["kind"]), float(released["power"]), aim, has_ball, bool(released["lofted"]))
+		else:
+			_queue(BackHeel.KIND, Kicks.AUTO, heel["way"], has_ball)
+			_queued_mate = heel["mate"]
 	if intent.shoulder_pressed and not has_ball:
 		if _shoulder_cooldown <= 0.0:
 			_shoulder_cooldown = _cfg("shoulder_cooldown", 1.0)
@@ -413,6 +420,8 @@ func _movement() -> String:
 
 
 func _kick_way(player: Player, ctx: MatchContext) -> Vector3:
+	if _queued == BackHeel.KIND:
+		return BackHeel.plan(player, ctx, _queued_mate)["way"]
 	if _queued_mate != null:
 		return _queued_aim
 	return KickSwing.way_for(_queued, _queued_aim, _queued_point, player, ctx)
@@ -435,6 +444,8 @@ func _play_queued(player: Player, ctx: MatchContext) -> void:
 				Kicks.lofted(self, player, ctx, _queued_aim, _queued_charge, true)
 			else:
 				Kicks.through_ball(self, player, ctx, _queued_aim, _queued_charge, _queued_mate)
+		BackHeel.KIND:
+			BackHeel.kick(self, player, ctx, _queued_mate)
 		"shot":
 			Kicks.shoot(self, player, ctx, _queued_point, _queued_charge, _queued_shot_type)
 		"clear":

@@ -278,12 +278,12 @@ func animate_kick(action: String, reach: float, lead: float = 0.0, way: Vector3 
 	var foot := KickStance.foot(self, action, way)
 	var movement := CrossKick.movement(self, action, way)
 	_animator.meets = asked.get("meets", Vector3.INF)
-	if not asked.is_empty() and SidePass.plays(self, asked["way"], asked["pace"], lead) and _animator.model != null:
+	if not asked.is_empty() and (asked.has("meets") or SidePass.plays(self, asked["way"], asked["pace"], lead)) and _animator.model != null:
 		# An expert has chosen his foot and his moment already (PassStep).
 		var side: float = asked.get("foot", _side_foot(asked["way"]))
-		var across := SidePass.across(motion.facing, asked["way"], side)
+		var across: float = asked.get("across", SidePass.across(motion.facing, asked["way"], side))
 		if asked.has("meets") or _animator.can_stand(asked["way"], across, side, lead, position, motion.velocity):
-			_animator.pace = asked["pace"] if ExpertPass.expert(self) else INF
+			_animator.pace = asked["pace"] if ExpertPass.expert(self) and not BackHeel.behind(across) else INF
 			way = asked["way"]
 			foot = side
 			movement = SidePass.CLIP

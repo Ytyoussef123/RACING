@@ -18,6 +18,9 @@ static func asked(player: Player, ctx: MatchContext, kicks: bool) -> Dictionary:
 	var pass_on := player.handling.asked_pass(player)
 	if pass_on.is_empty() or bool(pass_on["lofted"]) or player.ball_in_hands or not may(player):
 		return {}
+	if pass_on["kind"] == BackHeel.KIND:
+		var back := BackHeel.plan(player, ctx, pass_on["mate"]) if kicks else {}
+		return {} if back.is_empty() else {"way": back["way"], "pace": back["speed"], "heel": true}
 	var aim: Vector3 = pass_on["aim"]
 	var power: float = pass_on["power"]
 	var target: Player = pass_on["mate"] if pass_on["mate"] != null else PassTargeting.choose(player, aim, ctx)
@@ -75,6 +78,8 @@ static func yaw(way: Vector3, degrees: float, side: float) -> float:
 ## The two movements around that way and how much of the second: [first, second, share].
 static func between(degrees: float) -> Array:
 	var ways := _ways()
+	if BackHeel.behind(degrees):
+		return [ways.size(), ways.size(), 0.0]
 	for i in range(1, ways.size()):
 		if degrees <= float(ways[i]["degrees"]) or i == ways.size() - 1:
 			return [i - 1, i, clampf(inverse_lerp(float(ways[i - 1]["degrees"]), float(ways[i]["degrees"]), degrees), 0.0, 1.0)]
@@ -83,22 +88,21 @@ static func between(degrees: float) -> Array:
 
 ## The name of movement `i` of `kind` (CLIP or READY) in body.json.
 static func clip(kind: String, i: int) -> String:
-	return kind if i == 0 else "%s_%d" % [kind, i]
+	return BackHeel.CLIP if i == _ways().size() else kind if i == 0 else "%s_%d" % [kind, i]
 
 
 ## A place of that pass ("ball", "stand") from where he started, in the world but for where he stands: turned as his body faces, in his size.
 static func place(what: String, degrees: float, side: float, facing_yaw: float, size: float) -> Vector3:
 	var two := between(degrees)
-	var ways := _ways()
-	var a: Array = ways[two[0]][what]
-	var b: Array = ways[two[1]][what]
+	var a: Array = _way(two[0])[what]
+	var b: Array = _way(two[1])[what]
 	return _world(Vector2(a[0], a[1]).lerp(Vector2(b[0], b[1]), two[2]), side, facing_yaw, size)
 
 
 ## Where his standing foot points beside his body (radians, + to his left).
 static func stand_turn(degrees: float, side: float) -> float:
 	var two := between(degrees)
-	return deg_to_rad(lerpf(float(_ways()[two[0]]["stand_degrees"]), float(_ways()[two[1]]["stand_degrees"]), two[2])) * side
+	return deg_to_rad(lerpf(float(_way(two[0])["stand_degrees"]), float(_way(two[1])["stand_degrees"]), two[2])) * side
 
 
 ## How far his hips have gone from where he started, `since` seconds after the ball (below 0: before).
@@ -144,7 +148,7 @@ static var _paths: Dictionary = {}
 
 ## Reads them all, before the first pass of the match.
 static func know() -> void:
-	for i in range(_ways().size()):
+	for i in range(_ways().size() + 1):
 		_path(i, 0.0)
 
 
@@ -166,6 +170,15 @@ static func _path(i: int, since: float) -> Vector2:
 
 static func _ways() -> Array:
 	return (Config.get_value("animation", "side_pass", {}) as Dictionary)["ways"]
+
+
+## The numbers of the back-heel (BackHeel), the way after the last one.
+static func heel() -> Dictionary:
+	return (Config.get_value("animation", "side_pass", {}) as Dictionary)["heel"]
+
+
+static func _way(i: int) -> Dictionary:
+	return heel() if i == _ways().size() else _ways()[i]
 
 
 static func _n(key: String, fallback: float) -> float:

@@ -57,6 +57,10 @@ static func _plan(player: Player, ctx: MatchContext) -> Dictionary:
 	if bool(asked["lofted"]):
 		var flight := Kicks.lofted_plan(player, ctx, aim, power, through)
 		return _result(flight["target"], ctx.ball.position + flight["dir"] * float(flight["distance"]), true)
+	if asked["kind"] == BackHeel.KIND:
+		var back := BackHeel.plan(player, ctx, asked["mate"])
+		if not back.is_empty():
+			return _result(back["mate"], back["spot"], false)
 	var target := PassTargeting.choose(player, aim, ctx)
 	if target == null:
 		return _result(null, ctx.ball.position + aim * _n("open_length", 7.0), false)

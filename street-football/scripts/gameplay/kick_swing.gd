@@ -92,6 +92,13 @@ func ready(player: Player, ctx: MatchContext, action: String, way: Vector3, delt
 		seconds = (ceilf(seconds / delta) + 1.0) * delta
 	var asked := SidePass.asked(player, ctx, true) if action == "pass" else {}
 	_step = PassStep.choose(player, asked, ctx) if ExpertPass.expert(player) else {}
+	if _step.is_empty() and asked.has("heel"):
+		if _waited < PassStep.heel_waits():
+			# Not with the ball or his feet as they are: in a moment.
+			_waited += delta
+			_left = -1.0
+			return false
+		_step = PassStep.choose(player, asked, ctx, true)
 	if not _step.is_empty():
 		seconds = float(_step["lead"])
 		_left = HardShot.on_step(SidePass.CLIP, seconds) - 0.001
@@ -110,6 +117,8 @@ static func seconds_for(action: String) -> float:
 ## the shot's type.
 static func action_for(kind: String, lofted: bool, power: float, shot_type: String) -> String:
 	match kind:
+		BackHeel.KIND:
+			return "pass"
 		"pass", "through":
 			return "pass_long" if lofted else "pass"
 		"clear":

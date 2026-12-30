@@ -442,6 +442,7 @@ func _reach_for_ball() -> void:
 			* (smoothstep(-0.12, -0.02, past) if past < 0.0 else 1.0 - smoothstep(0.1, 0.35, past))
 	limbs.foot_under = _a.action == "receive_air"
 	limbs.foot_inside = _a.kick_way if _a.action in ["pass", "pass_long", "cross_wing", "tackle_stand"] else Vector3.ZERO
+	limbs.foot_heel = _a.kick_way if _a.clip == SidePass.CLIP and _a.action == "pass" and BackHeel.behind(_a.across) else Vector3.ZERO
 	if _a.action == "receive":
 		# The inside of the foot faces the ball that comes; it keeps that when the ball is dead.
 		if _a.action_time <= _a.lead and _a.ball_speed.length() > 1.0:
@@ -463,6 +464,7 @@ func _reach_for_ball() -> void:
 	if touch_again:
 		limbs.foot_under = false
 		limbs.foot_inside = Vector3.ZERO
+		limbs.foot_heel = Vector3.ZERO
 	if not _a.action.is_empty() and _a.action != ChestTouch.ACTION and not touch_again and (_a.lead > 0.0 or _a.action == "tackle_stand"):
 		contact = _a.lead if _a.lead > 0.0 else _a.action_duration * 0.4
 		time = _a.action_time

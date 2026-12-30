@@ -28,7 +28,8 @@ static func velocity(passer: Player, target: Player, ctx: MatchContext, speed: f
 
 ## His short pass: "spot" where the ball meets `target`, "speed" it leaves with, "margin" (s by which the best placed opponent
 ## comes too late).
-static func to_feet(target: Player, ctx: MatchContext, speed: float = -1.0) -> Dictionary:
+## `heel`: played with the heel (BackHeel), not as hard.
+static func to_feet(target: Player, ctx: MatchContext, speed: float = -1.0, heel: bool = false) -> Dictionary:
 	var ball := ctx.ball
 	var from := Steering.flat(ball.position)
 	var run := Steering.flat(target.motion.velocity)
@@ -38,19 +39,19 @@ static func to_feet(target: Player, ctx: MatchContext, speed: float = -1.0) -> D
 	var best := {"spot": Steering.flat(target.position), "speed": _n("pass_speed_min", 9.0), "margin": -9.0}
 	var most := -INF
 	for gap: float in Config.get_value("player", "expert_gaps_run" if runs else "expert_gaps_stand", [0.0]):
-		for arrives: float in ([_n("expert_arrive", 7.5)] if speed >= 0.0 else Config.get_value("player", "expert_arrives", [8.0])):
-			var spot := _meeting(from, target, run, ahead * gap, ctx, speed, arrives)
+		for arrives: float in ([_n("expert_arrive", 7.5)] if speed >= 0.0 else Config.get_value("player", "heel_arrives" if heel else "expert_arrives", [8.0])):
+			var spot := _meeting(from, target, run, ahead * gap, ctx, speed, arrives, heel)
 			var to := spot - from
 			var far := to.length()
 			if far < 0.1:
 				continue
-			var leaves := speed if speed >= 0.0 else _to_arrive(ball, far, arrives)
-			var rolls := ThroughLane.clear(from, to / far, far, leaves, target.team, ball, 0.0, 0.0, -INF, _n("expert_first", 0.8)) if target.team.opponent != null else [INF]
+			var leaves := speed if speed >= 0.0 else _to_arrive(ball, far, arrives, heel)
+			var rolls := ThroughLane.clear(from, to / far, far, leaves, target.team, ball, 0.0, 0.0, -INF, _n("heel_first", 0.2) if heel else _n("expert_first", 0.8)) if target.team.opponent != null else [INF]
 			# It would stop on the way: only if there is nothing else.
 			var margin := -9.0 if rolls.is_empty() else float(rolls[0])
 			var score := minf(margin, _n("expert_margin_cap", 0.3)) * _n("expert_margin_weight", 6.0) \
 				- absf(gap - _n("expert_gap", 0.45) * float(runs)) * _n("expert_gap_cost", 0.5) \
-				- (arrives - _n("expert_arrive", 7.5)) * _n("expert_arrive_cost", 0.12)
+				- maxf(0.0, arrives - _n("expert_arrive", 7.5)) * _n("expert_arrive_cost", 0.12)
 			if score > most:
 				most = score
 				best = {"spot": spot, "speed": leaves, "margin": margin}
@@ -100,11 +101,11 @@ static func _judged(from: Vector3, spot: Vector3, runner: Player, ctx: MatchCont
 
 
 ## Where the ball meets him: in his run, `beside` that; on the pitch.
-static func _meeting(from: Vector3, target: Player, run: Vector3, beside: Vector3, ctx: MatchContext, speed: float, arrives: float) -> Vector3:
+static func _meeting(from: Vector3, target: Player, run: Vector3, beside: Vector3, ctx: MatchContext, speed: float, arrives: float, heel: bool) -> Vector3:
 	var spot := Steering.flat(target.position) + beside
 	for i in range(3):
 		var far := from.distance_to(spot)
-		var leaves := speed if speed >= 0.0 else _to_arrive(ctx.ball, far, arrives)
+		var leaves := speed if speed >= 0.0 else _to_arrive(ctx.ball, far, arrives, heel)
 		var ends := maxf(1.0, ctx.ball.speed_after(leaves, far))
 		spot = Steering.flat(target.position) + run * (2.0 * far / (leaves + ends)) + beside
 	var long := ctx.court.half_length - _n("expert_wall_room", 0.6)
@@ -113,7 +114,9 @@ static func _meeting(from: Vector3, target: Player, run: Vector3, beside: Vector
 
 
 ## The speed that leaves a ball `arrives` m/s after `far` m on the ground, within what he can kick.
-static func _to_arrive(ball: BallPhysics, far: float, arrives: float) -> float:
+static func _to_arrive(ball: BallPhysics, far: float, arrives: float, heel: bool) -> float:
+	if heel:
+		return clampf(ball.speed_to_arrive(far, arrives), _n("heel_speed_min", 6.5), _n("heel_speed_max", 13.0))
 	return clampf(ball.speed_to_arrive(far, arrives), _n("pass_speed_min", 9.0), _n("pass_speed_max", 24.0))
 
 

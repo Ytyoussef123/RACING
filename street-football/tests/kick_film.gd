@@ -216,6 +216,10 @@ func _case(name: String) -> Dictionary:
 			setup["far"] = 4.0
 		elif word == "through":
 			setup["kind"] = "through"
+		elif word == "heel":
+			# To somebody behind him (to_180_run0.7_heel).
+			setup["heel"] = true
+			setup["far"] = 4.0
 		elif word == "pc":
 			setup["pc"] = true
 			setup["hold"] = 1
@@ -309,6 +313,9 @@ func _play(name: String, contact: int) -> int:
 				a.intent.pass_held = held and not setup.has("pc")
 				a.intent.pass_pressed = held and setup.has("pc")
 				a.intent.pass_lofted = setup.has("lofted")
+				if setup.has("heel"):
+					a.intent.pass_heel = i >= _press and i <= _press + int(setup.get("hold", 0))
+					a.intent.aim = Vector3.ZERO
 			"through":
 				a.intent.through_held = held
 				a.intent.through_lofted = setup.has("lofted")

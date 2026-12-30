@@ -49,6 +49,8 @@ var swing_out: Array[float] = [0.0, 0.0]
 var lean_back: float = 0.0
 ## The way the ball is sent when the inside of the foot plays it (flat), or zero: the toe or the top plays it.
 var foot_inside: Vector3 = Vector3.ZERO
+## He plays it with his heel, that way (flat); ZERO: he does not (BackHeel).
+var foot_heel: Vector3 = Vector3.ZERO
 ## Radians the kicking leg is turned out from the hip, so that the inside of the foot meets the ball.
 var foot_open: float = 0.0
 ## The sole is on top of the ball.
@@ -526,6 +528,9 @@ func _ankle_at_ball(to_world: Transform3D, toe_from_ankle: Vector3, unit: float)
 		var below := foot_goal - Vector3(way.x, 0.0, way.z) * _reach_under_share
 		below.y = maxf(foot_goal.y - _reach_under_drop, _ankle_rest * unit)
 		return below
+	if foot_heel != Vector3.ZERO:
+		# On the other side of the ball, the heel at its middle.
+		return foot_goal - foot_heel * _reach_heel_gap + Vector3.UP * (_reach_heel_height * unit - foot_goal.y + _ankle_rest * unit)
 	if foot_inside != Vector3.ZERO:
 		# The middle of the foot, square behind the ball.
 		var square := foot_goal - foot_inside * lerpf(_reach_inside_gap, _pivot_inside_gap, pivots) - way * _reach_inside_share
@@ -566,6 +571,8 @@ var _plant_underreach: float = _n("plant_underreach", 0.4)
 var _reach_ball_gap: float = _n("reach_ball_gap", 0.12)
 var _reach_foot_share: float = _n("reach_foot_share", 0.75)
 var _reach_hands_gap: float = _n("reach_hands_gap", 0.13)
+var _reach_heel_gap: float = _n("reach_heel_gap", 0.18)
+var _reach_heel_height: float = _n("reach_heel_height", 0.04)
 var _reach_inside_gap: float = _n("reach_inside_gap", 0.15)
 var _reach_inside_share: float = _n("reach_inside_share", 0.45)
 var _reach_near_enough: float = _n("reach_near_enough", 0.6)
