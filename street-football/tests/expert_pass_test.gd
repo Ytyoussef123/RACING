@@ -14,6 +14,8 @@ const STANDING: Array[String] = ["to_0_soft", "to_40", "to_-40_soft"]
 ## the farthest his foot may be from the ball (m).
 const LINE_MOST := 5.0
 const BACK_MOST := 17.0
+## The same for his upper back when he runs (his file: 46 to 49).
+const CHEST_MOST := 38.0
 const FRAMES_MOST := 32
 const MISS_MOST := 0.09
 ## A soft ball: his foot stays below that afterwards (m).
@@ -164,12 +166,16 @@ func _movement(name: String, press: int) -> void:
 	var kicks := "Right" if stands == "Left" else "Left"
 	var line := -90.0
 	var back := -90.0
+	var chest := -90.0
 	for r: Dictionary in _rows:
 		if int(r["frame"]) >= 0 and int(r["frame"]) <= 6:
 			var foot := (_at(r, stands + "Foot") + _at(r, stands + "ToeBase")) * 0.5
 			line = maxf(line, _leans(Vector3(foot.x, 0.0, foot.z), _at(r, "Neck")))
 			back = maxf(back, _leans(_at(r, "Hips"), _at(r, "Neck")))
+			chest = maxf(chest, _leans(_at(r, "Spine2"), _at(r, "Neck")))
 	_test(what + "_upright_over_his_foot", line <= LINE_MOST and back <= BACK_MOST, "foot to neck %.1f, hips to neck %.1f degrees" % [line, back])
+	if name in MOVING:
+		_test(what + "_his_chest_is_open", chest <= CHEST_MOST, "upper back %.1f degrees" % chest)
 	var ball := Vector3(hit["ball"][0], hit["ball"][1], hit["ball"][2])
 	var miss := minf(_at(hit, kicks + "Foot").distance_to(ball), _at(hit, kicks + "ToeBase").distance_to(ball)) - 0.11
 	_test(what + "_his_foot_is_at_the_ball", miss <= MISS_MOST, "%.2f m" % miss)
