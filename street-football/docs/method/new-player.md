@@ -63,6 +63,10 @@ jewels stay. Only the sign of a real brand and stains are removed.
    standing), and his name in `FIVE` of `tests/back_joints_test.gd`.
    Then `body_places.py` (no argument): where a teammate's hands lie on him after a goal
    (`data/config/places.json`); again whenever his shape or his bones change.
+   Then his shoulders, the very last step on a body, light and full: `shoulders.py` (its header has the three lines). `settle` needs
+   his poses with the arms everywhere (`tests/move_film.tscn` and the goal celebrations of `tests/close_film.tscn`, `dump=`), about
+   3 minutes; `measure` writes his numbers in `data/config/shoulders.json`; `fit` each body, under a minute. Then `tests/shoulders_test`.
+   When his body is made again: from the body without these bones, all of this once more.
    Then his clothes: `cloth_trims.py N` (if his file has thin lines on the cloth: add them to `LINES`, read on a chart of the
    cloth laid flat) and `cloth_look.py N` (what is cloth, its folds, how it hangs; it writes the full and the light body, so
    run it after `real_player/make.sh` when he has a full model). Both on the bodies and pictures as the steps before left them.
@@ -107,6 +111,10 @@ jewels stay. Only the sign of a real brand and stains are removed.
 | The tool says "an arm still holds to the shirt" | The cut failed on a rough surface | Try another `ease` for him (`limbs=.75` worked twice) |
 | "They have lost their body" (0.9.15) | A tube of cloth, narrow shoulders, short legs, joints like rubber, and pure black cloth that hides the shape | `Athlete` (with the user's yes), elbows and knees that bend in one place (`Rig.bend`), black shown as dark grey (`own_black`, `cloth_fill`, `shade_fill`) |
 | Low shoulders, round back, bent knees, head back | Slope of the shoulders meant for the old bodies; the recorded posture is round | `posture.gd` (`posture_*` in `animation.json`) and the photo men's own shoulder values in `body.json` |
+| Arms up, the shoulder folds in one point and the sleeve is a stiff tube | The skin had the chest and the arm only to follow | Three helper bones a side (`shoulders.py`): soft flesh shows where the skin wants to go, the bones follow it |
+| New bones, and the legs of another body fly up | `ClipBlender` keeps one list of bone numbers for all bodies | New bones last, under the hips |
+| New bones move, but the wrong way | The skeleton rests with level arms, his file has them down | Start from the skin's own pose (`Skin.get_bind_pose`), not from the bones' rest |
+| Creases on the shirt where the bones that hold it change | Four bones a point at most: the fifth was cut off, and what the chest lost went to the arm | Each family of bones keeps its share (`few` in `shoulder_shares.py`), and shares are evened in space, not along the skin |
 | Bits of arm painted on the shirt | Two triangles share the same pixels | The line "pixels of two triangles" must be about 0 |
 | Another player gets his body when the formation changes | Body given by role | Body given by player id (`home_men`) |
 | His face in the menu is not his face in the match | Old menu pictures | Make the menu pictures again (step 12) |

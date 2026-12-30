@@ -41,6 +41,8 @@ var _wing: WingCross = WingCross.new()
 var _joints: JointHelpers = null
 ## The five joints of a back whose skin does not follow the three of the movements; null for a body without them.
 var _five: BackJoints = null
+## The top, the front and the back of each shoulder; null for a body whose shoulders follow the chest and the arm alone.
+var _shoulders: ShoulderJoints = null
 var _hands: SoftHands = null
 var _limits: JointLimits = null
 var _around: HandsApart = null
@@ -205,6 +207,9 @@ func build(parent: Node3D, height: float, human: String = "", first_step: float 
 	_model.position = Vector3(0.0, -low * skeleton_scale * factor + float(_cfg("human_foot_height" if is_human else "model_foot_height", 0.03)), 0.0)
 	_unit = maxf(0.0001, skeleton_scale * factor)
 	_collect_meshes(_model)
+	_shoulders = ShoulderJoints.new()
+	if _meshes.is_empty() or not _shoulders.setup(_blender, worn, _meshes[0].skin, _five):
+		_shoulders = null
 	if is_human:
 		dress = BodyDress.new()
 		dress.wear(_meshes, human)
@@ -276,6 +281,8 @@ func hand(side: float) -> Vector3:
 func rejoin() -> void:
 	if _joints != null:
 		_joints.finish()
+	if _shoulders != null:
+		_shoulders.finish()
 
 
 ## How high the bottom of his neck is (world), as he was last drawn.
@@ -743,6 +750,8 @@ func _place_limbs(delta: float) -> void:
 		_joints.finish()
 	if _five != null:
 		_five.finish()
+	if _shoulders != null:
+		_shoulders.finish()
 
 
 ## The jointed body's pose (RigPose): each joint angle turns the matching bone from its T-pose.
