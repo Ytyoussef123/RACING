@@ -4,14 +4,11 @@ shader_type spatial;
 // clothes, boot soles; hair: 0 thick .. 1 skin; skin: 1 on the head), b ambient shade, a how far ahead of the middle of the body (0.5 + 2 x meters).
 render_mode cull_disabled, diffuse_burley, specular_schlick_ggx;
 
+#include "res://assets/shaders/cloth.gdshaderinc"
+
 // Numbers: data/config/body.json (cloth_*), set by BodyDress.
-// Where the loose cloth goes (meters, body axes, ClothSway) and how much it flutters (meters).
-uniform vec3 sway = vec3(0.0);
-uniform float flutter = 0.0;
-// Steepest slope of the folds, how dark they are inside, light caught by the fibers at the outline.
+// Steepest slope of the folds.
 uniform float fold_slope = 0.9;
-uniform float fold_shade = 0.3;
-uniform float sheen = 0.5;
 // White cloth is not brighter than this, or it burns out in the sun.
 uniform float cloth_white = 0.8;
 // Where the sleeves are sewn, meters from the middle.
@@ -66,6 +63,8 @@ uniform float hem = 0.622;
 uniform float hem_shade = 0.2;
 uniform float hem_shade_lifted = 0.5;
 uniform float hem_length = 0.09;
+// How much the folds of kit_folds.png show in the color.
+uniform float folds_high = 0.9;
 // Black cloth keeps this much light, more on its folds than between them, or his shorts are a flat black shape.
 uniform float cloth_black = 0.11;
 // The light on his shaded side, as on the photographed men (footballer_photo.gdshader).
@@ -118,21 +117,37 @@ float spot(vec2 at, vec2 middle, vec2 size) {
 	return exp(-dot(d, d));
 }
 
-// The clothes are loose at the bottom of the shirt, of the shorts and of the sleeves (UV: meters
-// from the middle and below the neck).
 void vertex() {
 	region = int(COLOR.r * 15.0 + 0.5);
 	lifted = smoothstep(0.1, 0.8, NORMAL.y);
 	laid = region >= 3 && region <= 6 ? lay(UV, (COLOR.a - 0.5) * 0.5) : vec3(0.0);
+	bool dressed = region >= 3 && region <= 7;
+	int part = PART_SHIRT;
 	float loose = 0.0;
+	float ahead = (COLOR.a - 0.5) * 0.5;
+	// Where he is on the cloth laid flat, as cloth_moves wants it: how far round, and down.
+	vec2 flat_at = vec2(atan(UV.x - 0.5, ahead - 0.015) / TAU + 0.5, UV.y);
+	float side = UV.x < 0.5 ? -1.0 : 1.0;
 	if (region == 3 || region == 4) {
 		loose = smoothstep(0.22, 0.62, UV.y);
 	} else if (region == 5) {
-		loose = 0.4 * smoothstep(0.24, 0.40, abs(UV.x - 0.5));
+		part = PART_SLEEVE;
+		loose = 0.5 * smoothstep(0.24, 0.40, abs(UV.x - 0.5));
+		flat_at = vec2(atan(ahead + 0.01, 0.085 - UV.y) / TAU + 0.5, abs(UV.x - 0.5) - 0.19);
 	} else if (region == 6) {
-		loose = 0.8 * smoothstep(0.55, 0.92, UV.y);
+		part = PART_SHORTS;
+		loose = 0.8 * smoothstep(0.60, 0.92, UV.y) * (0.35 + 0.65 * smoothstep(0.02, 0.10, abs(UV.x - 0.5)));
+		flat_at.x = atan(ahead - 0.015, (UV.x - 0.5) * side - 0.105) / TAU + 0.5;
+	} else {
+		part = PART_SOCK;
 	}
-	if (region >= 3 && region <= 7) {
+	flat_at.x += side < 0.0 && (part == PART_SLEEVE || part == PART_SHORTS) ? 2.0 : 0.0;
+	vec3 cloth_place;
+	vec4 live;
+	cloth_moves(VERTEX, NORMAL, part, flat_at.x, flat_at.y, loose, cloth_place, live);
+	cloth_at = cloth_place;
+	cloth_live = live * float(dressed);
+	if (dressed) {
 		// Nothing at the collar and at the ankles, where the skin shows.
 		float share = region <= 5 ? smoothstep(0.03, 0.16, UV.y) : region == 7 ? 0.4 : 1.0;
 		VERTEX += NORMAL * build * share;
@@ -147,30 +162,12 @@ void vertex() {
 			+ face_shape.z * spot(at, vec2(0.655, 0.0), vec2(0.035, 0.022))
 			+ face_shape.w * spot(at, vec2(0.86, 0.0), vec2(0.04, 0.05)));
 	}
-	if (loose > 0.0) {
-		float wave = sin(TIME * 17.0 + UV.y * 21.0 + UV.x * 13.0) + 0.6 * sin(TIME * 27.0 - UV.x * 31.0);
-		// Cloth goes away from the body freely, but hardly into it.
-		float out_of = dot(sway, NORMAL);
-		vec3 away = sway - NORMAL * min(out_of, 0.0) * 0.85;
-		VERTEX += loose * (away + NORMAL * flutter * wave);
-	}
 }
 
 // A clean edge at any distance: `d` above 0 is inside.
 float cut(float d) {
 	float w = max(fwidth(d), 0.00001) * 0.7;
 	return smoothstep(-w, w, d);
-}
-
-// The normal on cloth that goes up by `slope` along two axes (meters), without stored tangents: a step of one pixel to
-// the right goes `ux` along them, a step down `uy`.
-vec3 relief(vec3 normal, vec3 at, vec2 ux, vec2 uy, vec2 slope) {
-	vec3 across = cross(dFdy(at), normal);
-	vec3 along = cross(normal, dFdx(at));
-	vec3 right = across * ux.x + along * uy.x;
-	vec3 down = across * ux.y + along * uy.y;
-	float size = sqrt(max(max(dot(right, right), dot(down, down)), 1e-20)) * sign(dot(dFdx(at), across));
-	return normalize(normal - (right * slope.x + down * slope.y) / size);
 }
 
 float digit(vec2 at, int value) {
@@ -339,18 +336,29 @@ void fragment() {
 		vec2 ux = vec2(front ? step_x.x : step_x.y, step_x.z) * FOLDS_SIZE;
 		vec2 uy = vec2(front ? step_y.x : step_y.y, step_y.z) * FOLDS_SIZE;
 		vec3 fold = textureLod(kit_folds, vec2(front ? laid.x : laid.y, laid.z), 0.5 * log2(max(dot(ux, ux), dot(uy, uy)))).rgb;
-		color *= 1.0 - fold_shade * (1.0 - fold.z);
-		float dark = (1.0 - smoothstep(0.02, 0.14, max(color.r, max(color.g, color.b)))) * mix(0.5, 1.3, fold.z);
-		color += cloth_black * dark;
-		NORMAL = relief(NORMAL, VERTEX, ux, uy, (fold.xy * 2.0 - 1.0) * fold_slope);
-		rough = 0.85;
-		shine = 0.25;
-		color *= 1.0 + sheen * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
+		NORMAL = relief(NORMAL, VERTEX, ux, uy, (fold.xy * 2.0 - 1.0) * fold_slope * (region == 5 ? 0.35 : 1.0));
+		// Their tops are paler, the hollows between them dark: those of real shirts, and those that come and go.
+		float high = clamp(0.5 + (fold.z - 0.5) * folds_high * (region == 5 ? 0.35 : 1.0), 0.0, 1.0);
+		NORMAL = cloth_folded(NORMAL, VERTEX, 1.0, high);
+		float most = max(color.r, max(color.g, color.b));
+		// Black cloth keeps a little light, or its folds are one flat black shape.
+		color += cloth_black * (1.0 - smoothstep(0.02, 0.14, most)) * vec3(0.95, 0.97, 1.05);
+		color *= fold_light(high, smoothstep(0.1, 0.7, most));
+		rough = 0.95;
+		shine = 0.0;
 	}
+	float worn = cloth || region == 7 ? 1.0 : 0.0;
+	shine *= 1.0 - worn;
 	ALBEDO = color * mix(0.45, 1.0, COLOR.b);
 	ROUGHNESS = rough;
 	SPECULAR = shine;
 	// The shaded side of him keeps his forms.
 	float up = 0.5 + 0.5 * (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y;
-	EMISSION = ALBEDO * shade_fill * mix(0.35, 1.4, up);
+	float pale = smoothstep(0.05, 0.4, max(ALBEDO.r, max(ALBEDO.g, ALBEDO.b)));
+	EMISSION = ALBEDO * mix(shade_fill, cloth_fill, worn * (1.0 - pale)) * mix(0.35, 1.4, up);
+	cloth_seen = vec2(worn, shine);
+}
+
+void light() {
+	cloth_light_on(NORMAL, LIGHT, VIEW, LIGHT_COLOR * ATTENUATION, ROUGHNESS, SPECULAR_AMOUNT, DIFFUSE_LIGHT, SPECULAR_LIGHT);
 }

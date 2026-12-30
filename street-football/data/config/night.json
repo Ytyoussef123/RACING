@@ -22,6 +22,7 @@
 	"ambient_energy": 0.55,
 	"exposure": 0.9,
 	"black_fill": 0.21,
+	"cloth_fill": 0.15,
 	"lantern_color": "#ffeecb",
 	"lantern_spacing": 6.0,
 	"lantern_height": 3.35,

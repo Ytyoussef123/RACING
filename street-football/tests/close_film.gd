@@ -5,6 +5,7 @@ extends Node
 ##     res://tests/close_film.tscn -- out=/tmp/f way=celebrate who=moussa_kandere views=game,front,left,right,back from=60 to=400 every=6
 ## Headless with dump=<file.json>: every bone of the scorer and his teammates, 60 times a second, and what the camera sees.
 ## who: the scorer; spot: where he scores from (x,z; meters); mates: how far behind him they start (m); near: closer (2: twice);
+## real=0: the light bodies (Settings, My players' models).
 ## look: whom the side views follow (0: the scorer, 1..3: his teammates, g: the middle of the group); court; seed of the places: order.
 
 const MATCH_SCENE := preload("res://scenes/match/match.tscn")
@@ -13,7 +14,7 @@ const VIEWS := {"front": Vector3(0, 0, 1), "back": Vector3(0, 0, -1), "right": V
 	"front_right": Vector3(0.7, 0, 0.7), "front_left": Vector3(-0.7, 0, 0.7), "top": Vector3(0, 1, 0.01)}
 
 var _opt := {"out": "", "way": "celebrate", "who": "moussa_kandere", "views": "game", "from": "0", "to": "100000", "every": "2", "spot": "16,3",
-	"mates": "5", "near": "1", "look": "0", "dump": "", "court": "", "aim": "1.0", "team": "0", "order": "0", "set": "", "away": "", "after": "0"}
+	"mates": "5", "near": "1", "look": "0", "dump": "", "court": "", "aim": "1.0", "team": "0", "order": "0", "set": "", "away": "", "after": "0", "real": "1"}
 var _game: Node
 
 
@@ -22,6 +23,7 @@ func _ready() -> void:
 		_opt[arg.get_slice("=", 0)] = arg.get_slice("=", 1)
 	for change in str(_opt["set"]).split(",", false):
 		Config.get_section(change.get_slice(".", 0))[change.get_slice(".", 1).get_slice(":", 0)] = float(change.get_slice(":", 1))
+	Settings.real_bodies = _opt["real"] == "1"
 	MatchSetup.test_mode = true
 	MatchSetup.test_seed = 3
 	MatchSetup.court_id = _opt["court"]

@@ -13,6 +13,7 @@ const TEXTURES := {
 	"digits": preload("res://assets/art/players/bodies/digits.png"),
 	"kit_folds": preload("res://assets/art/players/bodies/kit_folds.png"),
 	"hair_map": preload("res://assets/art/players/bodies/hair.png"),
+	"cloth_folds": preload("res://assets/art/players/bodies/cloth_folds.png"),
 }
 
 ## The photographed skin of each body (body_N.glb): its head, its arms and legs.
@@ -28,7 +29,10 @@ const SKINS: Array[Texture2D] = [
 const CLOTH := {"fold_slope": ["cloth_fold_slope", 0.75], "fold_shade": ["cloth_fold_shade", 0.3], "sheen": ["cloth_sheen", 0.5],
 	"cloth_white": ["cloth_white", 0.8], "hair_tiles": ["hair_tiles", 9.0], "hair_slope": ["hair_slope", 0.8],
 	"skin_glow": ["skin_glow", 0.35], "skin_light": ["skin_light", 0.6], "cloth_light": ["cloth_light", 0.85], "glove_thick": ["glove_thick", 0.005],
-	"shade_fill": ["shade_fill", 0.15],
+	"shade_fill": ["shade_fill", 0.15], "cloth_soft": ["cloth_soft", 0.35], "cloth_fuzz": ["cloth_fuzz", 0.35],
+	"cloth_fill": ["cloth_fill", 0.6],
+	"cloth_hollow": ["cloth_hollow", 0.6], "cloth_top": ["cloth_top", 0.7], "live_slope": ["cloth_live_slope", 0.5],
+	"live_shade": ["cloth_live_shade", 0.6], "cloth_grain": ["cloth_grain", 0.12], "hair_shine": ["hair_shine", 0.35],
 	"blink_period": ["blink_period", 3.7], "blink_seconds": ["blink_seconds", 0.16]}
 
 ## Shader numbers of a photographed man in his own clothes: key in body.json (and in own_looks, for one man), fallback.
@@ -41,6 +45,8 @@ static var darkest: float = 0.0
 var _material: ShaderMaterial
 var _photo: bool = false
 var _sway: ClothSway = ClothSway.new()
+## Null for a body without the usual bones.
+var _folds: ClothFolds = ClothFolds.new()
 var _hair_meshes: Array[MeshInstance3D] = []
 
 
@@ -131,6 +137,9 @@ static func eye_tint(player_id: String, skin: Color) -> Vector3:
 ## `body`: the scene they come from (body_scene).
 func wear(meshes: Array[MeshInstance3D], body: String) -> void:
 	_photo = is_photo(body)
+	var bones := meshes[0].get_node_or_null(meshes[0].skeleton) as Skeleton3D if not meshes.is_empty() else null
+	if bones == null or not _folds.setup(bones):
+		_folds = null
 	var which := clampi(body.get_basename().right(1).to_int(), 0, HEADS.size() - 1)
 	_material = ShaderMaterial.new()
 	_material.shader = SHADER
@@ -205,11 +214,20 @@ func set_kit(kit: Dictionary, number: int, keeper: bool) -> void:
 	_material.set_shader_parameter("glove_color", Color.html(str(_cfg("glove_color", "#f4f4f0"))))
 
 
-## Every frame: his clothes follow his run. `body`: how the model is turned in the world.
+## Every frame: his clothes follow his run and what his body does. `body`: how the model is turned in the world.
 func blow(delta: float, velocity: Vector3, body: Basis) -> void:
 	_sway.update(delta, velocity)
-	_material.set_shader_parameter("sway", body.orthonormalized().inverse() * _sway.away)
+	var away := body.orthonormalized().inverse() * _sway.away
 	_material.set_shader_parameter("flutter", _sway.flutter)
+	if _folds == null:
+		_material.set_shader_parameter("sway", away)
+		return
+	_folds.update(delta, velocity.length())
+	_material.set_shader_parameter("sway", away + _folds.shirt)
+	_material.set_shader_parameter("hang_left", away * 0.6 + _folds.left)
+	_material.set_shader_parameter("hang_right", away * 0.6 + _folds.right)
+	_material.set_shader_parameter("cloth_arms", _folds.arms)
+	_material.set_shader_parameter("cloth_legs", _folds.legs)
 
 
 static func _cfg(key: String, fallback: Variant) -> Variant:

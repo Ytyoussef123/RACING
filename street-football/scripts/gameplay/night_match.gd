@@ -70,6 +70,7 @@ func show_players() -> void:
 			var cloth := mesh.material_override as ShaderMaterial
 			if cloth != null and cloth.get_shader_parameter("black_fill") != null:
 				cloth.set_shader_parameter("black_fill", number("black_fill", 0.21))
+				cloth.set_shader_parameter("cloth_fill", number("cloth_fill", 0.15))
 
 
 func _process(delta: float) -> void:
