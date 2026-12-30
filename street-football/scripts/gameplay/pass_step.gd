@@ -17,11 +17,12 @@ static func choose(player: Player, asked: Dictionary, ctx: MatchContext, anyhow:
 	var goes := Steering.flat(player.motion.velocity)
 	var gap := Steering.flat(ctx.ball.position - player.position)
 	var rolls := Steering.flat(ctx.ball.velocity)
-	var usual := player.pass_foot(way) if not heel or player.handling.kick_foot != 0.0 else -1.0 if player.preferred_foot == "left" else 1.0
+	var usual := player.pass_foot(way) if not heel else BackHeel.foot(player, way)
 	var size := player.pass_size()
 	var best := {}
 	var most := INF
-	for foot: float in ([usual, -usual] if goes.length() > SidePass._n("goes_all", 1.0) and player.handling.kick_foot == 0.0 else [usual]):
+	var either := goes.length() > SidePass._n("goes_all", 1.0) and player.handling.kick_foot == 0.0 and not (heel and BackHeel.aside(player, way) != 0.0)
+	for foot: float in ([usual, -usual] if either else [usual]):
 		var across := BackHeel.across(player.motion.facing, way, foot) if heel else SidePass.across(player.motion.facing, way, foot)
 		var faces := SidePass.yaw(way, across, foot)
 		# What his leg does not do his body has to turn: with the other foot no more than a little.
@@ -38,8 +39,11 @@ static func choose(player: Player, asked: Dictionary, ctx: MatchContext, anyhow:
 			var meets := reached(wanted, gap, rolls - goes, lead)
 			if not anyhow and (heel and meets.distance_to(wanted) > _n("heel_ball_misses", 0.12) or not player.stands_for(way, across, foot, lead, meets)):
 				continue
-			# A leg that has just come forward needs time to go back first: from there it would jump to the ball.
-			costs += maxf(0.0, player.swings_back(foot, lead) - _n("expert_step_leg_free", 3.0)) * _n("expert_step_leg_cost", 0.012)
+			# A leg that has just come forward needs time to go back first: from there it would jump to the ball, or go through it.
+			var back := player.swings_back(foot, lead)
+			if heel and not anyhow and (back > _n("heel_leg_most", 3.0) or goes.length() > 1.0 and player.foot_from_ball(-foot) < _n("heel_stand_free", 0.13)):
+				continue
+			costs += maxf(0.0, back - _n("expert_step_leg_free", 3.0)) * _n("expert_step_leg_cost", 0.012)
 			if costs < most:
 				most = costs
 				best = {"foot": foot, "across": across, "lead": lead, "meets": meets}

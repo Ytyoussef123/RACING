@@ -116,6 +116,9 @@ func update(delta: float, speed: float, forward: float, sideways: float, facing:
 	var side_steps := 0.0
 	# Low side steps are for a defender or a keeper; somebody who places himself for a ball walks there, looking at it.
 	var least := _side_step_min_speed if _a.guarding or _a.keeper else _side_step_free_speed
+	if not _a.guarding and not _a.keeper and _low <= 0.0 and _a.accel < -_side_step_brakes:
+		# He brakes and would be out of them at once: he does not go down for two steps.
+		least += _side_step_brakes_room
 	if _a.strafing and speed > least and speed < _side_step_max_speed \
 			and absf(sideways) > absf(forward) * _side_step_ratio:
 		side_steps = signf(sideways)
@@ -236,8 +239,9 @@ func update(delta: float, speed: float, forward: float, sideways: float, facing:
 			# In his stride: that foot plays the ball and comes down in front of him, his legs never stopped.
 			_model.action_weight = 1.0 - smoothstep(_stride_through, _stride_out, _a.action_time - _a.lead)
 		if _a.clip == SidePass.CLIP:
-			var legs := SidePass.weight(_a.action_time - _a.lead, speed, _stance.ground.leaves, true)
-			_model.action_weight = SidePass.weight(_a.action_time - _a.lead, speed, _stance.ground.leaves, false)
+			var pace := _stance.ground.pace(speed)
+			var legs := SidePass.weight(_a.action_time - _a.lead, pace, _stance.ground.leaves, true)
+			_model.action_weight = SidePass.weight(_a.action_time - _a.lead, pace, _stance.ground.leaves, false)
 			_model.stand_leaves = _stance.ground.leaves
 			_model.legs_weight = legs / maxf(0.01, _model.action_weight)
 		if HardShot.is_one(_a.action):
@@ -266,6 +270,10 @@ func can_stand(way: Vector3, degrees: float, foot: float, seconds: float, place:
 
 func swings_back(foot: float, seconds: float, place: Vector3, facing: Vector3) -> float:
 	return _stance.swings_back(foot, seconds, place, facing)
+
+
+func foot_from_ball(foot: float, facing: Vector3) -> float:
+	return _stance.foot_from(foot, _a.ball_at, facing)
 
 
 ## A ball on his chest: his feet stay where they are in the recording, so his hips go back and to the side over them as they
@@ -751,6 +759,8 @@ var _rest_hips: float = _n("rest_hips", 0.04)
 var _rest_lean_degrees: float = _n("rest_lean_degrees", 1.6)
 var _rest_seconds: float = _n("rest_seconds", 6.5)
 var _rest_stays: float = _n("rest_stays", 1.8)
+var _side_step_brakes: float = _n("side_step_brakes", 2.0)
+var _side_step_brakes_room: float = _n("side_step_brakes_room", 0.6)
 var _side_step_free_speed: float = _n("side_step_free_speed", 2.0)
 var _side_step_hold_seconds: float = _n("side_step_hold_seconds", 0.4)
 var _side_step_max_speed: float = _n("side_step_max_speed", 3.6)

@@ -100,8 +100,9 @@ func ready(player: Player, ctx: MatchContext, action: String, way: Vector3, delt
 			return false
 		_step = PassStep.choose(player, asked, ctx, true)
 	if not _step.is_empty():
-		seconds = float(_step["lead"])
-		_left = HardShot.on_step(SidePass.CLIP, seconds) - 0.001
+		# The ball leaves on a whole step of the game, and his foot is there at that very picture.
+		seconds = ceilf(float(_step["lead"]) / delta - 0.001) * delta
+		_left = seconds - 0.001
 		asked.merge(_step)
 	player.animate_kick(action, player.flat_distance_to(ctx.ball.position), seconds, way, asked)
 	player.swings_long(long)

@@ -127,6 +127,8 @@ func update(delta: float, a: PlayerAnimator, limbs: LimbPlacer, place: Vector3, 
 	# The cross from the wing says it itself, by where its movement is (ModelBody.apply).
 	limbs.stand_comes = HardShot.is_one(a.action) and HardShot.stepping(a.action_time, a.lead)
 	limbs.stand_jumps = HardShot.is_one(a.action) and HardShot.jumping(a.clip, a.action_time - a.lead)
+	if own:
+		ground.sprints = a.meets != Vector3.INF
 	if own and a.action_time < a.lead or own_ready:
 		var wait := maxf(0.0, a.lead - a.action_time) if own else 0.0
 		ground.plan(_flat(a.ball_at + a.ball_speed * wait if not own or a.meets == Vector3.INF or wait <= 0.0 else place + velocity * wait + a.meets), _flat(place + velocity * wait), _flat(velocity), a.kick_way if own else a.held_way,
@@ -248,6 +250,12 @@ func swings_back(side: float, seconds: float, place: Vector3, facing: Vector3) -
 	return maxf(0.0, there.dot(facing)) / maxf(0.03, seconds - SidePass._n("whip", 0.1))
 
 
+## How far that foot is from the middle of the ball now, over the ground (m).
+func foot_from(side: float, ball: Vector3, facing: Vector3) -> float:
+	var foot := _flat(_feet[1 if side > 0.0 else 0])
+	return Geometry3D.get_closest_point_to_segment(_flat(ball), foot - facing * 0.14, foot + facing * 0.14).distance_to(_flat(ball))
+
+
 ## Where the standing foot goes for a pass along `way`: beside the ball, as far as his leg reaches from `body`.
 static func _beside(body: Vector3, ball: Vector3, way: Vector3, side: float) -> Vector3:
 	var spot := Vector3(ball.x, 0.0, ball.z) - way * _n("stance_behind", 0.12) + Vector3(way.z, 0.0, -way.x) * side * _n("stance_beside", 0.26)
@@ -310,7 +318,7 @@ func _carry_own(delta: float, a: PlayerAnimator, limbs: LimbPlacer, place: Vecto
 	var since := SidePass.at(a.action_time, a.lead) if kicks else -SidePass._n("waits", 0.142)
 	var left := maxf(0.0, a.lead - a.action_time) if kicks else 0.0
 	var there := ground.shift(_flat(place), _flat(velocity), since, left, way, across, side, size) * (ready if not kicks else 1.0)
-	var goes := SidePassGround.moves(_flat(velocity).length())
+	var goes := SidePassGround.moves(ground.pace(_flat(velocity).length()))
 	var quick := goes if kicks and a.lead < SidePass._n("soon", 0.2) else 0.0
 	if left > 0.0 and quick <= 0.0:
 		# With time until the ball, he gets there as he goes, not at once to wait for it.

@@ -231,8 +231,15 @@ func _film(name: String) -> void:
 	var team: Team = _game.ctx.teams[0]
 	var shown := team.hard_shots.duplicate()
 	var contact := await _play(name, -1)
-	team.hard_shots = shown
-	await _play(name, contact)
+	var had := _rows.size()
+	for again in range(3):
+		team.hard_shots = shown.duplicate()
+		_rows.resize(had)
+		var was := contact
+		contact = await _play(name, contact)
+		if contact == was:
+			break
+		# Standing, he began from another pose than the first time: once more, or every picture has a wrong number.
 	if name.begins_with("chip_"):
 		print("KICK FILM shown %s" % _shown_clip)
 	if not team.hard_shots.is_empty() and str(_case(name)["kind"]) == "shot":

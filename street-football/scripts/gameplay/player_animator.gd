@@ -241,6 +241,10 @@ func swings_back(foot: float, seconds: float, place: Vector3, facing: Vector3) -
 	return 0.0 if _driver == null else _driver.swings_back(foot, seconds, place, facing)
 
 
+func foot_from_ball(foot: float, facing: Vector3) -> float:
+	return INF if _driver == null else _driver.foot_from_ball(foot, facing)
+
+
 ## `turning`: the ball is sent another way, with that foot whatever the stride.
 ## Dribble touch with the right (+1) or left (-1) foot, reaching the ball in `lead` seconds.
 func play_touch(foot: float, seconds: float, turning: bool = false) -> void:

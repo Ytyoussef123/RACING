@@ -13,12 +13,15 @@ var leaves: float = 0.5
 var fits: bool = true
 ## An expert plays it at a sprint too: his foot goes as fast as that needs, and stands as long as he takes to pass it (PassStep).
 var sprints: bool = false
+## How fast he went as he struck the ball (m/s).
+var _struck: float = 0.0
 
 
 ## `ball` and `body`: where the ball and he will be at the strike (flat); `speed`: how he goes (flat).
 func plan(ball: Vector3, body: Vector3, speed: Vector3, way: Vector3, across: float, side: float, size: float) -> void:
 	var faces := SidePass.yaw(way, across, side)
 	var pace := speed.length()
+	_struck = pace
 	start = ball - SidePass.place("ball", across, side, faces, size)
 	var need := start + SidePass.hips(across, 0.0, side, faces, size) - body
 	# Farther than his body can go in so short a time: all of him stands so much farther from the ball, his leg reaches for it.
@@ -41,6 +44,11 @@ func steps_most(pace: float) -> float:
 	return SidePass._n("foot_most", 7.5) + (maxf(0.0, pace - SidePass._n("sprint_from", 2.5)) * SidePass._n("sprint_foot", 2.2) if sprints else 0.0)
 
 
+## Who brakes right after his pass goes on out of it as he began: his body does not jump back over that foot.
+func pace(now: float) -> float:
+	return maxf(now, _struck)
+
+
 ## The place of his standing foot (world, flat).
 func stand(way: Vector3, across: float, side: float, size: float) -> Vector3:
 	return start + SidePass.place("stand", across, side, SidePass.yaw(way, across, side), size)
@@ -53,7 +61,8 @@ func shift(place: Vector3, speed: Vector3, since: float, left: float, way: Vecto
 	# Standing, he goes back to where he started at the end of the movement, as in the file.
 	var stays := from * (1.0 - smoothstep(0.45, 0.9, since)) + hips
 	var runs := (from + hips) * (1.0 - smoothstep(leaves, leaves + SidePass._n("catch_up", 0.45), since))
-	return stays.lerp(runs, moves(speed.length())).limit_length(_two("carry_farthest", moves(speed.length())))
+	var goes := moves(pace(speed.length()))
+	return stays.lerp(runs, goes).limit_length(_two("carry_farthest", goes))
 
 
 ## 0 standing, 1 walking or running on.

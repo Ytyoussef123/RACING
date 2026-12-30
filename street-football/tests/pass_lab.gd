@@ -6,6 +6,8 @@ extends Node
 ## what: short (a tap on PASS to a mate up to 13 m away), through (a tap on THROUGH to a mate in front), back (a mate behind him).
 ## held=0.5: the button that long instead of a tap. men=0: another man's passes (his place in the team). slide=1: PASS with the
 ## finger slid to a side (the back-heel, where the game has it). Prints "PASS LAB" lines, and writes one row for each pass.
+## tell=12_3: only that one (moment 12, mate 3), told. film=/tmp/a with it, under xvfb-run and without --headless: 60 pictures a
+## second by the camera of the match, from 0.75 s before the button; the ball leaves at the number in left.txt.
 
 const MATCH_SCENE := preload("res://scenes/match/match.tscn")
 const HIM := "moussa_kandere"
@@ -233,6 +235,8 @@ func _play(game: Node, moment: Dictionary, n: int, mate_i: int) -> void:
 			finger.slides = false
 		var before := ctx.ball.position
 		await get_tree().physics_frame
+		if _opt.has("film") and f >= press - 45:
+			await _shoot(game, f - press + 45)
 		if _opt.has("tell") and f % 6 == 0 and left >= 0:
 			var foe: Player = home.opponent.closest_outfield_to(ctx.ball.position)
 			print("  holder ", ctx.possession.holder.name if ctx.possession.holder != null else "none", " target ", ctx.possession.pass_target.name if ctx.possession.pass_target != null else "none", " kicks ", ctx.possession.kick_count, " state ", game.flow.state)
@@ -240,6 +244,8 @@ func _play(game: Node, moment: Dictionary, n: int, mate_i: int) -> void:
 		if left < 0:
 			if kicks >= 0 and ctx.possession.kick_count > kicks and ctx.possession.last_kicker == me:
 				left = f
+				if _opt.has("film"):
+					FileAccess.open(str(_opt["film"]) + "/left.txt", FileAccess.WRITE).store_string("%d %d" % [f - press + 45, lifts - press + 45])
 				var target := ctx.possession.pass_target
 				out["leaves"] = (f - lifts) / 60.0
 				out["to_him"] = target == mate
@@ -269,7 +275,7 @@ func _play(game: Node, moment: Dictionary, n: int, mate_i: int) -> void:
 		var holder := ctx.possession.holder
 		if out.has("end"):
 			gone += DT
-			if gone >= 1.0:
+			if gone >= float(_opt.get("after", "1.0")):
 				out["later"] = ctx.possession.last_touch_team == 0
 				break
 			continue
@@ -302,6 +308,19 @@ func _play(game: Node, moment: Dictionary, n: int, mate_i: int) -> void:
 	if not out.has("end"):
 		out["end"] = "never left" if left < 0 else "nobody"
 	_rows.append(out)
+
+
+func _shoot(game: Node, n: int) -> void:
+	if n == 0:
+		DirAccess.make_dir_recursive_absolute(str(_opt["film"]))
+		RenderingServer.render_loop_enabled = false
+		game._touch.visible = false
+		game._hud.visible = false
+		game._camera.apply_preset("normal")
+		game._camera.snap_to(game.ctx.ball.position, game.ctx.court)
+	await get_tree().process_frame
+	RenderingServer.force_draw(false)
+	get_viewport().get_texture().get_image().save_jpg("%s/%04d.jpg" % [_opt["film"], n], 0.93)
 
 
 ## What the game itself expects of that ball (0: as in ThroughLane.clear, where the version has it): the margin, and how long it goes.

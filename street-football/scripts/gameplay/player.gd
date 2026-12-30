@@ -335,6 +335,11 @@ func swings_back(foot: float, lead: float) -> float:
 	return _animator.swings_back(foot, lead, position, motion.facing)
 
 
+## How far that foot is from the ball (m, over the ground).
+func foot_from_ball(foot: float) -> float:
+	return _animator.foot_from_ball(foot, motion.facing)
+
+
 ## Seconds his last step takes before a hard shot (HardShot) or a cross from the wing (WingCross), from the stride he is in.
 func last_step(action: String, way: Vector3, usual: float) -> float:
 	if _animator.model == null:

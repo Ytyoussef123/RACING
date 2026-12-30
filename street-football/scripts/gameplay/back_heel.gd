@@ -50,6 +50,21 @@ static func kick(handling: BallHandling, player: Player, ctx: MatchContext, chos
 	Kicks.kick(handling, player, ctx, KickAccuracy.with_error(to["way"] * float(to["speed"]), _n("heel_error_degrees", 1.5), ctx), 0.0, to["mate"], "pass")
 
 
+## The leg (+1 right): the one asked for; the one on the ball's side when it goes that way, or it would meet the other one; his good one.
+static func foot(player: Player, way: Vector3) -> float:
+	if player.handling.kick_foot != 0.0:
+		return signf(player.handling.kick_foot)
+	var side := aside(player, way)
+	return side if side != 0.0 else -1.0 if player.preferred_foot == "left" else 1.0
+
+
+## +1 when the ball goes well to his right behind him, -1 to his left, 0 in between.
+static func aside(player: Player, way: Vector3) -> float:
+	var facing := player.motion.facing
+	var right := way.dot(Vector3(-facing.z, 0.0, facing.x))
+	return signf(right) if absf(right) > sin(deg_to_rad(_a("other_foot", 18.0))) else 0.0
+
+
 ## How far across his body the ball goes for SidePass, 180 straight behind him: up to heel_foot_turns degrees beside that his foot
 ## sends it, for the rest his body turns.
 static func across(facing: Vector3, way: Vector3, side: float) -> float:
