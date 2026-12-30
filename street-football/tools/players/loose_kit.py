@@ -5,7 +5,7 @@ from the chest, the shoulder blades and the seat it falls down. Only points of t
 the pictures and the triangles stay.
 
   python3 -B tools/players/loose_kit.py <body.glb> <out.glb>     (once only, on a body whose kit is still tight; needs numpy, scipy)
-  a third word, `legs`: only the legs under the shorts (higher_legs)
+  a third word, `legs`: only the legs under the shorts and the hem over them (`hem`: only the hem)
 """
 import sys
 
@@ -118,9 +118,47 @@ def higher_legs(glb):
     glb.write("POSITION", new[one])
 
 
+def even_hem(glb):
+    """The hem of the shorts is one smooth line round each leg: it had steps of up to 1 cm, seen as teeth when he lifts a thigh."""
+    place, flat = glb.read("POSITION").astype(float), glb.read("TEXCOORD_0").astype(float)
+    region = np.round(glb.read("COLOR_0")[:, 0] * 15).astype(int)
+    one, first = one_skin(place)
+    corners = one[glb.read("indices").ravel().astype(int).reshape(-1, 3)]
+    names = [glb.doc["nodes"][k]["name"].split("_")[-1] for k in glb.doc["skins"][0]["joints"]]
+    which, much = glb.read("JOINTS_0"), glb.read("WEIGHTS_0")
+    left = sum(much[:, k] * np.array([names[j].startswith("Left") for j in which[:, k]]) for k in range(4))[first] > .5
+    at, kind = place[first], np.zeros(len(first), int)
+    kind[one] = region
+    sides = np.sort(np.concatenate([corners[:, [0, 1]], corners[:, [1, 2]], corners[:, [2, 0]]]), 1)
+    side, times = np.unique(sides, axis=0, return_counts=True)
+    ends = np.unique(side[(times == 1) & (kind[side] == SHORTS).all(1)])
+    ends = ends[at[ends, 1] < at[kind == SHORTS, 1].min() + .08]
+    moved = np.zeros(len(first))
+    waves = lambda a: np.stack([np.ones_like(a), np.sin(a), np.cos(a), np.sin(2 * a), np.cos(2 * a)], 1)
+    for here in (left, ~left):
+        hem = ends[here[ends]]
+        middle = at[hem].mean(0)
+        angle = lambda v: np.arctan2(at[v, 0] - middle[0], at[v, 2] - middle[2])
+        smooth = np.linalg.lstsq(waves(angle(hem)), at[hem, 1], rcond=None)[0]
+        off = waves(angle(hem)) @ smooth - at[hem, 1]
+        print("hem: %d points, moved by %.1f cm at most" % (len(hem), 100 * np.abs(off).max()))
+        # The cloth just over it goes along, less and less.
+        near = np.nonzero((kind == SHORTS) & here)[0]
+        order = np.argsort(angle(hem))
+        low = np.interp(angle(near), angle(hem)[order], at[hem, 1][order], period=2 * np.pi)
+        moved[near] = np.interp(angle(near), angle(hem)[order], off[order], period=2 * np.pi) * step(.06, 0, at[near, 1] - low)
+        moved[hem] = off
+    place[:, 1] += moved[one]
+    flat[:, 1] -= moved[one] * (region == SHORTS)
+    glb.write("POSITION", place)
+    glb.write("TEXCOORD_0", flat)
+
+
 def main(path, out, legs_only=""):
     glb = Glb(path)
-    higher_legs(glb)
+    if legs_only != "hem":
+        higher_legs(glb)
+    even_hem(glb)
     if legs_only:
         glb.save(out)
         return
