@@ -53,10 +53,32 @@ func _who_gets_it() -> void:
 	me.intent = PlayerIntent.new()
 	me.intent.pass_heel = true
 	_test("only_he_has_it", BackHeel.asked(me) and not BackHeel.asked(mate))
+	# Held: the man the line shows gets it, also when another one becomes a little better before the finger lifts.
+	var other: Player = ctx.teams[0].outfield().filter(func(p: Player) -> bool: return p != me and p != mate)[0]
+	mate = _set_up(me, Vector3.ZERO, Vector3(-5.0, 0.0, 1.0), Vector3.ZERO)
+	other.reset_to(Vector3(-6.5, 0.0, -2.0), Vector3.RIGHT)
+	me.intent = PlayerIntent.new()
+	me.intent.pass_heel = true
+	me.intent.pass_held = true
+	me.intent.aim = Vector3.RIGHT
+	for i in range(3):
+		me.handling.update(DT, me, ctx)
+	var shown: Player = me.handling.asked_pass(me).get("mate")
+	var worse := mate if shown != mate else other
+	shown.reset_to(Vector3(-7.0, 0.0, -2.5 if shown == other else 2.5), Vector3.RIGHT)
+	worse.reset_to(Vector3(-5.0, 0.0, 0.0), Vector3.RIGHT)
+	var best: Player = BackHeel.plan(me, ctx).get("mate")
+	me.handling.update(DT, me, ctx)
+	me.intent.pass_held = false
+	me.handling.update(DT, me, ctx)
+	_test("the_man_the_line_shows", best == worse and me.handling.asked_pass(me).get("kind") == BackHeel.KIND and me.handling.asked_pass(me).get("mate") == shown)
+	me.handling.reset()
 	mate = _set_up(me, Vector3.ZERO, Vector3(5.0, 0.0, 1.0), Vector3.ZERO)
 	for p: Player in ctx.teams[0].players:
 		if p != me and p != mate:
 			p.reset_to(Vector3(8.0, 0.0, 10.0), Vector3.RIGHT)
+	me.intent = PlayerIntent.new()
+	me.intent.pass_heel = true
 	_test("nobody_behind_him", BackHeel.plan(me, ctx).is_empty())
 	# Then it is an ordinary pass: held, slid, let go.
 	me.intent.pass_held = true

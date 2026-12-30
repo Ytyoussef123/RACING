@@ -20,6 +20,10 @@ var _beside: Camera3D = null
 var _filming := false
 ## Where his fingers are on the screen, for each picture: [stick x, y, button x, y] (-1: none).
 var _fingers: Array = []
+## marks=1, --headless, with the same other words as the film: where the ball and its way since the kick are in each picture (0..1).
+var _marks: Dictionary = {}
+var _ball_way: Array[Vector3] = []
+var _kicks := -1
 var _look := Vector3.ZERO
 var _from := Vector3.ZERO
 
@@ -309,7 +313,7 @@ func _play(game: Node, moment: Dictionary, n: int, mate_i: int) -> void:
 					room = minf(room, foe.flat_distance_to(holder.position))
 				out["room"] = room
 				finger.way = Vector3.RIGHT
-			else:
+			elif not _opt.has("film"):
 				break
 		elif f - left > 230:
 			out["end"] = "nobody"
@@ -346,8 +350,27 @@ func _shoot(game: Node, n: int, me: Player) -> void:
 		game._hud.visible = false
 		for p: Player in game.ctx.all_players:
 			p.visible = p == me
+	if _opt.has("marks"):
+		_mark(game, n)
+		return
 	RenderingServer.force_draw(false)
 	get_viewport().get_texture().get_image().save_jpg("%s/%04d.jpg" % [_opt["film"], n], 0.93)
+
+
+func _mark(game: Node, n: int) -> void:
+	var ctx: MatchContext = game.ctx
+	var eye: Camera3D = _beside if _beside != null else game._camera
+	var size := get_viewport().get_visible_rect().size
+	if _kicks < 0:
+		_kicks = ctx.possession.kick_count
+	if ctx.possession.kick_count > _kicks and ctx.possession.holder == null:
+		_ball_way.append(ctx.ball.position)
+	var row: Array = []
+	for at: Vector3 in _ball_way + ([ctx.ball.position] as Array[Vector3]):
+		var on := eye.unproject_position(at)
+		row.append([snappedf(on.x / size.x, 0.0001), snappedf(on.y / size.y, 0.0001)])
+	_marks[n] = row
+	FileAccess.open(str(_opt["film"]) + "/marks.json", FileAccess.WRITE).store_string(JSON.stringify(_marks))
 
 
 ## The buttons and the stick as his fingers hold them (to be seen: `finger` plays them).

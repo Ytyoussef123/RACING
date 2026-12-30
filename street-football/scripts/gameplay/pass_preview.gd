@@ -25,7 +25,7 @@ static func searching(player: Player, ctx: MatchContext) -> bool:
 	var asked := _asked(player, ctx)
 	if asked.is_empty() or player.ball_in_hands:
 		return false
-	return asked["kind"] == "through" and float(asked["power"]) < 0.0 or ExpertPass.expert(player) and not bool(asked["lofted"])
+	return asked["kind"] == "through" and float(asked["power"]) < 0.0 or ExpertPass.expert(player) and not bool(asked["lofted"]) and asked["kind"] != BackHeel.KIND
 
 
 static func _asked(player: Player, ctx: MatchContext) -> Dictionary:

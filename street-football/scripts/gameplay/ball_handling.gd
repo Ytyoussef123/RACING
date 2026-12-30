@@ -43,6 +43,8 @@ var _queued_lofted: bool = false
 var _queued_aim: Vector3 = Vector3.ZERO
 ## The teammate a waiting pass or through pass is meant for (computer players), or null.
 var _queued_mate: Player = null
+## Who would get the back-heel he holds the button for.
+var _heel_mate: Player = null
 ## For a queued shot: the point in the goal it is aimed at (ShotAim), and its type (ShotTypes).
 var _queued_point: Vector3 = Vector3.ZERO
 var _queued_shot_type: String = ""
@@ -114,7 +116,7 @@ func has_queued_kick() -> bool:
 func asked_pass(player: Player) -> Dictionary:
 	if held_kick.kind in ["pass", "through"]:
 		if held_kick.kind == "pass" and BackHeel.asked(player):
-			return {"kind": BackHeel.KIND, "power": Kicks.AUTO, "lofted": false, "aim": aim_direction(player, player.intent), "mate": null}
+			return {"kind": BackHeel.KIND, "power": Kicks.AUTO, "lofted": false, "aim": aim_direction(player, player.intent), "mate": _heel_mate}
 		return {"kind": held_kick.kind, "power": held_kick.power(), "lofted": held_kick.lofted,
 			"aim": aim_direction(player, player.intent), "mate": null}
 	if _queued in ["pass", "through", BackHeel.KIND]:
@@ -206,9 +208,10 @@ func update(delta: float, player: Player, ctx: MatchContext) -> void:
 		_skill_cooldown = float(Config.get_value("skills", "cooldown", 1.0))
 		_queue("skill", 0.0, Vector3.ZERO, false)
 		_queued_move = intent.skill_move
+	_heel_mate = BackHeel.plan(player, ctx, null, _heel_mate).get("mate") if held_kick.kind == "pass" and BackHeel.asked(player) else null
 	var released := held_kick.update(intent, delta)
 	if not released.is_empty():
-		var heel := BackHeel.plan(player, ctx) if released["kind"] == "pass" and BackHeel.asked(player) else {}
+		var heel := BackHeel.plan(player, ctx, _heel_mate) if released["kind"] == "pass" and BackHeel.asked(player) else {}
 		if heel.is_empty():
 			_queue(str(released["kind"]), float(released["power"]), aim, has_ball, bool(released["lofted"]))
 		else:

@@ -19,8 +19,9 @@ static func asked(player: Player) -> bool:
 
 
 ## Who gets it ("mate"), where the ball meets him ("spot"), "speed" (m/s) and "way" (flat); {} when nobody is behind him.
-## `chosen`: the one picked when the finger lifted.
-static func plan(player: Player, ctx: MatchContext, chosen: Player = null) -> Dictionary:
+## `chosen`: the one picked when the finger lifted. `shown`: the one the line shows while it is held: he keeps it (heel_keeps) unless
+## another one is much better, or the ball would go to somebody else than the one shown.
+static func plan(player: Player, ctx: MatchContext, chosen: Player = null, shown: Player = null) -> Dictionary:
 	var best := {}
 	var most := -INF
 	for mate: Player in ([chosen] if chosen != null else player.team.players):
@@ -33,7 +34,8 @@ static func plan(player: Player, ctx: MatchContext, chosen: Player = null) -> Di
 			continue
 		var one := ExpertPass.to_feet(mate, ctx, -1.0, true)
 		var score := minf(float(one["margin"]), _n("expert_margin_cap", 0.4)) * _n("expert_margin_weight", 6.0) - off / 60.0 * _n("heel_degrees_cost", 0.8) \
-			- absf(far - _n("heel_usual", 5.0)) * _n("heel_far_cost", 0.12) - float(mate.is_keeper) * _n("heel_keeper_cost", 1.5)
+			- absf(far - _n("heel_usual", 5.0)) * _n("heel_far_cost", 0.12) - float(mate.is_keeper) * _n("heel_keeper_cost", 1.5) \
+			+ float(mate == shown) * _n("heel_keeps", 1.2)
 		if score > most:
 			most = score
 			best = one

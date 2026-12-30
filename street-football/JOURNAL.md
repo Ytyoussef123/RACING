@@ -21,7 +21,7 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ### 2026-12-30: short, through and back-heel passes for the playmaker (branch `claude/playmaker-passes`, not joined, no APK)
 - The user, Dec 29 23:52: "I see that you have improved the long pass, so now I want you to also to improve the talked pass, for example, for my playmaker." Short, through or back-heel? "The three of them."
-- Measured first, the same moments of real matches in both versions (`tests/pass_lab`). What was wrong: the speed came from the distance alone and the ball went where the mate would be, opponents not looked at (1 in 5 cut out); at a run the old movement, leaning 10 to 27 degrees to the front; a ball back meant a turn of 117 degrees and a third of his speed left.
+- Measured first, the same moments of real matches in both versions (`tests/pass_lab`). What was wrong: the speed came from the distance alone and the ball went where the mate would be, opponents not looked at (1 in 5 cut out; now 1 in 7); at a run the old movement, leaning 10 to 27 degrees to the front; a ball back meant a turn of 117 degrees and a third of his speed left.
 - Now: `ExpertPass` (place and speed by who comes first), `PassStep` (leg and moment), `BackHeel` (new movement, PASS slid to a side). Numbers in `passing-and-receiving.md`.
 - For everybody: no jump of the hips when he brakes right after a pass; the search between the opponents costs a quarter of what it did, same result.
 - Waits for: his yes after the films, and his choice of the gesture. Not tried on a phone.
