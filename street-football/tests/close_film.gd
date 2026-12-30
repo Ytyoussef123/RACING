@@ -5,6 +5,7 @@ extends Node
 ##     res://tests/close_film.tscn -- out=/tmp/f way=celebrate who=moussa_kandere views=game,front,left,right,back from=60 to=400 every=6
 ## Headless with dump=<file.json>: every bone of the scorer and his teammates, 60 times a second, and what the camera sees.
 ## who: the scorer; spot: where he scores from (x,z; meters); mates: how far behind him they start (m); near: closer (2: twice);
+## time=20: also draws each picture 20 times and prints how long one takes, to compare two versions (measures only).
 ## real=0: the light bodies (Settings, My players' models).
 ## look: whom the side views follow (0: the scorer, 1..3: his teammates, g: the middle of the group); court; seed of the places: order.
 
@@ -14,7 +15,7 @@ const VIEWS := {"front": Vector3(0, 0, 1), "back": Vector3(0, 0, -1), "right": V
 	"front_right": Vector3(0.7, 0, 0.7), "front_left": Vector3(-0.7, 0, 0.7), "top": Vector3(0, 1, 0.01)}
 
 var _opt := {"out": "", "way": "celebrate", "who": "moussa_kandere", "views": "game", "from": "0", "to": "100000", "every": "2", "spot": "16,3",
-	"mates": "5", "near": "1", "look": "0", "dump": "", "court": "", "aim": "1.0", "team": "0", "order": "0", "set": "", "away": "", "after": "0", "real": "1"}
+	"mates": "5", "near": "1", "look": "0", "dump": "", "court": "", "aim": "1.0", "team": "0", "order": "0", "set": "", "away": "", "after": "0", "real": "1", "time": "0"}
 var _game: Node
 
 
@@ -117,6 +118,15 @@ func _film(ctx: MatchContext, team: Team, pictures: bool) -> void:
 			await get_tree().process_frame
 			RenderingServer.force_draw(false)
 			get_viewport().get_texture().get_image().save_jpg("%s/%s_%04d.jpg" % [_opt["out"], view, frame], 0.9)
+			var times: Array[float] = []
+			for i in range(int(_opt["time"])):
+				var began := Time.get_ticks_usec()
+				RenderingServer.force_draw(false)
+				get_viewport().get_texture().get_image()
+				times.append((Time.get_ticks_usec() - began) / 1000.0)
+			if not times.is_empty():
+				times.sort()
+				print("CLOSE FILM TIME %s %d: %.1f ms" % [view, frame, times[0]])
 	if not str(_opt["dump"]).is_empty():
 		var file := FileAccess.open(_opt["dump"], FileAccess.WRITE)
 		file.store_string(JSON.stringify(record))

@@ -39,7 +39,8 @@ uniform float cloth_hollow = 0.6;
 uniform float cloth_top = 0.7;
 
 // Where he is on cloth_folds.png: how far round him, counted from two places (once round, one of them jumps), and down.
-varying vec3 cloth_at;
+// w: how much the cloth looks up. (In one: a phone carries few numbers from the points to the pixels.)
+varying vec4 cloth_at;
 // How much there is of the pulled and the pressed folds, and the slope of the ripples.
 varying vec4 cloth_live;
 // What is seen here, for light(): x how much of it is cloth, y how much light the rest sends back like a mirror.
@@ -96,20 +97,26 @@ void cloth_moves(inout vec3 vertex, vec3 normal, int part, float round, float do
 }
 
 // The normal on cloth that goes up by `slope` along two axes (meters), without stored tangents: a step of one pixel to
-// the right goes `ux` along them, a step down `uy`.
-vec3 relief(vec3 normal, vec3 at, vec2 ux, vec2 uy, vec2 slope) {
-	vec3 across = cross(dFdy(at), normal);
-	vec3 along = cross(normal, dFdx(at));
+// the right goes `at_x` in space and `ux` along the axes, a step down `at_y` and `uy`.
+vec3 relief(vec3 normal, vec3 at_x, vec3 at_y, vec2 ux, vec2 uy, vec2 slope) {
+	vec3 across = cross(at_y, normal);
+	vec3 along = cross(normal, at_x);
 	vec3 right = across * ux.x + along * uy.x;
 	vec3 down = across * ux.y + along * uy.y;
-	float size = sqrt(max(max(dot(right, right), dot(down, down)), 1e-20)) * sign(dot(dFdx(at), across));
+	float size = sqrt(max(max(dot(right, right), dot(down, down)), 1e-20)) * sign(dot(at_x, across));
 	return normalize(normal - (right * slope.x + down * slope.y) / size);
 }
 
 // The folds that are there now: the normal on them; `high` (0..1, 0.5 flat) goes up and down with them.
 vec3 cloth_folded(vec3 normal, vec3 at, float worn, inout float high) {
-	vec3 step_x = dFdx(cloth_at);
-	vec3 step_y = dFdy(cloth_at);
+	vec3 step_x = dFdx(cloth_at.xyz);
+	vec3 step_y = dFdy(cloth_at.xyz);
+	vec3 at_x = dFdx(at);
+	vec3 at_y = dFdy(at);
+	// Skin, hair and shoes: nothing to read.
+	if (worn < 0.02) {
+		return normal;
+	}
 	bool one = abs(step_x.x) + abs(step_y.x) <= abs(step_x.y) + abs(step_y.y);
 	vec2 ux = vec2(one ? step_x.x : step_x.y, step_x.z);
 	vec2 uy = vec2(one ? step_y.x : step_y.y, step_y.z);
@@ -117,10 +124,13 @@ vec3 cloth_folded(vec3 normal, vec3 at, float worn, inout float high) {
 	float small = 0.5 * log2(max(max(dot(ux, ux), dot(uy, uy)), 1e-12) * FOLDS_SIZE_LIVE * FOLDS_SIZE_LIVE);
 	vec4 fold = textureLod(cloth_folds, here, small) * 2.0 - 1.0;
 	// The same picture, much smaller: the grain of the cloth, seen from near only.
-	vec4 grain = textureLod(cloth_folds, here * 13.0, small + 3.7) * 2.0 - 1.0;
+	vec4 grain = vec4(0.0);
+	if (small < 2.0) {
+		grain = (textureLod(cloth_folds, here * 13.0, small + 3.7) * 2.0 - 1.0) * min(1.0, 2.0 - small);
+	}
 	high += 0.5 * live_shade * worn * (fold.g * cloth_live.x + fold.a * cloth_live.y) + cloth_grain * worn * (grain.g + grain.a);
 	vec2 slope = live_slope * vec2(fold.r * cloth_live.x, fold.b * cloth_live.y) + cloth_grain * grain.rb + cloth_live.zw;
-	return relief(normal, at, ux, uy, slope * worn);
+	return relief(normal, at_x, at_y, ux, uy, slope * worn);
 }
 
 // How light the cloth is there. `high`: 0 deep between two folds, 0.5 flat, 1 on top of one. `pale` (0..1): pale cloth sends

@@ -48,12 +48,9 @@ uniform float sharp = -0.7;
 uniform float shade_fill = 0.0;
 
 varying flat int region;
-// The cloth on a thigh that is lifted looks up.
-varying float lifted;
 
 void vertex() {
 	region = int(COLOR.r * 15.0 + 0.5);
-	lifted = smoothstep(0.1, 0.8, NORMAL.y);
 	// The cords and loops of his shorts have no folds.
 	bool cord = region == 10;
 	bool dressed = region >= 3 && region <= 7 || cord;
@@ -68,7 +65,8 @@ void vertex() {
 	vec3 at;
 	vec4 live;
 	cloth_moves(VERTEX, NORMAL, part, UV2.x, UV2.y, dressed ? COLOR.g : 0.0, at, live);
-	cloth_at = at;
+	// The cloth on a thigh that is lifted looks up.
+	cloth_at = vec4(at, smoothstep(0.1, 0.8, NORMAL.y));
 	cloth_live = cord ? vec4(0.0) : live;
 }
 
@@ -123,6 +121,7 @@ void fragment() {
 	}
 	if (region == 6) {
 		// In the shade of the shirt that hangs over them, more when the thigh comes up under it.
+		float lifted = cloth_at.w;
 		color *= 1.0 - mix(hem_shade, hem_shade_lifted, lifted) * (1.0 - smoothstep(0.0, hem_length * (1.0 + lifted), UV2.y - hem));
 	}
 	ALBEDO = color * mix(1.0 - own_shade, 1.0, COLOR.b);

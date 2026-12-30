@@ -76,8 +76,6 @@ uniform float glove_thick = 0.005;
 uniform vec4 face_shape = vec4(0.0);
 
 varying flat int region;
-// The cloth on a thigh that is lifted looks up.
-varying float lifted;
 
 // Where he is in kit_folds.png (across for his front, across for his back, down): once around him the picture ends and
 // begins again, and no triangle may reach over that place.
@@ -119,7 +117,6 @@ float spot(vec2 at, vec2 middle, vec2 size) {
 
 void vertex() {
 	region = int(COLOR.r * 15.0 + 0.5);
-	lifted = smoothstep(0.1, 0.8, NORMAL.y);
 	laid = region >= 3 && region <= 6 ? lay(UV, (COLOR.a - 0.5) * 0.5) : vec3(0.0);
 	bool dressed = region >= 3 && region <= 7;
 	int part = PART_SHIRT;
@@ -146,7 +143,8 @@ void vertex() {
 	vec3 cloth_place;
 	vec4 live;
 	cloth_moves(VERTEX, NORMAL, part, flat_at.x, flat_at.y, loose, cloth_place, live);
-	cloth_at = cloth_place;
+	// The cloth on a thigh that is lifted looks up.
+	cloth_at = vec4(cloth_place, smoothstep(0.1, 0.8, NORMAL.y));
 	cloth_live = live * float(dressed);
 	if (dressed) {
 		// Nothing at the collar and at the ankles, where the skin shows.
@@ -289,6 +287,7 @@ void fragment() {
 	} else if (region == 6) {
 		color = min(mix(shorts_color, shorts_color * 0.8, edge), vec3(cloth_white));
 		// In the shade of the shirt that hangs over them, more when the thigh comes up under it.
+		float lifted = cloth_at.w;
 		color *= 1.0 - mix(hem_shade, hem_shade_lifted, lifted) * (1.0 - smoothstep(0.0, hem_length * (1.0 + lifted), UV.y - hem));
 		cloth = true;
 	} else if (region == 7) {
@@ -322,7 +321,7 @@ void fragment() {
 			discard;
 		}
 		color = hair_color * (0.45 + 1.0 * curl.z);
-		NORMAL = relief(NORMAL, VERTEX, dFdx(at), dFdy(at), (curl.xy * 2.0 - 1.0) * hair_slope * (1.0 - skin));
+		NORMAL = relief(NORMAL, dFdx(VERTEX), dFdy(VERTEX), dFdx(at), dFdy(at), (curl.xy * 2.0 - 1.0) * hair_slope * (1.0 - skin));
 		rough = 0.62;
 		shine = 0.35;
 	}
@@ -337,7 +336,7 @@ void fragment() {
 		vec2 ux = vec2(front ? step_x.x : step_x.y, step_x.z) * FOLDS_SIZE;
 		vec2 uy = vec2(front ? step_y.x : step_y.y, step_y.z) * FOLDS_SIZE;
 		vec3 fold = textureLod(kit_folds, vec2(front ? laid.x : laid.y, laid.z), 0.5 * log2(max(dot(ux, ux), dot(uy, uy)))).rgb;
-		NORMAL = relief(NORMAL, VERTEX, ux, uy, (fold.xy * 2.0 - 1.0) * fold_slope * (region == 5 ? 0.35 : 1.0));
+		NORMAL = relief(NORMAL, dFdx(VERTEX), dFdy(VERTEX), ux, uy, (fold.xy * 2.0 - 1.0) * fold_slope * (region == 5 ? 0.35 : 1.0));
 		// Their tops are paler, the hollows between them dark: those of real shirts, and those that come and go.
 		float high = clamp(0.5 + (fold.z - 0.5) * folds_high * (region == 5 ? 0.35 : 1.0), 0.0, 1.0);
 		NORMAL = cloth_folded(NORMAL, VERTEX, 1.0, high);
