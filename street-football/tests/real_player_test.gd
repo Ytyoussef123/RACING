@@ -1,6 +1,6 @@
 extends Node
 ## The full models of the user's players (body.json real_men): nothing of their files is taken out, they stand on
-## the bones of today's bodies, and those lighter bodies throw their shadows (ShadowTwin).
+## the bones of today's bodies, and their lightest copies throw their shadows (LighterCopy, lighter_copy_test).
 ##   godot --headless --path street-football res://tests/real_player_test.tscn --quit-after 3000
 
 const PLAYER_SCENE := preload("res://scenes/player/player.tscn")
@@ -47,8 +47,8 @@ func _model(man: String, real: ModelBody) -> void:
 	var triangles: int = (arrays[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3
 	_test(man + ": every point of his file", points.size() >= FILES[man][0], "%d of %d" % [points.size(), FILES[man][0]])
 	_test(man + ": every triangle of his file", triangles >= FILES[man][1], "%d of %d" % [triangles, FILES[man][1]])
-	# The engine would draw a lighter copy of him from a few meters.
-	_test(man + ": no lighter copies from afar", (mesh.get("_surfaces")[0] as Dictionary).get("lods", []).is_empty())
+	# The engine would choose by itself, and from too near; his own copies are chosen by LighterCopy.
+	_test(man + ": no copies made by the engine", (mesh.get("_surfaces")[0] as Dictionary).get("lods", []).is_empty())
 
 
 func _pictures(man: String) -> void:
@@ -74,7 +74,8 @@ func _shadow(man: String, real: ModelBody, light: ModelBody) -> void:
 	for one: MeshInstance3D in real._skeleton.find_children("*", "MeshInstance3D", false, false):
 		if one.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
 			shades.append(one)
-	_test(man + ": the lighter body throws his shadow", shades.size() == light._meshes.size() and shades[0].mesh == light._meshes[0].mesh)
+	var copy: Dictionary = (Config.get_value("body", "lighter_copies", {})[man + "_real"] as Array).back()
+	_test(man + ": his lightest copy throws his shadow", shades.size() == 1 and shades[0].mesh.resource_path.begins_with(copy["scene"]), str(shades.map(func(m: MeshInstance3D) -> String: return m.mesh.resource_path)))
 	_test(man + ": his inside is not drawn", (real._meshes[0].material_override as ShaderMaterial).shader.code.contains("cull_back"))
 	_test(man + ": he throws none himself", real._meshes.all(func(m: MeshInstance3D) -> bool: return m.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF))
 	_test(man + ": today's body still throws its own", light._meshes.all(func(m: MeshInstance3D) -> bool: return m.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_ON))

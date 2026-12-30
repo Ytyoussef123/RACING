@@ -475,6 +475,16 @@ jobs:
             exit 1
           fi
 
+      - name: Lighter copies tests (headless)
+        run: |
+          godot --headless --fixed-fps 60 --path "$PROJECT_DIR" res://tests/lighter_copy_test.tscn --quit-after 3000 2>&1 | tee lighter_copy.log
+          grep -E "TEST (PASS|FAIL)" lighter_copy.log || true
+          if ! grep -q "LIGHTER COPY TESTS DONE: 0 failure" lighter_copy.log; then
+            echo "::error::Lighter copies tests failed or did not finish (see above)."
+            awk '/SCRIPT ERROR|ERROR:/ && !seen[$0]++' lighter_copy.log | head -30
+            exit 1
+          fi
+
       - name: Chip pass tests (headless)
         run: |
           godot --headless --path "$PROJECT_DIR" res://tests/chip_pass_test.tscn --quit-after 6000 2>&1 | tee chip_pass.log

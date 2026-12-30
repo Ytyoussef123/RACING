@@ -13,7 +13,14 @@
 	"_real": "real_men: the full model of a player, with every point and pixel of the file the user made (tools/players/real_player/make.sh), instead of the lighter man of home_men, when Settings.real_bodies is on (Settings, My players' models). About 210,000 triangles each: the user's three men, each once in a match, never for home_body.",
 	"real_men": {"moussa_kandere": "res://assets/art/players/bodies/man_0_real.glb", "ilyes_benzerrak": "res://assets/art/players/bodies/man_1_real.glb", "leon_achterbosch": "res://assets/art/players/bodies/man_2_real.glb"},
 	"default_real_bodies": true,
-	"_shadow_bodies": "The lighter body that throws the shadow of a full model (ShadowTwin): seen from nowhere, half the drawing of the full model.",
+	"_lighter_copies": "What a full model (real_men) wears from afar (LighterCopy, tools/players/lighter_copies.mjs): from the finest copy to the lightest, each one worn while a meter of him is under so many pixels high on the screen (a man is 1.8 m; the match camera shows about 70 pixels a meter on a screen 1080 high, a celebration 430). The lightest one throws his shadow too. Back to a finer one only lighter_copy_room (share) over the limit.",
+	"lighter_copies": {
+		"man_0_real": [{"scene": "res://assets/art/players/bodies/man_0_mid.glb", "under": 300.0}, {"scene": "res://assets/art/players/bodies/man_0_far.glb", "under": 125.0}],
+		"man_1_real": [{"scene": "res://assets/art/players/bodies/man_1_mid.glb", "under": 300.0}, {"scene": "res://assets/art/players/bodies/man_1_far.glb", "under": 125.0}],
+		"man_2_real": [{"scene": "res://assets/art/players/bodies/man_2_mid.glb", "under": 300.0}, {"scene": "res://assets/art/players/bodies/man_2_far.glb", "under": 125.0}]
+	},
+	"lighter_copy_room": 0.08,
+	"_shadow_bodies": "The lighter body that throws the shadow of a full model without lighter_copies (ShadowTwin): seen from nowhere, half the drawing of the full model.",
 	"shadow_bodies": {"man_0_real": "res://assets/art/players/bodies/man_0.glb", "man_1_real": "res://assets/art/players/bodies/man_1.glb", "man_2_real": "res://assets/art/players/bodies/man_2.glb"},
 	"_closed_bodies": "Bodies whose skin is closed everywhere: the triangles that look away from the camera are not drawn (BodyDress._closed_shader).",
 	"closed_bodies": ["man_0_real", "man_1_real", "man_2_real"],

@@ -19,6 +19,13 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
+### 2026-12-30 (3): his real players are lighter from afar (branch `claude/lighter-from-afar`, from 3cb7e0d; waits for the user's yes, no APK)
+- The user, on a call at 14:19: with the Real model on he falls from 60 to about 40. Offered: every detail from near, lighter only from afar. 14:23: "Je comprends l'idée. Oui, oui, tout à fait d'accord. On peut faire comme ça."
+- Counted: a picture of a match had 4 times as many triangles as with the Light model by day, and 10 times by night in the rain, because the wet ground is a second picture of everything. The scripts are the same.
+- Now: two lighter copies of each of his men, made of his own points only, worn when a meter of him is small on the screen (`LighterCopy`); the lightest throws his shadow and is the one the wet ground mirrors. A match picture has about as many triangles as with the Light model. The match itself is the same, number for number.
+- From near nothing changes, so a celebration gains little by day and about half of the triangles by night. Everything in `docs/features/speed.md`. Not measured on a phone.
+- The copies are made from `man_N_real.glb` as it is on `claude/natural-clothes`: run `tools/players/lighter_copies.mjs` again after any change to these files.
+
 ### 2026-12-30 (2): clothes that look like cloth (branch `claude/natural-clothes`, from fa270df; waits for the user's yes, no APK)
 - The user, 09:50, with four phone pictures of a goal by night: "the shirt or the clothes of the player in the game, they are looking like a lot artificial... You see them as a solid part, not as a clothes. It's not like the video that you generate. In the video they are look natural." He plays with the Real model (38 to 59 pictures a second in that celebration).
 - Not the phone: the same moment drawn here looks the same. Every film we had sent was made on the day court. By night two lamps without shadows made the black shirts shine like wet plastic.

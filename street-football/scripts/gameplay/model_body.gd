@@ -208,7 +208,8 @@ func build(parent: Node3D, height: float, human: String = "", first_step: float 
 	if is_human:
 		dress = BodyDress.new()
 		dress.wear(_meshes, human)
-		ShadowTwin.wear(_meshes, human, _skeleton)
+		if LighterCopy.wear(_meshes, human, _skeleton) == null:
+			ShadowTwin.wear(_meshes, human, _skeleton)
 	if bool(_cfg("model_hide_joints", false)):
 		for mesh in _meshes:
 			if mesh.name.to_lower().contains("joint"):

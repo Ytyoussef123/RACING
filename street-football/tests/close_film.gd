@@ -126,7 +126,7 @@ func _film(ctx: MatchContext, team: Team, pictures: bool) -> void:
 				times.append((Time.get_ticks_usec() - began) / 1000.0)
 			if not times.is_empty():
 				times.sort()
-				print("CLOSE FILM TIME %s %d: %.1f ms" % [view, frame, times[0]])
+				print("CLOSE FILM TIME %s %d: %.1f ms, %d triangles" % [view, frame, times[0], RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)])
 	if not str(_opt["dump"]).is_empty():
 		var file := FileAccess.open(_opt["dump"], FileAccess.WRITE)
 		file.store_string(JSON.stringify(record))

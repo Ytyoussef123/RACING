@@ -3,6 +3,7 @@ extends RefCounted
 ## The shadow of a full model (body.json real_men): thrown by the lighter body of the same man, on the same
 ## bones, so that 213 000 triangles are drawn once a picture and not twice. The two skins are a few
 ## millimeters apart, a point of the shadow is 2 cm wide: nobody can see it. shadow_bodies in body.json.
+## Only for a full model that has no lighter copies yet: with them the lightest one throws it (LighterCopy).
 
 
 ## `meshes`: what is seen of him, `body`: the scene they come from, `skeleton`: his bones.
