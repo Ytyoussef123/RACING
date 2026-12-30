@@ -47,6 +47,9 @@ uniform float sharp = -0.7;
 // The light on his shaded side: without it dark clothes and skin are one black shape there.
 uniform float shade_fill = 0.0;
 
+// Which way his hips look (body axes).
+uniform vec3 cloth_ahead = vec3(0.0, 0.0, 1.0);
+
 varying flat int region;
 // The cloth on a thigh that is lifted looks up.
 varying float lifted;
@@ -54,7 +57,9 @@ varying float lifted;
 void vertex() {
 	region = int(COLOR.r * 15.0 + 0.5);
 	lifted = smoothstep(0.1, 0.8, NORMAL.y);
-	bool dressed = region >= 3 && region <= 7;
+	// The cords and loops of his shorts are thin and round: they go where the cloth under them goes, not each side its own way.
+	bool cord = region == 10;
+	bool dressed = region >= 3 && region <= 7 || cord;
 	if (dressed) {
 		// Nothing at the collar and at the ankles, where the skin shows.
 		float share = region <= 4 ? smoothstep(0.03, 0.16, UV2.y) : region == 5 ? smoothstep(0.0, 0.1, UV2.y) : region == 7 ? 0.4 : 1.0;
@@ -62,12 +67,14 @@ void vertex() {
 	} else if (gloves && abs(UV2.x - 0.5) > glove_from) {
 		VERTEX += NORMAL * glove_thick;
 	}
-	int part = region == 5 ? PART_SLEEVE : region == 6 ? PART_SHORTS : region == 7 ? PART_SOCK : PART_SHIRT;
+	int part = region == 5 ? PART_SLEEVE : region == 6 || cord ? PART_SHORTS : region == 7 ? PART_SOCK : PART_SHIRT;
 	vec3 at;
 	vec4 live;
-	cloth_moves(VERTEX, NORMAL, part, UV2.x, UV2.y, dressed ? COLOR.g : 0.0, at, live);
+	float turn = (UV2.x - 0.5) * TAU;
+	vec3 out_there = cloth_ahead * sin(turn) + cross(vec3(0.0, 1.0, 0.0), cloth_ahead) * cos(turn) * (UV2.x > 1.5 ? -1.0 : 1.0);
+	cloth_moves(VERTEX, cord ? out_there : NORMAL, part, UV2.x, UV2.y, dressed ? COLOR.g : 0.0, at, live);
 	cloth_at = at;
-	cloth_live = live;
+	cloth_live = cord ? vec4(0.0) : live;
 }
 
 // A clean edge at any distance: `d` above 0 is inside.
@@ -129,7 +136,8 @@ void fragment() {
 	cloth_seen = vec2(worn, shine);
 	// The shaded side of him keeps his forms.
 	float up = 0.5 + 0.5 * (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y;
-	EMISSION = ALBEDO * mix(shade_fill, cloth_fill, max(worn, 0.6 * ink)) * mix(0.35, 1.4, up);
+	float dark = 1.0 - 0.7 * smoothstep(0.2, 0.7, most);
+	EMISSION = ALBEDO * mix(shade_fill, cloth_fill * dark, max(worn, 0.6 * ink)) * mix(0.35, 1.4, up);
 }
 
 void light() {

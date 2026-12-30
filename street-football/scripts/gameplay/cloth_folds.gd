@@ -11,6 +11,8 @@ var legs: Vector4 = Vector4.ZERO
 var shirt: Vector3 = Vector3.ZERO
 var left: Vector3 = Vector3.ZERO
 var right: Vector3 = Vector3.ZERO
+## Which way his hips look (body axes).
+var ahead: Vector3 = Vector3(0.0, 0.0, 1.0)
 
 var _skeleton: Skeleton3D
 var _bones: Array[int] = []
@@ -35,7 +37,7 @@ func update(delta: float, speed: float) -> void:
 	var up := (at[2] - at[1]).normalized()
 	var hips := (at[7] - at[9]).normalized()
 	var chest := (at[3] - at[5]).normalized()
-	var ahead := hips.cross(Vector3.UP).normalized()
+	ahead = hips.cross(Vector3.UP).normalized()
 	# -1 hanging down, 1 straight up.
 	var left_arm := smoothstep(-0.55, 0.75, (at[4] - at[3]).normalized().dot(up))
 	var right_arm := smoothstep(-0.55, 0.75, (at[6] - at[5]).normalized().dot(up))

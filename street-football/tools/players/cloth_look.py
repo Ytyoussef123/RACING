@@ -26,7 +26,10 @@ from scipy.spatial import cKDTree
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 BODIES = os.path.join(HERE, "../../assets/art/players/bodies")
-SKIN, HANDS, EYES, FRONT, BACK, SLEEVES, SHORTS, SOCKS, BOOTS, HAIR = range(10)
+SKIN, HANDS, EYES, FRONT, BACK, SLEEVES, SHORTS, SOCKS, BOOTS, HAIR, CORDS = range(11)
+# The white cords in front of Kandere's shorts and the loops at their slits: thin things that lie on the cloth and go with it
+# (which thigh: degrees round it, 0 in front and 90 outside, and centimeters above the ground, from, to).
+LOOSE_THINGS = {0: {"Left": [(-40, -18, 81, 110), (81, 97, 64.5, 70.2)], "Right": [(-40, -18, 81, 110), (77, 93, 64.5, 70.2)]}}
 KINDS = {5120: np.int8, 5121: np.uint8, 5122: np.int16, 5123: np.uint16, 5125: np.uint32, 5126: np.float32}
 WIDE = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4, "MAT4": 16}
 # The height of the folds: a fold is what stands out of the cloth evened over this many meters, and this much (m) is a high one.
@@ -215,9 +218,68 @@ def cloth_points(man):
     return cloth & ~boots
 
 
+def places(man, place):
+    """Degrees round the trunk (90: his left), round the left and the right thigh (90: outside), for places in the man."""
+    out = {"trunk": np.degrees(np.arctan2(place[:, 0], place[:, 2] - man.middle))}
+    for side, sign in (("Left", 1), ("Right", -1)):
+        top, end = man.joints[side + "UpLeg"], man.joints[side + "Leg"]
+        c = top + (end - top) * np.clip((place[:, 1] - top[1]) / (end[1] - top[1]), -.2, 1.2)[:, None]
+        out[side] = np.degrees(np.arctan2((place[:, 0] - c[:, 0]) * sign, place[:, 2] - c[:, 2]))
+    return out
+
+
+def loose_things(man, place):
+    """Which places are where his cords and loops are."""
+    here = np.zeros(len(place), bool)
+    round_ = places(man, place)
+    for side, boxes in LOOSE_THINGS.get(man.n, {}).items():
+        for a, b, low, high in boxes:
+            here |= (round_[side] > a) & (round_[side] < b) & (place[:, 1] > low * .01) & (place[:, 1] < high * .01) & (
+                (place[:, 0] > 0) == (side == "Left"))
+    return here
+
+
+TOP, TALL = 1.0, 150
+
+
+def around(man, place):
+    """The degree round his trunk (0..359) and how far from its middle."""
+    x, z = place[:, 0], place[:, 2] - man.middle
+    return (np.degrees(np.arctan2(x * .75, z)) + 180).astype(int) % 360, np.hypot(x, z)
+
+
+def shirt_edge(man, some):
+    """The height of the lower edge of his shirt at each degree round him: where the outside of the cloth goes in, from the
+    shirt to the shorts. And how far out the cloth is at each degree, for every millimeter down from TOP."""
+    worn = (man.on >= 0) & (of_pixels(man.on, man.share, man.skin_faces, some.astype(float)) > .5)
+    place = of_pixels(man.on[worn], man.share[worn], man.faces, man.place)
+    down = ((TOP - place[:, 1]) * 1000).astype(int)
+    here = (down >= 0) & (down < TALL)
+    round_, far = around(man, place[here])
+    outer = np.zeros((TALL, 360))
+    np.maximum.at(outer, (down[here], round_), far)
+    outer = ndimage.grey_closing(np.hstack([outer, outer, outer]), (5, 3))
+    goes_in = np.zeros_like(outer)
+    goes_in[3:-3] = outer[:-6] - outer[6:]
+    good = np.clip(ndimage.gaussian_filter(goes_in, (1, 2)), 0, .008) / .008
+    good[-15:] = 0
+    # The best way round, at most 1 mm up or down for a degree.
+    best, came = good[:, 0].copy(), []
+    for k in range(1, good.shape[1]):
+        three = np.stack([np.r_[-9, best[:-1]] - .03, best, np.r_[best[1:], -9] - .03])
+        came.append(three.argmax(0) - 1)
+        best = three.max(0) + good[:, k]
+    way = [int(best.argmax())]
+    for c in came[::-1]:
+        way.append(way[-1] + c[way[-1]])
+    way = ndimage.gaussian_filter1d(np.array(way[::-1], float), 3)[360:720]
+    return TOP - (way + .5) / 1000, outer[:, 360:720]
+
+
 def regions(man, cloth):
     """The region of each point, clean: sleeves are what the arms carry, the shirt ends at its edge."""
     old = np.round(man.color[man.first, 0] * 15).astype(int)
+    old[old == CORDS] = SHORTS
     arm = sum(man.held[:, k] for k, x in enumerate(man.bones) if any(q in x for q in ("Arm", "Hand")))
     kinds = np.stack([np.isin(old, (FRONT, BACK, SLEEVES)), old == SHORTS, old == SOCKS], 1).astype(float) * cloth[:, None]
     kinds[man.at[:, 1] > 1.05, 1:] = 0
@@ -230,10 +292,17 @@ def regions(man, cloth):
         kinds += side @ kinds
         kinds /= np.maximum(1e-9, kinds.sum(1, keepdims=True))
     new = np.where(old == HANDS, HANDS, np.where(old == BOOTS, BOOTS, SKIN))
-    # Shirt and shorts part in the crease under the edge of the shirt: from sure points on both sides, the way goes
-    # easily over smooth cloth and hardly through a hollow edge.
+    # Shirt and shorts part at the edge of the shirt: outside, what is over it is shirt and what is under it shorts, and right
+    # at it what stands out as far as the shirt. The lining behind the edge stays with the shorts, or it would hang out.
     trunk = cloth & (man.at[:, 1] > .55) & (arm < .5)
-    line = np.quantile(man.at[trunk & (kinds[:, 1] > .5), 1], .97)
+    round_, far = around(man, man.at)
+    edge, outer = shirt_edge(man, cloth & (arm < .5))
+    over = man.at[:, 1] - edge[round_]
+    down = lambda y: np.clip(((TOP - y) * 1000).astype(int), 0, len(outer) - 1)
+    outside = far > outer[down(man.at[:, 1]), round_] - .003
+    shirt_far, shorts_far = outer[down(edge + .006), np.arange(360)], outer[down(edge - .009), np.arange(360)]
+    lip = np.where((shirt_far - shorts_far > .0015)[round_], far > ((shirt_far + shorts_far) / 2)[round_], over > 0)
+    above = np.where(np.abs(over) < .007, lip, over > 0) & (outside | (np.abs(over) < .007) | (over > .05))
     e = coo_matrix(diags(trunk.astype(float)) @ man.near @ diags(trunk.astype(float)))
     a, b = e.row, e.col
     way = man.at[b] - man.at[a]
@@ -242,15 +311,20 @@ def regions(man, cloth):
     ease = np.exp(-9 * hollow) / long
     lap = coo_matrix((-ease, (a, b)), shape=(len(old),) * 2).tocsr()
     lap = diags(-np.asarray(lap.sum(1)).ravel()) + lap
-    sure = trunk & (np.abs(man.at[:, 1] - line) > .07)
+    sure = trunk & (outside | (over < .012) | (over > .05))
     free = np.nonzero(trunk & ~sure)[0]
     known = np.nonzero(sure)[0]
-    upper = (man.at[:, 1] > line).astype(float)
+    upper = above.astype(float)
     upper[free] = splu((lap[free][:, free] + 1e-6 * diags(np.ones(len(free)))).tocsc()).solve(-(lap[free][:, known] @ upper[known]))
     kinds[trunk, 0], kinds[trunk, 1] = upper[trunk], 1 - upper[trunk]
     shirt = np.where(man.at[:, 2] > man.middle, FRONT, BACK)
     new[cloth] = np.where(arm > .5, SLEEVES, np.stack([shirt, np.full(len(old), SHORTS), np.full(len(old), SOCKS)], 1)[
         np.arange(len(old)), kinds.argmax(1)])[cloth]
+    if man.n in LOOSE_THINGS:
+        tall, wide = man.photo.shape[:2]
+        x, y = (np.clip(man.uv[man.first] * (wide, tall), 0, (wide - 1, tall - 1))).astype(int).T
+        white = (new == SHORTS) & loose_things(man, man.at) & (man.photo[y, x].mean(-1) > 110)
+        new[(new == SHORTS) & ((man.near @ white.astype(float)) > 0)] = CORDS
     return new
 
 
@@ -273,7 +347,7 @@ def looseness(man, region):
         way = (elbow - shoulder) / np.linalg.norm(elbow - shoulder)
         far = (man.at[here] - shoulder) @ way
         loose[here] = .55 * step(.06, np.quantile(far, .97), far)
-    shorts = region == SHORTS
+    shorts = np.isin(region, (SHORTS, CORDS))
     end = np.quantile(y[shorts], .02)
     # Between the legs it is held.
     apart = step(.02, .10, np.abs(x[shorts]))
@@ -297,7 +371,7 @@ def laid(man, region):
     out[trunk, 0] = np.arctan2(x, z)[trunk] / 2 / np.pi + .5
     for side, sign in (("Left", 1), ("Right", -1)):
         for part, a, b in ((SLEEVES, "Arm", "ForeArm"), (SHORTS, "UpLeg", "Leg"), (SOCKS, "Leg", "Foot")):
-            here = (region == part) & (x * sign > 0)
+            here = ((region == part) | ((part == SHORTS) & (region == CORDS))) & (x * sign > 0)
             top, end = man.joints[side + a], man.joints[side + b]
             way = (end - top) / np.linalg.norm(end - top)
             off = man.at[here] - top
@@ -397,7 +471,7 @@ if __name__ == "__main__":
     height = fold_heights(man, region)
     print(n, "regions", np.bincount(region, minlength=10), "changed %.1f %%" % (100 * (region != np.round(man.color[man.first, 0] * 15)).mean()),
           "folds (mm)", np.round(np.quantile(height[cloth], (.01, .1, .5, .9, .99)) * 1000, 1))
-    fold = np.clip(.5 + height / HIGH / 2, 0, 1)
+    fold = np.where(region == CORDS, .5, np.clip(.5 + height / HIGH / 2, 0, 1))
     dress(man, region, loose, laid(man, region), fold, cloth.astype(float))
     man.save(out, "man_%d_real" % n)
     light = Man(n, folder, "")
