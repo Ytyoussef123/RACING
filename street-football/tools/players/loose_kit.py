@@ -5,6 +5,7 @@ from the chest, the shoulder blades and the seat it falls down. Only points of t
 the pictures and the triangles stay.
 
   python3 -B tools/players/loose_kit.py <body.glb> <out.glb>     (once only, on a body whose kit is still tight; needs numpy, scipy)
+  a third word, `legs`: only the legs under the shorts (higher_legs)
 """
 import sys
 
@@ -88,8 +89,41 @@ def hang(at, level, held, free, ease, falls, waves, seed):
     return np.maximum(0, read(more, angle, level, low, high)), np.stack([np.sin(angle), np.cos(angle)], 1)
 
 
-def main(path, out):
+def higher_legs(glb):
+    """Under the shorts his legs end in teeth, only 4 to 7 cm over the edge of the cloth, and that cut showed when he lifted a
+    thigh. It goes up, out of sight, on one level."""
+    place = glb.read("POSITION").astype(float)
+    region = np.round(glb.read("COLOR_0")[:, 0] * 15).astype(int)
+    faces = glb.read("indices").ravel().astype(int).reshape(-1, 3)
+    one, first = one_skin(place)
+    at, kind = place[first], np.zeros(len(first), int)
+    kind[one] = region
+    corners = one[faces]
+    sides = np.sort(np.concatenate([corners[:, [0, 1]], corners[:, [1, 2]], corners[:, [2, 0]]]), 1)
+    side, times = np.unique(sides, axis=0, return_counts=True)
+    ends = np.unique(side[(times == 1) & (kind[side] <= 2).all(1)])
+    edge = at[kind == SHORTS, 1].min()
+    ends = ends[(at[ends, 1] > edge + .02) & (at[ends, 1] < edge + .16)]
+    level = edge + .15
+    new = at.copy()
+    for sign in (1, -1):
+        leg = ends[at[ends, 0] * sign > 0]
+        middle = at[leg].mean(0)
+        up = level - at[leg, 1]
+        # A thigh is wider further up, and leans to the middle.
+        new[leg, 0] = middle[0] + (at[leg, 0] - middle[0]) * (1 + 1.6 * up) - sign * .08 * up
+        new[leg, 2] = middle[2] + (at[leg, 2] - middle[2]) * (1 + 1.6 * up)
+        new[leg, 1] = level
+        print("leg: %d points, up by %.1f to %.1f cm" % (len(leg), 100 * up.min(), 100 * up.max()))
+    glb.write("POSITION", new[one])
+
+
+def main(path, out, legs_only=""):
     glb = Glb(path)
+    higher_legs(glb)
+    if legs_only:
+        glb.save(out)
+        return
     place = glb.read("POSITION").astype(float)
     region = np.round(glb.read("COLOR_0")[:, 0] * 15).astype(int)
     faces = glb.read("indices").ravel().astype(int).reshape(-1, 3)
@@ -150,4 +184,4 @@ def main(path, out):
 
 
 if __name__ == "__main__":
-    main(*sys.argv[1:3])
+    main(*sys.argv[1:4])
