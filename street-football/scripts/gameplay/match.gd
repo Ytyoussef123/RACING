@@ -24,6 +24,8 @@ var _bench: MatchBench
 ## The goal being celebrated, or null.
 var _celebration: GoalCelebration = null
 var _show: CelebrationShow
+## Shows each goal again after its celebration, or null.
+var _replay: GoalReplay = null
 ## Everybody warms up before the first kick-off, or null.
 var _warm_up: WarmUp = null
 var _message_left: float = 0.0
@@ -72,6 +74,9 @@ func _ready() -> void:
 	_touch.visible = _human != null
 	_show = CelebrationShow.new(_touch)
 	add_child(_show)
+	if GoalReplay.wanted():
+		_replay = GoalReplay.new(ctx, flow, _ball, _camera, _hud)
+		add_child(_replay)
 	_hud.pause_pressed.connect(_open_pause)
 	_pause_menu = PAUSE_MENU_SCENE.instantiate()
 	add_child(_pause_menu)
@@ -117,6 +122,9 @@ func _build_teams() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if _replay != null and _replay.playing:
+		_play_again(delta)
+		return
 	_frame += 1
 	_bench.rest(delta)
 	var human_player: Player = _human.controlled if _human != null else null
@@ -169,6 +177,8 @@ func _physics_process(delta: float) -> void:
 
 ## Every picture: the camera, the pass line and the player's tag follow what is drawn (between two steps).
 func _process(delta: float) -> void:
+	if _replay != null and _replay.playing:
+		return
 	var part := Engine.get_physics_interpolation_fraction()
 	_camera.opening = _warm_up != null and _warm_up.seen_near()
 	_follow(delta, part)
@@ -192,6 +202,8 @@ func _play_events() -> void:
 		var at: Vector3 = e["position"]
 		var strength := float(e["strength"])
 		Sfx.play_event(kind, strength)
+		if _replay != null:
+			_replay.hears(kind, strength)
 		match kind:
 			"tackle_won", "shoulder_won", "foul", "duel_fall":
 				_effects.dust(at)
@@ -273,6 +285,8 @@ func _run_pending(action: Dictionary) -> void:
 		"restart":
 			_hud.hide_message()
 			RestartPlacer.apply_restart(ctx, action["plan"])
+			if _replay != null:
+				_replay.cut()
 		"end":
 			MatchSetup.last_result = _build_result()
 			if not MatchSetup.test_mode:
@@ -290,6 +304,17 @@ func _celebrate(delta: float) -> void:
 		_message_left -= delta
 		if _message_left <= 0.0:
 			_hud.hide_message()
+	if _replay != null and _celebration.stage == GoalCelebration.Stage.LEAVE and not _celebration.over():
+		_replay.comes()
+
+
+## The goal is shown again (GoalReplay) in place of the run back to their places: the match waits until it is over, or skipped.
+func _play_again(delta: float) -> void:
+	_show.rest()
+	_commentator.update(delta)
+	if _replay.over() or _celebration.over():
+		flow.end_stop()
+		_run_pending(flow.tick_stop(delta))
 
 
 ## The match appears: everybody is at his place and warms up, the clock waits (WarmUp). Without a warm-up, it starts.
@@ -314,6 +339,8 @@ func _kick_off(kicking: Team) -> void:
 	var celebrated := _celebration != null
 	if celebrated:
 		_show.end()
+	if _replay != null:
+		_replay.end()
 	_celebration = null
 	_hud.hide_message()
 	Sfx.play("whistle_short")
@@ -353,6 +380,8 @@ func _make_changes() -> void:
 		_night.show_players()
 	for change in changes:
 		lines.append(tr("MSG_REPLACEMENT") % [change["in"], change["out"]])
+	if _replay != null and not changes.is_empty():
+		_replay.cut()
 	if not lines.is_empty():
 		_hud.show_notice("\n".join(lines))
 		_commentator.on_replacements(changes)
@@ -391,6 +420,8 @@ func _record_goal(scorer_team: Team) -> void:
 			_human.controlled.set_selected(false)
 		_show.begin(_celebration, _camera, ctx.court, _hud.corner_buttons())
 		_message_left = float(Config.get_value("celebration", "message_seconds", 2.0))
+		if _replay != null:
+			_replay.goal(kicker)
 	var goal_x := scorer_team.target_goal_x(ctx.court)
 	var colors: Array[Color] = [scorer_team.color, scorer_team.keeper_color, Color.WHITE]
 	_effects.confetti(Vector3(goal_x, 0.0, 0.0), colors)

@@ -695,6 +695,29 @@ func face_now(way: Vector3) -> void:
 	_glide.begin(position, _yaw())
 
 
+## The 3D body he wears, or null (GoalTape).
+func body_shown() -> ModelBody:
+	return _animator.model
+
+
+## His body was worked out for this picture (_out_of_sight).
+func look_is_new() -> bool:
+	return _looks_skipped == 0
+
+
+## Where he is drawn (x, z), and how his 3D body is turned (y, radians).
+func drawn_at() -> Vector3:
+	return Vector3(position.x + _body.position.x, _body.rotation.y + _animator.model.turned(), position.z + _body.position.z)
+
+
+## GoalReplay shows him `at` a place he was in (flat), his 3D body turned by `yaw`. The kick-off puts him back in the game (reset_to).
+func show_again(at: Vector3, yaw: float) -> void:
+	position = at
+	_glide.begin(at, yaw)
+	_show_at(Vector3.ZERO, yaw)
+	_animator.model.turn(0.0)
+
+
 ## Where his shoulder is (world), on the side of `from`: for a hand that comes on it.
 func shoulder_toward(from: Vector3) -> Vector3:
 	if _animator.model == null:

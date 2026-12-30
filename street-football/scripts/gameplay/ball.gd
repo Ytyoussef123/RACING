@@ -65,7 +65,24 @@ func _show(part: float = 1.0, delta: float = 0.0) -> void:
 		# Rolls without slipping at the size it is drawn.
 		_visual.rotate(axis, dist / (physics.radius * _visual_scale))
 		_visual.basis = _visual.basis.orthonormalized()
-	_trail.emitting = physics.horizontal_speed() > float(Config.get_value("animation", "ball_trail_min_speed", 14.0))
+	_finish(physics.horizontal_speed())
+
+
+## How it is turned (GoalTape).
+func turned() -> Quaternion:
+	return _visual.quaternion
+
+
+## GoalReplay shows it again where it was.
+func show_again(at: Vector3, turn: Quaternion, speed: float) -> void:
+	position = at
+	_visual.quaternion = turn
+	_finish(speed)
+
+
+## Its trail and its shadow, where it is drawn now.
+func _finish(speed: float) -> void:
+	_trail.emitting = speed > float(Config.get_value("animation", "ball_trail_min_speed", 14.0))
 	var height := position.y - physics.radius
 	_shadow.position = Vector3(0.0, -position.y + SHADOW_LIFT, 0.0)
 	var shadow_size := physics.radius * _visual_scale * lerpf(1.3, 0.6, clampf(height / 3.0, 0.0, 1.0))

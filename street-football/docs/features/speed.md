@@ -1,6 +1,6 @@
 # Speed of the game (pictures per second)
 
-Last change: 2026-12-30, the user's full models are lighter from afar and in the wet ground (branch `claude/lighter-from-afar`, joined to `claude/next-version` on the user's yes). Before that: 2026-12-30, the passes of an expert, about the same speed (branch `claude/playmaker-passes`). Before that: 2026-12-29, joined with the warm-up and the get-ups (branch `claude/next-version`). Before that: 2026-12-28, the bodies on several cores, the match overlay drawn once, the release engine (branch `claude/faster-game`)
+Last change: 2026-12-30, what the goal replay costs (branch `claude/goal-replay`, waits for the user's yes, [goal-replay.md](goal-replay.md)). Before that: 2026-12-30, the user's full models are lighter from afar and in the wet ground (branch `claude/lighter-from-afar`, joined to `claude/next-version` on the user's yes). Before that: 2026-12-30, the passes of an expert, about the same speed (branch `claude/playmaker-passes`). Before that: 2026-12-29, joined with the warm-up and the get-ups (branch `claude/next-version`). Before that: 2026-12-28, the bodies on several cores, the match overlay drawn once, the release engine (branch `claude/faster-game`)
 
 ## What it does now
 - **The user's three men are lighter from afar (`LighterCopy`, 2026-12-30).** The user, Dec 30, on a call: with "Real model" on
@@ -54,6 +54,7 @@ Last change: 2026-12-30, the user's full models are lighter from afar and in the
 - Under 54 a second the movements are read every other picture (FrameRate): over it, they are read at every picture again.
 
 ## Where it lives
+- `tests/replay_lab.tscn` (not in CI): what the goal replay costs while they play, celebrate and while it is shown.
 - Tools (not in CI): `tests/speed_lab.tscn` (what a step and a picture cost), `tools/speed/profile.py` (function by function),
   `tools/speed/same.py` (two versions, number for number).
 - `scripts/gameplay/body_crew.gd` (BodyCrew): the bodies of a picture on several cores.
