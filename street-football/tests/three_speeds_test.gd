@@ -7,7 +7,7 @@ extends "res://tests/ball_skin_lab.gd"
 ## Prints "THREE SPEEDS TESTS DONE: N failure(s)". Measured on the skins themselves: tools/motion_lab/ball_skin.py.
 
 const RUNS: Array[String] = ["calm", "sprint", "push", "turns_calm", "turns_sprint", "match"]
-const MATCH_SECONDS := 20.0
+const MATCH_SECONDS := 60.0
 ## His speed (m/s) and the farthest the ball runs from his middle (m), at least and at most.
 const SPEED := {"calm": [2.0, 2.7], "sprint": [5.2, 6.0], "push": [6.1, 6.8]}
 const FARTHEST := {"calm": [0.62, 0.95], "sprint": [0.95, 1.3], "push": [1.35, 1.8]}

@@ -22,13 +22,20 @@ static func in_area(player: Player, ctx: MatchContext) -> bool:
 
 ## May this keeper take the ball in his hands now? In his area, and not a back-pass.
 static func may_handle(keeper: Player, ctx: MatchContext) -> bool:
-	if not keeper.is_keeper or not in_area(keeper, ctx):
-		return false
-	var possession := ctx.possession
-	var kicker := possession.last_kicker
-	var back_pass := possession.last_kick_kind == "pass" and kicker != null and kicker != keeper \
-		and kicker.team == keeper.team
-	return not back_pass
+	return keeper.is_keeper and in_area(keeper, ctx) and not _back_pass(keeper, ctx)
+
+
+## A pass back to him that nobody has touched since: his foot stops it however hard it comes (user, 2026-12-30). Behind him
+## there is only the goal.
+static func foot_stops(keeper: Player, ctx: MatchContext) -> bool:
+	return keeper.is_keeper and ctx.possession.holder == null and _back_pass(keeper, ctx) \
+		and ctx.possession.last_touch_team == keeper.team.index
+
+
+## The last kick was a teammate's pass.
+static func _back_pass(keeper: Player, ctx: MatchContext) -> bool:
+	var kicker := ctx.possession.last_kicker
+	return ctx.possession.last_kick_kind == "pass" and kicker != null and kicker != keeper and kicker.team == keeper.team
 
 
 ## Takes the ball in his hands (catch, pick-up, goal kick).

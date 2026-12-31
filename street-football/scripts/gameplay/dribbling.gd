@@ -28,6 +28,8 @@ var _fresh: bool = false
 var _arriving: float = 0.0
 var _dying: float = 0.0
 var _was_rolling: bool = false
+## He takes it in this step of the game: his legs still go to meet it, what the stick asks counts from the next step on.
+var _just_taken: bool = false
 ## A heavy first touch (FirstControl): seconds the ball rolls off his foot before he plays it again.
 var _heavy: float = 0.0
 var _bounced: bool = false
@@ -83,7 +85,7 @@ func reset() -> void:
 
 ## He has just taken the ball: his first touch, if he is on the move, sends it ahead of him even
 ## when he took it beside or a little behind him (he would otherwise run past it).
-## `rolling`: it comes fast and is not at his foot yet; it is played when it gets there (FirstTouch).
+## `rolling`: a fast ball (FirstTouch.fast): it is played when it gets to his foot, or now when it is already there.
 ## `height`: how high it is above the ground (it is brought down softly). `kind`: how he takes a pass (FirstControl).
 func on_take(rolling: bool = false, height: float = 0.0, kind: FirstControl.Kind = FirstControl.Kind.USUAL) -> void:
 	reset()
@@ -95,6 +97,7 @@ func on_take(rolling: bool = false, height: float = 0.0, kind: FirstControl.Kind
 		_cushion = minf(2.0 * height / _cfg("air_cushion_speed", 2.4), _cfg("air_cushion_max", 0.32))
 	_fresh = true
 	_was_rolling = rolling
+	_just_taken = rolling
 	_directed = rolling and kind == FirstControl.Kind.DIRECTED
 	if rolling:
 		_heavy = _cfg("heavy_bounce_seconds", 0.3) if kind == FirstControl.Kind.HEAVY else 0.0
@@ -117,10 +120,17 @@ func update(player: Player, ctx: MatchContext, delta: float, kick_waiting: bool,
 		return false
 	if _arriving > 0.0:
 		_arriving -= delta
-		if FirstTouch.on_its_way(player, ctx):
+		if FirstTouch.on_its_way(player, ctx) or _comes_nearer(player, ball, to_ball, delta):
+			_just_taken = false
 			ball.controlled = false
+			_out_of_his_legs(player, ball, to_ball, delta)
 			return true
 		_arriving = 0.0
+	if _just_taken:
+		_just_taken = false
+		if not kick_waiting and dist <= _cfg("dribble_first_touch_reach", 1.2):
+			_dies_at_his_foot(player, ball, to_ball, delta)
+			return true
 	if _heavy > 0.0:
 		_heavy_touch(player, ctx, delta)
 		return true
@@ -137,7 +147,7 @@ func update(player: Player, ctx: MatchContext, delta: float, kick_waiting: bool,
 		if _dying > 0.0 and dist <= _cfg("dribble_first_touch_reach", 1.2):
 			# The foot goes back with the ball, which dies against it.
 			_dying -= delta
-			_hold_at_feet(player, ball, 1.0 - exp(-_cfg("first_touch_die_rate", 40.0) * delta))
+			_dies_at_his_foot(player, ball, to_ball, delta)
 		else:
 			_stop(player, ctx, to_ball, delta)
 		return true
@@ -165,9 +175,10 @@ func update(player: Player, ctx: MatchContext, delta: float, kick_waiting: bool,
 	var player_along := maxf(0.0, Steering.flat(player.motion.velocity).dot(dir))
 	if _fresh:
 		_fresh = false
-		# A fast ball that is already at his foot as he takes it: played now, a moment later it is through his legs.
+		# Running off from him it is played now, too, when a foot is there: at the next touch it would be gone.
 		var closing_in := ball_vel - Steering.flat(player.motion.velocity)
-		_was_rolling = _was_rolling or closing_in.length() > _cfg("first_touch_min_speed", 4.0) and to_ball.dot(closing_in) < 0.0
+		_was_rolling = _was_rolling and (to_ball.dot(closing_in) < 0.0 or DribblePace.in_reach(to_ball, player.motion.facing, _low(player))) \
+			or closing_in.length() > _cfg("first_touch_min_speed", 4.0) and to_ball.dot(closing_in) < 0.0
 		if not kick_waiting and _was_rolling and dist <= _cfg("dribble_first_touch_reach", 1.2):
 			_turn_touch(player, ctx, to_ball, move, mode)
 			return true
@@ -230,6 +241,37 @@ func update(player: Player, ctx: MatchContext, delta: float, kick_waiting: bool,
 	else:
 		_windup = lead
 	return true
+
+
+## It still comes nearer, and no foot can be on it yet: it is behind him or wide of him, or his foot, taken by surprise, needs one
+## or two steps of the game more. It is played when the foot is there, at the latest as it passes him.
+func _comes_nearer(player: Player, ball: BallPhysics, to_ball: Vector3, delta: float) -> bool:
+	var closing := Steering.flat(ball.velocity - player.motion.velocity)
+	if -to_ball.dot(closing) <= closing.length_squared() * delta:
+		return false
+	if not DribblePace.in_reach(to_ball / _cfg("dribble_turn_reach_margin", 1.15), player.motion.facing, _low(player)):
+		return true
+	var foot := minf(player.foot_from_ball(1.0), player.foot_from_ball(-1.0))
+	return foot != INF and foot > _cfg("first_touch_foot_near", 0.3) and (to_ball + closing * delta).length() >= _cfg("first_touch_nearest", 0.42)
+
+
+## The foot gives way with the ball, which loses its speed against it and stays in front of him.
+func _dies_at_his_foot(player: Player, ball: BallPhysics, to_ball: Vector3, delta: float) -> void:
+	_hold_at_feet(player, ball, 1.0 - exp(-_cfg("first_touch_die_rate", 40.0) * delta))
+	_out_of_his_legs(player, ball, to_ball, delta)
+
+
+## A very hard ball goes 40 cm in a step of the game: his foot stops it `first_touch_nearest` from his middle, not in his legs.
+func _out_of_his_legs(player: Player, ball: BallPhysics, to_ball: Vector3, delta: float) -> void:
+	var dist := to_ball.length()
+	if dist < 0.01:
+		return
+	var out := to_ball / dist
+	var comes := -Steering.flat(ball.velocity - player.motion.velocity).dot(out)
+	var stopped := comes - maxf(0.0, dist - _cfg("first_touch_nearest", 0.42)) / maxf(delta, 0.001)
+	if stopped > 0.0:
+		ball.velocity.x += out.x * stopped
+		ball.velocity.z += out.z * stopped
 
 
 ## The ball does not die at a heavy foot: it rolls off it a little, and he has to go after it.

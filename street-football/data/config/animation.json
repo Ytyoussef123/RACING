@@ -519,6 +519,8 @@
 		"pass_long": {"behind": 0.25, "beside": 0.28, "reach": 0.38, "down_before": 0.08, "lift": 0.4}
 	},
 	"stance_hold": 0.32,
+	"_stance_knocked": "While he plays one of his own passes the ball is suddenly this much (m) elsewhere: an opponent knocked it away, he swings where it was.",
+	"stance_knocked": 0.3,
 	"stance_out": 0.12,
 	"stance_step_lift": 0.12,
 	"stance_leg_reach": 0.97,

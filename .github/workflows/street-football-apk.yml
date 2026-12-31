@@ -277,11 +277,31 @@ jobs:
 
       - name: Three speeds tests (headless)
         run: |
-          godot --headless --fixed-fps 60 --path "$PROJECT_DIR" res://tests/three_speeds_test.tscn --quit-after 20000 2>&1 | tee three_speeds.log
+          godot --headless --fixed-fps 60 --path "$PROJECT_DIR" res://tests/three_speeds_test.tscn --quit-after 30000 2>&1 | tee three_speeds.log
           grep -E "THREE SPEEDS |TEST (PASS|FAIL)" three_speeds.log || true
           if ! grep -q "THREE SPEEDS TESTS DONE: 0 failure" three_speeds.log; then
             echo "::error::Three speeds tests failed or did not finish (see above)."
             awk '/SCRIPT ERROR|ERROR:/ && !seen[$0]++' three_speeds.log | head -30
+            exit 1
+          fi
+
+      - name: Hard ball tests (headless)
+        run: |
+          godot --headless --path "$PROJECT_DIR" res://tests/hard_ball_test.tscn 2>&1 | tee hard_ball.log
+          grep -E "TEST (PASS|FAIL)" hard_ball.log || true
+          if ! grep -q "HARD BALL TESTS DONE: 0 failure" hard_ball.log; then
+            echo "::error::Hard ball tests failed or did not finish (see above)."
+            awk '/SCRIPT ERROR|ERROR:/ && !seen[$0]++' hard_ball.log | head -30
+            exit 1
+          fi
+
+      - name: Back pass tests (headless)
+        run: |
+          godot --headless --path "$PROJECT_DIR" res://tests/back_pass_test.tscn 2>&1 | tee back_pass.log
+          grep -E "TEST (PASS|FAIL)" back_pass.log || true
+          if ! grep -q "BACK PASS TESTS DONE: 0 failure" back_pass.log; then
+            echo "::error::Back pass tests failed or did not finish (see above)."
+            awk '/SCRIPT ERROR|ERROR:/ && !seen[$0]++' back_pass.log | head -30
             exit 1
           fi
 

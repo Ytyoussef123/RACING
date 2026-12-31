@@ -74,6 +74,13 @@ static func seconds_to_foot(player: Player, ctx: MatchContext) -> float:
 	return maxf(0.0, nearest - sqrt(maxf(0.0, contact * contact - miss * miss)) / fast)
 
 
+## A ball low enough for his foot and much faster than he goes, whatever its way: coming, already at his foot, or running off.
+## Taken, it must be played now: left alone, a moment later it is through his legs.
+static func fast(player: Player, ctx: MatchContext) -> bool:
+	return ctx.ball.position.y <= _n("control_max_ball_height", 0.6) \
+		and Steering.flat(ctx.ball.velocity - player.motion.velocity).length() > _n("first_touch_min_speed", 4.0)
+
+
 ## True while a fast ball has not reached his foot yet.
 static func on_its_way(player: Player, ctx: MatchContext) -> bool:
 	return ctx.ball.position.y <= _n("control_max_ball_height", 0.6) \

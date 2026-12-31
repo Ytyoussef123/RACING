@@ -24,6 +24,8 @@ var _decided: int = -1
 ## One of the user's own passes (SidePass): his size beside the skeleton of the movements, where he stands for it.
 var size: float = 1.0
 var ground: SidePassGround = SidePassGround.new()
+## Where he meets the ball of his own pass on its way (world, flat; INF: none).
+var _meets: Vector3 = Vector3.INF
 ## How far the player has been turned under one of the user's own passes while his body kept its way (radians, all passes together):
 ## his body has not to follow that (ModelDriver).
 var kept: float = 0.0
@@ -133,8 +135,13 @@ func update(delta: float, a: PlayerAnimator, limbs: LimbPlacer, place: Vector3, 
 		ground.hips_up = SidePass._n("expert_hips_up", 0.0) if ground.hips_ahead > 0.0 else 0.0
 	if own and a.action_time < a.lead or own_ready:
 		var wait := maxf(0.0, a.lead - a.action_time) if own else 0.0
-		ground.plan(_flat(a.ball_at + a.ball_speed * wait if not own or a.meets == Vector3.INF or wait <= 0.0 else place + velocity * wait + a.meets), _flat(place + velocity * wait), _flat(velocity), a.kick_way if own else a.held_way,
-			a.across if own else a.held_across, a.side if own else a.windup_side, size)
+		var meets := _flat(a.ball_at + a.ball_speed * wait if not own or a.meets == Vector3.INF or wait <= 0.0 else place + velocity * wait + a.meets)
+		# An opponent has just knocked the ball away: he swings where it was, his body does not leap after it.
+		var knocked := own and a.action_time > delta * 1.5 and _meets != Vector3.INF and meets.distance_to(_meets) > _stance_knocked
+		if not knocked:
+			_meets = meets if own else Vector3.INF
+			ground.plan(meets, _flat(place + velocity * wait), _flat(velocity), a.kick_way if own else a.held_way,
+				a.across if own else a.held_across, a.side if own else a.windup_side, size)
 	_carry_hips(delta, a, limbs, place, facing, velocity)
 	if ready > 0.0 and not kicking and a.ball_known:
 		if own_ready:
@@ -373,6 +380,7 @@ var _stance_down_share: float = _n("stance_down_share", 0.55)
 var _stance_foot_change: float = _n("stance_foot_change", 9.0)
 var _stance_foot_keeps: float = _n("stance_foot_keeps", 0.2)
 var _stance_hold: float = _n("stance_hold", 0.1)
+var _stance_knocked: float = _n("stance_knocked", 0.3)
 var _stance_long_away: float = _n("stance_long_away", 0.18)
 var _stance_long_back: float = _n("stance_long_back", 0.13)
 var _stance_long_carry_max: float = _n("stance_long_carry_max", 0.46)

@@ -38,6 +38,14 @@ static func _keeper_stick(player: Player, intent: PlayerIntent, ctx: MatchContex
 	var team := player.team
 	var from_line := (player.position.x - team.own_goal_x(ctx.court)) * team.attack_sign
 	var back := intent.move.x * -team.attack_sign
-	if back > 0.0 and from_line < float(Config.get_value("match", "keeper_line_room", 1.2)):
-		intent.move.x = 0.0
+	if back > 0.0:
+		# In front of the goal more room: a ball rolled back with the sole for a half turn goes two meters.
+		var before_goal := absf(player.position.z) < ctx.court.half_goal_width + float(Config.get_value("match", "keeper_goal_side", 1.0))
+		if from_line < float(Config.get_value("match", "keeper_goal_room" if before_goal else "keeper_line_room", 3.0 if before_goal else 1.2)):
+			intent.move.x = 0.0
+		if from_line < float(Config.get_value("match", "keeper_line_calm_room", 6.0)):
+			# The ball of a longer touch would roll on over the line.
+			intent.sprint = false
+			intent.knock_on = false
+			intent.calm = true
 	return intent

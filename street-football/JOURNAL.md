@@ -19,6 +19,23 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
+### 2026-12-31 (1): a hard pass never rolls through him, the keeper stops a hard pass back with his foot (branch `claude/two-small-ideas`, from de735a2; waits for the user's yes, no APK)
+- The user, 30 Dec 23:04: "Both", to the two small ideas left on old branches of 0.9.18: a fast ball just received can be played at once (`claude/project-thread-1kwv6j`), the keeper stops a very hard back pass with his feet (`claude/project-thread-61h5kw`). Made again by hand on 0.9.23, nothing merged.
+- **Measured first, and a fault of 0.9.23 found:** since the three speeds nothing but the ground slows the ball between two touches. A ball taken when it was already closer than 0.62 m, with the stick let go, was neither "arriving" nor held: it rolled on through him. 0.9.22 did not have it, and none of the 55 suites lets go of the stick with a hard pass coming. The user was told the same evening.
+- Balls lost, his four men and the keeper, 8 places each (40 passes; 9 / 12 / 15 / 18 / 21 / 24 m/s), 0.9.22, 0.9.23, now:
+  - stick let go: none; 0 / 14 / 21 / 4 / 3 / 28; none.
+  - on the run, let go as it comes: none; 0 / 10 / 26 / 17 / 40 / 40; none.
+  - on the run toward the ball: 0 / 0 / 8 / 32 / 40 / 40 in both; none.
+  - across his way: 0 / 0 / 0 / 8 / 32 / 40 in both; 0 / 0 / 0 / 0 / 12 / 23.
+- Passes back to the keeper that end in our own goal: a tap with the stick let go 0 of 114, 39 of 114, 0 of 114; stick lifted, then back toward our goal 26, 51, 0 of 114; full power 6 of 72 in both, 0 of 72. Now none in 942 passes on the ground. In the air 11 of 114 as in 0.9.23 (5 in 0.9.22): not touched, he is not allowed to use his hands.
+- Now a fast ball he takes is played in that same step of the game: stopped at his foot, or kicked at once when a kick waits. How: `docs/features/passing-and-receiving.md`, "A hard ball".
+- Whole matches, 12 with the same seeds before and now: a foot near the ball at each touch as often (80 of 100), the ball a little less often deep in a body (0.51 instead of 0.56 pictures of 100).
+- Found on the way: during one of his own passes a body leaped after a ball that an opponent had just knocked away; he now swings where it was (`stance_knocked`).
+- New suites `hard_ball_test` and `back_pass_test`. 57 suites, 0 failures (31 Dec, each in a new home). Not on a phone.
+- Films shown to him: five moments, 0.9.23 above and now below. The "before" are the unlucky moments, about one pass in three.
+- The APK 0.9.23 came out of GitHub too, at 00:11 (run 52853101113, 55 suites, same size, an `.apk` and not a `.bin`).
+- Next: his yes, then join; then offer 0.9.24 (code 33), because 0.9.23 on his phone has the fault. The APK only on his own words.
+
 ### 2026-12-30 (6): version 0.9.23 (code 32), APK asked for by the user (branch `claude/next-version`)
 - The user, 22:15: "Build the New apk". A new agent does the work from now on, in place of the one before (his hand-over of 22:05); nothing in the game was changed for this version but its number.
 - New since 0.9.22, each in its own entry below: the three speeds with the ball and real touches, his playmaker's short, through and back-heel passes, clothes that look like cloth, natural shoulders, his three detailed men lighter from afar.

@@ -41,7 +41,10 @@
 		"rooftop_cage",
 		"beach_sand"
 	],
-	"_carried_stick": "After a switch (a pass to a teammate, our keeper), the stick still held within carried_stick_degrees of the way it pointed for the passer is not an order for our keeper until the thumb lets go or moves it; with the ball at his feet the keeper does not walk closer than keeper_line_room (m) to his own goal line (user, 0.9.18 test: back pass own goals).",
+	"_carried_stick": "After a switch (a pass to a teammate, our keeper), the stick still held within carried_stick_degrees of the way it pointed for the passer is not an order for our keeper until the thumb lets go or moves it; with the ball at his feet the keeper does not walk closer than keeper_line_room (m) to his own goal line, and keeper_goal_room in front of his goal and keeper_goal_side (m) beside it (user, 0.9.18 test: back pass own goals): the ball he pushes or rolls back goes ahead of him. Within keeper_line_calm_room (m) he goes toward it calmly, without SPRINT.",
 	"carried_stick_degrees": 30.0,
-	"keeper_line_room": 1.2
+	"keeper_line_room": 1.2,
+	"keeper_goal_room": 3.0,
+	"keeper_goal_side": 1.0,
+	"keeper_line_calm_room": 6.0
 }
