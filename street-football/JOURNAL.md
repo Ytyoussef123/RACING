@@ -30,6 +30,7 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 - Passes back to the keeper that end in our own goal: a tap with the stick let go 0 of 114, 39 of 114, 0 of 114; stick lifted, then back toward our goal 26, 51, 0 of 114; full power 6 of 72 in both, 0 of 72. Now none in 942 passes on the ground. In the air 11 of 114 as in 0.9.23 (5 in 0.9.22): not touched, he is not allowed to use his hands.
 - Now a fast ball he takes is played in that same step of the game: stopped at his foot, or kicked at once when a kick waits. How: `docs/features/passing-and-receiving.md`, "A hard ball".
 - Whole matches, 12 with the same seeds before and now: a foot near the ball at each touch as often (80 of 100), the ball a little less often deep in a body (0.51 instead of 0.56 pictures of 100).
+- Balance, 15 simulated matches of 2 minutes on Normal, the same seeds before and now: goals 25 to 5 and 25 to 8, shots 87 to 21 and 78 to 23, balls the person's side loses to a steal or a tackle 48 and 37 (the computer's 52 and 51). Too few matches to read more in it than "about the same".
 - Found on the way: during one of his own passes a body leaped after a ball that an opponent had just knocked away; he now swings where it was (`stance_knocked`).
 - New suites `hard_ball_test` and `back_pass_test`. 57 suites, 0 failures (31 Dec, each in a new home). Not on a phone.
 - Films shown to him: five moments, 0.9.23 above and now below. The "before" are the unlucky moments, about one pass in three.
