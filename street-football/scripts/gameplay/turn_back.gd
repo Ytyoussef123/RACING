@@ -34,7 +34,9 @@ static func wants(a: PlayerAnimator, velocity: Vector3) -> bool:
 
 ## Begins the movement (the action "cut" is already playing).
 func start(a: PlayerAnimator, model: ModelBody, facing: Vector3, velocity: Vector3) -> void:
-	var clip := "turn_sprint" if velocity.length() > _n("turn_sprint_speed", 5.2) else "turn_run"
+	# Low and hard only when it is needed: with the ball, or when it is near. Far from it he turns upright.
+	var needed := a.has_ball or a.ball_known and a.ball_at.distance_to(model.place()) < _n("turn_hard_near", 7.0)
+	var clip := "turn_sprint" if needed and velocity.length() > _n("turn_sprint_speed", 5.2) else "turn_run"
 	if not model.recordings.has_clip(clip):
 		return
 	a.use_clip(clip)

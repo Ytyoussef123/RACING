@@ -245,9 +245,9 @@ func apply(delta: float, p: RigPose, action: String, time: float, duration: floa
 	_read_now = FrameRate.full_motion or not action.is_empty() or windup_amount > 0.01 or stride._stop_time >= 0.0 or stride.passage.playing() or _tick <= 1 \
 		or _tick % maxi(1, int(_cfg("model_pose_every", 2))) == 0
 	if _read_now:
-		# Running, the recorded cycle covers the coded pose, but for the arms that take it: else it is not worked out.
-		var covered := stride._run >= 1.0 and stride._side_steps < 0.99 and not keeper and brace <= 0.01 and cheer <= 0.01 and open <= 0.0 \
-			and balance[0] <= 0.0 and balance[1] <= 0.0 and _tick > 1
+		# What he does is recorded, standing too: the coded pose is worked out only for the arms that take it.
+		var covered := maxf(maxf(brace, cheer), maxf(open, maxf(balance[0], balance[1]))) <= LayerArms.SEEN and _tick > 1 \
+			and recordings._clips.has("keeper_ready" if keeper else _idle)
 		if covered:
 			_hips_at = mixer._coded_hips(self, p)
 		else:

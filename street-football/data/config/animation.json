@@ -577,6 +577,7 @@
 	"turn_back_degrees": 130.0,
 	"turn_either_side_degrees": 155.0,
 	"turn_early_cost": 3.0,
+	"turn_hard_near": 7.0,
 	"turn_sprint_speed": 5.2,
 	"turn_join_seconds": 0.16,
 	"turn_most_seconds": 0.9,
