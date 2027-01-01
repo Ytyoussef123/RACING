@@ -19,6 +19,14 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
+### 2027-01-01 (7): version 0.9.24 (code 33), APK asked for by the user (branch `claude/next-version`)
+- The user, 09:56: "generate APK now. Launch the generation of it with APK for everything we did that not existing now in the APK." His yes to everything made since 0.9.23: the replay of each goal, the two small ideas (hard passes, the keeper's foot), the six points of his eFootball videos. Each has its own entry below.
+- Joined on `claude/join-0924`: only the notes overlapped. All 63 suites on the joined code. They found three jumps of one picture (hips after a first-time pass on the run, a hand at the end of a duel, a foot turned too far): corrected, `docs/features/player-body-and-animation.md`. `body_crew_test` plays another match (seed 11): the one of seed 3 has no goal any more.
+- Seen in pictures in the joined game: a hard ball received, a pass played first time standing and on the run, three duels, a replay.
+- Not in it, older branches nobody asked for since: `claude/movement-editor` (his list D), `claude/project-thread-7kcxwi` (the ball stays in the goal even with spin; `goal_net_test`, 27 Dec), `claude/project-thread-6rnbfd` (he keeps the ball when he bends his run, 27 Dec; done otherwise since).
+- To read on his phone: pictures a second with "Real model", then "Light model", by day, at night in the rain, in a celebration and in a replay; whether goal to kick-off (about 13 s) is too long; the duels and MATCH-UP; the three speeds; how hard Normal is; whether the defender feels heavy.
+- His phone names an APK attached to a message `.bin`; the same file taken from the page of the GitHub build keeps `.apk` (`docs/method/apk.md`).
+
 ### 2027-01-01 (6): the computer's men walk with the ball (branch `claude/walks-with-the-ball`, in 0.9.24 on the user's word of 1 Jan 2027)
 - Point 6 of the six: with nobody near him the computer's man walks with the ball and looks, then he runs or plays it. Under 3.5 m/s: 64 % of the time in his videos, 52 % before, 66 % now. `docs/features/ai.md`.
 - The six points are six branches, each one commit on top of the one before, so that he can take one and leave another: body-with-ball, body-duels, turns-without-ball, first-time-pass, match-up-waits, walks-with-the-ball. All six together, 24 simulated matches of 90 s on Normal, before / now: goals 25 to 7 / 25 to 6, shots 86 to 17 / 82 to 21, balls won 55 and 55 / 65 and 66, fouls 40 / 43. Six films (video, before, after) in the project's files, not in the repository: the pictures of eFootball are not ours.
