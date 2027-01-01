@@ -291,8 +291,7 @@ func _out_of_him(at: Vector3, delta: float) -> Vector3:
 ## side: +1 right / -1 left (dive and shoulder direction); kicks use the preferred foot.
 ## reach: for a kick, how far the ball is (the body lunges toward a far ball).
 func animate(action: String, side: float = 1.0, reach: float = 0.0, lead: float = 0.0, clip: String = "", way: Vector3 = Vector3.ZERO) -> void:
-	_animator.play(action, side, reach, lead, way)
-	if not clip.is_empty():
+	if _animator.play(action, side, reach, lead, way) and not clip.is_empty():
 		_animator.use_clip(clip)
 
 
@@ -325,7 +324,8 @@ func animate_kick(action: String, reach: float, lead: float = 0.0, way: Vector3 
 				team.hard_shots.pop_front()
 	if lead > 0.0 and (action == HardShot.ACTION or ChipPass.is_one(action)):
 		lead = HardShot.on_step(movement, lead)
-	_animator.play(action, foot, reach, lead, way)
+	if not _animator.play(action, foot, reach, lead, way):
+		return
 	_animator.use_clip(movement)
 	if movement == SidePass.CLIP:
 		_animator.started_lead = SidePass.joins(lead)

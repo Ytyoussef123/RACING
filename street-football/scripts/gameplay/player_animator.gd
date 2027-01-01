@@ -153,11 +153,15 @@ func _init(rig: PlayerRig) -> void:
 ## Short action: "kick", "tackle", "shoulder", "dive", "skill", "celebrate".
 ## side: +1 right / -1 left. reach: ball distance for a kick (the body lunges toward a far ball).
 ## lead: seconds until the key moment of the movement (the foot meets the ball).
-func play(new_action: String, new_side: float = 1.0, reach: float = 0.0, contact: float = 0.0, way: Vector3 = Vector3.ZERO) -> void:
-	first_time = false
+## False: what he does now may not be stopped by it (ActTable), he goes on.
+func play(new_action: String, new_side: float = 1.0, reach: float = 0.0, contact: float = 0.0, way: Vector3 = Vector3.ZERO) -> bool:
 	if SlideTackle.lies(self, new_action):
+		first_time = false
 		poke_left = contact + SlideTackle.poke_keeps()
-		return
+		return true
+	if not ActTable.may(self, new_action):
+		return false
+	first_time = false
 	poke_left = 0.0
 	long_swing = false
 	action = new_action
@@ -171,6 +175,7 @@ func play(new_action: String, new_side: float = 1.0, reach: float = 0.0, contact
 	side = 1.0 if new_side >= 0.0 else -1.0
 	_reach = reach
 	action_duration = maxf(0.05, _n(action + "_seconds", 0.3))
+	return true
 
 
 ## The movement in progress ends here: he goes on from the pose he is in.
@@ -224,6 +229,11 @@ func throwing() -> bool:
 ## From the moment the keeper begins to throw it or kick it out of his hands until just after.
 func releasing() -> bool:
 	return lead > 0.0 and (action.begins_with("throw") or action == KeeperHands.DROP_KICK) and kick_way != Vector3.ZERO and action_time < lead + 0.2
+
+
+## What he does: the recording of his act, or how he goes (Going).
+func doing() -> String:
+	return clip if not action.is_empty() else _driver._going.now if _driver != null else "stand"
 
 
 func playing(which: String) -> bool:
@@ -378,7 +388,7 @@ func _open_arms(delta: float) -> void:
 ## exactly when the foot meets the ball.
 func _advance_phase(delta: float, speed: float, forward: float) -> void:
 	var cycle := _gait_cycle_min + _gait_cycle_per_speed * speed
-	var direction := -1.0 if forward < _backpedal_threshold * speed else 1.0
+	var direction := -1.0 if Going.is_backward(forward, speed, _back_from) else 1.0
 	var rate := speed / maxf(0.1, cycle) * TAU * direction
 	if touch_time >= 0.0 and touch_time < touch_lead:
 		var left := touch_lead - touch_time
@@ -408,7 +418,7 @@ func _update_leans(delta: float, speed: float, forward: float, turn_rate: float)
 func _update_travel(delta: float, speed: float, forward: float, sideways: float) -> void:
 	var angle := 0.0
 	if speed > 0.3 and action != "roulette" and not TrickMove.is_one(action) and not action.begins_with("celebrate"):
-		var backward := forward < _backpedal_threshold * speed
+		var backward := Going.is_backward(forward, speed, _back_from)
 		angle = atan2(-sideways, -forward) if backward else atan2(sideways, forward)
 		angle = clampf(angle, -PI * 0.5, PI * 0.5)
 	travel = lerpf(travel, angle, 1.0 - exp(-_travel_smoothing * delta))
@@ -517,6 +527,7 @@ func _n(key: String, fallback: float) -> float:
 
 
 ## The numbers of data/config above, read once for each body (tools/speed/numbers_once.py).
+var _back_from: float = float(Config.get_value("moves", "back_from", -0.4))
 var _accel_lean_max_degrees: float = _n("accel_lean_max_degrees", 12.0)
 var _accel_lean_per_ms2: float = _n("accel_lean_per_ms2", 0.8)
 var _accel_smoothing: float = _n("accel_smoothing", 8.0)
@@ -524,7 +535,6 @@ var _arm_forward_bias: float = _n("arm_forward_bias", 6.0)
 var _arm_out_degrees: float = _n("arm_out_degrees", 7.0)
 var _arm_swing_jog: float = _n("arm_swing_jog", 20.0)
 var _arm_swing_sprint: float = _n("arm_swing_sprint", 50.0)
-var _backpedal_threshold: float = _n("backpedal_threshold", -0.4)
 var _brace_arm_forward: float = _n("brace_arm_forward", 38.0)
 var _brace_arm_out: float = _n("brace_arm_out", 42.0)
 var _brace_elbow: float = _n("brace_elbow", 95.0)

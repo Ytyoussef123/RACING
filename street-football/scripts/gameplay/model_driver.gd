@@ -13,10 +13,10 @@ var _cfg: Dictionary = Config.get_section("animation")
 ## Where the ball was at the contact of the touch or kick in progress.
 var _contact_at: Vector3 = Vector3.ZERO
 var _ball_rolls: Vector3 = Vector3.ZERO
-## Highest recent speed, to see when he brakes.
-var _peak_speed: float = 0.0
 ## Where the ball he controls comes from (flat).
 var _from: Vector3 = Vector3.ZERO
+## How he goes: stands, walks, runs, steps to the side, stops...
+var _going: Going
 var _stance: KickStance = KickStance.new()
 var _cut: CutStance = CutStance.new()
 var _balance: BallStance = BallStance.new()
@@ -49,9 +49,6 @@ var _turns: PoseCarryPlace = PoseCarryPlace.new()
 var _warmed: float = 0.0
 ## How much he limps (0..1).
 var _limp: float = 0.0
-## Seconds left low on his legs after his last side step, and to which side.
-var _low: float = 0.0
-var _low_side: float = 1.0
 ## The movement shown at the last picture (its clip).
 var _was: String = ""
 ## How far his body is turned from the ball he goes to (_chase_turn).
@@ -81,6 +78,7 @@ static var _men: int = 0
 func _init(model: ModelBody, animator: PlayerAnimator) -> void:
 	_model = model
 	_a = animator
+	_going = Going.new(model, animator)
 	# Two men who stand side by side do not move together.
 	_men += 1
 	_rests = fposmod(_men * 0.37, 1.0)
@@ -120,17 +118,9 @@ func update(delta: float, speed: float, forward: float, sideways: float, facing:
 	_behind = lerpf(_behind, behind, 1.0 - exp(-_travel_smoothing * delta))
 	if _model.dress != null:
 		_model.dress.blow(delta, velocity, _model.way())
-	var side_steps := 0.0
-	# Low side steps are for a defender or a keeper; somebody who places himself for a ball walks there, looking at it.
-	var least := _side_step_min_speed if _a.guarding or _a.keeper else _side_step_free_speed
-	if not _a.guarding and not _a.keeper and _low <= 0.0 and _a.accel < -_side_step_brakes:
-		# He brakes and would be out of them at once: he does not go down for two steps.
-		least += _side_step_brakes_room
-	if _a.strafing and speed > least and speed < _side_step_max_speed \
-			and absf(sideways) > absf(forward) * _side_step_ratio:
-		side_steps = signf(sideways)
-	side_steps = _keep_low(delta, side_steps, speed, sideways)
-	var backward := forward < _backpedal_threshold * speed
+	_going.choose(delta, speed, forward, sideways)
+	var side_steps := _going.side
+	var backward := _going.backward
 	_model.steer = _steer(delta, speed)
 	if limbs.support.air > 0.0 and speed > _meet_stride_speed:
 		# His stride may wait for the ball only while a foot carries him: in the air nobody waits.
@@ -141,7 +131,7 @@ func update(delta: float, speed: float, forward: float, sideways: float, facing:
 		_model.watch_stride(velocity.normalized())
 	_was = _a.action
 	_model.advance(delta, speed, backward, _a.move, side_steps)
-	_watch_for_stop(delta, speed)
+	_going.finish(delta, speed)
 	limbs.lean_forward = deg_to_rad(clampf(_a.accel * _accel_lean_per_ms2, -_brake_lean_max_degrees,
 		_accel_lean_max_degrees))
 	limbs.lean_side = deg_to_rad(_a.turn_lean) - deg_to_rad(_duel_lean()) * _a.side
@@ -208,7 +198,7 @@ func update(delta: float, speed: float, forward: float, sideways: float, facing:
 	limbs.strikes = _a.striking()
 	limbs.air_most = _support_air_cut if _a.action == "cut" and _a.has_ball else _support_air_seconds
 	if limbs.posture != null:
-		var still := _a.action.is_empty() and _a.move < 0.2 and not _a.keeper and _model.guard < 0.05 and _ready.amount <= 0.0 and _low <= 0.0
+		var still := _a.action.is_empty() and _a.move < 0.2 and not _a.keeper and _model.guard < 0.05 and _ready.amount <= 0.0 and _going.low <= 0.0
 		# Getting ready for a pass, his knees bend at once.
 		var rate := _posture_down_rate if _ready.amount > 0.0 or _a.action in ["pass", "pass_long"] else _posture_tall_rate
 		limbs.posture.tall = move_toward(limbs.posture.tall, 1.0 if still else 0.0, delta * rate)
@@ -307,21 +297,6 @@ func _on_his_chest(delta: float, limbs: LimbPlacer, facing: Vector3) -> void:
 	var aside := Vector3(-to_ball.z, 0.0, to_ball.x) * _a.side
 	var meets := smoothstep(0.0, _a.lead, _a.action_time) if since < 0.0 else 1.0 - smoothstep(0.08, 0.4, since)
 	limbs.shift = to_ball * goes.x + aside * goes.y * maxf(0.0, _a.chest.turns) + _a.chest.off * meets
-
-
-## Changing sides, a man stays low on his legs: the side steps go on through the moment when he stands still
-## (side_step_hold_seconds), he does not stand up between the two.
-func _keep_low(delta: float, side_steps: float, speed: float, sideways: float) -> float:
-	if side_steps != 0.0:
-		_low = _side_step_hold_seconds
-		_low_side = side_steps
-		return side_steps
-	_low = maxf(0.0, _low - delta) if _a.strafing and _a.action.is_empty() and speed < _side_step_free_speed else 0.0
-	if _low <= 0.0:
-		return 0.0
-	if absf(sideways) > 0.3:
-		_low_side = signf(sideways)
-	return _low_side
 
 
 ## How much his legs keep going the way he runs while his body turns to the ball's way: less in a curled shot, whose
@@ -642,7 +617,7 @@ func _make_room(delta: float) -> void:
 			wanted *= 0.9
 	_room = _room.lerp(wanted, 1.0 - exp(-_ball_room_rate * delta))
 	# In his guard he goes back on bent legs (his side steps are low by themselves).
-	_guard_low = move_toward(_guard_low, _model.guard * _a.move if _low <= 0.0 else 0.0, delta * _guard_rate)
+	_guard_low = move_toward(_guard_low, _model.guard * _a.move if _going.low <= 0.0 else 0.0, delta * _guard_rate)
 	limbs.make_room = _room + _rest_on_a_leg(delta, limbs) + Vector3.DOWN * _guard_low * _guard_low_number
 
 
@@ -735,33 +710,6 @@ func _trick_on_ball(limbs: LimbPlacer) -> void:
 		limbs.foot_heel = _a.kick_way if touch[3] == "heel" else Vector3.ZERO
 
 
-## Braking from a run: the recorded stop, dropped as soon as he goes again.
-func _watch_for_stop(delta: float, speed: float) -> void:
-	_peak_speed = maxf(speed, _peak_speed - _stop_peak_fall * delta)
-	if _a.accel < -_stop_min_braking and _peak_speed > _stop_min_speed and speed < _peak_speed * 0.55 \
-			and _a.action.is_empty() and absf(_a.travel) < 0.6:
-		if not _model.stopping():
-			_change_gait()
-		_model.stop(false)
-		_peak_speed = speed
-	elif _a.accel < -_stop_min_braking and speed > _stop_run_speed and _a.wanted.length() < 0.2 \
-			and _a.action.is_empty() and _a.touch_time < 0.0 and absf(_a.travel) < 0.6 and not _a.keeper and not _model.stopping():
-		# Nothing asks him to go on: the foot that lands now already brakes him.
-		_change_gait()
-		_model.stop(true)
-		_peak_speed = 0.0
-	elif _a.accel > 2.0 and speed > _stop_cancel_speed or not _a.action.is_empty():
-		if _model.stopping() and _a.action.is_empty():
-			_change_gait()
-		_model.cancel_stop()
-
-
-## The cycle he runs with changes: from the pose he is in, unless a touch or a movement does it already.
-func _change_gait() -> void:
-	if _a.action.is_empty() and _a.touch_time < 0.0:
-		_a.joins(-_carry_gait_seconds)
-
-
 ## Seconds after the ball when his legs start to run again, and when they run: a full kick has its own.
 static func _side(key: String, fallback: float) -> float:
 	return SidePass._n(key, fallback)
@@ -780,13 +728,11 @@ func _n(key: String, fallback: float) -> float:
 var _accel_lean_max_degrees: float = _n("accel_lean_max_degrees", 12.0)
 var _accel_lean_per_ms2: float = _n("accel_lean_per_ms2", 0.8)
 var _apart_wide_seconds: float = _n("apart_wide_seconds", 0.5)
-var _backpedal_threshold: float = _n("backpedal_threshold", -0.4)
 var _ball_room_most: float = _n("ball_room_most", 0.2)
 var _ball_room_rate: float = _n("ball_room_rate", 20.0)
 var _brace_arm_weight: float = _n("brace_arm_weight", 0.8)
 var _brace_lean_degrees: float = _n("brace_lean_degrees", 7.0)
 var _brake_lean_max_degrees: float = _n("brake_lean_max_degrees", 9.0)
-var _carry_gait_seconds: float = _n("carry_gait_seconds", 0.22)
 var _chase_rate: float = _n("chase_rate", 7.0)
 var _chase_share: float = _n("chase_share", 0.65)
 var _chase_turn_max: float = _n("chase_turn_max", 70.0)
@@ -832,24 +778,12 @@ var _rest_hips: float = _n("rest_hips", 0.04)
 var _rest_lean_degrees: float = _n("rest_lean_degrees", 1.6)
 var _rest_seconds: float = _n("rest_seconds", 6.5)
 var _rest_stays: float = _n("rest_stays", 1.8)
-var _side_step_brakes: float = _n("side_step_brakes", 2.0)
-var _side_step_brakes_room: float = _n("side_step_brakes_room", 0.6)
-var _side_step_free_speed: float = _n("side_step_free_speed", 2.0)
-var _side_step_hold_seconds: float = _n("side_step_hold_seconds", 0.4)
-var _side_step_max_speed: float = _n("side_step_max_speed", 3.6)
-var _side_step_min_speed: float = _n("side_step_min_speed", 0.4)
-var _side_step_ratio: float = _n("side_step_ratio", 1.3)
 var _slide_foot_far: float = _n("slide_foot_far", 1.7)
 var _slide_foot_near: float = _n("slide_foot_near", 0.95)
 var _slide_foot_out_rate: float = _n("slide_foot_out_rate", 3.5)
 var _steady_degrees: float = _n("steady_degrees", 7.0)
 var _steady_out_rate: float = _n("steady_out_rate", 10.0)
 var _steady_rate: float = _n("steady_rate", 3.0)
-var _stop_cancel_speed: float = _n("stop_cancel_speed", 1.2)
-var _stop_min_braking: float = _n("stop_min_braking", 6.0)
-var _stop_min_speed: float = _n("stop_min_speed", 2.6)
-var _stop_peak_fall: float = _n("stop_peak_fall", 8.0)
-var _stop_run_speed: float = _n("stop_run_speed", 3.2)
 var _stride_leg_rate: float = _n("stride_leg_rate", 12.0)
 var _stride_out: float = _n("stride_out", 0.16)
 var _stride_through: float = _n("stride_through", 0.02)

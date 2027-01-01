@@ -1,0 +1,31 @@
+{
+	"_about": "One table for what a man does with his body (ActTable): every act has four parts, and for each part the table says which kinds of act may stop it. prepare: until the foot meets the ball (the lead of the act). contact: while it is on it. follow: the leg goes on, the body comes back. free: he may do anything.",
+	"_kinds": "kind: the acts that belong to it, by the first letters of their name (the longest that fits wins).",
+	"kinds": {
+		"kick": ["kick", "chip", "volley"],
+		"pass": ["pass", "cross"],
+		"receive": ["receive"],
+		"skill": ["roulette", "feint", "dodge", "drag_back", "rainbow", "nutmeg", "elastico", "step_over", "heel_flick", "skill"],
+		"turn": ["cut", "turn"],
+		"tackle": ["tackle", "shoulder"],
+		"fall": ["tackled", "fall", "stumble"],
+		"keeper": ["dive", "catch", "scoop", "place", "throw", "kick_keeper"],
+		"show": ["celebrate", "warm"]
+	},
+	"_contact": "contact: seconds on both sides of the moment the foot meets the ball. follow: seconds from there on until he is free. free: for an act without a ball to meet, the share of it after which he is free.",
+	"contact": 0.02,
+	"follow": {"kick": 0.25, "pass": 0.25, "receive": 0.1, "tackle": 0.2, "keeper": 0.2, "skill": 0.0, "fall": 0.0, "turn": 0.0, "show": 0.0},
+	"free": {"kick": 0.6, "pass": 0.5, "receive": 0.4, "tackle": 0.5, "keeper": 0.6, "skill": 0.8, "fall": 0.3, "turn": 0.0, "show": 0.0},
+	"_stopped_by": "kind -> part -> the kinds that may stop it there (\"all\": any). A part that is not named: all. Nothing but a fall stops a leg that already swings at the ball.",
+	"stopped_by": {
+		"kick": {"prepare": ["fall", "show"], "contact": ["fall", "show"], "follow": ["fall", "show", "kick", "pass", "receive", "tackle", "skill", "keeper"]},
+		"pass": {"prepare": ["fall", "show"], "contact": ["fall", "show"], "follow": ["fall", "show", "kick", "pass", "receive", "tackle", "skill", "keeper"]},
+		"receive": {"prepare": ["fall", "show", "kick", "pass", "receive", "keeper"], "contact": ["fall", "show", "kick", "pass", "receive", "keeper"], "follow": ["fall", "show", "kick", "pass", "receive", "tackle", "skill", "keeper"]},
+		"skill": {"prepare": ["fall", "show"], "contact": ["fall", "show"], "follow": ["fall", "show", "kick", "pass", "receive", "tackle", "skill"]},
+		"turn": {},
+		"tackle": {"prepare": ["fall", "show", "kick", "pass", "receive"], "contact": ["fall", "show", "kick", "pass", "receive"], "follow": ["fall", "show", "kick", "pass", "receive", "tackle", "skill"]},
+		"fall": {"prepare": ["fall", "show"], "follow": ["fall", "show", "kick", "pass", "receive"]},
+		"keeper": {"prepare": ["fall", "show", "keeper"], "contact": ["fall", "show", "keeper"]},
+		"show": {}
+	}
+}

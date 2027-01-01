@@ -8,10 +8,13 @@ const TWITCH := 0.12
 
 var _watches: Array[MoveWatch] = []
 var _changes := 0
+var _ways := 0
 var _none := 0
 var _twitches := 0
 var _kinds: Dictionary = {}
 var _short: Dictionary = {}
+## Changes between two ways of going that the table (moves.json) does not allow.
+var _not_allowed: Dictionary = {}
 
 
 func _ready() -> void:
@@ -36,6 +39,15 @@ func _process(delta: float) -> void:
 		return
 	for watch in _watches:
 		watch.see(_match.ctx, delta)
+		var driver := watch.man._animator._driver
+		if driver == null:
+			continue
+		var going := driver._going
+		if going.since == 0.0 and not going.before.is_empty():
+			_ways += 1
+			if not ((Config.get_value("moves", "ways", {})[going.before] as Dictionary)["next"] as Array).has(going.now):
+				var pair := "%s -> %s" % [going.before, going.now]
+				_not_allowed[pair] = int(_not_allowed.get(pair, 0)) + 1
 
 
 func _sum_up() -> void:
@@ -62,6 +74,9 @@ func _report() -> void:
 	print("WHY %d twitches shorter than %.2f s: %s" % [_twitches, TWITCH, _sorted(_short)])
 	var failures := 0 if _changes > 200 and _none == 0 else 1
 	print("TEST %s no_change_without_a_reason" % ["PASS" if failures == 0 else "FAIL"])
+	print("WHY %d changes of the way he goes, not in the table: %s" % [_ways, _sorted(_not_allowed)])
+	print("TEST %s every_change_is_in_the_table" % ["PASS" if _not_allowed.is_empty() and _ways > 200 else "FAIL"])
+	failures += 0 if _not_allowed.is_empty() and _ways > 200 else 1
 	print("WHY TESTS DONE: %d failure(s)" % failures)
 	get_tree().quit(failures)
 

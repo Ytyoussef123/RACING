@@ -68,7 +68,8 @@ func _start(a: PlayerAnimator, limbs: LimbPlacer, place: Vector3, velocity: Vect
 	var way := velocity.normalized()
 	var right := Vector3(-way.z, 0.0, way.x)
 	var side := 1.0 if a.wanted.dot(right) >= 0.0 else -1.0
-	a.play("cut", side)
+	if not a.play("cut", side):
+		return
 	# The other foot plays the ball.
 	a.touch_side = side
 	# Turning back, that foot lands later and farther ahead: he is still stopping, and pushes off it.
