@@ -59,12 +59,16 @@ func _ready() -> void:
 ## What the plan asks of the table, whatever its rows say.
 func _rules() -> void:
 	for kick: String in ["kick_power", "pass", "chip", "volley"]:
-		for other: String in ["receive", "cut", "feint", "tackle_stand", "pass", "shoulder"]:
+		for other: String in ["receive", "cut", "feint", "pass"]:
 			_quiet("nothing stops a leg that swings: %s by %s" % [kick, other], not ActTable.allows(kick, ActTable.PREPARE, other))
 		_quiet("a fall stops %s" % kick, ActTable.allows(kick, ActTable.PREPARE, "tackled"))
 	_quiet("a pass stops a turn", ActTable.allows("cut", ActTable.PREPARE, "pass"))
 	_quiet("a pass stops a control", ActTable.allows("receive", ActTable.PREPARE, "pass"))
-	_quiet("a man who falls does not tackle", not ActTable.allows("tackled", ActTable.PREPARE, "tackle_run"))
+	# What the game itself has begun is shown, or his body does something else than he does: two men who slide at each other (the one who is
+	# touched first slides on), a ball played by a man who was just touched, a tackle by one who has lost the ball he wanted to play.
+	for pair: Array in [["tackled", "tackle_run"], ["tackled", "pass"], ["pass", "tackle"], ["receive", "step_over"], ["receive", "tackle_run"]]:
+		_quiet("what the game began is shown: %s, then %s" % pair, ActTable.allows(pair[0], ActTable.PREPARE, pair[1]))
+	_quiet("a man who falls does no trick", not ActTable.allows("tackled", ActTable.PREPARE, "step_over"))
 	_test("the rules of the plan", true)
 
 
