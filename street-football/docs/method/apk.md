@@ -46,6 +46,17 @@ every pushed commit has `[skip ci]` in its message (the last commit of the push 
 10. Send to the user: the link of the artifact, what is new, **what to try first**, and what was not
     tested on a phone.
 
+### Run the suites as GitHub does, before the build (2027-01-01)
+
+"ubuntu-latest" is now Ubuntu 26.04: its mathematics library (glibc 2.43) gives other last digits than the one of 24.04, so a long simulated match goes
+another way there. 0.9.24 passed 63 of 63 here and failed on GitHub in `replay_test` (another match, a goal stopped, a keeper who crouches). To see the
+same matches here, without changing the machine:
+
+- Take `libc6` of Ubuntu 26.04 from `archive.ubuntu.com` (`dists/resolute-updates/main/binary-amd64/Packages.gz` gives the file and its SHA-256), unpack it in
+  a folder of its own (`dpkg-deb -x`), never install it.
+- A small `godot` script first in the PATH: `exec <folder>/usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2 --library-path <that folder>:/lib/x86_64-linux-gnu /usr/local/bin/godot "$@"`.
+- Run all the suites with both. A suite that plays a whole match must hold for more than one match: look for what must be true, not for what this match did.
+
 ### When GitHub's machines do not start (2026-12-30)
 
 The run stays "queued" with no step for more than a few minutes: look for an incident, do not push again, do not cancel. The same
