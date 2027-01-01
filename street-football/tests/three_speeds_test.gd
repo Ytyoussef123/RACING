@@ -8,7 +8,7 @@ extends "res://tests/ball_skin_lab.gd"
 
 ## In a whole match, so many of 100 touches may have no foot near: a ball that is being taken slows down with him. It goes from 0 to 35 of 100 with
 ## the match, before 2027 too.
-const MATCH_SHARE := 0.3
+const MATCH_SHARE := 0.25
 const RUNS: Array[String] = ["calm", "sprint", "push", "turns_calm", "turns_sprint", "match"]
 const MATCH_SECONDS := 60.0
 ## His speed (m/s) and the farthest the ball runs from his middle (m), at least and at most.
@@ -20,6 +20,8 @@ const NEAR_FOOT := 0.07
 ## Deep in a body (m), and the share of the pictures with the ball near a man where it may be (a hand that lets go, a man who falls on it).
 const DEEP := 0.03
 const DEEP_MOST := 0.03
+## How far the last step of a pass may take the ball from its own way (m, mean; 0.9.24: 0.14, stage 1: 0.16).
+const EASED_MOST := 0.35
 
 var _run := ""
 var _failures := 0
@@ -32,6 +34,14 @@ var _touched := 0
 var _alone_touches := 0
 var _worst := 0.0
 var _wait_foot := false
+## The ball rolling to the place of his foot in the last step of a pass (PassStep): who plays it, where and how fast it was when he
+## began, for how long, where it is now, and how far from its own way each of them took it (m).
+var _passer: Player = null
+var _passed_from := Vector3.ZERO
+var _rolled := Vector3.ZERO
+var _pictures := 0
+var _last := Vector3.ZERO
+var _eased: Array[float] = []
 var _near_men := 0
 var _deep := 0
 
@@ -41,7 +51,7 @@ func _ready() -> void:
 	SaveGame.in_memory = true
 	MatchSetup.test_mode = true
 	MatchSetup.home_team_id = SaveGame.MY_CREW_ID
-	_seeds = [4, 4, 4, 4, 4, 4]
+	_seeds = [4, 4, 4, 4, 4, 1]
 	_seconds = MATCH_SECONDS
 	var last := After.new()
 	last.lab = self
@@ -66,6 +76,8 @@ func _next() -> void:
 		_worst = 0.0
 		_near_men = 0
 		_deep = 0
+		_passer = null
+		_eased.clear()
 	super()
 
 
@@ -84,6 +96,11 @@ func done() -> void:
 			for part: Array in p.shape().leg(0) + p.shape().leg(1) + p.shape().trunk(true):
 				deep = maxf(deep, BodyShape.out(part, ball, round).length())
 			_deep += 1 if deep > DEEP else 0
+	if _last_step(holder, ctx):
+		# Not a touch: the ball comes to the foot that is on its way to it.
+		_was = Vector3.INF
+		_wait_foot = false
+		return
 	if holder == null or holder.ball_in_hands or not holder.handling.dribbling.active or holder.shape() == null:
 		_was = Vector3.INF
 		return
@@ -111,6 +128,25 @@ func done() -> void:
 	_kicks = ctx.possession.kick_count
 
 
+## Whether he is in the last step of a pass now; once it is over, how far the ball was taken from its own way.
+func _last_step(holder: Player, ctx: MatchContext) -> bool:
+	var at := Steering.flat(ctx.ball.position)
+	if holder != null and not holder.handling._swing._step.is_empty() and holder.handling._swing._left > 0.0:
+		if _passer != holder:
+			_passer = holder
+			_passed_from = at
+			_rolled = Steering.flat(ctx.ball.velocity)
+			_pictures = 0
+		_last = _passed_from + _rolled * (_pictures / 60.0)
+		_pictures += 1
+		_last -= at
+		return true
+	if _passer != null:
+		_eased.append(_last.length())
+		_passer = null
+	return false
+
+
 func _note(foot: float) -> void:
 	_touched += 1
 	_alone_touches += 1 if foot > NEAR_FOOT else 0
@@ -122,6 +158,10 @@ func _report() -> void:
 	print("THREE SPEEDS %s: %d touches, %d with no foot (%.0f cm at worst), the ball in a body in %.1f of 100 pictures" % [_run, _touched, _alone_touches, _worst * 100.0, share * 100.0])
 	_check(_run + ": a foot plays it each time", _touched >= 4 and _alone_touches <= int(_touched * (MATCH_SHARE if _run == "match" else 0.1)))
 	_check(_run + ": it does not go into a body", share <= DEEP_MOST)
+	if not _eased.is_empty():
+		var mean: float = _eased.reduce(func(sum: float, far: float) -> float: return sum + far, 0.0) / _eased.size()
+		print("THREE SPEEDS %s: %d passes with a last step, the ball %.0f cm from its own way at the foot (mean)" % [_run, _eased.size(), mean * 100.0])
+		_check(_run + ": before a pass the ball comes to his foot by a little only", mean < EASED_MOST)
 	if not SPEED.has(_run):
 		return
 	_speeds.sort()

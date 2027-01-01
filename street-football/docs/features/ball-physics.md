@@ -1,6 +1,6 @@
 # Ball physics
 
-Last change: 2027-01-01, a hard ball never goes through a post or the bar (branch `claude/stage-1-repairs`, waiting for the user's yes). Before that: 2026-12-28, three pitch sizes in Settings (`pitch-size.md`, branch `claude/bigger-pitch`). Before that: 2026-12-22, new look of the courts and ball (no physics change) (branch `claude/project-thread-pg22pv`). Before that: 2026-11-14, ball rolling matches its drawn size, kick-related code in `ball_handling.gd` adapted (branch `feature/player-motion`, commit `1983d1f`)
+Last change: 2027-01-01, a hard ball never goes through a post or the bar (branch `claude/stage-1-repairs`, joined to `claude/next-version` on the user's "Put it in my game" of 1 Jan 2027, no APK). Before that: 2026-12-28, three pitch sizes in Settings (`pitch-size.md`, branch `claude/bigger-pitch`). Before that: 2026-12-22, new look of the courts and ball (no physics change) (branch `claude/project-thread-pg22pv`). Before that: 2026-11-14, ball rolling matches its drawn size, kick-related code in `ball_handling.gd` adapted (branch `feature/player-motion`, commit `1983d1f`)
 
 ## What it does now
 - Look of the courts (since 0.8.0): `CourtBuilder` + `CourtBatch` (one mesh per material), `CourtMaterials`, `CourtLight`, `CourtScenery`; numbers in `court_look.json`; per court: `wall_texture`, `scenery`, colors `area`, `fence`. Collisions (`CourtBounds`) are unchanged.
