@@ -115,6 +115,16 @@ jobs:
             exit 1
           fi
 
+      - name: Body with the ball tests (headless)
+        run: |
+          godot --headless --path "$PROJECT_DIR" res://tests/ball_stance_test.tscn --quit-after 3000 2>&1 | tee ball_stance.log
+          grep -E "TEST (PASS|FAIL)" ball_stance.log || true
+          if ! grep -q "BALL STANCE TESTS DONE: 0 failure" ball_stance.log; then
+            echo "::error::Body with the ball tests failed or did not finish (see above)."
+            awk '/SCRIPT ERROR|ERROR:/ && !seen[$0]++' ball_stance.log | head -30
+            exit 1
+          fi
+
       - name: Warm-up tests (headless)
         run: |
           godot --headless --path "$PROJECT_DIR" res://tests/warm_up_test.tscn --quit-after 6000 2>&1 | tee warm_up.log

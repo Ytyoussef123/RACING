@@ -12,6 +12,8 @@ extends RefCounted
 ## Radians: + forward, and + to his left.
 var lean_forward: float = 0.0
 var lean_side: float = 0.0
+## How much his head stays upright when he leans to a side (0..1; BallStance).
+var head_level: float = 0.0
 ## His shoulders are turned this much further than his hips (radians, + to his left): he turns on the spot.
 var shoulders_ahead: float = 0.0
 ## How much he turns on the spot (0..1): the foot he turns on stays, its heel comes round.
@@ -104,6 +106,8 @@ var kick_swings: bool = false
 var rejoins: bool = false
 ## Hips lowered by this much (m).
 var crouch: float = 0.0
+## The same in his balance with the ball (BallStance): also for the moment when both his feet are in the air.
+var sink: float = 0.0
 ## How much higher the hips are than in the recording (skeleton units): he bends his knees less, his feet stay.
 var rise: float = 0.0
 ## His hips go down for a foot that is out of reach. Not when he lies with a leg stretched along the ground.
@@ -223,7 +227,7 @@ func place(delta: float, locals: Array[Quaternion], hips_at: Vector3) -> void:
 	var lean := Basis.from_euler(Vector3(lean_forward - lean_back, 0.0, -lean_side))
 	var hips_basis := lean * Basis(Vector3.UP, -travel * _travel_hips_share) * hips_turn
 	var hips_pos := hips_at + lean * Vector3(0.0, hips_at.y, 0.0) - Vector3(0.0, hips_at.y, 0.0)
-	hips_pos.y += rise - (_hips_drop + crouch * support.grounded) / unit
+	hips_pos.y += rise - (_hips_drop + maxf(crouch * support.grounded, sink)) / unit
 	hips_pos += to_skeleton.basis * (shift + make_room)
 	if posture != null:
 		posture.begin(hips_basis)
@@ -473,6 +477,9 @@ func _place_trunk(locals: Array[Quaternion], hips_turn: Basis, hips_basis: Basis
 			# Half the turn between hips and chest here, the rest above.
 			wanted = Basis(parent.get_rotation_quaternion().slerp(wanted.get_rotation_quaternion(), 0.5)) \
 				if absf(travel) > 0.05 else wanted
+		if head_level > 0.0 and k >= _trunk.size() - 2:
+			# His eyes stay level: the neck gives back half of it, the head the rest.
+			wanted = Basis(Vector3.BACK, lean_side * head_level * (1.0 if is_head else 0.5)) * wanted
 		if k == _trunk.size() - 3:
 			# The shoulders come along a little, more when he looks over one of them.
 			wanted = Basis(Vector3.UP, look_yaw * look_hold * lerpf(_look_chest_share, _look_chest_share_far, smoothstep(0.7, 1.4, absf(look_yaw)))) * wanted

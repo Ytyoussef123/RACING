@@ -109,6 +109,8 @@ var brace: float = 0.0
 var brace_side: float = 1.0
 ## How much of the coded arms of a kick (KickShape) is shown.
 var open: float = 0.0
+## How much each arm is opened for his balance with the ball (left, right; BallStance).
+var balance: Array[float] = [0.0, 0.0]
 ## The foot that swings at the ball (+1 right, -1 left), 0: none.
 var kicking: float = 0.0
 ## How much of the coded arms after a goal (PlayerAnimator._open_arms) is shown.
@@ -563,7 +565,7 @@ func apply(delta: float, p: RigPose, action: String, time: float, duration: floa
 		return
 	# Running with nothing else going on, the recorded cycle covers the coded pose: it is not worked out.
 	var covered := action.is_empty() and ready <= 0.0 and windup_amount <= 0.01 and _run >= 1.0 and _side_steps < 0.99 and not keeper \
-		and brace <= 0.01 and cheer <= 0.01 and open <= 0.0 and _tick > 1
+		and brace <= 0.01 and cheer <= 0.01 and open <= 0.0 and balance[0] <= 0.0 and balance[1] <= 0.0 and _tick > 1
 	if covered:
 		_hips_at = _coded_hips(p)
 	else:
@@ -687,6 +689,11 @@ func apply(delta: float, p: RigPose, action: String, time: float, duration: floa
 	if cheer > 0.01:
 		for part: String in ["LeftArm", "LeftForeArm", "RightArm", "RightForeArm"]:
 			_locals[int(_bones[part])] = _locals[int(_bones[part])].slerp(coded[int(_bones[part])], cheer)
+	for i in range(2):
+		if balance[i] > 0.0:
+			for part: String in ["Arm", "ForeArm"]:
+				var bone := int(_bones[("Left" if i == 0 else "Right") + part])
+				_locals[bone] = _locals[bone].slerp(coded[bone], balance[i])
 	if open > 0.0:
 		for part: String in ["LeftArm", "LeftForeArm", "RightArm", "RightForeArm"]:
 			_locals[int(_bones[part])] = _locals[int(_bones[part])].slerp(coded[int(_bones[part])], open)

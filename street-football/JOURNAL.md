@@ -19,6 +19,11 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
+### 2027-01-01 (1): his body with the ball (branch `claude/body-with-ball`, waits for the user's yes, no APK)
+- The user, 31 Dec 23:21, with two eFootball videos: "I want you now just to analyze everything... and compare it according to our game, in order to see what we can improve, in order to have the same level." Every picture of both was measured beside his game 0.9.23. Six differences, the biggest first: body with the ball, body duels, turning without the ball, first-time pass, MATCH-UP, the computer's men with the ball. His answer, 00:23: "start by point one, but once you finish point one, make point two... one after one... create for each one a video before after... goal is to achieve that level of quality." Nothing is joined before he has seen the films.
+- Point 1, look only: `BallStance`. He sinks on his knees, leans and opens his arms in every turn, and is tall again after. Details and numbers: `docs/features/player-body-and-animation.md`.
+- Already as in the videos, left alone: the speeds of all men, how far the ball is from the feet, the control of a pass, the half turn on a pass.
+
 ### 2026-12-30 (6): version 0.9.23 (code 32), APK asked for by the user (branch `claude/next-version`)
 - The user, 22:15: "Build the New apk". A new agent does the work from now on, in place of the one before (his hand-over of 22:05); nothing in the game was changed for this version but its number.
 - New since 0.9.22, each in its own entry below: the three speeds with the ball and real touches, his playmaker's short, through and back-heel passes, clothes that look like cloth, natural shoulders, his three detailed men lighter from afar.

@@ -19,6 +19,7 @@ var _peak_speed: float = 0.0
 var _from: Vector3 = Vector3.ZERO
 var _stance: KickStance = KickStance.new()
 var _cut: CutStance = CutStance.new()
+var _balance: BallStance = BallStance.new()
 var _head: HeadLook = HeadLook.new()
 var _arms: CheerArms = CheerArms.new()
 var _shape: KickShape = KickShape.new()
@@ -223,6 +224,7 @@ func update(delta: float, speed: float, forward: float, sideways: float, facing:
 	_make_room(delta)
 	_shape.update(delta, _a, limbs)
 	_model.open = _shape.arms
+	_balance.update(delta, _a, _model, velocity)
 	_model.kicking = _a.side if _shape.swinging or _a.striking() else 0.0
 	_arms.update(delta, _a, limbs, _model.place(), _model.way())
 	# With a ball on his chest his head does what it does in the recording.

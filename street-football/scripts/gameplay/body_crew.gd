@@ -90,7 +90,7 @@ func _work() -> void:
 
 ## The classes of the bodies that keep their part of data/config in `_numbers` (filled by their `_n`).
 static func shared() -> Array:
-	return [BallApart, BodyShape, CutStance, FootHold, FootPlanter, FootSupport, Footing, HandsApart, HeadLook, JointLimits, KickStance, LegsApart,
+	return [BallApart, BallStance, BodyShape, CutStance, FootHold, FootPlanter, FootSupport, Footing, HandsApart, HeadLook, JointLimits, KickStance, LegsApart,
 		LimbPlacer, PoseCarry, PoseCarryPlace, Posture, WingLook]
 
 
