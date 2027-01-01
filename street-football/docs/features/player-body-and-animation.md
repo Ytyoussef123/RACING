@@ -251,7 +251,7 @@ Last change: 2027-01-01, he goes without the ball like a real person: first step
 
 ## Faults seen, not corrected yet
 - **In a pass played first time on the run the other foot is in the air half of the time (seen 2027-01-01).** The pass has 0.14 s for the whole swing, and his stride is wherever it is. 4 of 10 before stage 4, 5 of 10 since he runs with higher heels. Of 90 passes its foot is over 15 cm high in 17 (9 before). `first_time_test` counts it. For the stage of the passes.
-- **A slide tackle from the front wins the ball before his foot is on it (seen 2027-01-01, before stage 4 too).** At some moments of his stride the ball leaves while his foot is still 20 to 40 cm away: 2 of 8 moments before, 3 of 8 now. `slide_film` with `cases=front press=48` or `57`. For the stage of the tackles; `slide_tackle_test` looks at 45.
+- **A slide tackle from the front wins the ball before his foot is on it (seen 2027-01-01, before stage 4 too).** At some moments of his stride the ball leaves while his foot is still 20 to 40 cm away: 2 of 8 moments before, 3 of 8 now. `slide_film` with `cases=front press=48` or `57`. For the stage of the tackles; `slide_tackle_test` looks at 54.
 - **A small hop after a pass played first time (seen 2027-01-01, in 0.9.23 too).** As he stops, about 0.3 s after the ball has left, both feet are up to 10 cm off the ground for 0.15 s. Staged pass `ot14`.
 - **The shorts of the opponents' keeper show through his shirt (seen 2026-12-30).** When he bends to pick the ball up, a dark patch of his shorts comes through the back of the white shirt for about half a second, until he stands up again. It came with the new clothes (it is there on `9c2bd4d`, without the three speeds). The user's own men do not have it (looked at `man_0` and `man_2`, same movement). To see it: `tests/move_film` with `case=keeper_throw views=left from=8 to=40 every=8 near=1.5`. The loose edge of the shirt probably does not follow the hips enough when the trunk folds: not looked into. The same on the back of a field player who stumbles deep forward after a lost duel (seen 2027-01-01 from near).
 - **The ball still goes into a body in about 1 match picture of 100** (deeper than 3 cm): a man who falls or slides on the ball, the keeper's hands in a dive. Listed by kind with `tests/ball_skin_lab` and `tools/motion_lab/ball_skin.py`.
@@ -330,6 +330,7 @@ Last change: 2027-01-01, he goes without the ball like a real person: first step
 
 ## Do not undo
 - Two gaits are mixed by the way each one covers (`GaitSet.mix`), a passage is played by meters: by time the feet slide and the hips jump.
+- A movement that begins while `OneFootDown` holds a foot begins from where that foot stands (`PoseCarry.drawn`): from where the stride had it, the foot jumped.
 - His stride phase is never set without a join (`_going._joins()` after `meet_stride`): at the end of a cut his hips jumped 6 cm.
 - His balance point may stay beside his feet in a start: the lean that would bring it over them bends his back to the front, and the user wants it upright.
 - `OneFootDown` comes before `FootWeight`: it says where the foot has to be, `FootWeight` how fast it can be there. After it, the foot jumped down.
