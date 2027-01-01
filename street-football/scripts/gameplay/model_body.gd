@@ -49,6 +49,12 @@ var _around: HandsApart = null
 var _ground: GroundKeeper = GroundKeeper.new()
 var _palms: HandsDown = HandsDown.new()
 var _hold: FootHold = FootHold.new()
+var _weight: FootWeight = FootWeight.new()
+var _skims: FootSkims = FootSkims.new()
+var _toes: ToeBend = ToeBend.new()
+var _arms: ArmWeight = ArmWeight.new()
+## The movements were read for this picture (not at every one on a slow phone).
+var _read_now: bool = true
 var _legs_apart: LegsApart = LegsApart.new()
 ## His shape for the ball, and his feet out of it: the middle of the ball as it is drawn (INF: none, or it is in his hands).
 var shape: BodyShape = BodyShape.new()
@@ -113,6 +119,8 @@ var open: float = 0.0
 var balance: Array[float] = [0.0, 0.0]
 ## The foot that swings at the ball (+1 right, -1 left), 0: none.
 var kicking: float = 0.0
+## He has played that ball.
+var has_struck: bool = false
 ## How much of the coded arms after a goal (PlayerAnimator._open_arms) is shown.
 var cheer: float = 0.0
 var _guard_phase: float = 0.0
@@ -157,6 +165,8 @@ var ready_side: bool = false
 var stride_leg: float = 0.0
 ## How much of the action's hips and legs is played (0: they go on with his stride).
 var own_legs: float = 1.0
+## The foot of `limbs.foot_side` passes low over the ground in a trick, it does not stand there (TrickMove).
+var passes_low: bool = false
 
 
 ## Loads the model under `parent`, sized to `height` meters. `human`: the path of a human body
@@ -197,10 +207,13 @@ func build(parent: Node3D, height: float, human: String = "", first_step: float 
 	_ground.setup(_blender)
 	_palms.setup(_blender, human.get_file().get_basename())
 	_hold.setup(_blender)
+	_weight.setup(_blender)
+	_skims.setup(_blender)
 	_legs_apart.setup(_blender)
 	_arm_bones.clear()
 	for arm: String in ["Left", "Right"]:
 		_arm_bones.append(["Shoulder", "Arm", "ForeArm", "Hand"].map(func(part: String) -> int: return int(_bones.get(arm + part, -1))))
+	_arms.setup(_blender, _arm_bones)
 	_around = HandsApart.new()
 	if not _around.setup(_blender):
 		_around = null
@@ -210,6 +223,7 @@ func build(parent: Node3D, height: float, human: String = "", first_step: float 
 	if not _hands.setup(_blender):
 		_hands = null
 	limbs.setup(_blender, BodyDress.is_photo(human))
+	_toes.setup(_blender, limbs.legs())
 	ball_round = float(Config.get_value("ball", "radius", 0.11)) * float(_anim_cfg("ball_visual_scale", 1.2))
 	_locals.resize(_skeleton.get_bone_count())
 	var top := float(_skeleton.get_bone_global_rest(_bones.get("HeadTop_End", _bones["Neck"])).origin.y)
@@ -273,6 +287,10 @@ func reset() -> void:
 	if _limits != null:
 		_limits.reset()
 	_hold.reset()
+	_weight.reset()
+	_skims.reset()
+	_toes.reset()
+	_arms.reset()
 	_legs_apart.reset()
 	_ball_apart.reset()
 	if _around != null:
@@ -631,7 +649,9 @@ func apply(delta: float, p: RigPose, action: String, time: float, duration: floa
 	_tick += 1
 	if not FrameRate.full_motion and action.is_empty() and windup_amount <= 0.01 and _stop_time < 0.0 and _tick > 1 \
 			and _tick % maxi(1, int(_cfg("model_pose_every", 2))) != 0:
+		_read_now = false
 		_place_limbs(delta)
+		_read_now = true
 		return
 	# Running with nothing else going on, the recorded cycle covers the coded pose: it is not worked out.
 	var covered := action.is_empty() and ready <= 0.0 and windup_amount <= 0.01 and _run >= 1.0 and _side_steps < 0.99 and not keeper \
@@ -670,7 +690,7 @@ func apply(delta: float, p: RigPose, action: String, time: float, duration: floa
 			_locals[bone] = (before[bone] as Quaternion).slerp(_locals[bone], ready)
 		_hips_at.y = lerpf(before_y, _hips_at.y, ready)
 		own_lean = maxf(own_lean, ready)
-	limbs.kick_swings = false
+	limbs.kick_swings = passes_low and TrickMove.is_one(action)
 	var most := _spine_most
 	_side_pass = ready > 0.0 and ready_side
 	_falls = action.begins_with("fall")
@@ -835,6 +855,15 @@ func _place_limbs(delta: float) -> void:
 	if not _falls and _gets_up == 0:
 		var plays := (0 if limbs.foot_side < 0.0 else 1) if limbs.foot_weight > 0.05 else -1
 		_ball_apart.finish(delta, ball_drawn, ball_round, limbs.legs(), limbs.hinges(), _carries_him(), plays, limbs.floor_height() - toe)
+	# On the ground he slides, lies and gets up as recorded.
+	var recorded := loose or sliding or _gets_up > 0
+	_weight.finish(delta, limbs.floor_height(), limbs.legs(), limbs.hinges(), _foot_change(), recorded)
+	if not recorded:
+		_skims.finish(delta, limbs.floor_height(), limbs.legs(), limbs.hinges(), -1 if kicking == 0.0 or has_struck else 1 if kicking < 0.0 else 0)
+		_toes.finish(delta, limbs.floor_height(), limbs.legs())
+	else:
+		_skims.reset()
+		_toes.reset()
 	_ground.fallen = _falls
 	_ground.kneels = not limbs.drops
 	_ground.lie(delta, limbs.legs(), limbs.hinges(), toe)
@@ -846,6 +875,7 @@ func _place_limbs(delta: float) -> void:
 	if _around != null:
 		_around.wide = hands_wide
 		_around.finish(delta, limbs.hands_weight, hands_under)
+	_arms.finish(delta, recorded or limbs.hands_weight > 0.02, _read_now)
 	if _hands != null:
 		_hands.finish(delta, limbs.hands_weight)
 	_bend_skin()
@@ -869,6 +899,16 @@ func _carries_him() -> Array[bool]:
 		var plays := limbs.foot_weight > 0.05 and limbs.foot_side == side
 		carries[i] = not plays and kicking != side and (limbs.foot_down[i] or kicking != 0.0)
 	return carries
+
+
+## How much each foot may change its speed in a second: the one that kicks is whipped, the one on the ball has to be there.
+func _foot_change() -> Array[float]:
+	var most: Array[float] = [0.0, 0.0]
+	for i in range(2):
+		var side := -1.0 if i == 0 else 1.0
+		var on_ball := limbs.foot_side == side and limbs.foot_weight > 0.05
+		most[i] = _weight.kick if kicking != 0.0 else _weight.ball if on_ball else _weight.usual
+	return most
 
 
 ## The jointed body's pose (RigPose): each joint angle turns the matching bone from its T-pose.

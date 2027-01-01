@@ -28,6 +28,9 @@ var _spot: Vector3 = Vector3.ZERO
 var _yaw: float = 0.0
 var _step_far: float = 0.0
 var _step_long: float = 0.2
+## How far from the recorded place it was put on the ground (m), and how far turned.
+var _held_at: float = 0.0
+var _held_twist: float = 0.0
 ## The landing, and the way back to the recorded place.
 var _land: Glide = Glide.new()
 var _back: Glide = Glide.new()
@@ -120,6 +123,8 @@ func _stand_or_swing(delta: float, there: Vector3, yaw: float, standing: float, 
 			_leave(_plant_swing_seconds)
 	elif not planted:
 		planted = true
+		_held_at = 0.0
+		_held_twist = 0.0
 		# It does not stop at once: it lands a little further on its way.
 		var here := there + _back.step(delta)
 		if carry >= 1.0 and _shown != Vector3.INF:
@@ -134,11 +139,11 @@ func _stand_or_swing(delta: float, there: Vector3, yaw: float, standing: float, 
 		twist = wrapf(_yaw - yaw, -PI, PI)
 		var far := lerpf(_plant_drift_run, _plant_drift_stand, standing) * near
 		var turned := deg_to_rad(lerpf(lerpf(_plant_twist_run, _plant_twist_stand, standing), _plant_twist_pivot, pivots))
-		var gone := Vector2(offset.x, offset.z).length()
+		var gone := maxf(0.0, Vector2(offset.x, offset.z).length() - _held_at)
 		if gone > _plant_drift_lost:
-			offset *= _plant_drift_lost / gone
+			# Out of his leg's reach: it leaves the ground from where it stands. Brought nearer at once, it jumped along the ground.
 			_start_step()
-		elif (gone > far or absf(twist) > turned) and (not other_steps or standing < 0.5):
+		elif (gone > far or absf(wrapf(twist - _held_twist, -PI, PI)) > turned) and (not other_steps or standing < 0.5):
 			_start_step()
 		return
 	offset = _back.step(delta)
@@ -146,14 +151,17 @@ func _stand_or_swing(delta: float, there: Vector3, yaw: float, standing: float, 
 
 
 ## Something else put the foot on the ground (KickStance, CutStance), `moved` from the recorded place
-## `at`: it stays there when let go, until the body leaves it behind.
-func hold(at: Vector3, moved: Vector3, yaw: float) -> void:
+## `at` and turned by `turned` from the recorded direction: it stays there when let go, until the body leaves it behind: at once if
+## it is far from the recorded place already, or only as far again (`there`: it came down there and carries him).
+func hold(at: Vector3, moved: Vector3, yaw: float, turned: float = 0.0, there: bool = false) -> void:
+	_held_at = Vector2(moved.x, moved.z).length() if there else 0.0
+	_held_twist = turned if there else 0.0
 	_spot = Vector3(at.x + moved.x, 0.0, at.z + moved.z)
 	offset = _spot - (_was if _was != Vector3.INF else _spot)
 	_shown = _spot
 	_shown_speed = Vector3.ZERO
-	_yaw = yaw
-	twist = 0.0
+	_yaw = yaw + turned
+	twist = wrapf(turned, -PI, PI)
 	lift = 0.0
 	step_left = 0.0
 	planted = true

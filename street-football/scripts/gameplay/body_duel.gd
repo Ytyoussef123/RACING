@@ -52,7 +52,7 @@ static func side_by_side(a: Player, b: Player, ctx: MatchContext) -> bool:
 
 
 static func _on_his_legs(p: Player) -> bool:
-	return not p.is_keeper and not p.is_down() and p.slide_time <= 0.0 and p.stun_timer <= 0.0 and not p.roulette.active
+	return not p.is_keeper and not p.is_down() and p.slide_time <= 0.0 and p.stun_timer <= 0.0 and not p.in_a_trick()
 
 
 func _lean(a: Player, b: Player, ctx: MatchContext, delta: float) -> void:

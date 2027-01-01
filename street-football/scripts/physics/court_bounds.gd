@@ -11,7 +11,7 @@ const CLEAR := 0.01
 
 
 static func resolve(ball: BallPhysics, court: CourtData) -> Event:
-	if not ball.in_net and absf(ball.position.x) < court.half_length - ball.radius - court.post_radius - CLEAR:
+	if not ball.in_net and maxf(absf(ball.position.x), absf(ball.before.x)) < court.half_length - ball.radius - court.post_radius - CLEAR:
 		# Between the two goals, where the ball nearly always is: no post, no net, no end wall can touch it. This is asked
 		# dozens of times a step, to see where the ball will be (BallForecast).
 		if absf(ball.position.z) <= court.half_width - ball.radius:
@@ -21,13 +21,18 @@ static func resolve(ball: BallPhysics, court: CourtData) -> Event:
 			return Event.NONE
 		return Event.OUT if _is_out(ball, court) else Event.NONE
 	var post_e := float(Config.get_value("ball", "post_restitution", 0.6))
+	if not ball.in_net:
+		_meet_goal_frame(ball, court, post_e)
 	for side: float in [-1.0, 1.0]:
 		_collide_posts(ball, court, side, post_e)
 		_collide_crossbar(ball, court, side, post_e)
-	if not ball.in_net and _in_goal_box(ball, court) and absf(ball.position.x) > court.half_length + ball.radius:
+	# In the goal a moment ago and still behind its line: the net beside it holds it, it does not come out behind the post.
+	var in_box := _in_goal_box(ball.position, court) \
+			or absf(ball.position.x) > court.half_length and _in_goal_box(ball.before, court)
+	if not ball.in_net and in_box and absf(ball.position.x) > court.half_length + ball.radius:
 		# The whole ball is over the line: a goal. From now on the net keeps it.
 		ball.in_net = true
-	if ball.in_net or _in_goal_box(ball, court):
+	if ball.in_net or in_box:
 		_keep_in_net(ball, court, float(Config.get_value("ball", "net_restitution", 0.15)))
 		return Event.NONE
 	if court.walls:
@@ -37,8 +42,7 @@ static func resolve(ball: BallPhysics, court: CourtData) -> Event:
 
 
 ## Ball center is behind a goal line, between the posts and under the crossbar.
-static func _in_goal_box(ball: BallPhysics, court: CourtData) -> bool:
-	var p := ball.position
+static func _in_goal_box(p: Vector3, court: CourtData) -> bool:
 	return absf(p.x) > court.half_length and absf(p.z) < court.half_goal_width and p.y < court.goal_height
 
 
@@ -118,6 +122,59 @@ static func _step_seconds() -> float:
 	return 1.0 / float(Engine.physics_ticks_per_second)
 
 
+## A hard shot goes further in a step than a post is thick: looked at only where the step ends, two in three of those on the
+## post went through it. The first post or bar on the way of this step stops the ball where it touches it, and it goes away
+## from there in the next step, so there is a picture of the ball on the post.
+static func _meet_goal_frame(ball: BallPhysics, court: CourtData, e: float) -> void:
+	var from := ball.before
+	var to := ball.position
+	var side := signf(from.x + to.x)
+	var line := side * court.half_length
+	var reach := ball.radius + court.post_radius
+	var first := 2.0
+	var normal := Vector3.ZERO
+	for post_z: float in [-court.half_goal_width, court.half_goal_width]:
+		var at := _touches(Vector2(from.x - line, from.z - post_z), Vector2(to.x - line, to.z - post_z), reach)
+		var place := from.lerp(to, minf(at, 1.0))
+		if at < first and place.y <= court.goal_height + ball.radius:
+			first = at
+			normal = Vector3(place.x - line, 0.0, place.z - post_z) / reach
+	var bar := _touches(Vector2(from.x - line, from.y - court.goal_height), Vector2(to.x - line, to.y - court.goal_height), reach)
+	var under := from.lerp(to, minf(bar, 1.0))
+	if bar < first and absf(under.z) <= court.half_goal_width:
+		first = bar
+		normal = Vector3(under.x - line, under.y - court.goal_height, 0.0) / reach
+	if first > 1.0:
+		return
+	ball.position = from.lerp(to, first)
+	_bounce_off_bar(ball, normal, e)
+
+
+## How far along the way from `a` to `b` (0..1) it comes as near as `reach` to the middle of a bar; 2: never, or it is
+## already that near, or it goes away from it.
+static func _touches(a: Vector2, b: Vector2, reach: float) -> float:
+	var way := b - a
+	var along := a.dot(way)
+	var length := way.length_squared()
+	var outside := a.length_squared() - reach * reach
+	if along >= 0.0 or outside < 0.0:
+		return 2.0
+	var root := along * along - length * outside
+	if root < 0.0:
+		return 2.0
+	var at := (-along - sqrt(root)) / length
+	return at if at <= 1.0 else 2.0
+
+
+## The ball leaves a post or the bar it touches: `normal` points from the bar to the ball.
+static func _bounce_off_bar(ball: BallPhysics, normal: Vector3, e: float) -> void:
+	var into := ball.velocity.dot(normal)
+	if into < 0.0:
+		ball.report_hit("post", -into)
+		ball.velocity -= (1.0 + e) * into * normal
+		ball.spin = 0.0
+
+
 ## Posts are vertical cylinders at the two ends of each goal line.
 static func _collide_posts(ball: BallPhysics, court: CourtData, side: float, e: float) -> void:
 	if ball.position.y > court.goal_height + ball.radius:
@@ -130,12 +187,7 @@ static func _collide_posts(ball: BallPhysics, court: CourtData, side: float, e: 
 		var min_dist := ball.radius + court.post_radius
 		ball.position.x = side * court.half_length + n.x * min_dist
 		ball.position.z = post_z + n.y * min_dist
-		var vn := ball.velocity.x * n.x + ball.velocity.z * n.y
-		if vn < 0.0:
-			ball.report_hit("post", -vn)
-			ball.velocity.x -= (1.0 + e) * vn * n.x
-			ball.velocity.z -= (1.0 + e) * vn * n.y
-			ball.spin = 0.0
+		_bounce_off_bar(ball, Vector3(n.x, 0.0, n.y), e)
 
 
 ## The crossbar is a horizontal cylinder along z, on top of the goal.
@@ -149,12 +201,7 @@ static func _collide_crossbar(ball: BallPhysics, court: CourtData, side: float, 
 	var min_dist := ball.radius + court.post_radius
 	ball.position.x = side * court.half_length + n.x * min_dist
 	ball.position.y = court.goal_height + n.y * min_dist
-	var vn := ball.velocity.x * n.x + ball.velocity.y * n.y
-	if vn < 0.0:
-		ball.report_hit("post", -vn)
-		ball.velocity.x -= (1.0 + e) * vn * n.x
-		ball.velocity.y -= (1.0 + e) * vn * n.y
-		ball.spin = 0.0
+	_bounce_off_bar(ball, Vector3(n.x, n.y, 0.0), e)
 
 
 ## Unit vector pushing the ball away from a bar, or ZERO when they don't touch.

@@ -624,6 +624,19 @@ func _skill_setup(specials: Array, defender_distance: float) -> Array:
 	return [ctx, dribbler, defender]
 
 
+## The trick goes on until its foot has sent the ball, or until it is over (TrickMove).
+func _play_trick(setup: Array) -> void:
+	var ctx: MatchContext = setup[0]
+	var p: Player = setup[1]
+	for i in range(200):
+		if not p.trick.active():
+			return
+		p.move(DT, ctx.court, ctx.possession.holder == p)
+		p.handling.update(DT, p, ctx)
+		if p.trick.active():
+			ctx.ball.step(DT)
+
+
 func _free_setup(setup: Array) -> void:
 	for i in [1, 2]:
 		if setup[i] != null:
@@ -641,18 +654,21 @@ func _test_skill_moves() -> void:
 	s = _skill_setup(["flip_flap"], 0.0)
 	ctx = s[0]
 	move = SkillMoves.perform(s[1], ctx, Vector3(0.0, 0.0, 1.0), 0.0)
-	_check("skill: side flick with flip-flap is an elastico", move == "elastico" and ctx.ball.velocity.z > 3.0,
+	_play_trick(s)
+	_check("skill: side flick with flip-flap is an elastico", move == "elastico" and ctx.ball.position.z > 0.8 and ctx.ball.velocity.z > 2.0,
 		"move=%s v=%s" % [move, ctx.ball.velocity])
 	_free_setup(s)
 	s = _skill_setup(["nutmeg"], 1.2)
 	ctx = s[0]
 	move = SkillMoves.perform(s[1], ctx, Vector3.RIGHT, 0.0)
+	_play_trick(s)
 	_check("skill: nutmeg through a defender right in front", move == "nutmeg" and (s[2] as Player).ghost_timer > 0.0,
 		"move=%s" % move)
 	_free_setup(s)
 	s = _skill_setup(["rainbow"], 2.5)
 	ctx = s[0]
 	move = SkillMoves.perform(s[1], ctx, Vector3.RIGHT, 0.0)
+	_play_trick(s)
 	_check("skill: rainbow flick lifts the ball over the defender", move == "rainbow" and ctx.ball.velocity.y > 3.0,
 		"move=%s v=%s" % [move, ctx.ball.velocity])
 	_free_setup(s)
@@ -660,6 +676,7 @@ func _test_skill_moves() -> void:
 	ctx = s[0]
 	p = s[1]
 	move = SkillMoves.perform(p, ctx, Vector3.LEFT, 0.0)
+	_play_trick(s)
 	_check("skill: back flick is a drag-back that turns the player", move == "drag_back" and p.motion.facing.x < -0.9,
 		"move=%s facing=%s" % [move, p.motion.facing])
 	_free_setup(s)
@@ -706,8 +723,11 @@ func _test_sprint_skill_moves() -> void:
 		var p: Player = s[1]
 		p.motion.velocity = Vector3.RIGHT * 5.5
 		var move := SkillMoves.perform_named(p, ctx, way, 0.0)
+		_play_trick(s)
 		var sign := 1.0 if way == "dodge_right" else -1.0
 		var v := ctx.ball.velocity
+		for i in range(20):
+			p.move(DT, ctx.court, false)
 		_check("sprint slide: %s pushes the ball ahead and to that side, and he follows it" % way,
 			move == "dodge" and v.x > 3.0 and v.z * sign > 2.0 and p.motion.facing.z * sign > 0.3
 				and p.motion.velocity.x > 3.0 and ctx.possession.pass_target == p,
@@ -746,7 +766,9 @@ func _test_sprint_skill_moves() -> void:
 	p2.intent = intent
 	var kicked := false
 	for i in range(30):
+		p2.move(DT, ctx2.court, ctx2.possession.holder == p2)
 		p2.handling.update(DT, p2, ctx2)
+		ctx2.ball.step(DT)
 		p2.intent = PlayerIntent.new()
 		p2.intent.move = Vector3.RIGHT
 		if ctx2.possession.last_kick_kind == "skill":

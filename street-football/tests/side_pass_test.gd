@@ -12,8 +12,8 @@ const OTHERS: Array[String] = ["to_-10", "to_50"]
 const MOVING: Array[String] = ["to_40_run0.4", "to_-60_run1.0", "to_5_run0.7", "to_50_run1.0"]
 ## When he presses, so in which part of his stride, and how far the ball has gone from him then (m).
 const STRIDES: Array = [[64, Vector3.ZERO], [71, Vector3.ZERO], [66, Vector3(0.25, 0.0, 0.3)], [73, Vector3(-0.1, 0.0, -0.25)]]
-## Today's pass stays: short and soft, at a sprint, back behind him on the run.
-const TODAY: Array[String] = ["to_5_soft", "to_5_run1.0_soft", "pass_sprint", "to_170_run1.0", "lofted"]
+## Today's pass stays: short and soft, back behind him on the run. Not at a sprint any more (2027-01-01).
+const TODAY: Array[String] = ["to_5_soft", "to_5_run1.0_soft", "to_170_run1.0", "lofted"]
 ## The ball compared with today's pass.
 const SAME_BALL: Array[String] = ["to_30", "to_-50_pc", "to_110_through"]
 ## Most degrees his back is off the upright, from before the ball to the end (his files: 16); least centimeters between his shins.
@@ -57,6 +57,9 @@ func _ready() -> void:
 		_rows.clear()
 		await _film(name)
 		_test(name + "_keeps_todays_pass", not _clip.begins_with(SidePass.CLIP))
+	_rows.clear()
+	await _film("pass_sprint")
+	_test("pass_sprint_is_his_pass", _clip.begins_with(SidePass.CLIP))
 	for name: String in SAME_BALL:
 		await _same_ball(name)
 	print("SIDE PASS TESTS DONE: %d failure(s)" % _failures)
@@ -77,7 +80,7 @@ func _rule() -> void:
 	p.motion.velocity = Vector3.RIGHT * 3.4
 	_test("at_a_jog_is_his", SidePass.plays(p, left, strong, 0.13))
 	p.motion.velocity = Vector3.RIGHT * 6.0
-	_test("at_a_sprint_is_todays", not SidePass.plays(p, left, strong, 0.13))
+	_test("at_a_sprint_is_his", SidePass.plays(p, left, strong, 0.13) and SidePass.plays(p, left, 8.0, 0.13))
 	p.motion.velocity = Vector3.ZERO
 	_test("to_his_left_with_the_right_foot", SidePass.foot(Vector3.RIGHT, left, 1.0) > 0.0)
 	_test("to_his_right_with_the_left_foot", SidePass.foot(Vector3.RIGHT, Vector3.RIGHT.rotated(Vector3.UP, deg_to_rad(-40.0)), 1.0) < 0.0)
@@ -174,9 +177,11 @@ func _same_ball(name: String) -> void:
 	var his := _rows.duplicate()
 	var clip := _clip
 	numbers["speed_most"] = -1.0
+	numbers["sprint_steps"] = 0.0
 	_rows.clear()
 	await _film(name)
 	numbers["speed_most"] = speed
+	numbers["sprint_steps"] = 1.0
 	var off := 0.0
 	for i in range(his.size()):
 		off = maxf(off, _place(his[i], "ball").distance_to(_place(_rows[i], "ball")))

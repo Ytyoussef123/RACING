@@ -21,7 +21,7 @@ every pushed commit has `[skip ci]` in its message (the last commit of the push 
 4. List all the branches and ask: which finished work is **not** in the joined branch?
 5. Merge them one by one into the joined branch. `JOURNAL.md`, `testing-and-ci.md` and the workflow
    conflict most often: keep **both** sides.
-6. Import, then run **all** the suites of the workflow once (63 today, and the two scene runs), then `balance_lab` (24 matches). Each part
+6. Import, then run **all** the suites of the workflow once (65 today, and the two scene runs), then `balance_lab` (24 matches). Each part
    can be fine alone and wrong together: the goals went from 3.2 to about 2.2 like this.
 
    Before that, compare the joined branch with each branch (all of it found nothing on 2026-12-28, and once a real fault):

@@ -145,7 +145,7 @@ func update(delta: float, speed: float, forward: float, sideways: float, facing:
 	limbs.lean_forward = deg_to_rad(clampf(_a.accel * _accel_lean_per_ms2, -_brake_lean_max_degrees,
 		_accel_lean_max_degrees))
 	limbs.lean_side = deg_to_rad(_a.turn_lean) - deg_to_rad(_duel_lean()) * _a.side
-	if _a.action in ["pass", "pass_long", "cross_wing", "volley", "roulette", "tackle_stand", "tackled", "receive_air", "receive_chest"] or _a.action.begins_with("celebrate"):
+	if _a.action in ["pass", "pass_long", "cross_wing", "volley", "roulette", "tackle_stand", "tackled", "receive_air", "receive_chest"] or _a.action.begins_with("celebrate") or TrickMove.is_one(_a.action):
 		# These movements hold the body as they should.
 		var own := RigPose.envelope(clampf(_a.action_time / _a.action_duration, 0.0, 1.0), 0.12, 0.6)
 		limbs.lean_forward *= 1.0 - own
@@ -232,6 +232,7 @@ func update(delta: float, speed: float, forward: float, sideways: float, facing:
 	_balance.update(delta, _a, _model, velocity)
 	_straightens(delta, limbs)
 	_model.kicking = _a.side if _shape.swinging or _a.striking() else 0.0
+	_model.has_struck = _model.kicking != 0.0 and _a.action_time > _a.lead
 	_arms.update(delta, _a, limbs, _model.place(), _model.way())
 	_balance.hand_on(_a, _model, limbs)
 	# With a ball on his chest his head does what it does in the recording.
@@ -567,6 +568,8 @@ func _reach_for_ball() -> void:
 		_slide_weight = 0.0
 	if _a.action == "roulette":
 		_soles_on_ball(limbs)
+	elif TrickMove.is_one(_a.action):
+		_trick_on_ball(limbs)
 	_sole_rolls(limbs)
 	if _a.keeper and (_cfg.get("reach_hands_actions", []) as Array).has(_a.action):
 		var t := _a.action_time / _a.action_duration
@@ -705,6 +708,31 @@ func _soles_on_ball(limbs: LimbPlacer) -> void:
 			limbs.foot_side = _a.side * float(touch[2])
 			limbs.foot_goal = _a.ball_at
 			limbs.foot_on_top = float(touch[0]) > 0.1
+
+
+## A trick (TrickMove): the movement brings the foot to the ball, only what is missing is added while it plays it.
+func _trick_on_ball(limbs: LimbPlacer) -> void:
+	limbs.foot_weight = 0.0
+	_model.passes_low = false
+	for swing: Array in TrickMove.setup_of(_a.action).get("swings", []):
+		if _a.action_time >= float(swing[0]) and _a.action_time < float(swing[1]):
+			# That foot goes round the ball or to it, low over the ground: it does not stand there.
+			limbs.foot_side = _a.side * float(swing[2])
+			_model.passes_low = true
+	for touch: Array in TrickMove.setup_of(_a.action).get("feet", []):
+		var blend := float(touch[4]) if touch.size() > 4 else _reach_sole_blend
+		var w := smoothstep(float(touch[0]) - blend, float(touch[0]), _a.action_time) \
+			* (1.0 - smoothstep(float(touch[1]), float(touch[1]) + blend, _a.action_time))
+		if w <= limbs.foot_weight:
+			continue
+		limbs.foot_weight = w
+		limbs.foot_side = _a.side * float(touch[2])
+		limbs.foot_goal = _a.ball_at
+		limbs.foot_rolls = touch[3] == "sole"
+		limbs.foot_on_top = limbs.foot_rolls
+		# The inside or the outside of the foot, square behind the ball for the way it sends it (touch[5]: to the side of the trick or away from it).
+		limbs.foot_inside = _a.kick_way.normalized() * float(touch[5]) if touch[3] == "side" else Vector3.ZERO
+		limbs.foot_heel = _a.kick_way if touch[3] == "heel" else Vector3.ZERO
 
 
 ## Braking from a run: the recorded stop, dropped as soon as he goes again.

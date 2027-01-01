@@ -1,6 +1,6 @@
 class_name PassStep
 extends RefCounted
-## The last step of an expert's ground pass (ExpertPass): he plays every one of them with the user's own movement (SidePass),
+## The last step of a ground pass, always for an expert (ExpertPass), at a sprint for anybody: played with the user's own movement (SidePass),
 ## upright over the foot beside the ball. Running, that foot is not always free: this looks for the soonest moment at which it
 ## can be there, with one leg or the other, and the ball rolls to the place where the kicking foot meets it.
 ## Numbers: data/config/player.json (expert_step_*).
@@ -19,6 +19,8 @@ static func choose(player: Player, asked: Dictionary, ctx: MatchContext, anyhow:
 	var rolls := Steering.flat(ctx.ball.velocity)
 	var usual := player.pass_foot(way) if not heel else BackHeel.foot(player, way)
 	var size := player.pass_size()
+	# The person's men answer the finger: at a sprint they take a step only if it is there soon (sprint_step_leads).
+	var leads := "sprint_step_leads" if player.selected and not ExpertPass.expert(player) else "expert_step_leads"
 	var best := {}
 	var most := INF
 	var either := goes.length() > SidePass._n("goes_all", 1.0) and player.handling.kick_foot == 0.0 and not (heel and BackHeel.aside(player, way) != 0.0)
@@ -30,7 +32,7 @@ static func choose(player: Player, asked: Dictionary, ctx: MatchContext, anyhow:
 			continue
 		# There his hips are over the foot that stands, as in the user's file. Standing he steps to the ball, it stays where it is.
 		var wanted := gap.lerp(SidePass.place("ball", across, foot, faces, size) - SidePass.hips(across, 0.0, foot, faces, size), SidePassGround.moves(goes.length()))
-		for lead: float in Config.get_value("player", "heel_leads" if heel else "expert_step_leads", [0.12]):
+		for lead: float in Config.get_value("player", "heel_leads" if heel else leads, [0.12]):
 			var costs := lead + (_n("expert_step_other_foot", 0.05) if foot != usual else 0.0)
 			if costs >= most:
 				break

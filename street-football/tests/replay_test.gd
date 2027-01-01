@@ -9,7 +9,7 @@ extends "res://tests/balance_lab.gd"
 ## Its match must have a goal soon that is not an own goal: when it has none any more, look for another one: -- seeds=5
 ## Prints one line per check and a last line "REPLAY TESTS DONE: N failure(s)".
 
-const SEED := 12
+const SEED := 13
 const JOINTS: Array[String] = ["Hips", "Head", "LeftHand", "RightHand", "LeftFoot", "RightFoot", "LeftLeg", "RightLeg"]
 
 var _failures := 0

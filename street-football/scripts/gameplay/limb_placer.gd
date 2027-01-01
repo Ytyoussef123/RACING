@@ -167,6 +167,8 @@ var _toe_rest: float = 0.0
 var _ankle_rest: float = 0.0
 var _hips_drop: float = 0.0
 var _foot_away: Vector3 = Vector3.ZERO
+## The foot that played the ball is down again and carries him: what is left of foot_weight no longer moves it.
+var _played_down: Array[bool] = [false, false]
 var _face_rest: Vector3 = Vector3.BACK
 var _chest_rest: Vector3 = Vector3.BACK
 
@@ -199,6 +201,7 @@ func reset() -> void:
 	for foot in _feet:
 		foot.reset()
 	_foot_beside.fill(Vector3.INF)
+	_played_down.fill(false)
 	support.reset()
 
 
@@ -245,6 +248,7 @@ func place(delta: float, locals: Array[Quaternion], hips_at: Vector3) -> void:
 		_stand_was = 0.0
 	stand_ankle = Vector3.INF
 	# Once it has played the ball that foot comes down under him and carries him.
+	var played := _ball_was
 	_to_ball = foot_weight > 0.02 and (foot_weight >= _ball_was or foot_weight > _plant_ball_share)
 	_ball_was = foot_weight
 	var busy: Array[bool] = [_has_to_go(0) or strikes and foot_side < 0.0, _has_to_go(1) or strikes and foot_side >= 0.0]
@@ -290,6 +294,7 @@ func place(delta: float, locals: Array[Quaternion], hips_at: Vector3) -> void:
 			planter.update(delta, to_world * toe + shift, sole, yaw, standing, _feet[1 - i].step_left > 0.0, on_way, support.weight[i], under)
 		else:
 			planter.reset()
+		var recorded := foot
 		var twist := Basis(Vector3.UP, planter.twist * plant)
 		var goal := to_world * (toe + twist * (ankle - toe)) + shift + planter.offset * plant
 		goal.y += planter.lift * plant
@@ -327,11 +332,14 @@ func place(delta: float, locals: Array[Quaternion], hips_at: Vector3) -> void:
 			goal.y += stand_lift * sqrt(maxf(0.0, sin(stand_weight * PI))) * minf(_stance_step_lift, far * 0.5)
 			if stand_weight > 0.95 and too_far < 0.02:
 				_stand_comes = false
-				planter.hold(to_world * toe + shift, spot - to_world * ankle - shift, yaw)
+				_hold_as_drawn(i, to_world, to_world * toe + shift, goal, foot, recorded, yaw, false)
 			elif stand_weight > 0.5:
 				planter.reset()
 			_stand_was = stand_weight
-		if foot_weight > 0.001 and (foot_side < 0.0) == (i == 0):
+		var plays := foot_weight > 0.001 and (foot_side < 0.0) == (i == 0)
+		_played_down[i] = _played_down[i] and plays and foot_weight <= played
+		plays = plays and not _played_down[i]
+		if plays:
 			if foot_rolls:
 				foot = _flat(foot, _s.get_bone_global_rest(leg[2]).basis.orthonormalized(), foot_weight)
 			if not foot_follows:
@@ -360,6 +368,12 @@ func place(delta: float, locals: Array[Quaternion], hips_at: Vector3) -> void:
 		goal.y += maxf(0.0, maxf(floor_height() + skims - toe_at, (to_world * Vector3(0.0, _ankle_rest * 0.7, 0.0)).y - goal.y)) * plant
 		var goal_here := to_skeleton * goal
 		var length := hip.distance_to(knee) + knee.distance_to(ankle)
+		# It comes down from the ball: where it lands it stays, it is not drawn back over the ground to where the recording has it,
+		# if he can stand on it there.
+		if plays and planter.planted and foot_weight < played and toe_at < floor_height() + _played_lands \
+				and new_hip.distance_to(goal_here) < length:
+			_played_down[i] = true
+			_hold_as_drawn(i, to_world, to_world * toe + shift, goal, foot, recorded, yaw, true)
 		if drops and not (foot_rises and (foot_side < 0.0) == (i == 0)):
 			wanted_drop = maxf(wanted_drop, new_hip.distance_to(goal_here) - length * _plant_leg_stretch)
 		# Left too far behind to stay on the ground: it lifts instead of being dragged.
@@ -382,8 +396,11 @@ func place(delta: float, locals: Array[Quaternion], hips_at: Vector3) -> void:
 		if heel > 0.0:
 			# His ankle cannot fold more: the heel comes up over the toes that stay down.
 			var tilt := Basis((turns[0] as Basis) * thigh * _hinges[i], heel)
-			if foot_down[i]:
-				goal_here += foot * _origin[leg[3]] - tilt * foot * _origin[leg[3]]
+			var toes_by := foot * _origin[leg[3]] - tilt * foot * _origin[leg[3]]
+			# On its way the heel turns alone, but its toes do not go into the ground for it.
+			var under_by := floor_height() - (to_world * (goal_here + tilt * foot * _origin[leg[3]])).y
+			if foot_down[i] or under_by > 0.0:
+				goal_here += toes_by if foot_down[i] else to_skeleton.basis * (Vector3.UP * minf(under_by, maxf(0.0, (to_world.basis * toes_by).y)))
 				turns = LimbSolver.solve(new_hip, knee + moved, ankle + moved, goal_here, _plant_leg_stretch, bend, false, thigh * _hinges[i], true)
 			foot = tilt * foot
 		thigh = (turns[0] as Basis) * thigh
@@ -397,6 +414,16 @@ func place(delta: float, locals: Array[Quaternion], hips_at: Vector3) -> void:
 	_s.set_bone_pose_position(hips_bone, hips_pos)
 	_s.set_bone_pose_rotation(hips_bone, hips_basis.get_rotation_quaternion())
 	_place_trunk(locals, hips_turn, hips_basis, hips_pos, lean, to_skeleton)
+
+
+## The foot drawn at `goal` (its ankle) and turned as `foot` stays there when nothing else holds it: `at` and `recorded`, where
+## the recording has the ball of that foot and how it is turned.
+func _hold_as_drawn(i: int, to_world: Transform3D, at: Vector3, goal: Vector3, foot: Basis, recorded: Basis, yaw: float, there: bool) -> void:
+	var toe := goal + to_world.basis * (foot * _origin[_legs[i][3]])
+	var rest := _s.get_bone_global_rest(_legs[i][2]).basis.orthonormalized().inverse() * Vector3.BACK
+	var now := foot * rest
+	var was := recorded * rest
+	_feet[i].hold(at, toe - at, yaw, wrapf(atan2(now.x, now.z) - atan2(was.x, was.z), -PI, PI), there)
 
 
 ## This foot has something else to do than to carry him: play the ball, stand where a kick or a cut wants it.
@@ -638,6 +665,7 @@ var _reach_inside_gap: float = _n("reach_inside_gap", 0.15)
 var _reach_inside_share: float = _n("reach_inside_share", 0.45)
 var _reach_near_enough: float = _n("reach_near_enough", 0.6)
 var _reach_over_ground: float = _n("reach_over_ground", 0.035)
+var _played_lands: float = _n("played_lands", 0.02)
 var _pivot_inside_gap: float = _n("pivot_inside_gap", 0.17)
 var _sole_rolls_share: float = _n("sole_rolls_share", 0.85)
 ## The top of the ball as it is drawn, over its middle in the game.

@@ -7,6 +7,8 @@ extends RefCounted
 const GROUND_EPSILON := 0.002
 
 var position: Vector3 = Vector3.ZERO
+## Where it was when this step began: a hard shot goes 43 cm in a step, CourtBounds looks at the whole way.
+var before: Vector3 = Vector3.ZERO
 var velocity: Vector3 = Vector3.ZERO
 ## Curve amount (-max_spin..max_spin). Positive bends the path counter-clockwise seen from above.
 var spin: float = 0.0
@@ -56,10 +58,12 @@ func _init() -> void:
 	_spin_decay = _cfg("spin_decay", 0.8)
 	_max_spin = _cfg("max_spin", 1.0)
 	position = Vector3(0.0, radius, 0.0)
+	before = position
 
 
 func place(new_position: Vector3) -> void:
 	position = new_position
+	before = new_position
 	velocity = Vector3.ZERO
 	spin = 0.0
 	controlled = false
@@ -87,6 +91,7 @@ func copy() -> BallPhysics:
 	var twin := BallPhysics.new()
 	twin.apply_surface(_friction_mult, _bounce_mult)
 	twin.position = position
+	twin.before = position
 	twin.velocity = velocity
 	twin.spin = spin
 	return twin
@@ -127,11 +132,17 @@ func is_on_ground() -> bool:
 	return position.y <= radius + GROUND_EPSILON and absf(velocity.y) < GROUND_EPSILON
 
 
+## What gravity takes off its upward speed in a step: for a foot that carries it up.
+func falls(delta: float) -> float:
+	return _gravity * delta
+
+
 func horizontal_speed() -> float:
 	return Vector2(velocity.x, velocity.z).length()
 
 
 func step(delta: float) -> void:
+	before = position
 	var airborne := position.y > radius + GROUND_EPSILON or velocity.y > 0.0
 	if airborne:
 		velocity.y -= _gravity * delta

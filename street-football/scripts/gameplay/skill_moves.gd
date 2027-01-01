@@ -31,11 +31,10 @@ static func perform(player: Player, ctx: MatchContext, flick: Vector3, roll: flo
 	if move == "roulette":
 		side = RouletteMove.exit_side(player, ctx, dir)
 		player.roulette.start(player, ctx, side)
+		player.animate("roulette", side, 0.0, RouletteMove.windup())
 	else:
-		_do(move, player, ctx, dir)
-		fool_defenders(player, ctx)
-	var looks := {"step_over": "feint", "elastico": "feint", "drag_back": "drag_back", "roulette": "roulette"}
-	player.animate(str(looks.get(move, "skill")), side, 0.0, RouletteMove.windup() if move == "roulette" else 0.0)
+		side = TrickMove.side_for(player, ctx, move, side)
+		player.trick.start(player, ctx, move, side, _way_out(move, player, ctx, dir))
 	ctx.emit_event("skill", player.position, 1.0, "SKILL_" + move.to_upper())
 	return move
 
@@ -62,9 +61,7 @@ static func perform_named(player: Player, ctx: MatchContext, move: String, roll:
 	var side := 1.0
 	if dodge:
 		side = 1.0 if move == "dodge_right" else -1.0
-		SideDodge.play(player, ctx, side)
-		fool_defenders(player, ctx)
-		player.animate("feint", side)
+		player.trick.start(player, ctx, "dodge", side, SideDodge.way(player, side))
 	else:
 		# Straight back: no lean, so he comes out on the side with room.
 		side = RouletteMove.exit_side(player, ctx, -player.motion.facing)
@@ -128,6 +125,20 @@ static func _can(player: Player, move: String) -> bool:
 	return true
 
 
+## Where a trick sends the ball: to the teammate behind him, else straight on.
+static func _way_out(move: String, player: Player, ctx: MatchContext, dir: Vector3) -> Vector3:
+	var mate := _teammate_behind(player, ctx, dir) if move == "heel_flick" else null
+	return player.motion.facing if mate == null else Steering.flat(mate.position - player.position).normalized()
+
+
+## The moment when the ball leaves his foot (TrickMove): a nutmeg, a rainbow, a heel flick, a dodge. In the others it stays his.
+static func send(move: String, player: Player, ctx: MatchContext, way: Vector3) -> void:
+	if move == "dodge":
+		SideDodge.kick(player, ctx, way)
+	else:
+		_do(move, player, ctx, way)
+
+
 static func _do(move: String, player: Player, ctx: MatchContext, dir: Vector3) -> void:
 	var ball := ctx.ball
 	var facing := player.motion.facing
@@ -141,17 +152,9 @@ static func _do(move: String, player: Player, ctx: MatchContext, dir: Vector3) -
 				victim.ghost_timer = _num("nutmeg_ghost_seconds", 0.45)
 			_play_to_self(player, ctx, facing * _num("nutmeg_speed", 6.5), block)
 		"rainbow":
-			_play_to_self(player, ctx, facing * _num("rainbow_forward_speed", 7.0) + Vector3.UP * _num("rainbow_lift", 5.5), block)
-		"step_over", "elastico":
-			var side := dir - facing * dir.dot(facing)
-			side = side.normalized() if side.length() > 0.01 else Vector3(-facing.z, 0.0, facing.x)
-			var speed := _num("elastico_side_speed", 4.5) if move == "elastico" else _num("step_over_side_speed", 3.5)
-			player.motion.facing = (facing + side).normalized()
-			_play_to_self(player, ctx, run * 0.5 + side * speed, block)
-		"drag_back":
-			player.motion.facing = -facing
-			player.motion.velocity = -facing * 0.5
-			_play_to_self(player, ctx, -facing * _num("drag_back_speed", 3.0), block)
+			# From behind him over his own head: a little faster than he runs, and not against his back.
+			player.ghost_timer = maxf(player.ghost_timer, _num("rainbow_ghost_seconds", 0.5))
+			_play_to_self(player, ctx, _rainbow(player, ctx, run.dot(facing)), block)
 		"heel_flick":
 			var mate := _teammate_behind(player, ctx, dir)
 			if mate != null:
@@ -159,6 +162,26 @@ static func _do(move: String, player: Player, ctx: MatchContext, dir: Vector3) -
 				ctx.possession.kicked(player, mate, ball, "pass")
 				ball.kick(to * _num("heel_flick_speed", 9.0), 0.0)
 				ctx.stats.passes[player.team.index] += 1
+				# It rolls back past him: he does not take it again, nor is he in its way.
+				player.handling.block_control(block)
+				player.ghost_timer = maxf(player.ghost_timer, block)
+
+
+## How a rainbow leaves his heel: a little faster than he runs, no more, or it would go through his back. Slower when the man in
+## front is near (it must be above his head when it gets to him), higher when he is far (it must not be down before it is past him).
+static func _rainbow(player: Player, ctx: MatchContext, run: float) -> Vector3:
+	var ahead := run + _num("rainbow_ahead_speed", 1.0)
+	var lift := _num("rainbow_lift", 7.2)
+	var man := _nearest_opponent_ahead(player, ctx)
+	if man != null and player.flat_distance_to(man.position) < _num("rainbow_defender_distance", 3.0) + 0.5:
+		var gap := Steering.flat(man.position - ctx.ball.position).length()
+		var wide := man.radius + ctx.ball.radius
+		ahead = minf(ahead, maxf(0.5, (gap - wide) / _num("rainbow_rises_seconds", 0.28)))
+		# When it leaves him behind, and how hard it must go up to be over his head until then (with a little for the air).
+		var past := (gap + wide) / ahead
+		var rise := man.height + 2.0 * ctx.ball.radius - ctx.ball.position.y
+		lift = clampf((rise / past + 0.5 * 9.81 * past) * _num("rainbow_air", 1.08), lift, _num("rainbow_lift_most", 9.0))
+	return player.motion.facing * ahead + Vector3.UP * lift
 
 
 ## The ball is played to the player himself: he stays the "pass target", so the receive assist and
