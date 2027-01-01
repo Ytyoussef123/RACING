@@ -222,5 +222,5 @@ func _inside(p: Player) -> Array:
 	var model: ModelBody = p._animator.model
 	var limbs := model.limbs
 	return _round([model.started, model.started_lead, limbs.foot_side, limbs.foot_weight, limbs.stand_weight,
-		limbs._feet[0].offset.length(), limbs._feet[1].offset.length(), 1.0 if limbs._feet[0].planted else 0.0, 1.0 if limbs._feet[1].planted else 0.0,
+		limbs._each[0].planter.offset.length(), limbs._each[1].planter.offset.length(), 1.0 if limbs._each[0].planter.planted else 0.0, 1.0 if limbs._each[1].planter.planted else 0.0,
 		model.corrects._carry._places[1].glide.value().length(), model.corrects._carry._places[2].glide.value().length(), limbs.crouch, limbs.shift.length()])
