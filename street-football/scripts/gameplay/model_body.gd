@@ -51,6 +51,10 @@ var _palms: HandsDown = HandsDown.new()
 var _hold: FootHold = FootHold.new()
 var _weight: FootWeight = FootWeight.new()
 var _skims: FootSkims = FootSkims.new()
+var _one_down: OneFootDown = OneFootDown.new()
+## How fast he goes (world, flat), and whether this movement leaves the ground: then no foot is called down (OneFootDown).
+var goes: Vector3 = Vector3.ZERO
+var may_fly: bool = false
 var _toes: ToeBend = ToeBend.new()
 var _arms: ArmWeight = ArmWeight.new()
 ## The movements were read for this picture (not at every one on a slow phone).
@@ -223,6 +227,7 @@ func build(parent: Node3D, height: float, human: String = "", first_step: float 
 	if not _hands.setup(_blender):
 		_hands = null
 	limbs.setup(_blender, BodyDress.is_photo(human))
+	_one_down.setup(_blender, limbs.legs())
 	_toes.setup(_blender, limbs.legs())
 	ball_round = float(Config.get_value("ball", "radius", 0.11)) * float(_anim_cfg("ball_visual_scale", 1.2))
 	_locals.resize(_skeleton.get_bone_count())
@@ -289,6 +294,7 @@ func reset() -> void:
 	_hold.reset()
 	_weight.reset()
 	_skims.reset()
+	_one_down.reset()
 	_toes.reset()
 	_arms.reset()
 	_legs_apart.reset()
@@ -852,17 +858,23 @@ func _place_limbs(delta: float) -> void:
 	_ground.stand(delta, limbs.floor_height() - toe, limbs.legs(), limbs.hinges(), toe)
 	if _limits != null:
 		_limits.finish(delta, limbs.foot_down)
+	# On the ground he slides, lies and gets up as recorded.
+	var recorded := loose or sliding or _gets_up > 0
+	if not recorded:
+		_one_down.finish(delta, limbs.legs(), limbs.hinges(), _busy_feet(), goes, may_fly)
 	if not _falls and _gets_up == 0:
 		var plays := (0 if limbs.foot_side < 0.0 else 1) if limbs.foot_weight > 0.05 else -1
 		_ball_apart.finish(delta, ball_drawn, ball_round, limbs.legs(), limbs.hinges(), _carries_him(), plays, limbs.floor_height() - toe)
-	# On the ground he slides, lies and gets up as recorded.
-	var recorded := loose or sliding or _gets_up > 0
+	# The foot that is asked for a kick now is the kick's.
+	_weight.held = [_one_down.has(0) and kicking != -1.0, _one_down.has(1) and kicking != 1.0]
 	_weight.finish(delta, limbs.floor_height(), limbs.legs(), limbs.hinges(), _foot_change(), recorded)
 	if not recorded:
-		_skims.finish(delta, limbs.floor_height(), limbs.legs(), limbs.hinges(), -1 if kicking == 0.0 or has_struck else 1 if kicking < 0.0 else 0)
+		_skims.finish(delta, limbs.floor_height(), limbs.legs(), limbs.hinges(), _one_down.lands() if kicking == 0.0 or has_struck else 1 if kicking < 0.0 else 0, _one_down.leaves())
+		_one_down.watch(delta, limbs.legs(), _skims.high)
 		_toes.finish(delta, limbs.floor_height(), limbs.legs())
 	else:
 		_skims.reset()
+		_one_down.reset()
 		_toes.reset()
 	_ground.fallen = _falls
 	_ground.kneels = not limbs.drops
@@ -901,13 +913,22 @@ func _carries_him() -> Array[bool]:
 	return carries
 
 
+## The feet that have something else to do than to carry him: until the strike both, the one that kicks and the one that stands beside the
+## ball (KickStance); the one that is at the ball.
+func _busy_feet() -> Array[bool]:
+	var busy: Array[bool] = [false, false]
+	for i in range(2):
+		busy[i] = kicking != 0.0 and not has_struck or limbs.foot_side == (-1.0 if i == 0 else 1.0) and limbs.foot_weight > 0.5
+	return busy
+
+
 ## How much each foot may change its speed in a second: the one that kicks is whipped, the one on the ball has to be there.
 func _foot_change() -> Array[float]:
 	var most: Array[float] = [0.0, 0.0]
 	for i in range(2):
 		var side := -1.0 if i == 0 else 1.0
 		var on_ball := limbs.foot_side == side and limbs.foot_weight > 0.05
-		most[i] = _weight.kick if kicking != 0.0 else _weight.ball if on_ball else _weight.usual
+		most[i] = _weight.usual if _one_down.has(i) and kicking != side else _weight.kick if kicking != 0.0 else _weight.ball if on_ball else _weight.usual
 	return most
 
 
