@@ -151,6 +151,7 @@ func _go(move: Vector3, mode: int) -> void:
 func _turn_back(clip: String, mode: int) -> void:
 	for keeps in [true, false]:
 		_player.reset_to(Vector3(-8.0, 0.0, 4.0), Vector3.RIGHT)
+		_player.ball = BallPhysics.new()
 		var a := _player._animator
 		var frames := 0
 		var most := 0.0
@@ -159,12 +160,15 @@ func _turn_back(clip: String, mode: int) -> void:
 			intent.move = Vector3.RIGHT if f < 80 or (not keeps and f > 90) else Vector3.LEFT
 			intent.sprint = mode == 2
 			_player.intent = intent
+			# Low and hard only when the ball is near.
+			_player.ball.place(_player.position + Vector3(0.0, 0.11, 2.0))
 			_player.move(DT, _court, false)
 			_player.update_look(DT)
 			var off := absf(a._driver._cut.back.turn)
 			most = maxf(most, off)
 			if a.action == "cut" and a.clip == clip:
 				frames += 1
+		_player.ball = null
 		var left := absf(a._driver._cut.back.turn)
 		var good := frames > 30 and most > 0.6 if keeps else frames > 0 and frames < 25
 		good = good and left < 0.02 and a.action.is_empty()

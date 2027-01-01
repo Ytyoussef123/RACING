@@ -75,7 +75,7 @@ func finish(delta: float, speed: float) -> void:
 		# The recorded start or stop (PassageChoice) does it.
 		_peak = 0.0
 	elif _a.accel < -_stop_brakes and _peak > _stop_from and speed < _peak * _stop_share \
-			and _a.action.is_empty() and absf(_a.travel) < _stop_aside and may("stop"):
+			and _a.action.is_empty() and absf(_a.travel) < _stop_aside and _a.goes_for < _stop_from and may("stop"):
 		if not _model.stride.stopping():
 			_joins()
 		_model.stride.stop(_model, false)

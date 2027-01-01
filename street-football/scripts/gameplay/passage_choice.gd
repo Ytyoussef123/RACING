@@ -11,7 +11,9 @@ var _from_stand: float = INF
 func update(g: Going, delta: float, speed: float) -> void:
 	var a := g._a
 	var way := g._model.stride.passage
-	var free := a.action.is_empty() and not a.has_ball and a.touch_time < 0.0 and not a.keeper
+	# A pass that is nearly there: his feet go to it, not their recorded way.
+	var comes := a.awaiting and a.ball_known and a.ball_at.distance_to(g._model.place()) < a.ball_speed.length() * _ball_comes
+	var free := a.action.is_empty() and not a.has_ball and a.touch_time < 0.0 and not a.keeper and not comes
 	if speed >= _set_off_at and _from_stand == 0.0 and a.action.is_empty():
 		# One foot stands and the other one goes: wherever his stride was when he stopped, he began with both feet in the air.
 		if g.side != 0.0:
@@ -47,6 +49,7 @@ static func _n(key: String, fallback: float) -> float:
 
 
 ## The numbers of data/config above, read once for each body (tools/speed/numbers_once.py).
+var _ball_comes: float = _n("ball_comes", 1.0)
 var _set_off_joins: float = _n("set_off_joins", 0.22)
 var _set_off_at: float = _n("set_off_at", 0.15)
 var _starts_aside: float = _n("starts_aside", 0.3)
