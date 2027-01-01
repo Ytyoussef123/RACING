@@ -178,6 +178,8 @@ We tried five ways. From the best to the worst:
 | The whole man slips sideways in one picture as he plays a ball first time (2027-01-01) | There are 0.1 s until the ball, and his body was put in its place beside it in that time | Measure the hips beside him, picture by picture. Let the hips come on through the contact, the knees sink and the leg reach (`KickStance.soon`) |
 | A defender turns round like a door (2027-01-01) | One even spin of the whole body, both feet together | The turn gathers quickly and dies slowly, he sets off as he comes round, and the feet step under him (`SpotTurn`, `alone_*`) |
 | His hips swing 15 cm in two pictures when his foot goes to the ball (2027-01-01) | The lean was taken back with the weight of the foot, which goes from 0 to 1 in 0.1 s | Take it back slowly (`reach_rate`), and let no lean change faster than `lean_fastest` degrees a second |
+| A recording of a person stands bent forward beside our men (2027-01-01, 100STYLE) | The person walks with the trunk 7 to 20 degrees forward | Take off the trunk as he stands still in the same recordings, and let him lean at most 5 degrees (`style_moves.py`, `LEANS`) |
+| His feet slide although they stand in the recording | The legs of our men are not as long as his | Solve the legs for each man's own bones so that the ball of the foot is where the person's was (`feet_there`) |
 
 **Before the game is sold:** the DeepMotion clips (`pass_long`, `cross_run`, `cross_wing`, `receive_front`) come
 from the free plan, not for commercial use. Make them again with a paid plan, or go back to the older clips.

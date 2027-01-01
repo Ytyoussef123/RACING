@@ -19,6 +19,14 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
+### 2027-01-01: the user's 8 recordings of a person who moves, tried beside the game (branch `claude/recordings-trial`, nothing in the game)
+
+- The user sent 8 recordings of "The 100STYLE Dataset - Ian Mason" (CC BY 4.0: this credit goes in README.md before any of them is used). They are not in the repository.
+- `tools/players/style_moves.py` puts pieces of them on a man's own bones (his feet where the person's were), `tests/recording_film.tscn` films them beside what the game does along the same way.
+- Better than today's movements, up to about 2 m/s: side steps and changing side, going back and coming forward, stopping and going back, forward then to the side, turning at a slow jog. The hardest change of speed of a foot in one picture: 0.5 to 1.1 m/s, today 3.8; of the hips 0.1 to 0.3, today 1.0 to 1.6.
+- Not better: first steps (1.3 m/s after 0.8 s), jog (short steps), hard stops. Not in the files: crossed steps, anything faster than 1.9 m/s.
+- Found on the way: in a walk or a jog the hips jump up (1.4 to 1.6 m/s in one picture) when the back foot leaves the ground (`LimbPlacer._hips_drop`). To be repaired with the other small jerks.
+
 ### 2027-01-01 (8): stage 1 of the action plan, the repairs (branch `claude/stage-1-repairs`, waiting for the user's yes)
 - The user asked for a whole plan to bring the game to a professional level (his brief of 15 modules, 1 Jan 09:58), read it, and said at 10:45: "Yes, start stage 1". Godot stays. Stage 1 is actions 4 to 13 of the plan: what one sees today that is wrong. Each one: film before and after, measures, tests; into the game only on his yes, no APK before he asks.
 - Action 4: a hard ball never goes through a post or the bar (two in three did at 26 m/s). `docs/features/ball-physics.md`.
