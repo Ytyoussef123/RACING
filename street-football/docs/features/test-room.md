@@ -1,6 +1,6 @@
 # Test room
 
-Last change: 2027-01-01, curves, circles, running across, tired men and turning away in the sweep, `MOST` lower (stage 4, branch `claude/stage-4-moves`). Before that: 2027-01-01, the balance point of a man who moves (`tips`) and the situations of the sweep open in the room (action 23, branch `claude/stage-3-order`). Before that: 2027-01-01, created: stage 2 of the action plan, actions 14 to 19 (branch `claude/stage-2-tools`).
+Last change: 2027-01-01, curves, circles, running across, tired men and turning away in the sweep, `MOST` lower (stage 4, branch `claude/stage-4-moves`). Before that: 2027-01-01, the balance point of a man who moves (`tips`) and the situations of the sweep open in the room (action 23, branch `claude/stage-3-order`, joined to `claude/next-version` on the user's "Yes, put them in" of 1 Jan 2027, no APK). Before that: 2027-01-01, created: stage 2 of the action plan, actions 14 to 19 (branch `claude/stage-2-tools`).
 
 ## What it does now
 - **One room for every movement (action 18).** `tests/test_room.tscn`: one situation is played by the real game code and kept (`RoomTape`, on `GoalTape`), then any picture of it can be looked at, forward and back, at 1, 1/2, 1/4 or 1/8 of the speed, from six sides, on any man, with either good foot. Lists on the left, keys in the file. Slow speed exists here only, never in a match. Not in the APK (`tests/`).

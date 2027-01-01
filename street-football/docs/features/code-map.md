@@ -1,6 +1,6 @@
 # Which file does what (the player)
 
-Last change: 2027-01-01, the files of going without the ball (stage 4, branch `claude/stage-4-moves`). Before that: 2027-01-01, big files cut into small ones, one table for the ways he moves, one for what he does, one map of the bones (actions 20 to 25 of the plan, stage 3, branch `claude/stage-3-order`). The game looks and plays the same.
+Last change: 2027-01-01, the files of going without the ball (stage 4, branch `claude/stage-4-moves`). Before that: 2027-01-01, big files cut into small ones, one table for the ways he moves, one for what he does, one map of the bones (actions 20 to 25 of the plan, stage 3, branch `claude/stage-3-order`, joined to `claude/next-version` on the user's "Yes, put them in" of 1 Jan 2027, no APK). The game looks and plays the same.
 
 ## What it does now
 No script of the game is longer than about 300 lines: `scripts_test` fails above 310. A big class keeps its name and its public functions; its parts are classes of their own, held in a member of it. A function of a part takes the one that holds it as its first argument (`b: ModelBody`), except the parts of `Player`, which know him (`_p`).
