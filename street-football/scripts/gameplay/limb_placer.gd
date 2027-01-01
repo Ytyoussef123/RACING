@@ -127,6 +127,10 @@ var hands_gap: float = -1.0
 var touch_side: float = 1.0
 var touch_goal: Vector3 = Vector3.ZERO
 var touch_weight: float = 0.0
+## Where the elbow of that arm goes (world): ZERO, it stays on the side where the movement has it.
+var touch_elbow: Vector3 = Vector3.ZERO
+## Down along the body it lies on (world).
+var touch_down: Vector3 = Vector3.DOWN
 ## Where the head is turned (HeadLook): radians to his left, down, and how much it is held there.
 var look_yaw: float = 0.0
 var look_pitch: float = 0.0
@@ -527,12 +531,25 @@ func _place_hands(locals: Array[Quaternion], chest: Basis, chest_at: Vector3, to
 			var comes := place - at
 			place -= comes.normalized() * _reach_hands_palm * per_meter
 		var goal := wrist.lerp(place, hands_weight)
+		var bend := Vector3.ZERO
 		if touch_weight > 0.001 and (touch_side < 0.0) == (i == 0):
 			goal = wrist.lerp(to_skeleton * touch_goal, touch_weight)
-		var turns := LimbSolver.solve(at, elbow, wrist, goal, 0.98)
+			bend = to_skeleton.basis * touch_elbow * touch_weight
+			if touch_elbow != Vector3.ZERO:
+				goal = _lower_on_him(at, goal, (to_skeleton.basis * touch_down).normalized(), _touch_folds * per_meter)
+		var turns := LimbSolver.solve(at, elbow, wrist, goal, 0.98, bend)
 		upper = (turns[0] as Basis) * upper
 		_pose(arm[0], base, upper)
 		_pose(arm[1], upper, (turns[1] as Basis) * fore)
+
+
+## His shoulder is right at the place for his hand: the arm cannot fold that much, the hand would go through. It goes lower down.
+static func _lower_on_him(shoulder: Vector3, goal: Vector3, down: Vector3, least: float) -> Vector3:
+	var to := goal - shoulder
+	if to.length() >= least:
+		return goal
+	var along := to.dot(down)
+	return goal + down * (sqrt(along * along + least * least - to.length_squared()) - along)
 
 
 ## Where the ankle must be for the foot to touch the ball from behind.
@@ -617,4 +634,5 @@ var _stance_wait_height: float = _n("stance_wait_height", 0.1)
 var _support_ball_air: float = _n("support_ball_air", 0.13)
 var _support_ball_height: float = _n("support_ball_height", 0.09)
 var _support_reach: float = _n("support_reach", 0.4)
+var _touch_folds: float = _n("touch_folds", 0.34)
 var _travel_hips_share: float = _n("travel_hips_share", 0.6)

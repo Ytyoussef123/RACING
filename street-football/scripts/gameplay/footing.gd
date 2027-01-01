@@ -17,6 +17,13 @@ var fall_in: float = -1.0
 var fall_by: Player = null
 ## Seconds during which nothing puts him down again.
 var safe_left: float = 0.0
+## Body against body at a walk (HoldOff): with whom (null: nobody), for how long, and how well it goes for him this time.
+var held_by: Player = null
+var held: float = 0.0
+var luck: float = 1.0
+## Who he has just had such a duel with, and how long the two are free of each other.
+var free_of: Player = null
+var free_left: float = 0.0
 ## Seconds since he last leaned on somebody.
 var _free: float = 9.0
 var _staggered: bool = false
@@ -29,6 +36,10 @@ func reset() -> void:
 	fall_in = -1.0
 	fall_by = null
 	safe_left = 0.0
+	held_by = null
+	held = 0.0
+	free_of = null
+	free_left = 0.0
 	_free = 9.0
 	_staggered = false
 
@@ -38,6 +49,10 @@ func rest(delta: float) -> void:
 	_free += delta
 	stagger_left = maxf(0.0, stagger_left - delta)
 	safe_left = maxf(0.0, safe_left - delta)
+	free_left = maxf(0.0, free_left - delta)
+	if held_by != null and _free > _n("hold_over_seconds", 0.2):
+		held_by = null
+		held = 0.0
 	if _free > _n("footing_rest_wait", 0.4):
 		left = minf(1.0, left + _n("footing_rest_rate", 0.5) * delta)
 		_staggered = _staggered and left < _n("footing_stagger_at", 0.5)
@@ -48,6 +63,29 @@ func rest(delta: float) -> void:
 func press(wear: float) -> void:
 	_free = 0.0
 	left = maxf(0.0, left - wear)
+
+
+## Another one is against him now.
+func begin_hold(other: Player, chance: float) -> void:
+	held_by = other
+	held = 0.0
+	luck = chance
+
+
+## One more picture of it: `wear` is what it takes from him.
+func hold(wear: float, delta: float) -> void:
+	press(wear)
+	held += delta
+
+
+## One of the two has given way: they are free of each other for `seconds`, and he starts again with half of what he has lost.
+func end_hold(other: Player, seconds: float) -> void:
+	held_by = null
+	held = 0.0
+	free_of = other
+	free_left = seconds
+	left = maxf(left, _n("hold_left_after", 0.75))
+	_staggered = false
 
 
 ## True once each time his footing gets low: he staggers.
@@ -67,7 +105,7 @@ func knock(amount: float, speed: float) -> bool:
 
 ## His top speed is multiplied by this.
 func speed_mult() -> float:
-	return lerpf(1.0, _n("duel_speed_mult", 0.95), lean) * (_n("footing_stagger_speed_mult", 0.72) if stagger_left > 0.0 else 1.0)
+	return lerpf(1.0, _n("hold_speed_mult", 0.7) if held_by != null else _n("duel_speed_mult", 0.95), lean) * (_n("footing_stagger_speed_mult", 0.72) if stagger_left > 0.0 else 1.0)
 
 
 ## True just after a duel (a slide out of it is not a tackle from behind).

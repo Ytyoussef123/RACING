@@ -121,6 +121,9 @@ var beat: float = 0.0
 var hold_left: float = 0.0
 ## Where the opponent whose body touches his is (ZERO: none), how much he braces against him, and on which side.
 var rival: Vector3 = Vector3.ZERO
+## That opponent, or null; 0..1: they do it at a walk or standing (HoldOff).
+var rival_man: Player = null
+var holds: float = 0.0
 var brace: float = 0.0
 var brace_side: float = 1.0
 ## Shoulder to shoulder on the run (0..1): he leans harder.

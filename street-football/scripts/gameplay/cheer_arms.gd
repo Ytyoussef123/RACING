@@ -19,6 +19,7 @@ func update(delta: float, a: PlayerAnimator, limbs: LimbPlacer, place: Vector3, 
 	_pat = move_toward(_pat, 1.0 if a.gesture == "pat" and free else 0.0, rate)
 	limbs.hands_gap = -1.0
 	limbs.touch_weight = 0.0
+	limbs.touch_elbow = Vector3.ZERO
 	var ahead := Vector3(way.z.x, 0.0, way.z.z).normalized()
 	if _clap > 0.0:
 		# His own rhythm (beat), and the hands stay apart longer than together.

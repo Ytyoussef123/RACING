@@ -149,7 +149,7 @@
 	"plant_twist_run": 70.0,
 	"plant_twist_stand": 32.0,
 	"plant_twist_pivot": 52.0,
-	"_with_ball": "How he holds his body with the ball (BallStance). He sinks crouch (m; cut_share of it in a cut, back_low in a turn back, recorded low already: more, and his foot misses the ball) on his knees as he changes his way by turn_from to turn_full (degrees, seen in his stick first; from turn_slow to turn_speed m/s), is pushed aside by curve_from to curve_full (m/s2), brakes (brake_*) or sets off (push_*, until push_fast m/s): down at down_rate, up again at up_rate, leave_rate when he kicks (his arms arms_leave_rate: faster, a hand jumps). always: how low with the ball all the time; keep_share for keep_seconds after a change of way. His hips go hips_over (m) and lean (degrees, lean_most with the lean of his run, never faster than lean_fastest a second) to the side he pushes himself to, front_share of it to the front and back_share to the back; touch_keeps: less of it while his foot is on its way to the ball. Each leg goes wide (degrees) to its own side, his head stays level (head_level). Arms, degrees: arm_out going on, arm_out_low as he sinks, arm_out_high the one away from the side he leans to; arms_always: how open at least; arms_sprint: what is left of it in a sprint. Waiting for a ball that is await_far to await_near seconds away: await_share.",
+	"_with_ball": "How he holds his body with the ball (BallStance). He sinks crouch (m; cut_share of it in a cut, back_low in a turn back, recorded low already: more, and his foot misses the ball) on his knees as he changes his way by turn_from to turn_full (degrees, seen in his stick first; from turn_slow to turn_speed m/s), is pushed aside by curve_from to curve_full (m/s2), brakes (brake_*) or sets off (push_*, until push_fast m/s): down at down_rate, up again at up_rate, leave_rate when he kicks (his arms arms_leave_rate: faster, a hand jumps). always: how low with the ball all the time; keep_share for keep_seconds after a change of way. His hips go hips_over (m) and lean (degrees, lean_most with the lean of his run, never faster than lean_fastest a second) to the side he pushes himself to, front_share of it to the front and back_share to the back; touch_keeps: less of it while his foot is on its way to the ball. Each leg goes wide (degrees) to its own side, his head stays level (head_level). Arms, degrees: arm_out going on, arm_out_low as he sinks, arm_out_high the one away from the side he leans to; arms_always: how open at least; arms_sprint: what is left of it in a sprint. Waiting for a ball that is await_far to await_near seconds away: await_share. Leaning on an opponent (duel_run of it on the run) he is duel_low low, his hips over to him, his hand on him hand_height (m) high, hand_deep (the wrist; the palm is on his shirt) from the middle of his trunk, the elbow down (elbow_down) and back (elbow_back); only as far as their trunks stay trunks_apart (m, at trunk_low and trunk_high), taken back at room_rate a second: against him, never into him.",
 	"with_ball": {
 		"always": 0.2, "crouch": 0.15, "cut_share": 0.6, "back_low": 0.0, "down_rate": 18.0, "up_rate": 7.0, "leave_rate": 45.0, "keep_seconds": 0.15, "keep_share": 0.7,
 		"turn_from": 18.0, "turn_full": 70.0, "turn_slow": 0.6, "turn_speed": 1.8, "curve_from": 3.0, "curve_full": 9.0,
@@ -158,7 +158,8 @@
 		"touch_keeps": 0.45, "reach_rate": 6.0,
 		"arms_always": 0.6, "arms_weight": 0.85, "arms_rate": 11.0, "arms_leave_rate": 20.0, "arms_sprint": 0.15, "sprint_from": 4.5, "sprint_full": 6.5,
 		"arm_out": 24.0, "arm_out_low": 40.0, "arm_out_high": 74.0, "arm_forward": 4.0, "arm_forward_high": -4.0, "arm_swing": 12.0, "arm_elbow": 48.0, "arm_elbow_high": 28.0,
-		"await_share": 0.6, "await_near": 0.3, "await_far": 0.7
+		"await_share": 0.6, "await_near": 0.3, "await_far": 0.7,
+		"duel_low": 0.85, "duel_run": 0.6, "duel_rate": 9.0, "hand_height": 1.22, "hand_deep": 0.29, "elbow_down": 0.8, "elbow_back": 0.5, "trunks_apart": 0.43, "trunk_low": 0.98, "trunk_high": 1.4, "room_rate": 6.0
 	},
 	"_pivot_look": "Turning on the spot with the ball (SpotTurn): eyes, shoulders, hips, feet. pivot_shoulders_share of what is left to turn, at most pivot_shoulders_most degrees ahead of the hips; pivot_crouch: how much lower he is (m). sole_until: the share of the roll during which the sole stays on the ball, then the foot comes down in sole_out_seconds.",
 	"pivot_inside_gap": 0.17,
@@ -739,6 +740,8 @@
 	"fall_hold_sway": 0.5,
 	"fall_hold_rate": 5.0,
 	"_brace": "Body against body with an opponent: the arm on his side comes up (degrees) and he leans on him.",
+	"_touch_folds": "A hand on an opponent (HoldOff) whose place is nearer to the shoulder than this (m) goes lower down on him: the arm cannot fold more, the hand would go through him.",
+	"touch_folds": 0.34,
 	"brace_rate": 5.0,
 	"brace_arm_forward": 12.0,
 	"brace_arm_out": 24.0,

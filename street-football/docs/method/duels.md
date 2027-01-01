@@ -18,6 +18,9 @@ Feature files: `../features/defending.md`, `../features/fouls.md`.
 
 | What was seen | Cause | Fix |
 |---|---|---|
+| At a walk they touch for a quarter of a second and the ball is gone (2027-01-01) | The duel asked for two men running the same way, and a steal or a tackle came first | `HoldOff`: they lean, nobody steals, the first to lose his footing gives way. Stage it in front, at the side and at his back, and count how long they touch |
+| From the match camera the duel looks right, from near his arm comes out of the other one's back and the chests are one in the other (2027-01-01) | He leaned 20 degrees over his feet whatever room there was; the elbow kept its side, toward the other man | Measure trunk to trunk and elbow to trunk in every picture, and look from near, from two sides, before the film. The lean gets only the room there is, the elbow goes down and back |
+| In a staged duel the opponent stands still or walks away (2027-01-01) | The kick-off rule was still waiting (`ctx.kick_off_by`) | Set it to null in the scene |
 | He leans away from the opponent | A sign error | Look at the direction in a picture, both sides |
 | The person loses the ball 50 % more, twice the fouls | The chaser ran too far ahead (`duel_run_lead_seconds` 0.3) | 0.1. Don't raise it |
 | The opponents take the ball too fast | An opponent could steal at once | `steal_wait` per difficulty |

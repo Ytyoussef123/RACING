@@ -24,6 +24,10 @@ var _leans: float = 0.0
 var _sinks: float = 1.0
 ## How much of the wider stand of his feet he has (0..1).
 var _widens: float = 1.0
+## How much he leans on an opponent (0..1).
+var _leans_on: float = 0.0
+## How much of his lean he has room for (0..1).
+var _has_room: float = 1.0
 ## Seconds left of a change of way: he does not stand up in the middle of it.
 var _keeps: float = 0.0
 var _last: Vector3 = Vector3.ZERO
@@ -40,6 +44,8 @@ func reset() -> void:
 	_open_goes = 0.0
 	_keeps = 0.0
 	_reaches = 0.0
+	_leans_on = 0.0
+	_has_room = 1.0
 	_pushed = Vector3.ZERO
 
 
@@ -83,6 +89,12 @@ func update(delta: float, a: PlayerAnimator, model: ModelBody, velocity: Vector3
 		var comes := gap / maxf(1.0, a.ball_speed.length())
 		wanted = _await_share * (1.0 - smoothstep(_await_near, _await_far, comes))
 		open = wanted
+	_leans_on = lerpf(_leans_on, maxf(a.holds, a.duel * _duel_run) if is_instance_valid(a.rival_man) and not a.keeper else 0.0, 1.0 - exp(-_duel_rate * delta))
+	if _leans_on > 0.01:
+		# Against an opponent he is low and leans into him, his other leg and his other arm far out.
+		wanted = maxf(wanted, _duel_low * _leans_on)
+		side = side * (1.0 - _leans_on) + a.rival * _leans_on
+		open = maxf(open, _leans_on)
 	_keeps = maxf(0.0, _keeps - delta)
 	# Down fast, up again slowly; a spring without bounce, so that nothing starts with a jerk.
 	var quick := not a.action.is_empty() and a.action != "cut"
@@ -131,6 +143,10 @@ func _ask(delta: float, a: PlayerAnimator, model: ModelBody, limbs: LimbPlacer) 
 	limbs.make_room += (left * aside + ahead * along * (_front_share if along > 0.0 else _back_share)) * _hips_over * free
 	var lean := deg_to_rad(_lean) * aside * free
 	lean = clampf(limbs.lean_side + lean, -deg_to_rad(_lean_most), deg_to_rad(_lean_most))
+	# Against an opponent's body, whatever he leans for. Never all at once: his hips would jump.
+	_has_room = move_toward(_has_room, _fits(a, model, limbs, left, lean) if is_instance_valid(a.rival_man) else 1.0, _room_rate * delta)
+	limbs.make_room *= _has_room
+	lean *= _has_room
 	# A body does not swing over from one picture to the next, whatever asks for it.
 	_leans = move_toward(_leans, lean, deg_to_rad(_lean_fastest) * delta) if low > 0.05 else lean
 	limbs.lean_side = _leans
@@ -139,8 +155,9 @@ func _ask(delta: float, a: PlayerAnimator, model: ModelBody, limbs: LimbPlacer) 
 		if limbs.swing_out[i] == 0.0:
 			limbs.swing_out[i] = deg_to_rad(_wide) * low * _widens
 	# The arm away from the side he leans to goes up most.
-	var others := 1.0 - maxf(model.open, maxf(model.brace, model.cheer))
 	for i in range(2):
+		# The arm between him and an opponent is the brace's.
+		var others := 1.0 - maxf(model.open, maxf(model.brace if (i == 0) == (model.brace_side < 0.0) else 0.0, model.cheer))
 		var away := clampf((aside if i == 1 else -aside) * 0.5 + 0.5, 0.0, 1.0)
 		arms[i] = _open * _arms_weight * others
 		if arms[i] <= 0.0:
@@ -150,6 +167,34 @@ func _ask(delta: float, a: PlayerAnimator, model: ModelBody, limbs: LimbPlacer) 
 		a.pose.blend_arm(-1.0 if i == 0 else 1.0, lerpf(_arm_forward, _arm_forward_high, high) + _arm_swing * stride,
 			lerpf(lerpf(_arm_out, _arm_out_low, low), _arm_out_high, high), lerpf(_arm_elbow, _arm_elbow_high, high), 1.0)
 	model.balance = arms
+
+
+## How much of his lean (0..1) he has room for: against the other man, never into him. Looked at where his hips are and at his neck.
+func _fits(a: PlayerAnimator, model: ModelBody, limbs: LimbPlacer, left: Vector3, lean: float) -> float:
+	var here := model.place()
+	var fits := 1.0
+	for high: float in [_trunk_low, _trunk_high]:
+		var him := a.rival_man.body_toward(here, high, 0.0)
+		var to := Vector3(him.x - here.x, 0.0, him.z - here.z)
+		var gap := to.length()
+		if gap < 0.01:
+			continue
+		var goes := (limbs.make_room + left * sin(lean) * high).dot(to / gap)
+		if goes > 0.01:
+			fits = minf(fits, clampf((gap - _trunks_apart) / goes, 0.0, 1.0))
+	return fits
+
+
+## His hand comes on the opponent he leans on: on his chest, his side or his back, whatever is turned to him. After CheerArms.
+func hand_on(a: PlayerAnimator, model: ModelBody, limbs: LimbPlacer) -> void:
+	if _leans_on <= 0.02 or not is_instance_valid(a.rival_man):
+		return
+	limbs.touch_side = model.brace_side
+	limbs.touch_goal = a.rival_man.body_toward(model.place(), _hand_height, _hand_deep)
+	limbs.touch_weight = maxf(limbs.touch_weight, smoothstep(0.2, 1.0, _leans_on) * smoothstep(0.2, 0.9, a.brace))
+	limbs.touch_down = (a.rival_man.body_toward(model.place(), _trunk_low, _hand_deep) - limbs.touch_goal).normalized()
+	# The elbow hangs down and back on his own side: out to the side, it would go through the other man.
+	limbs.touch_elbow = (Vector3.DOWN - a.rival * _elbow_back) * _elbow_down
 
 
 ## data/config/animation.json, "with_ball".
@@ -188,8 +233,15 @@ var _crouch: float = _n("crouch", 0.15)
 var _curve_from: float = _n("curve_from", 3.0)
 var _curve_full: float = _n("curve_full", 9.0)
 var _cut_share: float = _n("cut_share", 0.6)
+var _duel_low: float = _n("duel_low", 0.85)
+var _duel_rate: float = _n("duel_rate", 9.0)
+var _duel_run: float = _n("duel_run", 0.6)
 var _down_rate: float = _n("down_rate", 18.0)
 var _front_share: float = _n("front_share", 0.35)
+var _elbow_back: float = _n("elbow_back", 0.5)
+var _elbow_down: float = _n("elbow_down", 0.8)
+var _hand_deep: float = _n("hand_deep", 0.29)
+var _hand_height: float = _n("hand_height", 1.22)
 var _head_level: float = _n("head_level", 0.6)
 var _hips_over: float = _n("hips_over", 0.1)
 var _keep_seconds: float = _n("keep_seconds", 0.15)
@@ -207,6 +259,7 @@ var _push_share: float = _n("push_share", 0.7)
 var _push_slow: float = _n("push_slow", 3.5)
 var _reach_rate: float = _n("reach_rate", 6.0)
 var _wide_rate: float = _n("wide_rate", 20.0)
+var _room_rate: float = _n("room_rate", 6.0)
 var _side_rate: float = _n("side_rate", 13.0)
 var _sprint_from: float = _n("sprint_from", 4.5)
 var _sprint_full: float = _n("sprint_full", 6.5)
@@ -215,5 +268,8 @@ var _turn_from: float = deg_to_rad(_n("turn_from", 18.0))
 var _turn_full: float = deg_to_rad(_n("turn_full", 70.0))
 var _turn_slow: float = _n("turn_slow", 0.6)
 var _turn_speed: float = _n("turn_speed", 1.8)
+var _trunk_high: float = _n("trunk_high", 1.4)
+var _trunk_low: float = _n("trunk_low", 0.98)
+var _trunks_apart: float = _n("trunks_apart", 0.43)
 var _up_rate: float = _n("up_rate", 7.0)
 var _wide: float = _n("wide", 6.0)

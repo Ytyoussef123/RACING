@@ -19,6 +19,10 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
+### 2027-01-01 (2): body against body (branch `claude/body-duels`, waits for the user's yes, no APK)
+- Point 2 of the six: in his videos they lean on each other for 0.8 to 1.5 s, at a walk, standing and with the back turned; ours for a quarter of a second. Now about a second, a hand on the other one, then one of them gives way. Rule and numbers: `docs/features/defending.md`.
+- It changes the play, not only the look. In whole matches a duel for the person's ball lasts 0.8 s and more in 17 of 100 cases (8 before); on the run they are short as before.
+
 ### 2027-01-01 (1): his body with the ball (branch `claude/body-with-ball`, waits for the user's yes, no APK)
 - The user, 31 Dec 23:21, with two eFootball videos: "I want you now just to analyze everything... and compare it according to our game, in order to see what we can improve, in order to have the same level." Every picture of both was measured beside his game 0.9.23. Six differences, the biggest first: body with the ball, body duels, turning without the ball, first-time pass, MATCH-UP, the computer's men with the ball. His answer, 00:23: "start by point one, but once you finish point one, make point two... one after one... create for each one a video before after... goal is to achieve that level of quality." Nothing is joined before he has seen the films.
 - Point 1, look only: `BallStance`. He sinks on his knees, leans and opens his arms in every turn, and is tall again after. Details and numbers: `docs/features/player-body-and-animation.md`.

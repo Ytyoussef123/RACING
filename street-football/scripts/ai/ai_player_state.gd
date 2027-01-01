@@ -22,6 +22,10 @@ var tackle_timer: float = 0.0
 var contain_man: Player = null
 var contain_left: float = 0.0
 var contain_go: float = 0.0
+## He goes in with his body first (HoldOff), not with his foot.
+var body_first: bool = false
+## It is the moment to go in, and how has been decided (Containment).
+var going_in: bool = false
 ## Seconds before he sees what just changed (a pass, the ball won): each one at his own moment.
 var react_left: float = 0.0
 var attack_role: AttackRole = AttackRole.NONE

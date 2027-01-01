@@ -6,6 +6,9 @@ extends "res://tests/ball_skin_lab.gd"
 ##  - it is never drawn deep inside a body.
 ## Prints "THREE SPEEDS TESTS DONE: N failure(s)". Measured on the skins themselves: tools/motion_lab/ball_skin.py.
 
+## In a whole match, so many of 100 touches may have no foot near: a ball that is being taken slows down with him. It goes from 0 to 35 of 100 with
+## the match, before 2027 too.
+const MATCH_SHARE := 0.3
 const RUNS: Array[String] = ["calm", "sprint", "push", "turns_calm", "turns_sprint", "match"]
 const MATCH_SECONDS := 20.0
 ## His speed (m/s) and the farthest the ball runs from his middle (m), at least and at most.
@@ -85,8 +88,12 @@ func done() -> void:
 		_was = Vector3.INF
 		return
 	var foot := 1.0
-	for part: Array in holder.shape().leg(0) + holder.shape().leg(1):
-		foot = minf(foot, 1.0 - BodyShape.out(part, ball, 1.0).length() - round)
+	# His, or the one of an opponent who plays it away from him.
+	for p: Player in ctx.all_players:
+		if p.shape() == null or p.flat_distance_to(ball) > 2.0:
+			continue
+		for part: Array in p.shape().leg(0) + p.shape().leg(1):
+			foot = minf(foot, 1.0 - BodyShape.out(part, ball, 1.0).length() - round)
 	var now := Steering.flat(ctx.ball.velocity)
 	if _case != "" and holder.intent.move.length() > 0.5 and _thumb != null and _thumb.time > 1.6:
 		_speeds.append(Steering.flat(holder.motion.velocity).length())
@@ -113,7 +120,7 @@ func _note(foot: float) -> void:
 func _report() -> void:
 	var share := float(_deep) / maxf(1.0, _near_men)
 	print("THREE SPEEDS %s: %d touches, %d with no foot (%.0f cm at worst), the ball in a body in %.1f of 100 pictures" % [_run, _touched, _alone_touches, _worst * 100.0, share * 100.0])
-	_check(_run + ": a foot plays it each time", _touched >= 4 and _alone_touches <= int(_touched * (0.25 if _run == "match" else 0.1)))
+	_check(_run + ": a foot plays it each time", _touched >= 4 and _alone_touches <= int(_touched * (MATCH_SHARE if _run == "match" else 0.1)))
 	_check(_run + ": it does not go into a body", share <= DEEP_MOST)
 	if not SPEED.has(_run):
 		return

@@ -125,6 +125,16 @@ jobs:
             exit 1
           fi
 
+      - name: Body against body tests (headless)
+        run: |
+          godot --headless --path "$PROJECT_DIR" res://tests/hold_off_test.tscn --quit-after 6000 2>&1 | tee hold_off.log
+          grep -E "TEST (PASS|FAIL)" hold_off.log || true
+          if ! grep -q "HOLD OFF TESTS DONE: 0 failure" hold_off.log; then
+            echo "::error::Body against body tests failed or did not finish (see above)."
+            awk '/SCRIPT ERROR|ERROR:/ && !seen[$0]++' hold_off.log | head -30
+            exit 1
+          fi
+
       - name: Warm-up tests (headless)
         run: |
           godot --headless --path "$PROJECT_DIR" res://tests/warm_up_test.tscn --quit-after 6000 2>&1 | tee warm_up.log
