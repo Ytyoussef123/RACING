@@ -206,6 +206,8 @@ func update(delta: float, speed: float, forward: float, sideways: float, facing:
 	# Only with the ball or in a movement: a plain run lands by itself.
 	limbs.supports = (_a.has_ball or not _a.action.is_empty()) and not (_cfg.get("support_free_actions", []) as Array).has(_a.action)
 	limbs.strikes = _a.striking()
+	_model.goes = Vector3(velocity.x, 0.0, velocity.z)
+	_model.may_fly = (_cfg.get("down_free_actions", []) as Array).has(_a.action)
 	limbs.air_most = _support_air_cut if _a.action == "cut" and _a.has_ball else _support_air_seconds
 	if limbs.posture != null:
 		var still := _a.action.is_empty() and _a.move < 0.2 and not _a.keeper and _model.guard < 0.05 and _ready.amount <= 0.0 and _low <= 0.0
