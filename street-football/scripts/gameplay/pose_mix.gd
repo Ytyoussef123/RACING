@@ -4,33 +4,60 @@ extends RefCounted
 ## into it, and the coded pose (RigPose).
 
 
+## Which angles of the coded pose turn each bone (its place in `_driven`; -1: none, it goes with its parent), and the turns of this picture.
+const DRIVES: Array[String] = ["Hips", "Spine", "Neck", "LeftUpLeg", "LeftLeg", "LeftArm", "LeftForeArm", "RightUpLeg", "RightLeg", "RightArm", "RightForeArm"]
+var _slots: PackedInt32Array = []
+var _driven: Array[Basis] = []
+var _globals: Array[Basis] = []
+
+
 ## The jointed body's pose (RigPose): each joint angle turns the matching bone from its T-pose.
 func _coded_pose(b: ModelBody, p: RigPose) -> void:
+	var blender := b._blender
+	if _slots.is_empty():
+		_know_bones(b)
 	var v := p.v
 	var root := Basis.from_euler(Vector3(v[RigPose.ROOT_X], 0.0, v[RigPose.ROOT_Z]))
 	var hips := root * Basis.from_euler(Vector3(0.0, v[RigPose.HIPS_Y], v[RigPose.HIPS_Z]))
 	var spine := hips * Basis.from_euler(Vector3(v[RigPose.SPINE_X], v[RigPose.SPINE_Y], v[RigPose.SPINE_Z]))
-	var driven := {
-		b._bones["Hips"]: hips, b._bones["Spine"]: spine,
-		b._bones["Neck"]: spine * Basis.from_euler(Vector3(v[RigPose.NECK_X], 0.0, 0.0)),
-	}
-	for limb in [["Left", RigPose.THIGH_L_X, RigPose.THIGH_L_Z, RigPose.KNEE_L, RigPose.ARM_L_X, RigPose.ARM_L_Z, RigPose.ELBOW_L, -1.0],
-			["Right", RigPose.THIGH_R_X, RigPose.THIGH_R_Z, RigPose.KNEE_R, RigPose.ARM_R_X, RigPose.ARM_R_Z, RigPose.ELBOW_R, 1.0]]:
-		var thigh: Basis = hips * Basis.from_euler(Vector3(v[limb[1]], 0.0, v[limb[2]]))
-		driven[b._bones[limb[0] + "UpLeg"]] = thigh
-		driven[b._bones[limb[0] + "Leg"]] = thigh * Basis.from_euler(Vector3(v[limb[3]], 0.0, 0.0))
-		# The model's arms are level in its T-pose: ours hang down at zero.
-		var down := Basis.from_euler(Vector3(0.0, 0.0, float(limb[7]) * PI * 0.5))
-		var arm: Basis = spine * Basis.from_euler(Vector3(v[limb[4]], 0.0, v[limb[5]]))
-		driven[b._bones[limb[0] + "Arm"]] = arm * down
-		driven[b._bones[limb[0] + "ForeArm"]] = arm * Basis.from_euler(Vector3(v[limb[6]], 0.0, 0.0)) * down
-	var globals := {}
-	for i in b._blender.active:
-		var parent_basis: Basis = globals.get(b._blender.parents[i], Basis.IDENTITY)
-		var global_basis: Basis = (driven[i] as Basis) * b._blender.rest_global[i] if driven.has(i) else parent_basis * b._blender.rest_local[i]
-		globals[i] = global_basis
-		b._locals[i] = (parent_basis.inverse() * global_basis).get_rotation_quaternion()
+	_driven[0] = hips
+	_driven[1] = spine
+	_driven[2] = spine * Basis.from_euler(Vector3(v[RigPose.NECK_X], 0.0, 0.0))
+	_coded_limbs(v, hips, spine, 3, RigPose.THIGH_L_X, RigPose.ARM_L_X, -1.0)
+	_coded_limbs(v, hips, spine, 7, RigPose.THIGH_R_X, RigPose.ARM_R_X, 1.0)
+	var parents := blender.parents
+	var rest_global := blender.rest_global
+	var rest_local := blender.rest_local
+	var locals := b._locals
+	for i in blender.active:
+		var parent_basis := _globals[parents[i]] if parents[i] >= 0 else Basis.IDENTITY
+		var slot := _slots[i]
+		var global_basis := _driven[slot] * rest_global[i] if slot >= 0 else parent_basis * rest_local[i]
+		_globals[i] = global_basis
+		locals[i] = (parent_basis.inverse() * global_basis).get_rotation_quaternion()
 	b._hips_at = _coded_hips(b, p)
+
+
+## The leg and the arm of one side, into `_driven` from place `to` on. Their angles follow each other in RigPose: thigh X, Z, knee; arm X, Z, elbow.
+func _coded_limbs(v: PackedFloat32Array, hips: Basis, spine: Basis, to: int, leg: int, arm: int, side: float) -> void:
+	var thigh := hips * Basis.from_euler(Vector3(v[leg], 0.0, v[leg + 1]))
+	_driven[to] = thigh
+	_driven[to + 1] = thigh * Basis.from_euler(Vector3(v[leg + 2], 0.0, 0.0))
+	# The model's arms are level in its T-pose: ours hang down at zero.
+	var down := Basis.from_euler(Vector3(0.0, 0.0, side * PI * 0.5))
+	var upper := spine * Basis.from_euler(Vector3(v[arm], 0.0, v[arm + 1]))
+	_driven[to + 2] = upper * down
+	_driven[to + 3] = upper * Basis.from_euler(Vector3(v[arm + 2], 0.0, 0.0)) * down
+
+
+func _know_bones(b: ModelBody) -> void:
+	_driven.resize(DRIVES.size())
+	_globals.resize(b._blender.parents.size())
+	_globals.fill(Basis.IDENTITY)
+	_slots.resize(b._blender.parents.size())
+	_slots.fill(-1)
+	for slot in range(DRIVES.size()):
+		_slots[int(b._bones[DRIVES[slot]])] = slot
 
 
 func _coded_hips(b: ModelBody, p: RigPose) -> Vector3:

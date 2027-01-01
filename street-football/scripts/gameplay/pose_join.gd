@@ -23,20 +23,24 @@ func _join_bones(c: PoseCarry, delta: float, skeleton: Skeleton3D, bones: Array[
 		c._leaves.clear()
 		arms_join = _arms_join(c, bones, seconds)
 	var any := false
+	var all_asked := c._asked
+	var glides := c._glides
+	var shown := c._shown
+	var leaves := c._leaves
 	for k in range(bones.size()):
-		var asked := c._asked[k]
-		var glide := c._glides[k]
+		var asked := all_asked[k]
+		var glide := glides[k]
 		if starts or jumps.has(bones[k]):
 			# It goes on as it went for one picture more, and leaves for the new movement from there.
-			var speed := (PoseCarry._vector(c._shown[k] * c._shown_before[k].inverse()) / c._last_delta).limit_length(_carry_fastest_turn) if c._ready > 1 else Vector3.ZERO
-			var from := PoseCarry._turn(speed * delta) * c._shown[k]
+			var speed := (PoseCarry._vector(shown[k] * c._shown_before[k].inverse()) / c._last_delta).limit_length(_carry_fastest_turn) if c._ready > 1 else Vector3.ZERO
+			var from := PoseCarry._turn(speed * delta) * shown[k]
 			if starts and swings.has(bones[k]):
-				c._leaves[k] = [from, speed.limit_length(_carry_swing_fastest)]
+				leaves[k] = [from, speed.limit_length(_carry_swing_fastest)]
 				glide.start(Vector3.ZERO, Vector3.ZERO, seconds, slow)
 				c._put(skeleton, bones[k], from)
 				any = true
 				continue
-			c._leaves.erase(k)
+			leaves.erase(k)
 			var own: float = arms_join.get(bones[k], seconds)
 			glide.start(PoseCarry._vector(from * asked.inverse()), Vector3.ZERO, own, slow)
 			c._new.append(k)
@@ -46,9 +50,9 @@ func _join_bones(c: PoseCarry, delta: float, skeleton: Skeleton3D, bones: Array[
 			c._put(skeleton, bones[k], from)
 			any = true
 		elif glide.playing():
-			if c._leaves.has(k):
+			if leaves.has(k):
 				var left := glide.pass_time(delta)
-				var from: Quaternion = PoseCarry._turn((c._leaves[k][1] as Vector3) * glide.drift()) * (c._leaves[k][0] as Quaternion)
+				var from: Quaternion = PoseCarry._turn((leaves[k][1] as Vector3) * glide.drift()) * (leaves[k][0] as Quaternion)
 				c._put(skeleton, bones[k], asked.slerp(from, left).normalized())
 			else:
 				c._put(skeleton, bones[k], (PoseCarry._turn(glide.step(delta)) * asked).normalized())

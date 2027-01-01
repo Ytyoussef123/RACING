@@ -7,29 +7,32 @@ static var _numbers: Dictionary = {}
 
 func _arm(j: JointLimits, i: int) -> void:
 	var arm: Array = j._arms[i]
+	var s := j._s
+	var rest := j._rest[arm[0]] as Quaternion
+	var above_arm: int = s.get_bone_parent(arm[0])
 	# An arm goes behind the plane of his shoulders only so far.
 	var hangs := j._own(arm[0]) * (JointLimits.RIGHT if i == 0 else -JointLimits.RIGHT)
-	var chest := j._turn(j._s.get_bone_parent(arm[0])) * (j._above[arm[0]] as Quaternion).inverse()
-	var trunk := j._turn(j._s.get_bone_parent(j._s.get_bone_parent(arm[0]))) * j._trunk_rest
+	var chest := j._turn(above_arm) * (j._above[arm[0]] as Quaternion).inverse()
+	var trunk := j._turn(s.get_bone_parent(above_arm)) * j._trunk_rest
 	var points := trunk.inverse() * (chest * hangs)
 	var behind := asin(clampf(-points.z, -1.0, 1.0))
 	var may := JointLimits._soft(behind, j._limit_arm_behind)
 	if behind > 0.0 and absf(behind - may) > 0.001:
 		var side_way := Vector3(points.x, points.y, 0.0).normalized()
 		var to := trunk * (side_way * cos(may) + Vector3.FORWARD * sin(may))
-		j._give(arm[0], Quaternion((chest * hangs).normalized(), to.normalized()) * j._turn(arm[0]), j._turn(j._s.get_bone_parent(arm[0])))
+		j._give(arm[0], Quaternion((chest * hangs).normalized(), to.normalized()) * j._turn(arm[0]), j._turn(above_arm))
 	# Nor across his chest: further, the shoulder of the shirt stands up in a corner.
 	var out := JointLimits.RIGHT if i == 0 else -JointLimits.RIGHT
-	points = trunk.inverse() * (j._turn(arm[0]) * (j._rest[arm[0]] as Quaternion).inverse() * out)
+	points = trunk.inverse() * (j._turn(arm[0]) * rest.inverse() * out)
 	var across := asin(clampf(-points.dot(out), -1.0, 1.0))
 	may = JointLimits._soft(across, j._limit_arm_across)
 	if across > 0.0 and absf(across - may) > 0.001:
 		var ahead_way := points.slide(JointLimits.RIGHT).normalized()
 		var to := trunk * (ahead_way * cos(may) - out * sin(may))
-		j._give(arm[0], Quaternion((trunk * points).normalized(), to.normalized()) * j._turn(arm[0]), j._turn(j._s.get_bone_parent(arm[0])))
-	var at := j._s.get_bone_global_pose(arm[0]).origin
-	var elbow := j._s.get_bone_global_pose(arm[1]).origin
-	var upper := j._turn(arm[0]) * (j._rest[arm[0]] as Quaternion).inverse()
+		j._give(arm[0], Quaternion((trunk * points).normalized(), to.normalized()) * j._turn(arm[0]), j._turn(above_arm))
+	var at := s.get_bone_global_pose(arm[0]).origin
+	var elbow := s.get_bone_global_pose(arm[1]).origin
+	var upper := j._turn(arm[0]) * rest.inverse()
 	var fore := j._turn(arm[1])
 	var long := (elbow - at).normalized()
 	var lower := fore * (j._rest[arm[1]] as Quaternion).inverse() * (JointLimits.RIGHT if i == 0 else -JointLimits.RIGHT)
@@ -41,8 +44,8 @@ func _arm(j: JointLimits, i: int) -> void:
 		var most := j._limit_elbow_side
 		var by := (off - clampf(off, -most, most)) * smoothstep(0.1, 0.35, fold.length())
 		if absf(by) > 0.0001:
-			var above := j._turn(j._s.get_bone_parent(arm[0]))
-			var turned := Quaternion(long, by) * upper * (j._rest[arm[0]] as Quaternion)
+			var above := j._turn(above_arm)
+			var turned := Quaternion(long, by) * upper * rest
 			j._give(arm[0], turned, above)
 			j._give(arm[1], fore, turned)
 	# Folded until the forearm meets the upper arm, no further: the sleeve came through it.
