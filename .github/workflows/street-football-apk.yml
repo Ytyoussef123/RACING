@@ -91,6 +91,54 @@ jobs:
             exit 1
           fi
 
+      - name: Scripts read and short (headless)
+        run: |
+          godot --headless --path "$PROJECT_DIR" res://tests/scripts_test.tscn --quit-after 900000 2>&1 | tee scripts.log
+          if ! grep -q "SCRIPTS TESTS DONE: 0 failure" scripts.log; then
+            echo "::error::Scripts read and short failed or did not finish (see above)."
+            exit 1
+          fi
+
+      - name: Table of acts tests (headless)
+        run: |
+          godot --headless --path "$PROJECT_DIR" res://tests/acts_test.tscn --quit-after 900000 2>&1 | tee acts.log
+          if ! grep -q "ACTS TESTS DONE: 0 failure" acts.log; then
+            echo "::error::Table of acts tests failed or did not finish (see above)."
+            exit 1
+          fi
+
+      - name: Bones tests (headless)
+        run: |
+          godot --headless --path "$PROJECT_DIR" res://tests/bones_test.tscn --quit-after 900000 2>&1 | tee bones.log
+          if ! grep -q "BONES TESTS DONE: 0 failure" bones.log; then
+            echo "::error::Bones tests failed or did not finish (see above)."
+            exit 1
+          fi
+
+      - name: Test room tests (headless)
+        run: |
+          godot --headless --path "$PROJECT_DIR" res://tests/room_test.tscn --quit-after 900000 2>&1 | tee room.log
+          if ! grep -q "ROOM TESTS DONE: 0 failure" room.log; then
+            echo "::error::Test room tests failed or did not finish (see above)."
+            exit 1
+          fi
+
+      - name: Reasons of the movements tests (headless)
+        run: |
+          godot --headless --fixed-fps 60 --path "$PROJECT_DIR" res://tests/move_why_test.tscn -- seeds=1,2 seconds=60 2>&1 | tee why.log
+          if ! grep -q "WHY TESTS DONE: 0 failure" why.log; then
+            echo "::error::Movement reasons tests failed or did not finish (see above)."
+            exit 1
+          fi
+
+      - name: Sweep of every movement (headless)
+        run: |
+          godot --headless --path "$PROJECT_DIR" res://tests/sweep.tscn --quit-after 9000000 -- check=1 2>&1 | tee sweep.log
+          if ! grep -q "SWEEP TESTS DONE: 0 failure" sweep.log; then
+            echo "::error::A fault of the movements comes more often than before (see above)."
+            exit 1
+          fi
+
       - name: Player stats tests (headless)
         run: |
           godot --headless --path "$PROJECT_DIR" res://tests/stats_test.tscn --quit-after 3000 2>&1 | tee stats.log

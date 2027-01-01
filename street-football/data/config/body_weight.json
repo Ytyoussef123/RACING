@@ -1,0 +1,18 @@
+{
+	"_about": "Where the weight of a man is (BodyWeight): each part of his body, from one joint to another, its share of the whole weight, and how far its middle is between the two joints. Shares of a man's body measured by de Leva (1996).",
+	"parts": [
+		{"from": "Hips", "to": "Spine1", "share": 0.2750, "at": 0.35},
+		{"from": "Spine1", "to": "Neck", "share": 0.1596, "at": 0.5},
+		{"from": "Neck", "to": "Head", "share": 0.0694, "at": 1.9},
+		{"from": "LeftArm", "to": "LeftForeArm", "share": 0.0271, "at": 0.577},
+		{"from": "RightArm", "to": "RightForeArm", "share": 0.0271, "at": 0.577},
+		{"from": "LeftForeArm", "to": "LeftHand", "share": 0.0223, "at": 0.62},
+		{"from": "RightForeArm", "to": "RightHand", "share": 0.0223, "at": 0.62},
+		{"from": "LeftUpLeg", "to": "LeftLeg", "share": 0.1416, "at": 0.41},
+		{"from": "RightUpLeg", "to": "RightLeg", "share": 0.1416, "at": 0.41},
+		{"from": "LeftLeg", "to": "LeftFoot", "share": 0.0433, "at": 0.446},
+		{"from": "RightLeg", "to": "RightFoot", "share": 0.0433, "at": 0.446},
+		{"from": "LeftFoot", "to": "LeftToeBase", "share": 0.0137, "at": 0.4},
+		{"from": "RightFoot", "to": "RightToeBase", "share": 0.0137, "at": 0.4}
+	]
+}

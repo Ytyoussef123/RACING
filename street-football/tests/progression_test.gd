@@ -236,6 +236,6 @@ func _men(data: TeamData, formation: String) -> Dictionary:
 	var team := TeamFactory.build(court, preload("res://scenes/player/player.tscn"), 0, data, formation, false, null, 1.0)
 	var out := {}
 	for p in team.players:
-		out[p.profile.id] = p.model_scene().get_file().get_basename()
+		out[p.profile.id] = p.wears.model_scene().get_file().get_basename()
 	court.free()
 	return out

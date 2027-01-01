@@ -90,7 +90,7 @@ func _play(name: String, contact: int) -> int:
 	var men := ctx.teams[0].outfield()
 	var a: Player = men[0]
 	for p in men:
-		if BodyDress.is_photo(p.model_scene().get_file().get_basename()):
+		if BodyDress.is_photo(p.wears.model_scene().get_file().get_basename()):
 			a = p
 			break
 	DumpBones.dress(a)
@@ -100,7 +100,7 @@ func _play(name: String, contact: int) -> int:
 	b.set_selected(true)
 	for p: Player in [a, b]:
 		p.handling.reset()
-		p._animator.model._phase = 0.0
+		p._animator.model.stride._phase = 0.0
 		p._animator.model._clock = 1.0
 		p._animator._clock = 1.0
 	for p in ctx.all_players:

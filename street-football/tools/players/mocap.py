@@ -5,13 +5,11 @@ The two skeletons do not rest in the same pose, so each bone's turn in the world
 lining up the limb directions of both rest poses."""
 import numpy as np
 
+import bone_map
 import glb_io
 
 UNIT = .0254 / .45  # BVH lengths to meters
-BONES = {"Hips": "Hips", "Spine": "LowerBack", "Spine1": "Spine", "Spine2": "Spine1", "Neck": "Neck1", "Head": "Head"}
-for _s in ("Left", "Right"):
-    for _b in ("UpLeg", "Leg", "Foot", "ToeBase", "Shoulder", "Arm", "ForeArm", "Hand"):
-        BONES[_s + _b] = _s + _b
+BONES = bone_map.names("cmu")
 CHILD = {}
 for _s in ("Left", "Right"):
     for _a, _b in (("UpLeg", "Leg"), ("Leg", "Foot"), ("Foot", "ToeBase"), ("Shoulder", "Arm"), ("Arm", "ForeArm"), ("ForeArm", "Hand")):

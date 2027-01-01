@@ -154,8 +154,8 @@ func _next() -> void:
 	for p: Player in _match.ctx.all_players:
 		place += 1
 		var body := p._animator.model
-		body._phase = fposmod(place * 0.37, 1.0)
-		body._clock = body._phase * 10.0
+		body.stride._phase = fposmod(place * 0.37, 1.0)
+		body._clock = body.stride._phase * 10.0
 		p._animator._clock = fposmod(place * 0.618, 10.0)
 	var home: Team = _match.ctx.teams[0]
 	for p in home.players:

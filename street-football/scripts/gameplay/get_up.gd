@@ -23,7 +23,7 @@ var _size: float = 1.0
 ## The movement he plays for the fall `action` ("": the fall made before).
 static func clip(p: Player, action: String, hurt: bool) -> String:
 	var name := action + UP
-	if hurt or not (_n("falls", []) as Array).has(action) or not p.has_movement(name):
+	if hurt or not (_n("falls", []) as Array).has(action) or not p.acts.has_movement(name):
 		return ""
 	if action == "fall_light" and p.team != null:
 		p.team.falls += 1
@@ -85,7 +85,7 @@ static func update(a: PlayerAnimator, model: ModelBody, velocity: Vector3) -> vo
 	a.action = ""
 	a.joins(-lerpf(float(_n("ends_seconds", 0.45)), float(_n("ends_runs_seconds", 0.28)), runs))
 	if speed > 0.2:
-		model.meet_stride(velocity.normalized(), 1.0 / 60.0)
+		model.stride.meet_stride(model, velocity.normalized(), 1.0 / 60.0)
 
 
 ## Both his feet are on the ground and stay there.
@@ -98,7 +98,7 @@ static func _setup(which: String) -> Dictionary:
 
 
 static func _moment(which: String, time: float) -> float:
-	return ModelBody._clock_at(_setup(which)["clock"], time)
+	return PoseMix._clock_at(_setup(which)["clock"], time)
 
 
 static func _ends(which: String) -> float:

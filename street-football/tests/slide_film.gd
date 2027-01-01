@@ -81,7 +81,7 @@ func _run(name: String, number: int, shows: bool) -> String:
 		p.injury_left = 0.0
 	var a: Player = ctx.teams[0].outfield()[0]
 	for p in ctx.teams[0].outfield():
-		if BodyDress.is_photo(p.model_scene().get_file().get_basename()):
+		if BodyDress.is_photo(p.wears.model_scene().get_file().get_basename()):
 			a = p
 			break
 	DumpBones.dress(a)
@@ -94,7 +94,7 @@ func _run(name: String, number: int, shows: bool) -> String:
 	a._ring.visible = _ring
 	(_game._ball.get_node("Trail") as Node3D).visible = false
 	for p: Player in [a, c]:
-		p._animator.model._phase = 0.0
+		p._animator.model.stride._phase = 0.0
 		p._animator.model._clock = 1.0
 		p._animator.model._idle = "idle"
 		p._animator._clock = 1.0

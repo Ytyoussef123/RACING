@@ -95,7 +95,7 @@ func assign_slots() -> void:
 		p.slot_index = slot
 		p.is_keeper = formation.role(slot) == "GK"
 		if p.profile != null and p.display_name.is_empty():
-			p.apply_profile(p.profile, formation.role(slot), p.number)
+			p.wears.apply_profile(p.profile, formation.role(slot), p.number)
 		else:
 			p.set_role(formation.role(slot))
 		if p.is_keeper:

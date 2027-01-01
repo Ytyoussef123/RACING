@@ -35,7 +35,7 @@ static func wants(a: PlayerAnimator, velocity: Vector3) -> bool:
 ## Begins the movement (the action "cut" is already playing).
 func start(a: PlayerAnimator, model: ModelBody, facing: Vector3, velocity: Vector3) -> void:
 	var clip := "turn_sprint" if velocity.length() > _n("turn_sprint_speed", 5.2) else "turn_run"
-	if not model.has_clip(clip):
+	if not model.recordings.has_clip(clip):
 		return
 	a.use_clip(clip)
 	_clip = clip
@@ -44,7 +44,7 @@ func start(a: PlayerAnimator, model: ModelBody, facing: Vector3, velocity: Vecto
 	_speed = velocity.length()
 	_from = atan2(facing.x, facing.z) + turn
 	_total = wrapf(atan2(a.wanted.x, a.wanted.z) - _from, -PI, PI)
-	_begin = float(model.setup_of(clip).get("start", 0.0))
+	_begin = float(model.recordings.setup_of(clip).get("start", 0.0))
 	_from_his_stride(model)
 	# The recordings turn to the left.
 	a.side = 1.0 if _total >= 0.0 else -1.0
@@ -65,7 +65,7 @@ func _from_his_stride(model: ModelBody) -> void:
 	var best := INF
 	for side: float in sides:
 		var brakes := 1 if side > 0.0 else 0
-		for row: Array in model.setup_of(_clip).get("feet", []):
+		for row: Array in model.recordings.setup_of(_clip).get("feet", []):
 			var away := absf(ahead[brakes] - float(row[1])) + absf(ahead[1 - brakes] - float(row[2])) + (start - float(row[0])) * _n("turn_early_cost", 0.8)
 			if away < best:
 				best = away
@@ -91,7 +91,7 @@ func update(delta: float, a: PlayerAnimator, model: ModelBody, facing: Vector3, 
 		a.action = ""
 		a.joins(-_n("turn_give_up_seconds", 0.22))
 		return
-	var setup := model.setup_of(a.clip)
+	var setup := model.recordings.setup_of(a.clip)
 	var pivot := float(setup.get("pivot", 1.0))
 	if _turned_at < 0.0:
 		var left := velocity.dot(_way) / _speed

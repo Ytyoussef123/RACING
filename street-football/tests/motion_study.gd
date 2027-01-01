@@ -215,10 +215,10 @@ func _spawn(profile: PlayerProfile, role: String, kit: Color, keeper: bool) -> P
 	p.team = team
 	p.is_keeper = keeper
 	if profile != null:
-		p.apply_profile(profile, role, 7)
-	p.set_kit(kit)
+		p.wears.apply_profile(profile, role, 7)
+	p.wears.set_kit(kit)
 	if p.use_model_body():
-		p.set_kit(kit)
+		p.wears.set_kit(kit)
 	p.reset_to(p.position, Vector3.RIGHT)
 	return p
 

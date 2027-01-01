@@ -25,12 +25,12 @@ func _process(delta: float) -> void:
 	var record: Dictionary = _film["cases"]["match_%d" % _seeds[_index]]
 	var last := (record["ball"] as Array).size() - 1
 	if _goal_at < 0:
-		if not _match._goals.is_empty():
+		if not _match._referee._goals.is_empty():
 			_goal_at = last
 			var scorer: Player = _match.ctx.possession.last_kicker
 			record["star"] = _lab._cast.find_key(scorer)
 			record["events"].append([BEFORE / 30.0, "goal"])
-			print("FILM goal by %s, team %d, own %s, frame %d" % [scorer.display_name, scorer.team.index, _match._goals[0]["own_goal"], last])
+			print("FILM goal by %s, team %d, own %s, frame %d" % [scorer.display_name, scorer.team.index, _match._referee._goals[0]["own_goal"], last])
 		return
 	if _match.flow.state != MatchFlow.State.PLAYING:
 		return

@@ -31,6 +31,7 @@ Last change: 2026-12-31, a fast ball he takes is played in that same step, never
 - **Ball taken in the air (2026-12-23):** above `air_carry_from` 0.35 m it comes down with the foot in `air_carry_seconds` 0.3, `air_carry_distance` 0.6 m ahead, is let go at `air_carry_release` 0.3 m and makes one small bounce (`player.json`).
 
 ## Where it lives
+- Since 2027-01-01 `Dribbling` and `BallHandling` are in small parts: [code-map.md](code-map.md).
 - Code: `scripts/gameplay/dribbling.gd` (Dribbling): `update`, `_touch`, `_turn_touch`, `mode_of`, `on_take`, `next_touch`, `foot_for`, `_hold_at_feet`, `_slow_ball`, `can_steal` (static). Flag `_long_touch`, timers `_touch_timer`, `_windup`.
 - Code: `scripts/gameplay/dribble_pace.gd` (DribblePace): the rhythm of each speed, how hard, where a foot reaches; `scripts/gameplay/touch_plan.gd` (TouchPlan): a turn, worked out ahead.
 - Code: `scripts/gameplay/dribble_assist.gd` (DribbleAssist): `adjust`, `_turn_to_ball`.

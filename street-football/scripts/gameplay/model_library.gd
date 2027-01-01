@@ -85,9 +85,7 @@ static func turned(anim: Animation, degrees: float) -> Animation:
 		var copy: Animation = anim.duplicate(true)
 		var turn := Quaternion(Vector3.UP, deg_to_rad(degrees))
 		for track in range(copy.get_track_count()):
-			var path := copy.track_get_path(track)
-			if copy.track_get_type(track) != Animation.TYPE_ROTATION_3D or path.get_subname_count() == 0 \
-					or short(str(path.get_subname(0))) != "Hips":
+			if copy.track_get_type(track) != Animation.TYPE_ROTATION_3D or BoneNames.of_tracks(copy)[track] != "Hips":
 				continue
 			for i in range(copy.track_get_key_count(track)):
 				copy.track_set_key_value(track, i, turn * (copy.track_get_key_value(track, i) as Quaternion))
@@ -101,9 +99,7 @@ static func headed(anim: Animation, heading: Array) -> Animation:
 	if not _turned.has(anim):
 		var copy: Animation = anim.duplicate(true)
 		for track in range(copy.get_track_count()):
-			var path := copy.track_get_path(track)
-			if copy.track_get_type(track) != Animation.TYPE_ROTATION_3D or path.get_subname_count() == 0 \
-					or short(str(path.get_subname(0))) != "Hips":
+			if copy.track_get_type(track) != Animation.TYPE_ROTATION_3D or BoneNames.of_tracks(copy)[track] != "Hips":
 				continue
 			for i in range(copy.track_get_key_count(track)):
 				var back := Quaternion(Vector3.UP, -deg_to_rad(heading_at(heading, copy.track_get_key_time(track, i))))
@@ -165,14 +161,6 @@ static func kick_time(anim: Animation) -> float:
 	return result
 
 
-## "mixamorig:LeftArm", "mixamorig_LeftArm" or "mixamorigLeftArm" -> "LeftArm".
-static func short(bone: String) -> String:
-	var short_name := bone.substr(bone.rfind(":") + 1)
-	if short_name.begins_with("mixamorig"):
-		short_name = short_name.substr(9).lstrip("_0123456789")
-	return short_name
-
-
 ## Hips height in the skeleton the movements were made for (its units): a body of another size
 ## scales the movements' hips heights by it.
 static func hips_height(path: String) -> float:
@@ -182,10 +170,10 @@ static func hips_height(path: String) -> float:
 		if scene != null:
 			var node := scene.instantiate()
 			var skeleton := find(node, "Skeleton3D") as Skeleton3D
-			for i in range(skeleton.get_bone_count() if skeleton != null else 0):
-				if short(skeleton.get_bone_name(i)) == "Hips":
-					_hips[path] = maxf(0.001, skeleton.get_bone_rest(i).origin.y)
-					break
+			if skeleton != null:
+				var hips := BoneNames.of_skeleton(skeleton).find("Hips")
+				if hips >= 0:
+					_hips[path] = maxf(0.001, skeleton.get_bone_rest(hips).origin.y)
 			node.free()
 	return _hips[path]
 

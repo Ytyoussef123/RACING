@@ -54,9 +54,9 @@ func _process(_delta: float) -> void:
 	if _goal > 0 and _goal_seen < 0 and _frame > _goal + 60:
 		print("VIDEO: no goal at that frame")
 		get_tree().quit(1)
-	if _goal_seen < 0 and not _match._goals.is_empty():
+	if _goal_seen < 0 and not _match._referee._goals.is_empty():
 		_goal_seen = _frame
-		print("VIDEO goal=%d by %s, team %d" % [_frame, _match._goals[0]["scorer"], _match._goals[0]["team"]])
+		print("VIDEO goal=%d by %s, team %d" % [_frame, _match._referee._goals[0]["scorer"], _match._referee._goals[0]["team"]])
 		if _match._celebration != null:
 			# This match has nobody at the buttons: the words a person sees are shown all the same.
 			_match._show._tap.begin(0.8, _match._hud.corner_buttons())

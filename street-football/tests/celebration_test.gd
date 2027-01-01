@@ -137,10 +137,10 @@ func _hand_from(party: GoalCelebration) -> float:
 	var model := p._animator.model
 	var s := model._skeleton
 	var far := 0.0
-	for hold: Dictionary in party.group._track("first")["hands"]:
+	for hold: Dictionary in party.group._parts._track(party.group, "first")["hands"]:
 		var mirrored := party.group._hand < 0.0
-		var hand: String = CelebrationGroup._other_side(hold["hand"]) if mirrored else str(hold["hand"])
-		var spot := TogetherHands.place_of(party.scorer, CelebrationGroup._other_side(hold["place"]) if mirrored else str(hold["place"]))
+		var hand: String = GroupParts._other_side(hold["hand"]) if mirrored else str(hold["hand"])
+		var spot := TogetherHands.place_of(party.scorer, GroupParts._other_side(hold["place"]) if mirrored else str(hold["place"]))
 		var bone := s.global_transform * s.get_bone_global_pose(int(model._bones[hand.capitalize() + "Hand"]))
 		var palm: Array = TogetherHands.body(p)["palm_" + hand]["at"]
 		far = maxf(far, (bone * Vector3(palm[0], palm[1], palm[2])).distance_to(spot[0]) - float(Config.get_value("celebration", "group_pat_height", 0.05)))

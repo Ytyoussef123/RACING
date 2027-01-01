@@ -30,6 +30,7 @@ var they_had: bool = false
 var we_had: bool = false
 ## Only this tactic is played, when given (for the tactics lab).
 var only: String = ""
+var _starts: PlayStarts = PlayStarts.new()
 
 
 func reset() -> void:
@@ -72,17 +73,17 @@ func tick(team: Team, delta: float, ctx: MatchContext, human: Player) -> void:
 		press_left = 0.0
 		if they_had and holder != null:
 			they_had = false
-			_try_counter(team, ctx, human)
+			_starts._try_counter(self, team, ctx, human)
 		we_had = true
 	elif theirs and holder != null:
 		if we_had:
 			we_had = false
-			_try_press_back(team, ctx)
+			_starts._try_press_back(self, team, ctx)
 		they_had = true
 	if ctx.possession.kick_count != kick_seen:
 		kick_seen = ctx.possession.kick_count
 		if ours and ctx.possession.last_kick_kind == "pass" and ctx.possession.last_kicker.team == team:
-			_try_third_man(team, ctx, human)
+			_starts._try_third_man(self, team, ctx, human)
 
 
 ## Decision tick, our side has the ball: the plays that start from where the carrier is.
@@ -93,11 +94,11 @@ func look(team: Team, ctx: MatchContext, human: Player) -> void:
 	var frac := team.to_frac(carrier.position.x, ctx.court)
 	var wide := absf(carrier.position.z)
 	if frac > _n("cut_back_min_frac", 0.68) and wide > ctx.court.half_width * _n("cut_back_min_wide", 0.35):
-		_try_cut_back(team, carrier, ctx, human)
+		_starts._try_cut_back(self, team, carrier, ctx, human)
 	elif frac > _n("overlap_min_frac", 0.3) and frac < _n("overlap_max_frac", 0.74) \
 			and wide > ctx.court.half_width * _n("overlap_min_wide", 0.16) \
 			and wide < ctx.court.half_width - _n("overlap_room", 4.0):
-		_try_overlap(team, carrier, ctx, human)
+		_starts._try_overlap(self, team, carrier, ctx, human)
 
 
 ## Where a player with a part goes now.
@@ -225,80 +226,6 @@ static func _free(team: Team, ctx: MatchContext, human: Player) -> Array[Player]
 	free.sort_custom(func(a: Player, b: Player) -> bool:
 		return a.position.x * team.attack_sign > b.position.x * team.attack_sign)
 	return free
-
-
-func _try_counter(team: Team, ctx: MatchContext, human: Player) -> void:
-	if ctx.possession.holder.is_keeper or team.to_frac(ctx.ball.position.x, ctx.court) > _n("counter_max_frac", 0.62):
-		return
-	var behind := 0
-	for opp in team.opponent.outfield():
-		behind += int(opp.position.x * team.attack_sign > ctx.ball.position.x * team.attack_sign)
-	# Somebody is on him at once: he needs help near him, not two teammates far away.
-	if team.opponent.nearest_distance_to(ctx.possession.holder.position) < _n("counter_room", 1.8):
-		return
-	var free := _free(team, ctx, human)
-	if behind > int(_n("counter_max_defenders", 3.0)) or free.size() < 2 or not _agreed(Play.COUNTER, team, ctx):
-		return
-	var low := free[0] if free[0].position.z < free[1].position.z else free[1]
-	var high := free[1] if low == free[0] else free[0]
-	_start(Play.COUNTER, "counter_seconds", {low: Part.LEFT, high: Part.RIGHT}, null)
-
-
-func _try_cut_back(team: Team, carrier: Player, ctx: MatchContext, human: Player) -> void:
-	var free := _free(team, ctx, human)
-	if free.size() < 2 or not _agreed(Play.CUT_BACK, team, ctx):
-		return
-	_start(Play.CUT_BACK, "cut_back_seconds", {free[0]: Part.NEAR, free[1]: Part.EDGE}, carrier)
-
-
-func _try_overlap(team: Team, carrier: Player, ctx: MatchContext, human: Player) -> void:
-	# A defender in front of the carrier, and a teammate level with him or behind, not the last one.
-	var faced := false
-	for opp in team.opponent.outfield():
-		var ahead := (opp.position.x - carrier.position.x) * team.attack_sign
-		faced = faced or (ahead > 0.0 and opp.flat_distance_to(carrier.position) < _n("overlap_defender", 6.0))
-	if not faced:
-		return
-	var runner: Player = null
-	var free := _free(team, ctx, human)
-	for i in range(free.size() - 1):
-		var ahead := (free[i].position.x - carrier.position.x) * team.attack_sign
-		if ahead < _n("overlap_start_ahead", 2.0) and free[i].flat_distance_to(carrier.position) < _n("overlap_start_distance", 11.0):
-			runner = free[i]
-			break
-	if runner != null and _agreed(Play.OVERLAP, team, ctx):
-		_start(Play.OVERLAP, "overlap_seconds", {runner: Part.WIDE}, carrier)
-
-
-func _try_third_man(team: Team, ctx: MatchContext, human: Player) -> void:
-	var passer := ctx.possession.last_kicker
-	var target := ctx.possession.pass_target
-	if play != Play.NONE or rest > 0.0 or target == null or passer.is_keeper or ctx.possession.last_through \
-			or (target.position.x - passer.position.x) * team.attack_sign < _n("third_man_min_pass", 3.0) \
-			or team.to_frac(target.position.x, ctx.court) > _n("third_man_max_frac", 0.8):
-		return
-	var free := _free(team, ctx, human)
-	for i in range(free.size()):
-		var p := free[i]
-		var behind := (target.position.x - p.position.x) * team.attack_sign
-		var d := p.flat_distance_to(target.position)
-		if p == passer or behind < 0.0 or d < _n("third_man_near", 4.0) or d > _n("third_man_far", 14.0):
-			continue
-		# Not across the pass: he would take it himself.
-		var way := Geometry2D.get_closest_point_to_segment(_flat(p.position), _flat(passer.position), _flat(target.position))
-		if way.distance_to(_flat(p.position)) < _n("third_man_off_pass", 2.5):
-			continue
-		if _agreed(Play.THIRD_MAN, team, ctx):
-			_start(Play.THIRD_MAN, "third_man_seconds", {p: Part.THIRD}, target)
-			# The passer stays behind the ball: somebody has to.
-			passer.ai.go_left = 0.0
-		return
-
-
-func _try_press_back(team: Team, ctx: MatchContext) -> void:
-	if team.to_frac(ctx.ball.position.x, ctx.court) > _n("press_back_min_frac", 0.35) and not ctx.possession.holder.is_keeper \
-			and _draw("PRESS_BACK", team.tuning.press_back_chance, ctx):
-		press_left = _n("press_back_seconds", 3.0)
 
 
 static func _flat(at: Vector3) -> Vector2:

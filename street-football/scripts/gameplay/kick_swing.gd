@@ -66,10 +66,10 @@ func ready(player: Player, ctx: MatchContext, action: String, way: Vector3, delt
 	if _wing:
 		# The end of his stride first, then the strike.
 		action = WingCross.ACTION
-		seconds = player.last_step(action, way, seconds)
+		seconds = player.acts.last_step(action, way, seconds)
 	elif HardShot.is_one(action):
 		# One last step first: without it his leg would jump from his stride to behind him.
-		seconds = player.last_step(action, way, seconds)
+		seconds = player.acts.last_step(action, way, seconds)
 	elif long:
 		seconds = LongPass.swing()
 	elif player.selected:
@@ -104,8 +104,8 @@ func ready(player: Player, ctx: MatchContext, action: String, way: Vector3, delt
 		seconds = ceilf(float(_step["lead"]) / delta - 0.001) * delta
 		_left = seconds - 0.001
 		asked.merge(_step)
-	player.animate_kick(action, player.flat_distance_to(ctx.ball.position), seconds, way, asked)
-	player.swings_long(long)
+	player.acts.animate_kick(action, player.flat_distance_to(ctx.ball.position), seconds, way, asked)
+	player.acts.swings_long(long)
 	return false
 
 

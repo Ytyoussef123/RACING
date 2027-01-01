@@ -108,7 +108,7 @@ func _stage(ctx: MatchContext, c: Dictionary, way: Vector3, ahead: Vector3) -> P
 	_mate(ctx).reset_to(Vector3(-12.0, 0.0, 0.0) if shot else a.position + ahead * 4.5 * run + way * 9.0, Vector3.LEFT)
 	a.set_selected(shot or _count % 5 != 0)
 	# The same stride and the same standing pose every time.
-	a._animator.model._phase = 0.0
+	a._animator.model.stride._phase = 0.0
 	a._animator.model._clock = 1.0
 	a._animator.model._idle = "idle"
 	a._animator._clock = 1.0

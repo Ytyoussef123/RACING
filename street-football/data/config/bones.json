@@ -1,0 +1,38 @@
+{
+	"_about": "Which bone is which (BoneNames in the game, tools/players/bone_map.py for the tools). Our names are on the left: those of the movements' pack and of every man. A body or a recording whose bones have other names is known by them: it belongs to the first skeleton of the list that it has all the bones of. Another one is added here, nowhere else.",
+	"needed": ["Hips", "Spine", "Neck", "LeftUpLeg", "LeftLeg", "LeftFoot", "LeftToeBase", "RightUpLeg", "RightLeg", "RightFoot", "RightToeBase", "LeftArm", "LeftForeArm", "RightArm", "RightForeArm"],
+	"_details": "Bones that stay as they rest: fingers, the ends, and the helper bones of the joints (JointHelpers).",
+	"details": ["Thumb", "Index", "Middle", "Ring", "Pinky", "_End", "End", "Half"],
+	"_prefixes": "What a program writes before every name: 'mixamorig:LeftArm', 'mixamorig_LeftArm' and 'mixamorig5LeftArm' are LeftArm.",
+	"prefixes": ["mixamorig"],
+	"skeletons": {
+		"ours": {
+			"Hips": "Hips", "Spine": "Spine", "Spine1": "Spine1", "Spine2": "Spine2", "Neck": "Neck", "Head": "Head",
+			"LeftShoulder": "LeftShoulder", "LeftArm": "LeftArm", "LeftForeArm": "LeftForeArm", "LeftHand": "LeftHand",
+			"RightShoulder": "RightShoulder", "RightArm": "RightArm", "RightForeArm": "RightForeArm", "RightHand": "RightHand",
+			"LeftUpLeg": "LeftUpLeg", "LeftLeg": "LeftLeg", "LeftFoot": "LeftFoot", "LeftToeBase": "LeftToeBase",
+			"RightUpLeg": "RightUpLeg", "RightLeg": "RightLeg", "RightFoot": "RightFoot", "RightToeBase": "RightToeBase"
+		},
+		"100style": {
+			"Hips": "Hips", "Spine": "Chest", "Spine1": "Chest2", "Spine2": "Chest4", "Neck": "Neck", "Head": "Head",
+			"LeftShoulder": "LeftCollar", "LeftArm": "LeftShoulder", "LeftForeArm": "LeftElbow", "LeftHand": "LeftWrist",
+			"RightShoulder": "RightCollar", "RightArm": "RightShoulder", "RightForeArm": "RightElbow", "RightHand": "RightWrist",
+			"LeftUpLeg": "LeftHip", "LeftLeg": "LeftKnee", "LeftFoot": "LeftAnkle", "LeftToeBase": "LeftToe",
+			"RightUpLeg": "RightHip", "RightLeg": "RightKnee", "RightFoot": "RightAnkle", "RightToeBase": "RightToe"
+		},
+		"rokoko": {
+			"Hips": "Hips", "Spine": "Spine1", "Spine1": "Spine2", "Spine2": "Spine4", "Neck": "Neck", "Head": "Head",
+			"LeftShoulder": "LeftShoulder", "LeftArm": "LeftArm", "LeftForeArm": "LeftForeArm", "LeftHand": "LeftHand",
+			"RightShoulder": "RightShoulder", "RightArm": "RightArm", "RightForeArm": "RightForeArm", "RightHand": "RightHand",
+			"LeftUpLeg": "LeftThigh", "LeftLeg": "LeftShin", "LeftFoot": "LeftFoot", "LeftToeBase": "LeftToe",
+			"RightUpLeg": "RightThigh", "RightLeg": "RightShin", "RightFoot": "RightFoot", "RightToeBase": "RightToe"
+		},
+		"cmu": {
+			"Hips": "Hips", "Spine": "LowerBack", "Spine1": "Spine", "Spine2": "Spine1", "Neck": "Neck1", "Head": "Head",
+			"LeftShoulder": "LeftShoulder", "LeftArm": "LeftArm", "LeftForeArm": "LeftForeArm", "LeftHand": "LeftHand",
+			"RightShoulder": "RightShoulder", "RightArm": "RightArm", "RightForeArm": "RightForeArm", "RightHand": "RightHand",
+			"LeftUpLeg": "LeftUpLeg", "LeftLeg": "LeftLeg", "LeftFoot": "LeftFoot", "LeftToeBase": "LeftToeBase",
+			"RightUpLeg": "RightUpLeg", "RightLeg": "RightLeg", "RightFoot": "RightFoot", "RightToeBase": "RightToeBase"
+		}
+	}
+}

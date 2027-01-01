@@ -172,8 +172,8 @@ func play(spot: Vector3, case: Dictionary, dice: int, told: Array[String] = []) 
 		_thumbs.next = thumbs_at(step, case, passer)
 		if case.has("computer") and step == 20:
 			# The computer's own pass (its players choose it themselves in a match).
-			passer.handling._queue("pass", Kicks.AUTO, _aim_from(passer, keeper), true)
-			passer.handling._queued_mate = keeper
+			passer.handling._asked._queue(passer.handling, "pass", Kicks.AUTO, _aim_from(passer, keeper), true)
+			passer.handling._asked._queued_mate = keeper
 		_game._physics_process(DT)
 		if step % 6 == 0:
 			var ball := ctx.ball

@@ -172,7 +172,7 @@ func _ask(delta: float, a: PlayerAnimator, model: ModelBody, limbs: LimbPlacer) 
 		arms[i] = _open * _arms_weight * others
 		if arms[i] <= 0.0:
 			continue
-		var stride := model.over_right_leg() * (1.0 if i == 0 else -1.0) * a.move
+		var stride := model.stride.over_right_leg() * (1.0 if i == 0 else -1.0) * a.move
 		var high := low * smoothstep(0.3, 1.0, away)
 		a.pose.blend_arm(-1.0 if i == 0 else 1.0, lerpf(_arm_forward, _arm_forward_high, high) + _arm_swing * stride,
 			lerpf(lerpf(_arm_out, _arm_out_low, low), _arm_out_high, high), lerpf(_arm_elbow, _arm_elbow_high, high), 1.0)
@@ -184,7 +184,7 @@ func _fits(a: PlayerAnimator, model: ModelBody, limbs: LimbPlacer, left: Vector3
 	var here := model.place()
 	var fits := 1.0
 	for high: float in [_trunk_low, _trunk_high]:
-		var him := a.rival_man.body_toward(here, high, 0.0)
+		var him := a.rival_man.look.body_toward(here, high, 0.0)
 		var to := Vector3(him.x - here.x, 0.0, him.z - here.z)
 		var gap := to.length()
 		if gap < 0.01:
@@ -200,9 +200,9 @@ func hand_on(a: PlayerAnimator, model: ModelBody, limbs: LimbPlacer) -> void:
 	if _leans_on <= 0.02 or not is_instance_valid(a.rival_man):
 		return
 	limbs.touch_side = model.brace_side
-	limbs.touch_goal = a.rival_man.body_toward(model.place(), _hand_height, _hand_deep)
+	limbs.touch_goal = a.rival_man.look.body_toward(model.place(), _hand_height, _hand_deep)
 	limbs.touch_weight = maxf(limbs.touch_weight, smoothstep(0.2, 1.0, _leans_on) * smoothstep(0.2, 0.9, a.brace))
-	limbs.touch_down = (a.rival_man.body_toward(model.place(), _trunk_low, _hand_deep) - limbs.touch_goal).normalized()
+	limbs.touch_down = (a.rival_man.look.body_toward(model.place(), _trunk_low, _hand_deep) - limbs.touch_goal).normalized()
 	# The elbow hangs down and back on his own side: out to the side, it would go through the other man.
 	limbs.touch_elbow = (Vector3.DOWN - a.rival * _elbow_back) * _elbow_down
 

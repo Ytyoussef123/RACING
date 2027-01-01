@@ -36,6 +36,8 @@ var seen_from: Vector3 = Vector3.ZERO
 var _skipped: bool = false
 ## Teammate -> {"angle", "delay", "circle", "arrived" (seconds, < 0: not yet), "arms" (gestures, one after the other)}.
 var _mates: Dictionary = {}
+var _walks: CelebrationWalk = CelebrationWalk.new()
+var _finds: CelebrationPlaces = CelebrationPlaces.new()
 
 
 func _init(ctx: MatchContext, who: Player, new_action: String) -> void:
@@ -44,9 +46,9 @@ func _init(ctx: MatchContext, who: Player, new_action: String) -> void:
 	action = new_action
 	_setup = (_cfg("ways", {}) as Dictionary).get(action, {})
 	_last = scorer.position
-	way = _open_way()
-	side = _side_for(way)
-	_choose_places()
+	way = _finds._open_way(self)
+	side = CelebrationPlaces._side_for(way)
+	_finds._choose_places(self)
 
 
 ## The kick-off comes now: they are all on their way back, or he was asked to go on (skip).
@@ -75,7 +77,7 @@ func end_place() -> Vector3:
 
 
 func end_facing() -> Vector3:
-	return _ends_facing(way)
+	return _finds._ends_facing(self, way)
 
 
 func keepers() -> Array[Player]:
@@ -93,7 +95,7 @@ func middle(part: float) -> Vector3:
 
 
 func neck_height() -> float:
-	return scorer._animator.model.neck_height() if scorer._animator.model != null else scorer.height * 0.85
+	return scorer._animator.model.places.neck_height(scorer._animator.model) if scorer._animator.model != null else scorer.height * 0.85
 
 
 ## After everybody has been posed for this picture.
@@ -120,13 +122,13 @@ func update(delta: float) -> void:
 				if not group.holds(p):
 					_watch(p, scorer.position)
 					if not p.is_down() and _clock >= _n("mates_delay", 0.2):
-						group.bring(p, float(_setup.get("together_after", 2.0)) - _time, delta)
+						group._ways.bring(group, p, float(_setup.get("together_after", 2.0)) - _time, delta)
 			elif stage == Stage.LEAVE and team == scorer.team:
-				_go_home(p, float(_mates[p]["delay"]) if _mates.has(p) else 0.3)
+				_walks._go_home(self, p, float(_mates[p]["delay"]) if _mates.has(p) else 0.3)
 			elif _mates.has(p):
-				_gather(p, _mates[p], delta)
+				_walks._gather(self, p, _mates[p], delta)
 			elif team != scorer.team:
-				_walk_back(p)
+				_walks._walk_back(self, p)
 			elif p.is_keeper:
 				_watch(p, scorer.position)
 				var cheers := _clock - _n("keeper_cheer_delay", 0.7)
@@ -168,11 +170,11 @@ func _lead_scorer(_delta: float) -> void:
 			if _chained < then.size() and _time >= float(then[_chained][0]):
 				if _chained == 0 and _setup.has("ends_turned"):
 					# His movement has turned his body: from here on he faces that way.
-					scorer.face_now(_ends_facing(way))
+					scorer.face_now(_finds._ends_facing(self, way))
 				scorer.animate(str(then[_chained][1]), side)
 				_chained += 1
 			if _chained > 0 and _setup.has("ends_turned"):
-				scorer.watch(scorer.position + _ends_facing(way) * _n("look_ahead", 10.0) + Vector3.UP * _n("look_height", 1.8))
+				scorer.watch(scorer.position + _finds._ends_facing(self, way) * _n("look_ahead", 10.0) + Vector3.UP * _n("look_height", 1.8))
 			var late := _time - float(_setup.get("hold", 3.0))
 			if group != null:
 				late = _time - float(_setup.get("together_after", 2.0)) - _n("group_wait_seconds", 1.6)
@@ -192,7 +194,7 @@ func _lead_scorer(_delta: float) -> void:
 						p.release()
 				_enter(Stage.LEAVE)
 		Stage.LEAVE:
-			_go_home(scorer, 0.0)
+			_walks._go_home(self, scorer, 0.0)
 
 
 ## The nearest of his teammates will take him in their arms, the others jump on them.
@@ -239,148 +241,8 @@ func _left_to_go() -> float:
 	return left
 
 
-## The celebration is over: he runs back toward his place, `delay` seconds after the others.
-func _go_home(p: Player, delay: float) -> void:
-	if p.is_keeper or p.is_down():
-		p.gesture = ""
-		return
-	if _time < delay:
-		return
-	p.gesture = ""
-	var goal := FormationPositions.kickoff_position(p, _ctx.court, false)
-	_watch(p, goal)
-	var to := Steering.flat(goal - p.position)
-	if to.length() > 0.6:
-		_run(p, to.normalized(), minf(_n("leave_speed", 3.4), to.length() * 1.5))
-
-
-## A teammate runs behind the scorer, then to his own place beside him, and cheers.
-func _gather(p: Player, mate: Dictionary, delta: float) -> void:
-	_watch(p, scorer.position)
-	if p.is_down() or _clock < float(mate["delay"]):
-		return
-	var facing := _ends_facing(way)
-	var beside := facing.rotated(Vector3.UP, deg_to_rad(float(mate["angle"])))
-	var goal := scorer.position + beside * float(mate["circle"])
-	if stage == Stage.MOVE:
-		goal += way * _left_to_go()
-	else:
-		# While he still moves they stay behind him, out of his way.
-		goal = scorer.position - way * _n("mates_behind", 1.6) + beside * 0.7
-	var to := Steering.flat(goal - p.position)
-	var far := to.length()
-	if stage == Stage.MOVE and far < _n("mates_open_arms", 5.0) and float(mate["arrived"]) < 0.0:
-		p.gesture = "open" if mate["arms"][0] != "clap" else ""
-	if stage == Stage.MOVE and (far < _n("mates_arrived", 0.35) or float(mate["arrived"]) >= 0.0):
-		mate["arrived"] = maxf(0.0, float(mate["arrived"])) + delta
-		p.intent.face = Steering.flat(scorer.position - p.position)
-		var arms: Array = mate["arms"]
-		p.gesture = str(arms[mini(arms.size() - 1, int(float(mate["arrived"]) / _n("mates_cheer_seconds", 1.3)))])
-		p.gesture_at = scorer.shoulder_toward(p.position)
-		return
-	var speed := lerpf(_n("mates_near_speed", 4.6), _n("mates_far_speed", 6.4), clampf(far / _n("mates_far", 9.0), 0.0, 1.0))
-	# He slows down as he comes near, and does not run into anybody.
-	speed = minf(speed, maxf(0.9, far * 2.6) + (scorer.motion.velocity.length() if not settled() else 0.0))
-	if far > 0.1:
-		_run(p, to / far, speed)
-
-
-## The other side goes back, slowly; their keeper to his goal. They leave the celebration alone, and the place where the camera is:
-## they wait beside it, and go around it.
-func _walk_back(p: Player) -> void:
-	if p.is_down():
-		return
-	var goal := FormationPositions.kickoff_position(p, _ctx.court, true)
-	if p.is_keeper:
-		goal = Vector3(-p.team.attack_sign * (_ctx.court.half_length - 1.0), 0.0, 0.0)
-	# His eyes on the ground ahead of him.
-	p.watch(p.position + p.motion.facing * 4.0)
-	var end := scorer.position if stage >= Stage.MOVE else end_place()
-	var push := Vector3.ZERO
-	var hurry := 0.0
-	for spot: Array in [[end, _n("others_room", 5.0)], [end + seen_from * _n("others_camera", 4.2), _n("others_camera_room", 3.0)]]:
-		var room: float = spot[1]
-		var off := Steering.flat(goal - (spot[0] as Vector3))
-		var away := Steering.flat(p.position - (spot[0] as Vector3))
-		if off.length() < room:
-			goal = (spot[0] as Vector3) + (away if away.length() > 0.1 else -way).normalized() * room
-		var near := 1.0 - clampf(away.length() / room, 0.0, 1.0)
-		push += away.normalized() * 2.0 * near
-		hurry = maxf(hurry, near)
-	var to := Steering.flat(goal - p.position)
-	if to.length() > 0.5 or hurry > 0.0:
-		p.intent.move = (to.normalized() * minf(1.0, to.length()) + push).normalized()
-		p.intent.walk = hurry < 0.15
-
-
 static func _watch(p: Player, at: Vector3) -> void:
 	p.watch(at + Vector3.UP)
-
-
-## The way with room for his whole run: ahead rather than back, toward the camera, without a sharp turn,
-## and with nobody in it.
-func _open_way() -> Vector3:
-	var speeds: Array = _setup.get("speeds", [])
-	var length := float(_setup.get("run", 7.0))
-	var room := _n("wall_room", 2.5)
-	for i in range(1, speeds.size()):
-		length += (float(speeds[i][0]) - float(speeds[i - 1][0])) * (float(speeds[i][1]) + float(speeds[i - 1][1])) * 0.5
-	var from := Steering.flat(scorer.position)
-	var going := Steering.flat(scorer.motion.velocity)
-	going = going.normalized() if going.length() > 1.0 else scorer.motion.facing
-	var best := going
-	var best_score := -INF
-	for i in range(24):
-		var to := Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 24.0)
-		var end := from + to * length
-		var out := maxf(0.0, absf(end.x) + room - _ctx.court.half_length) + maxf(0.0, -end.z + room - _ctx.court.half_width) \
-			+ maxf(0.0, end.z + _n("wall_room_camera", 4.5) - _ctx.court.half_width)
-		var score := to.x * scorer.team.attack_sign * _n("way_forward", 0.5) + _ends_facing(to).z * _n("way_camera", 0.8) \
-			+ to.dot(going) * _n("way_turn", 0.9) - out * _n("way_wall", 1.5)
-		for p in _ctx.all_players:
-			if p != scorer:
-				var along := clampf(Steering.flat(p.position - from).dot(to), 0.0, length)
-				var gap := (from + to * along).distance_to(Steering.flat(p.position))
-				if along > 0.0:
-					score -= maxf(0.0, 1.0 - gap / _n("crowd_room", 1.6)) * _n("way_crowd", 0.7)
-		if score > best_score:
-			best_score = score
-			best = to
-	return best
-
-
-## Where he looks at the end when he runs `to`: some movements turn him.
-func _ends_facing(to: Vector3) -> Vector3:
-	return to.rotated(Vector3.UP, -deg_to_rad(float(_setup.get("ends_turned", 0.0))) * _side_for(to))
-
-
-## Turning in the air, he turns toward the camera (+z).
-static func _side_for(to: Vector3) -> float:
-	return 1.0 if to.x >= 0.0 else -1.0
-
-
-## Each teammate gets the place around the scorer that is nearest to where he comes from.
-func _choose_places() -> void:
-	var angles: Array = (_cfg("mates_angles", [80.0, -80.0, 140.0, -140.0]) as Array).duplicate()
-	var cheers: Array = _cfg("mates_cheers", [["up", "clap"]])
-	var facing := _ends_facing(way)
-	var end := scorer.position + way * float(_setup.get("run", 7.0))
-	var mates := scorer.team.players.filter(func(p: Player) -> bool: return p != scorer and not p.is_keeper)
-	mates.sort_custom(func(a: Player, b: Player) -> bool: return a.flat_distance_to(end) < b.flat_distance_to(end))
-	for p: Player in mates:
-		if angles.is_empty():
-			return
-		var arms: Array = cheers[_mates.size() % cheers.size()]
-		# A hand on his shoulder comes from the side or from behind, not from in front of him.
-		var pats := arms.has("pat")
-		var near := func(angle: float) -> float:
-			var beside := facing.rotated(Vector3.UP, deg_to_rad(angle))
-			# Nobody stands between him and the camera (+z).
-			return p.flat_distance_to(end + beside * _n("mates_circle", 1.35)) + (100.0 if beside.z > _n("mates_hide_z", 0.45) else 0.0) \
-				+ (3.0 if pats and absf(angle) < 60.0 else 0.0)
-		angles.sort_custom(func(a: float, b: float) -> bool: return near.call(a) < near.call(b))
-		_mates[p] = {"angle": float(angles.pop_front()), "delay": _n("mates_delay", 0.2) + _mates.size() * _n("mates_delay_step", 0.15),
-			"arrived": -1.0, "arms": arms, "circle": _n("mates_near_circle", 0.8) if pats else _n("mates_circle", 1.35)}
 
 
 static func _n(key: String, fallback: float) -> float:

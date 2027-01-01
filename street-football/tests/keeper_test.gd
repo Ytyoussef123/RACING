@@ -159,4 +159,4 @@ func _test_caught_in_a_dive() -> void:
 	keeper.handling.time_on_ball = 5.0
 	var attacker := _home.players[4]
 	attacker.reset_to(_ctx.ball.position + Vector3(-0.4, 0.0, 0.0), Vector3.RIGHT)
-	_check("keeper: a ball caught in a dive cannot be stolen", not Dribbling.can_steal(attacker, _ctx))
+	_check("keeper: a ball caught in a dive cannot be stolen", not DribbleFeet.can_steal(attacker, _ctx))

@@ -58,7 +58,7 @@ static func commit(by: Player, on: Player, ctx: MatchContext) -> void:
 		if ctx.possession.holder == on:
 			ctx.possession.release(ctx.ball)
 			ctx.ball.velocity *= _n("foul_ball_keep", 0.5)
-		on.fall(from_behind, 1.0 if way.dot(right) >= 0.0 else -1.0, _n("fall_hurt_seconds", 1.3) if hurt else 0.0)
+		on.falls.fall(from_behind, 1.0 if way.dot(right) >= 0.0 else -1.0, _n("fall_hurt_seconds", 1.3) if hurt else 0.0)
 		if hurt:
 			on.injury_left = _n("injury_seconds", 25.0)
 	ctx.stats.fouls[by.team.index] += 1

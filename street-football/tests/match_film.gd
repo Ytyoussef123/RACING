@@ -51,7 +51,7 @@ func _process(_delta: float) -> void:
 		var p: Player = _lab._cast[id]
 		var a := p._animator
 		record["cast"][id]["doing"].append([a.action, a.clip, snappedf(a.action_time, 0.01), snappedf(a.accel, 0.1), a.has_ball,
-			snappedf(a.model._side_steps, 0.01), snappedf(a.model.guard, 0.01), a.model._backward, a.model._stop_time >= 0.0, _match.flow.state,
+			snappedf(a.model.stride._side_steps, 0.01), snappedf(a.model.guard, 0.01), a.model.stride._backward, a.model.stride._stop_time >= 0.0, _match.flow.state,
 			snappedf(a.touch_time, 0.01), snappedf(a.brace, 0.01), snappedf(rad_to_deg(a.travel), 1.0), _job(p), snappedf(p.flat_distance_to(p.ai.spot), 0.1)])
 
 

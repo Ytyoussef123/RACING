@@ -9,12 +9,11 @@ import sys
 import bpy
 import numpy as np
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import bone_map  # noqa: E402
+
 AXES = np.array([[1, 0, 0], [0, 0, 1], [0, -1, 0]], float)  # Blender (Z up, facing -Y) to the game
-BONES = {"Hips": "Hips", "Spine": "Spine1", "Spine1": "Spine2", "Spine2": "Spine4", "Neck": "Neck", "Head": "Head"}
-for _s in ("Left", "Right"):
-    for _b, _c in (("UpLeg", "Thigh"), ("Leg", "Shin"), ("Foot", "Foot"), ("ToeBase", "Toe"), ("Shoulder", "Shoulder"), ("Arm", "Arm"),
-                   ("ForeArm", "ForeArm"), ("Hand", "Hand")):
-        BONES[_s + _b] = _s + _c
+BONES = bone_map.names("rokoko")
 
 
 def read(path):

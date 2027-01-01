@@ -134,7 +134,7 @@ func _player(overrides: Dictionary, role: String = "MID", positions: Array = ["M
 	team.tuning = AiTuning.for_difficulty("normal")
 	player.team = team
 	team.players.append(player)
-	player.apply_profile(_profile(overrides, positions), role, 1)
+	player.wears.apply_profile(_profile(overrides, positions), role, 1)
 	player.reset_to(Vector3(-16.0, 0.0, 0.0), Vector3.RIGHT)
 	return player
 

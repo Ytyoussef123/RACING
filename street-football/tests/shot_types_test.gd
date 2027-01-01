@@ -139,9 +139,9 @@ func _shot_at_a_cross(power: float, type: String, in_the_air: bool, then: String
 	var seconds := 0.45
 	ctx.ball.place(spot - flat * seconds + Vector3.UP * (0.35 + 0.5 * 9.81 * seconds * seconds if in_the_air else _radius()))
 	ctx.ball.velocity = flat
-	shooter.handling._queue("shot", power, Vector3.RIGHT, false)
-	shooter.handling._queued_point = Vector3(ctx.court.half_length, 0.0, 0.0)
-	shooter.handling._queued_shot_type = type
+	shooter.handling._asked._queue(shooter.handling, "shot", power, Vector3.RIGHT, false)
+	shooter.handling._asked._queued_point = Vector3(ctx.court.half_length, 0.0, 0.0)
+	shooter.handling._asked._queued_shot_type = type
 	if type == "curl":
 		shooter.handling.kick_foot = ShotTypes.curl_foot(shooter, ctx)
 		shooter.handling.curl_side = ShotTypes.far_side(shooter, ctx)

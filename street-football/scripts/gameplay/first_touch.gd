@@ -40,8 +40,8 @@ func watch(player: Player, ctx: MatchContext, kick: String, way: Vector3) -> voi
 	_ready_for = possession.kick_count
 	_kicking = not kick.is_empty()
 	if not kick.is_empty():
-		player.animate_kick(kick, 0.0, maxf(0.02, left), way)
-		player.plays_first_time()
+		player.acts.animate_kick(kick, 0.0, maxf(0.02, left), way)
+		player.acts.plays_first_time()
 		return
 	player.animate("receive", foot(player, ctx, left), 0.0, maxf(0.02, left), movement(player, ctx))
 

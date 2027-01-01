@@ -63,7 +63,7 @@ func _lean(way: Vector3 = Vector3.ZERO, seconds: float = 4.0, sprint: bool = fal
 			nearest = minf(nearest, _man.flat_distance_to(_rival.position))
 			farthest = maxf(farthest, _man.flat_distance_to(_rival.position))
 			most = maxf(most, _man.footing.lean)
-			steals = steals or held > 0.1 and Dribbling.can_steal(_rival, _ctx)
+			steals = steals or held > 0.1 and DribbleFeet.can_steal(_rival, _ctx)
 		if had and _ctx.possession.holder != _man:
 			return {"held": held, "gives": "me", "steals": steals, "near": nearest, "far": farthest, "lean": most}
 		if _man.footing.free_of == _rival:

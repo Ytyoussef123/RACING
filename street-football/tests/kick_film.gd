@@ -259,7 +259,7 @@ func _play(name: String, contact: int) -> int:
 		p.set_selected(false)
 	var a: Player = ctx.teams[0].outfield()[0]
 	for p in ctx.teams[0].outfield():
-		var body := p.model_scene().get_file().get_basename()
+		var body := p.wears.model_scene().get_file().get_basename()
 		if p.profile.id == _him or _him.is_empty() and BodyDress.is_photo(body) and (_man.is_empty() or body == _man):
 			a = p
 			break
@@ -286,7 +286,7 @@ func _play(name: String, contact: int) -> int:
 	# The match stands still: the trail of the ball would hang in the air.
 	(_game._ball.get_node("Trail") as Node3D).visible = false
 	# The same stride every time, so two versions can be compared.
-	a._animator.model._phase = 0.0
+	a._animator.model.stride._phase = 0.0
 	a._animator.model._clock = 1.0
 	# Which way he stands is drawn from an id that changes with every file of the game.
 	a._animator.model._idle = "idle"
@@ -354,7 +354,7 @@ func _play(name: String, contact: int) -> int:
 		ctx.events.clear()
 		if kicked < 0 and a._animator.started != serial:
 			serial = a._animator.started
-			began = HardShot.stride(a._animator.model._phase, a._animator.side)
+			began = HardShot.stride(a._animator.model.stride._phase, a._animator.side)
 		for p in ctx.all_players:
 			p.update_look(DT)
 		if kicked < 0 and ctx.possession.kick_count > kicks:

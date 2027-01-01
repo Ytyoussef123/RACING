@@ -101,3 +101,15 @@ static func sole_flat(foot: Basis, rest: Basis, share: float) -> Basis:
 	var way := foot * rest.inverse() * Vector3.BACK
 	var level := Basis(Vector3.UP, atan2(way.x, way.z)) * rest
 	return Basis(foot.get_rotation_quaternion().slerp(level.get_rotation_quaternion(), share))
+
+
+## How much the heel must come up (radians) so that the foot is not folded toward the shin more than a
+## person's: `turns` from solve, `toe` from the ankle, never under `least`, little by little from `soft` before it.
+static func heel_up(turns: Array, toe: Vector3, down: bool, least: float, soft: float) -> float:
+	var up := (turns[3] as Vector3) - (turns[2] as Vector3)
+	var fold := up.angle_to(toe)
+	if fold >= least + soft:
+		return 0.0
+	var allowed := least + soft * exp((fold - least - soft) / soft)
+	# The knee folds as the ankle rises, which closes the ankle again: a little more.
+	return (allowed - fold) * (1.35 if down else 1.0)

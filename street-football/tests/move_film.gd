@@ -21,34 +21,16 @@ var _opt := {"set": "", "foot": "", "out": "", "case": "dribble", "who": "", "bo
 	"near": "1", "aim": "0.95", "phase": "0", "dump": "", "seed": "0", "turn": "1", "wait": "0", "mine": "0", "slow": "0"}
 var _look := Vector3.ZERO
 var _way := Vector3.RIGHT
+## The player it is about, and the seed that ends as its name says.
+var _filmed: Player
+var _number: int = 1
 
 
 func _ready() -> void:
-	for arg in OS.get_cmdline_user_args():
-		var parts := arg.split("=")
-		if parts.size() == 2:
-			_opt[parts[0]] = parts[1]
-	# set=animation.look_rate:9,animation.x:2 : tries other numbers without changing the files.
-	for change in str(_opt.get("set", "")).split(",", false):
-		Config.get_section(change.get_slice(".", 0))[change.get_slice(".", 1).get_slice(":", 0)] = float(change.get_slice(":", 1))
+	_read_options()
 	if not str(_opt["out"]).is_empty():
 		DirAccess.make_dir_recursive_absolute(_opt["out"])
-		MatchSetup.test_mode = true
-		MatchSetup.test_seed = 3
-		_game = MATCH_SCENE.instantiate()
-		get_tree().root.add_child.call_deferred(_game)
-		for i in range(4):
-			await get_tree().process_frame
-		_game.process_mode = Node.PROCESS_MODE_DISABLED
-		for child in _game.get_children():
-			if child is CanvasLayer:
-				child.visible = false
-		for p in _game.ctx.all_players:
-			p.visible = false
-		_game._ball.visible = false
-		_camera = Camera3D.new()
-		get_tree().root.add_child(_camera)
-		_camera.fov = 26.0
+		await _build_court()
 	var all := {}
 	for name: String in str(_opt["case"]).split(","):
 		all[name] = await _film(name)
@@ -58,6 +40,36 @@ func _ready() -> void:
 		file.close()
 	print("MOVE FILM DONE")
 	get_tree().quit()
+
+
+## What was asked after -- : name=value. set=animation.look_rate:9,animation.x:2 tries other numbers without changing the files.
+func _read_options() -> void:
+	for arg in OS.get_cmdline_user_args():
+		var parts := arg.split("=")
+		if parts.size() == 2:
+			_opt[parts[0]] = parts[1]
+	for change in str(_opt.get("set", "")).split(",", false):
+		Config.get_section(change.get_slice(".", 0))[change.get_slice(".", 1).get_slice(":", 0)] = float(change.get_slice(":", 1))
+
+
+## A real court in the light of a match, nobody on it, and the camera.
+func _build_court() -> void:
+	MatchSetup.test_mode = true
+	MatchSetup.test_seed = 3
+	_game = MATCH_SCENE.instantiate()
+	get_tree().root.add_child.call_deferred(_game)
+	for i in range(4):
+		await get_tree().process_frame
+	_game.process_mode = Node.PROCESS_MODE_DISABLED
+	for child in _game.get_children():
+		if child is CanvasLayer:
+			child.visible = false
+	for p in _game.ctx.all_players:
+		p.visible = false
+	_game._ball.visible = false
+	_camera = Camera3D.new()
+	get_tree().root.add_child(_camera)
+	_camera.fov = 26.0
 
 
 func _clear() -> void:
@@ -71,9 +83,19 @@ func _clear() -> void:
 	_cast.clear()
 
 
-func _film(name: String) -> Dictionary:
-	var setup: Dictionary = MoveFilmCases.every()[name]
-	var more := MoveFilmCases.new()
+## The situations it can play, and who gives the orders in them (the test room has more of them).
+func _every() -> Dictionary:
+	return MoveFilmCases.every()
+
+
+func _new_cases() -> MoveFilmCases:
+	return MoveFilmCases.new()
+
+
+## Puts everybody of that situation in place: `_filmed` is the one it is about.
+func _prepare(name: String) -> Dictionary:
+	var setup: Dictionary = _every()[name]
+	var more := _new_cases()
 	more.pace = int(setup.get("pace", 0))
 	more.act = setup.get("act", "")
 	more.xmove = str(setup.get("xmove", ""))
@@ -114,7 +136,7 @@ func _film(name: String) -> Dictionary:
 				p._animator.model._model.free()
 				p.use_model_body("res://assets/art/players/bodies/%s.glb" % _opt["body"])
 				p.reset_to(setup["cast"][id]["at"], setup["cast"][id].get("facing", Vector3.RIGHT))
-			p._animator.model._phase = float(_opt["phase"])
+			p._animator.model.stride._phase = float(_opt["phase"])
 			if str(_opt["mine"]) == "1":
 				p.set_selected(true)
 			p._animator.model._clock = 1.0
@@ -128,15 +150,22 @@ func _film(name: String) -> Dictionary:
 	else:
 		_ctx.possession.take(holder, _ball.physics)
 	_events = []
-	var star: Player = _cast[who]
-	_look = star.position
-	_way = star.motion.facing
-	var skeleton := _skeleton(star)
+	_filmed = _cast[who]
+	_look = _filmed.position
+	_way = _filmed.motion.facing
 	FrameRate.stop_watching()
 	FrameRate.full_motion = str(_opt["slow"]) != "1"
+	_number = number
+	return setup
+
+
+func _film(name: String) -> Dictionary:
+	var setup := _prepare(name)
+	var star := _filmed
+	var skeleton := _skeleton(star)
 	var record := {"bones": [], "frames": [], "ball": [], "action": [], "events": [], "facing": [], "speed": [], "inside": [], "held": []}
 	for i in range(skeleton.get_bone_count()):
-		record["bones"].append(ModelLibrary.short(skeleton.get_bone_name(i)))
+		record["bones"].append(BoneNames.bare(skeleton.get_bone_name(i)))
 	var skip := int(setup.get("skip", 0))
 	for i in range(skip + int(setup["frames"])):
 		# wait=N: he does the same a little later, in another moment of his stride.
@@ -169,7 +198,7 @@ func _film(name: String) -> Dictionary:
 				get_viewport().get_texture().get_image().save_jpg(str(_opt["out"]).path_join("%s_%s_%03d.jpg" % [name, view, at]), 0.92)
 	for event in _events:
 		record["events"].append([int(event[0]) - skip, event[1]])
-	print("MOVE FILM %s seed %d: %s" % [name, number, _event_list()])
+	print("MOVE FILM %s seed %d: %s" % [name, _number, _event_list()])
 	return record
 
 
@@ -193,5 +222,5 @@ func _inside(p: Player) -> Array:
 	var model: ModelBody = p._animator.model
 	var limbs := model.limbs
 	return _round([model.started, model.started_lead, limbs.foot_side, limbs.foot_weight, limbs.stand_weight,
-		limbs._feet[0].offset.length(), limbs._feet[1].offset.length(), 1.0 if limbs._feet[0].planted else 0.0, 1.0 if limbs._feet[1].planted else 0.0,
-		model._carry._places[1].glide.value().length(), model._carry._places[2].glide.value().length(), limbs.crouch, limbs.shift.length()])
+		limbs._each[0].planter.offset.length(), limbs._each[1].planter.offset.length(), 1.0 if limbs._each[0].planter.planted else 0.0, 1.0 if limbs._each[1].planter.planted else 0.0,
+		model.corrects._carry._places[1].glide.value().length(), model.corrects._carry._places[2].glide.value().length(), limbs.crouch, limbs.shift.length()])

@@ -25,6 +25,7 @@ for _v in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS"):
     os.environ.setdefault(_v, "1")
 
 import numpy as np
+import bone_map
 from scipy.sparse import coo_matrix, csr_matrix, diags
 from scipy.sparse.linalg import splu
 from scipy.spatial import cKDTree
@@ -39,8 +40,7 @@ MIRROR_TURN, MIRROR_PLACE = np.array([1., -1, -1]), np.array([-1., 1, 1])
 LEAST = 3e-6
 
 
-def short(name):
-    return name.split(":")[-1].replace("mixamorig", "").lstrip("_")
+short = bone_map.bare
 
 
 class Glb:
