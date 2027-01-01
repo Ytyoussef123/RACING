@@ -131,6 +131,14 @@ jobs:
             exit 1
           fi
 
+      - name: Movement without the ball tests (headless)
+        run: |
+          godot --headless --path "$PROJECT_DIR" res://tests/going_test.tscn --quit-after 900000 2>&1 | tee going.log
+          if ! grep -q "GOING TESTS DONE: 0 failure" going.log; then
+            echo "::error::Movement without the ball tests failed or did not finish (see above)."
+            exit 1
+          fi
+
       - name: Sweep of every movement (headless)
         run: |
           godot --headless --path "$PROJECT_DIR" res://tests/sweep.tscn --quit-after 9000000 -- check=1 2>&1 | tee sweep.log

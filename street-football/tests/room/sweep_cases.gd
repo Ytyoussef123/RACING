@@ -66,7 +66,7 @@ static func _one(what: String, pace: String, way: int, shot: String = "") -> Dic
 	elif what == "shot":
 		cast["A"] = MotionLabCases._at(TEO, x + 6.0, 1.0)
 		cast["K"] = MotionLabCases._at(KEEPER, 20.2, 0.0, Vector3.LEFT)
-	return {"play": "_sweep_" + what.trim_suffix("_ball"), "act": [pace, way, shot], "frames": 120 if what != "receive" else 130, "skip": 30,
+	return {"play": "_sweep_" + what.trim_suffix("_ball"), "act": [pace, way, shot], "frames": {"receive": 130, "go": 135, "curve": 180}.get(what, 120), "skip": 30,
 		"free": what in ["go", "turn", "look", "away", "curve", "circle", "tired"], "cast": cast}
 
 

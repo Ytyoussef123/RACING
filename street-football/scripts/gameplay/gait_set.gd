@@ -9,53 +9,54 @@ var fast: String = ""
 var share: float = 0.0
 ## How far he goes in one stride (m).
 var stride: float = 2.1
-## Which man he is: a row of the list may have "others", the same way of going by other people, and each man has his own.
-var who: int = 0
 ## Where his stride begins in each of them ("phase" in the list: share of the stride).
 var _slow_from: float = 0.0
 var _fast_from: float = 0.0
 ## Played from its end to its beginning ("reversed"): a man who jogs forward, seen so, jogs backward.
 var _slow_reversed: bool = false
 var _fast_reversed: bool = false
-var _all: Array
+## The list, read once: the speed, the stride and the phase of each row, whether it is played backward, and its clip for this man.
+var _speeds: PackedFloat32Array = []
+var _strides: PackedFloat32Array = []
+var _phases: PackedFloat32Array = []
+var _turned: Array[bool] = []
+var _clips: Array[String] = []
 
 
-func _init(list: String) -> void:
-	_all = ModelBody._cfg(list, [])
+## `who`: which man he is. A row of the list may have "others", the same way of going by other people: each man has his own.
+func _init(list: String, who: int = 0) -> void:
+	for row: Dictionary in ModelBody._cfg(list, []):
+		_speeds.append(float(row.get("speed", 0.0)))
+		_strides.append(float(row.get("stride", stride)))
+		_phases.append(float(row.get("phase", 0.0)))
+		_turned.append(bool(row.get("reversed", false)))
+		var others: Array = row.get("others", [])
+		var which := who % (others.size() + 1)
+		_clips.append(str(row.get("clip", "")) if which == 0 else str(others[which - 1]))
 
 
 ## The two around `speed` (m/s). `size`: how long his strides are beside those of the recordings. `tired` (0..1): his knees come up less and his
 ## steps are shorter, as if he went slower.
 func at_speed(speed: float, size: float, tired: float = 0.0) -> void:
-	speed *= 1.0 - _tired_slower * tired
 	fast = ""
 	share = 0.0
-	if _all.is_empty():
+	if _clips.is_empty():
 		return
-	var low: Dictionary = _all[0]
-	stride = float(low.get("stride", stride))
-	for i in range(1, _all.size()):
-		if speed < float(low.get("speed", 0.0)):
-			break
-		var high: Dictionary = _all[i]
-		fast = _clip_of(high)
-		_fast_from = float(high.get("phase", 0.0))
-		_fast_reversed = bool(high.get("reversed", false))
-		share = clampf((speed - float(low.get("speed", 0.0))) / maxf(0.01, float(high.get("speed", 1.0)) - float(low.get("speed", 0.0))), 0.0, 1.0)
-		stride = lerpf(float(low.get("stride", stride)), float(high.get("stride", stride)), share)
-		if share < 1.0 or i == _all.size() - 1:
-			break
-		low = high
-	slow = _clip_of(low)
-	_slow_from = float(low.get("phase", 0.0))
-	_slow_reversed = bool(low.get("reversed", false))
+	speed *= 1.0 - _tired_slower * tired
+	var k := 0
+	while k < _clips.size() - 2 and speed >= _speeds[k + 1]:
+		k += 1
+	stride = _strides[k]
+	if speed >= _speeds[k] and _clips.size() > 1:
+		fast = _clips[k + 1]
+		_fast_from = _phases[k + 1]
+		_fast_reversed = _turned[k + 1]
+		share = clampf((speed - _speeds[k]) / maxf(0.01, _speeds[k + 1] - _speeds[k]), 0.0, 1.0)
+		stride = lerpf(stride, _strides[k + 1], share)
+	slow = _clips[k]
+	_slow_from = _phases[k]
+	_slow_reversed = _turned[k]
 	stride *= size * (1.0 - _tired_shorter * tired)
-
-
-func _clip_of(row: Dictionary) -> String:
-	var others: Array = row.get("others", [])
-	var which := who % (others.size() + 1)
-	return str(row.get("clip", "")) if which == 0 else str(others[which - 1])
 
 
 ## Shows them where his stride is (`phase`), with weight `w`.

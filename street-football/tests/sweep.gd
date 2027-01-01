@@ -7,9 +7,9 @@ extends "res://tests/test_room.gd"
 ## part=1/4: a quarter of it, to run four side by side; python3 tools/motion_lab/sweep.py /tmp/sweep_*.json puts them together.
 
 const MY_MEN: Array[String] = ["man_0", "man_1", "man_2"]
-## 2027-01-01, after stage 1 of the action plan (before it: slides 78, jolt_foot 59, jolt_hand 26, sinks 75, forward 9, floats 1).
-const MOST := {"jolt_foot": 27.5, "jolt_hand": 6.5, "jolt_head": 18.0, "jolt_hips": 72.0, "slides": 26.5, "sinks": 2.5, "folds": 3.0, "forward": 4.5,
-	"through": 3.0, "floats": 5.5, "falls": 1.0, "tips": 76.0, "misses": 4.5}
+## 2027-01-01, after stage 4 of the action plan (before it: slides 25, jolt_hips 71, jolt_foot 25; before stage 1: slides 78, jolt_foot 59).
+const MOST := {"jolt_foot": 20.5, "jolt_hand": 5.5, "jolt_head": 15.5, "jolt_hips": 40.0, "slides": 11.0, "sinks": 3.0, "folds": 2.5, "forward": 3.0,
+	"through": 2.5, "floats": 5.5, "falls": 1.0, "tips": 76.0, "misses": 3.5}
 
 
 func _ready() -> void:
