@@ -60,6 +60,8 @@ var _grip_sprint: float
 var _grip_body: float
 var _grip_slide: float
 var _knock_on_factor: float
+var _keeps_from: float
+var _keeps_within: float
 # From the stat sheet (1.0 = average player).
 var _run_mult: float = 1.0
 var _sprint_mult: float = 1.0
@@ -86,6 +88,8 @@ func _init() -> void:
 	_grip_sprint = _cfg("turn_grip_sprint", 0.6)
 	_grip_body = _cfg("turn_grip_body", 1.3)
 	_grip_slide = _cfg("turn_grip_slide", 1.3)
+	_keeps_from = _cfg("turn_keeps_from", 1.2)
+	_keeps_within = cos(deg_to_rad(_cfg("turn_keeps_degrees", 30.0)))
 	_knock_on_factor = _cfg("knock_on_speed_factor", 1.0)
 
 
@@ -188,10 +192,15 @@ func step(delta: float, move: Vector3, sprint: bool, dribbling: bool, walk: bool
 	else:
 		# To where he goes or to where he looks; a ball that comes to him has its own way of turning (Reception).
 		spot.update(speed, free and not keeps and turn_factor >= 1.0 and (moving or look.length() > 0.1), true)
-	if spot.slow > 0.0 and look.length() <= 0.1:
+	if spot.slow > 0.0 and look.length() <= 0.1 and not _goes_there(wanted, speed):
 		target *= spot.goes(facing.signed_angle_to(wanted, Vector3.UP))
 	_accelerate(target, grip, delta)
 	_turn(delta, look if look.length() > 0.1 else wanted, dribbling, minf(grip, _grip_slide if in_a_slide else _grip_body))
+
+
+## He already goes that way, backward or to the side: he turns round on his way and keeps his speed.
+func _goes_there(wanted: Vector3, speed: float) -> bool:
+	return speed > _keeps_from and velocity.normalized().dot(wanted.normalized()) > _keeps_within
 
 
 ## Moves the velocity toward the target. Along his run he speeds up at `acceleration` (less near his

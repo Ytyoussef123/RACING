@@ -12,10 +12,9 @@ var _press: Vector2 = Vector2.ZERO
 ## How much he limps (0..1).
 var _limp: float = 0.0
 var _rests: float = 0.0
-## How he leans at last (to his side, forward), how fast that changes, and for which movement (PlayerAnimator.started).
+## How he leans at last (to his side, forward), and how fast that changes.
 var _at: Vector2 = Vector2.ZERO
 var _goes: Vector2 = Vector2.ZERO
-var _for: int = -1
 
 
 ## With his speed, into his turn, and for what he does.
@@ -35,7 +34,7 @@ func _lean(d: ModelDriver, delta: float, limbs: LimbPlacer, facing: Vector3) -> 
 		limbs.lean_side *= 1.0 - holds
 	limbs.lean_forward = lerpf(limbs.lean_forward, deg_to_rad(d._cut.lean_forward), d._cut.amount)
 	limbs.lean_side = lerpf(limbs.lean_side, deg_to_rad(d._cut.lean_side), d._cut.amount)
-	if GetUp.playing(d._a):
+	if GetUp.playing(d._a) or TurnBack.playing(d._a):
 		# None of his run's from the first picture on: he has turned at once, they would lean him another way for one picture.
 		limbs.lean_forward = 0.0
 		limbs.lean_side = 0.0
@@ -77,11 +76,11 @@ func _straightens(d: ModelDriver, delta: float, limbs: LimbPlacer) -> void:
 
 
 ## Last: he leans like something with weight. Each reason to lean (a turn, a cut, a brake) comes and goes by itself, and where one took over from
-## the other his lean turned back in one picture (3.6 m/s at his hips). Not in a movement, which is joined to what he did by PoseCarry.
+## the other his lean turned back in one picture (3.6 m/s at his hips). Not in a movement, which is joined to what
+## he did by PoseCarry.
 func _with_weight(d: ModelDriver, delta: float, limbs: LimbPlacer) -> void:
 	var asked := Vector2(limbs.lean_side, limbs.lean_forward)
-	if not d._a.action.is_empty() or d._a.started != _for or delta <= 0.0:
-		_for = d._a.started
+	if not (d._a.action.is_empty() or d._a.action == "cut" and not TurnBack.playing(d._a)) or delta <= 0.0:
 		_goes = ((asked - _at) / delta).limit_length(_lean_goes_most) if delta > 0.0 else Vector2.ZERO
 		_at = asked
 		return
