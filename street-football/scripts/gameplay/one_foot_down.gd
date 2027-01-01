@@ -44,13 +44,18 @@ func reset() -> void:
 
 ## `free`: each foot that has something else to do (it plays the ball, it stands beside the one he kicks).
 ## `velocity`: how fast he goes (world). `may_fly`: a movement that leaves the ground.
-func finish(delta: float, legs: Array, hinges: Array[Vector3], free: Array[bool], velocity: Vector3, may_fly: bool) -> void:
+## `planted`: each foot that the movement itself has on the ground (FootPlanter).
+func finish(delta: float, legs: Array, hinges: Array[Vector3], free: Array[bool], velocity: Vector3, may_fly: bool, planted: Array[bool]) -> void:
 	_since += delta
 	_gone += delta
 	if delta <= 0.0 or _at[0] == Vector3.INF:
 		air = 0.0
 		return
 	var down: Array[bool] = [_high[0] < _down_low, _high[1] < _down_low]
+	for i in range(2):
+		if planted[i] and i != who and _height(legs[i]) < _down_low:
+			# It lands now, by itself: taken somewhere else, it went along over the ground with him.
+			down[i] = true
 	air = 0.0 if down[0] or down[1] or may_fly else air + delta
 	if who >= 0 and (may_fly or free[who] or down[1 - who] and _since > _down_least or not _holds(who, legs, velocity)):
 		if _since > _down_least:
@@ -103,6 +108,14 @@ func watch(delta: float, legs: Array, toes: Array[float]) -> void:
 		_at[i] = ankle
 		_turned[i] = (_s.global_basis.orthonormalized() * foot.basis.orthonormalized()).get_rotation_quaternion()
 		_high[i] = minf(ankle.y - _ankle_rest * unit, toe - _toe_rest * unit) - ground
+
+
+## How high the sole of this leg's foot is now (m).
+func _height(leg: Array) -> float:
+	var unit := _s.global_basis.get_scale().y
+	var ankle := (_s.global_transform * _s.get_bone_global_pose(leg[2]).origin).y
+	var toe := (_s.global_transform * _s.get_bone_global_pose(leg[3]).origin).y
+	return minf(ankle - _ankle_rest * unit, toe - _toe_rest * unit) - _s.global_position.y
 
 
 ## It lands by itself in a moment.

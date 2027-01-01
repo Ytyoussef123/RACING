@@ -99,6 +99,7 @@ func update(delta: float, speed: float, forward: float, sideways: float, facing:
 	if speed > _meet_stride_speed and not backward and side_steps == 0.0:
 		if _a.action.is_empty() and _was in (_cfg.get("meet_stride_after", []) as Array):
 			_model.stride.meet_stride(_model, velocity.normalized(), delta)
+			_going._joins()
 		_model.stride.watch_stride(_model, velocity.normalized())
 	_was = _a.action
 	_model.stride.tired = _a.tired

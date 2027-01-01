@@ -106,7 +106,7 @@ func _correct(b: ModelBody, delta: float) -> void:
 	# On the ground he slides, lies and gets up as recorded.
 	var recorded := loose or b.sliding or b._gets_up > 0
 	if not recorded:
-		_one_down.finish(delta, legs, hinges, _busy_feet(b), b.goes, b.may_fly)
+		_one_down.finish(delta, legs, hinges, _busy_feet(b), b.goes, b.may_fly, down)
 	if not b._falls and b._gets_up == 0:
 		var plays := (0 if limbs.foot_side < 0.0 else 1) if limbs.foot_weight > 0.05 else -1
 		_ball_apart.finish(delta, b.ball_drawn, b.ball_round, legs, hinges, _carries_him(b), plays, floors - toe)
@@ -114,7 +114,7 @@ func _correct(b: ModelBody, delta: float) -> void:
 	_weight.held = [_one_down.has(0) and kicking != -1.0, _one_down.has(1) and kicking != 1.0]
 	_weight.finish(delta, floors, legs, hinges, _foot_change(b), recorded)
 	if not recorded:
-		_skims.finish(delta, floors, legs, hinges, _one_down.lands() if kicking == 0.0 or b.has_struck else 1 if kicking < 0.0 else 0, _one_down.leaves(), _toes.bend)
+		_skims.finish(delta, floors, legs, hinges, _one_down.lands() if kicking == 0.0 or b.has_struck else 1 if kicking < 0.0 else 0, _one_down.leaves(), _toes.bend, down)
 		_one_down.watch(delta, legs, _skims.high)
 		_toes.finish(delta, floors, legs)
 	else:

@@ -38,6 +38,8 @@ func _place_trunk(p: LimbPlacer, locals: Array[Quaternion], hips_turn: Basis, hi
 		recorded = recorded * Basis(locals[bone])
 		var wanted := lean * recorded
 		var is_head := k == p._trunk.size() - 1
+		if p.chest_turn != 0.0 and k <= p._trunk.size() - 3:
+			wanted = Basis(Vector3.UP, p.chest_turn) * wanted
 		if k >= p._trunk.size() - 2:
 			var share := 1.0 if is_head else _look_neck_share * p.look_neck
 			wanted = Basis(Vector3.UP, yaw * share) * Basis(Basis(Vector3.UP, p.look_yaw * share) * Vector3.RIGHT, pitch * share) * recorded
