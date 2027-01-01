@@ -21,7 +21,7 @@ func reset() -> void:
 
 
 ## `ground`: the height of the balls of his feet when he stands (world). `stands`: the foot he sets down beside the ball he kicks (0, 1,
-## or -1): it has its own step, and it must be down before the strike.
+## or -1: none, or he has played it): it has its own step, and it must be down before the strike.
 func finish(delta: float, ground: float, legs: Array, hinges: Array[Vector3], stands: int) -> void:
 	if delta <= 0.0:
 		return

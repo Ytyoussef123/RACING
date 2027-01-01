@@ -119,6 +119,8 @@ var open: float = 0.0
 var balance: Array[float] = [0.0, 0.0]
 ## The foot that swings at the ball (+1 right, -1 left), 0: none.
 var kicking: float = 0.0
+## He has played that ball.
+var has_struck: bool = false
 ## How much of the coded arms after a goal (PlayerAnimator._open_arms) is shown.
 var cheer: float = 0.0
 var _guard_phase: float = 0.0
@@ -857,7 +859,7 @@ func _place_limbs(delta: float) -> void:
 	var recorded := loose or sliding or _gets_up > 0
 	_weight.finish(delta, limbs.floor_height(), limbs.legs(), limbs.hinges(), _foot_change(), recorded)
 	if not recorded:
-		_skims.finish(delta, limbs.floor_height(), limbs.legs(), limbs.hinges(), -1 if kicking == 0.0 else 1 if kicking < 0.0 else 0)
+		_skims.finish(delta, limbs.floor_height(), limbs.legs(), limbs.hinges(), -1 if kicking == 0.0 or has_struck else 1 if kicking < 0.0 else 0)
 		_toes.finish(delta, limbs.floor_height(), limbs.legs())
 	else:
 		_skims.reset()

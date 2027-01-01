@@ -232,6 +232,7 @@ func update(delta: float, speed: float, forward: float, sideways: float, facing:
 	_balance.update(delta, _a, _model, velocity)
 	_straightens(delta, limbs)
 	_model.kicking = _a.side if _shape.swinging or _a.striking() else 0.0
+	_model.has_struck = _model.kicking != 0.0 and _a.action_time > _a.lead
 	_arms.update(delta, _a, limbs, _model.place(), _model.way())
 	_balance.hand_on(_a, _model, limbs)
 	# With a ball on his chest his head does what it does in the recording.
