@@ -73,6 +73,8 @@ done with pictures. Rendered pictures need `xvfb-run -a` and `--rendering-driver
 
 | To see | Tool |
 |---|---|
+| Any movement, on any man, from any side, picture by picture, with marks (bones, feet, balance, the ball's way, why) | `tests/test_room.tscn` (`../features/test-room.md`) |
+| Every movement at every pace and in every direction: what is not good enough, before and after | `tests/sweep.tscn`, `tools/motion_lab/sweep.py` |
 | One movement alone, before / new | `tests/motion_lab.tscn`, `tools/motion_lab/pack.py` |
 | How movements follow each other | `tests/series_lab.tscn` (its `LINK` lines), `tools/motion_lab/pack_series.py` |
 | Everybody in a real match, faults found by itself | `tests/match_film.tscn`, `tools/motion_lab/audit.py` |

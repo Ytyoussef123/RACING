@@ -184,6 +184,7 @@ from the free plan, not for commercial use. Make them again with a paid plan, or
 
 ## Check before showing
 
+- `tests/sweep.tscn` on the version before and on the new one, then `tools/motion_lab/sweep.py new before=old`: no kind of fault comes more often. When one comes less often, its number in `MOST` goes down with it.
 - [ ] Normal speed, measured (foot, knee), not guessed.
 - [ ] The ball leaves **when the foot touches it**.
 - [ ] No stop, no jump, no second turn: seen image by image, at the links too.

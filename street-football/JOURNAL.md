@@ -19,6 +19,12 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
+### 2027-01-01 (9): stage 2 of the action plan, the tools to see and measure (branch `claude/stage-2-tools`)
+- The user, 16:29, asked whether I should go on with the other stages one by one: "Yes, go on". Stage 2 is actions 14 to 19. Nothing of it is seen in a match: the same 64 situations give the same bones to the last digit before and after.
+- One test room for every movement, with marks: bones, feet (green or red), speed and balance point, the way of the ball, what he does and why. Slow speed exists there only. `docs/features/test-room.md`.
+- A sweep plays 334 situations (every movement, pace and direction) and lists what is not good enough. It finds what stage 1 repaired (standing feet that slide: 78 situations of 100 before, 25 now) and what is left: the hips that jump at each step (71 of 100), and, since stage 1, both feet carried 4 cm over the ground in braking turns with the ball (10 of 100). Both go to stage 4.
+- Three new suites: 68.
+
 ### 2027-01-01 (8): stage 1 of the action plan, the repairs (branch `claude/stage-1-repairs`, waiting for the user's yes)
 - The user asked for a whole plan to bring the game to a professional level (his brief of 15 modules, 1 Jan 09:58), read it, and said at 10:45: "Yes, start stage 1". Godot stays. Stage 1 is actions 4 to 13 of the plan: what one sees today that is wrong. Each one: film before and after, measures, tests; into the game only on his yes, no APK before he asks.
 - Action 4: a hard ball never goes through a post or the bar (two in three did at 26 m/s). `docs/features/ball-physics.md`.
