@@ -28,13 +28,13 @@ func _arms_over(b: ModelBody) -> void:
 
 ## His back shared over its three levels, his shoulders where they hang, then the bones are written.
 func _write(b: ModelBody) -> void:
-	b._blender.share_spine(b._locals, deg_to_rad(float(ModelBody._cfg("spine_uneven_degrees", 9.0))), b._most)
+	b._blender.share_spine(b._locals, deg_to_rad(_spine_uneven_degrees), b._most)
 	if b.limbs.posture != null:
 		b.limbs.posture.own = b._own_lean
-		b._blender.slope_shoulders(b._locals, deg_to_rad(float(ModelBody._cfg("photo_shoulder_slope_degrees", 0.0))), deg_to_rad(float(ModelBody._cfg("photo_shoulder_back_degrees", 0.0))))
-		b._blender.carry_shoulders(b._locals, float(ModelBody._cfg("shoulder_carry", 0.0)), float(ModelBody._cfg("shoulder_hang_degrees", 15.0)), float(ModelBody._cfg("shoulder_free_degrees", 35.0)), float(ModelBody._cfg("shoulder_most_degrees", 38.0)), float(ModelBody._cfg("shoulder_farthest_degrees", 45.0)))
+		b._blender.slope_shoulders(b._locals, deg_to_rad(_photo_shoulder_slope_degrees), deg_to_rad(_photo_shoulder_back_degrees))
+		b._blender.carry_shoulders(b._locals, _shoulder_carry, _shoulder_hang_degrees, _shoulder_free_degrees, _shoulder_most_degrees, _shoulder_farthest_degrees)
 	else:
-		b._blender.slope_shoulders(b._locals, deg_to_rad(float(ModelBody._cfg("model_shoulder_slope_degrees", 11.0))))
+		b._blender.slope_shoulders(b._locals, deg_to_rad(_model_shoulder_slope_degrees))
 	for i in b._blender.active:
 		b._skeleton.set_bone_pose_rotation(i, b._locals[i])
 
@@ -49,6 +49,23 @@ func _share_back(b: ModelBody) -> void:
 	_back.resize(b._skeleton.get_bone_count())
 	for bone in back:
 		_back[bone] = b._skeleton.get_bone_pose_rotation(bone)
-	b._blender.share_spine(_back, deg_to_rad(float(ModelBody._cfg("spine_uneven_degrees", 9.0))), Vector4(9.0, 9.0, maxf(b._waist, deg_to_rad(float(ModelBody._cfg("spine_late_turn_degrees", 50.0)))), 9.0))
+	b._blender.share_spine(_back, deg_to_rad(_spine_uneven_degrees), Vector4(9.0, 9.0, maxf(b._waist, deg_to_rad(_spine_late_turn_degrees)), 9.0))
 	for bone in back:
 		b._skeleton.set_bone_pose_rotation(bone, _back[bone])
+
+
+func _n(key: String, fallback: float) -> float:
+	return float(ModelBody._cfg(key, fallback))
+
+
+## The numbers of data/config above, read once for each body (tools/speed/numbers_once.py).
+var _model_shoulder_slope_degrees: float = _n("model_shoulder_slope_degrees", 11.0)
+var _photo_shoulder_back_degrees: float = _n("photo_shoulder_back_degrees", 0.0)
+var _photo_shoulder_slope_degrees: float = _n("photo_shoulder_slope_degrees", 0.0)
+var _shoulder_carry: float = _n("shoulder_carry", 0.0)
+var _shoulder_farthest_degrees: float = _n("shoulder_farthest_degrees", 45.0)
+var _shoulder_free_degrees: float = _n("shoulder_free_degrees", 35.0)
+var _shoulder_hang_degrees: float = _n("shoulder_hang_degrees", 15.0)
+var _shoulder_most_degrees: float = _n("shoulder_most_degrees", 38.0)
+var _spine_late_turn_degrees: float = _n("spine_late_turn_degrees", 50.0)
+var _spine_uneven_degrees: float = _n("spine_uneven_degrees", 9.0)

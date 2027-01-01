@@ -62,72 +62,78 @@ func reset() -> void:
 
 ## What no body does is taken out, one thing after the other, from the joins down to the hands.
 func _correct(b: ModelBody, delta: float) -> void:
-	var loose := b._falls or b.limbs.plant < 0.98
+	var limbs := b.limbs
+	var legs := limbs.legs()
+	var hinges := limbs.hinges()
+	var down := limbs.foot_down
+	var kicking := b.kicking
+	var loose := b._falls or limbs.plant < 0.98
 	_carry.steps = not loose
 	_carry.steps_in = b._side_pass
 	_carry.turned = b._gets_up > 0
-	_carry.hips_seconds = b.limbs.shift_seconds
-	_carry.arms = b._arm_bones if b._side_pass and b.kicking != 0.0 else []
-	_carry.step_to = b.limbs.stand_ankle if b._side_pass and b.kicking != 0.0 else Vector3.INF
-	_carry.step_seconds = maxf(0.03, b.limbs.stand_seconds * float(ModelBody._anim_cfg("carry_step_share", 0.85)))
-	_carry.kicking = -1 if b.kicking == 0.0 else 0 if b.kicking < 0.0 else 1
-	_carry.knees_ahead = b.limbs.knee_ahead
-	_carry.hinges = b.limbs.hinges()
-	_carry.toes = b.limbs.toes()
-	_carry.floors = b.limbs.floor_height()
-	_carry.finish(delta, b._skeleton, b._blender.active, b._bones["Hips"], b.started, b.started_lead, b.limbs.legs())
+	_carry.hips_seconds = limbs.shift_seconds
+	_carry.arms = b._arm_bones if b._side_pass and kicking != 0.0 else []
+	_carry.step_to = limbs.stand_ankle if b._side_pass and kicking != 0.0 else Vector3.INF
+	_carry.step_seconds = maxf(0.03, limbs.stand_seconds * float(ModelBody._anim_cfg("carry_step_share", 0.85)))
+	_carry.kicking = -1 if kicking == 0.0 else 0 if kicking < 0.0 else 1
+	_carry.knees_ahead = limbs.knee_ahead
+	_carry.hinges = hinges
+	_carry.toes = limbs.toes()
+	_carry.floors = limbs.floor_height()
+	_carry.finish(delta, b._skeleton, b._blender.active, b._bones["Hips"], b.started, b.started_lead, legs)
 	b.upper._share_back(b)
-	var on_ball := b.limbs.foot_weight > 0.4
-	_knees.finish(delta, b._skeleton, b.limbs.legs(), b.limbs.hinges(), [b.limbs.foot_down[0] or on_ball and b.limbs.foot_side < 0.0,
-		b.limbs.foot_down[1] or on_ball and b.limbs.foot_side > 0.0], _carry.kicking)
-	var toe := float(ModelBody._cfg("human_foot_height", 0.03))
+	var on_ball := limbs.foot_weight > 0.4
+	_knees.finish(delta, b._skeleton, legs, hinges, [down[0] or on_ball and limbs.foot_side < 0.0,
+		down[1] or on_ball and limbs.foot_side > 0.0], _carry.kicking)
+	var toe := _human_foot_height
+	var floors := limbs.floor_height()
 	var free: Array[bool] = [false, false]
 	for i in range(2):
 		# While he kicks, the standing foot has its own place beside the ball (KickStance): held once it is there.
 		var side := -1.0 if i == 0 else 1.0
-		free[i] = loose and b._gets_up < 2 or b.kicking == side or b.kicking != 0.0 and not b.limbs.foot_down[i] or on_ball and b.limbs.foot_side == side
+		free[i] = loose and b._gets_up < 2 or kicking == side or kicking != 0.0 and not down[i] or on_ball and limbs.foot_side == side
 		# One of the user's own passes: held where it lands, not a step before, still on its way there.
 		free[i] = free[i] or b._side_pass and _carry.away[i] > 0.01
-	_hold.finish(delta, b.limbs.floor_height(), b.limbs.legs(), b.limbs.hinges(), free)
+	_hold.finish(delta, floors, legs, hinges, free)
 	if not loose and not b.sliding:
-		_legs_apart.finish(delta, b.limbs.legs(), [free[0] and on_ball or b.limbs.foot_down[0], free[1] and on_ball or b.limbs.foot_down[1]])
-	_ground.comes = -1 if b.kicking == 0.0 else 1 if b.kicking < 0.0 else 0
+		_legs_apart.finish(delta, legs, [free[0] and on_ball or down[0], free[1] and on_ball or down[1]])
+	_ground.comes = -1 if kicking == 0.0 else 1 if kicking < 0.0 else 0
 	_ground.steps = b._gets_up == 2
-	_ground.stand(delta, b.limbs.floor_height() - toe, b.limbs.legs(), b.limbs.hinges(), toe)
+	_ground.stand(delta, floors - toe, legs, hinges, toe)
 	if _limits != null:
-		_limits.finish(delta, b.limbs.foot_down)
+		_limits.finish(delta, down)
 	# On the ground he slides, lies and gets up as recorded.
 	var recorded := loose or b.sliding or b._gets_up > 0
 	if not recorded:
-		_one_down.finish(delta, b.limbs.legs(), b.limbs.hinges(), _busy_feet(b), b.goes, b.may_fly)
+		_one_down.finish(delta, legs, hinges, _busy_feet(b), b.goes, b.may_fly)
 	if not b._falls and b._gets_up == 0:
-		var plays := (0 if b.limbs.foot_side < 0.0 else 1) if b.limbs.foot_weight > 0.05 else -1
-		_ball_apart.finish(delta, b.ball_drawn, b.ball_round, b.limbs.legs(), b.limbs.hinges(), _carries_him(b), plays, b.limbs.floor_height() - toe)
+		var plays := (0 if limbs.foot_side < 0.0 else 1) if limbs.foot_weight > 0.05 else -1
+		_ball_apart.finish(delta, b.ball_drawn, b.ball_round, legs, hinges, _carries_him(b), plays, floors - toe)
 	# The foot that is asked for a kick now is the kick's.
-	_weight.held = [_one_down.has(0) and b.kicking != -1.0, _one_down.has(1) and b.kicking != 1.0]
-	_weight.finish(delta, b.limbs.floor_height(), b.limbs.legs(), b.limbs.hinges(), _foot_change(b), recorded)
+	_weight.held = [_one_down.has(0) and kicking != -1.0, _one_down.has(1) and kicking != 1.0]
+	_weight.finish(delta, floors, legs, hinges, _foot_change(b), recorded)
 	if not recorded:
-		_skims.finish(delta, b.limbs.floor_height(), b.limbs.legs(), b.limbs.hinges(), _one_down.lands() if b.kicking == 0.0 or b.has_struck else 1 if b.kicking < 0.0 else 0, _one_down.leaves())
-		_one_down.watch(delta, b.limbs.legs(), _skims.high)
-		_toes.finish(delta, b.limbs.floor_height(), b.limbs.legs())
+		_skims.finish(delta, floors, legs, hinges, _one_down.lands() if kicking == 0.0 or b.has_struck else 1 if kicking < 0.0 else 0, _one_down.leaves())
+		_one_down.watch(delta, legs, _skims.high)
+		_toes.finish(delta, floors, legs)
 	else:
 		_skims.reset()
 		_one_down.reset()
 		_toes.reset()
 	_ground.fallen = b._falls
-	_ground.kneels = not b.limbs.drops
-	_ground.lie(delta, b.limbs.legs(), b.limbs.hinges(), toe)
+	_ground.kneels = not limbs.drops
+	_ground.lie(delta, legs, hinges, toe)
 	if b._gets_up > 0:
-		_palms.finish(delta, b.limbs.floor_height() - toe, _ground.arms, b._gets_up == 2)
+		_palms.finish(delta, floors - toe, _ground.arms, b._gets_up == 2)
 		_ground.carried = _palms.held
 	elif _palms.used:
 		_palms.reset()
 	if _around != null:
 		_around.wide = b.hands_wide
-		_around.finish(delta, b.limbs.hands_weight, b.hands_under)
-	_arms.finish(delta, recorded or b.limbs.hands_weight > 0.02, b._read_now)
+		_around.finish(delta, limbs.hands_weight, b.hands_under)
+	_arms.finish(delta, recorded or limbs.hands_weight > 0.02, b._read_now)
 	if _hands != null:
-		_hands.finish(delta, b.limbs.hands_weight)
+		_hands.finish(delta, limbs.hands_weight)
 
 
 ## The feet that stand on the ground and carry him: not the one that plays the ball.
@@ -157,3 +163,11 @@ func _foot_change(b: ModelBody) -> Array[float]:
 		var on_ball := b.limbs.foot_side == side and b.limbs.foot_weight > 0.05
 		most[i] = _weight.usual if _one_down.has(i) and b.kicking != side else _weight.kick if b.kicking != 0.0 else _weight.ball if on_ball else _weight.usual
 	return most
+
+
+func _n(key: String, fallback: float) -> float:
+	return float(ModelBody._cfg(key, fallback))
+
+
+## The numbers of data/config above, read once for each body (tools/speed/numbers_once.py).
+var _human_foot_height: float = _n("human_foot_height", 0.03)

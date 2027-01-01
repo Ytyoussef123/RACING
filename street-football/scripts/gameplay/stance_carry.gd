@@ -11,17 +11,18 @@ var _own_started: int = -1
 
 ## A ground pass: his weight goes over the standing foot, then back over both feet.
 func _carry_hips(k: KickStance, delta: float, a: PlayerAnimator, limbs: LimbPlacer, place: Vector3, facing: Vector3, velocity: Vector3) -> void:
+	var action := a.action
 	# Played first time there is no time to be beside the ball: his hips go there as a body can, and on after it, his leg reaches for it.
-	k.soon = 1.0 - smoothstep(_stance_soon_from, _stance_soon_to, a.lead) if a.first_time and a.action in ["pass", "pass_long"] and a.lead > 0.0 else 0.0
+	k.soon = 1.0 - smoothstep(_stance_soon_from, _stance_soon_to, a.lead) if a.first_time and action in ["pass", "pass_long"] and a.lead > 0.0 else 0.0
 	limbs.shift_seconds = _stance_soon_seconds * k.soon
-	var own := a.clip == SidePass.CLIP and a.action == "pass" and a.lead > 0.0
-	if own or k.ready > 0.0 and a.action.is_empty() and a.held_way != Vector3.ZERO:
+	var own := a.clip == SidePass.CLIP and action == "pass" and a.lead > 0.0
+	if own or k.ready > 0.0 and action.is_empty() and a.held_way != Vector3.ZERO:
 		_carry_own(k, delta, a, limbs, place, velocity, own)
-	elif (a.action == "pass" or a.action == "pass_long") and k._set and a.action_time < a.lead + _stance_carry_seconds:
+	elif (action == "pass" or action == "pass_long") and k._set and a.action_time < a.lead + _stance_carry_seconds:
 		# The hips stay a little behind the standing foot, as a real player's do.
 		var to := (Vector3(k._spot.x - place.x, 0.0, k._spot.z - place.z) - a.kick_way * _stance_pass_back) * _stance_carry_share
 		var most := _stance_carry_max
-		if a.action == "pass_long":
+		if action == "pass_long":
 			var way := a.kick_way
 			to = Vector3(k._spot.x - place.x, 0.0, k._spot.z - place.z) - way * _stance_long_back \
 				+ Vector3(way.z, 0.0, -way.x) * a.side * _stance_long_away
@@ -31,13 +32,13 @@ func _carry_hips(k: KickStance, delta: float, a: PlayerAnimator, limbs: LimbPlac
 	elif k.ready > 0.0 and k._set:
 		# Half of his weight is there already.
 		limbs.shift = Vector3(k._spot.x - place.x, 0.0, k._spot.z - place.z).limit_length(_stance_carry_max) * _ready_weight * smoothstep(0.0, 1.0, k.ready)
-	elif HardShot.is_one(a.action) and a.kick_way != Vector3.ZERO:
+	elif HardShot.is_one(action) and a.kick_way != Vector3.ZERO:
 		limbs.shift = Vector3(a.kick_way.z, 0.0, -a.kick_way.x) * a.side * HardShot.aside(a.clip, a.action_time, a.lead) \
 			+ HardShot.held_back(a.clip, a.action_time - a.lead, velocity)
-		if ChipPass.is_one(a.action):
+		if ChipPass.is_one(action):
 			limbs.shift -= velocity.normalized() * k._short * ChipPass.waits(a.action_time, a.lead)
 			limbs.shift += ChipPass.over_foot(a.clip, a.action_time - a.lead, facing, a.kick_way, a.side)
-	elif a.action == WingCross.ACTION:
+	elif action == WingCross.ACTION:
 		limbs.shift = Vector3(facing.z, 0.0, -facing.x) * a.side * WingCross.aside(a.action_time, a.lead)
 	else:
 		limbs.shift = limbs.shift.lerp(Vector3.ZERO, 1.0 - exp(-_stance_carry_back * delta))

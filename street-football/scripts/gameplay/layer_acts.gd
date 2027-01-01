@@ -10,17 +10,18 @@ var _wing: WingCross = WingCross.new()
 
 ## The kick he charges: its backswing, before its contact. Then how much his stride leans by itself.
 func _wind_up(b: ModelBody, action: String, windup: String, windup_amount: float, side: float, keeper: bool) -> void:
+	var stride := b.stride
 	var wind_key := windup + "_keeper" if keeper and b.recordings._clips.has(windup + "_keeper") else windup
 	if action.is_empty() and windup_amount > 0.01 and b.recordings._clips.has(wind_key):
 		var wind_setup: Dictionary = b.recordings._setups[wind_key]
 		var wind_at := maxf(0.0, float(wind_setup.get("start", 0.0)) - float(wind_setup.get("wind", 0.15)))
-		b.mixer._mix(b, wind_key, wind_at, smoothstep(0.0, float(ModelBody._cfg("model_windup_full", 0.35)), windup_amount) \
-			* float(ModelBody._cfg("model_windup_weight", 0.85)), side < 0.0)
+		b.mixer._mix(b, wind_key, wind_at, smoothstep(0.0, _model_windup_full, windup_amount) \
+			* _model_windup_weight, side < 0.0)
 	# His stride leans as people do (human_gaits.py).
-	b._own_lean = b.stride._run if not keeper and b.stride._side_steps < 0.5 and b.stride._backward < 0.5 else 0.0
-	if b.stride._stop_time >= 0.0 and b.stride._stop_clip == "stop_run":
-		var stop_setup: Dictionary = b.recordings._setups[b.stride._stop_clip]
-		var stopped := b.stride._stop_time / float(stop_setup.get("seconds", 1.0))
+	b._own_lean = stride._run if not keeper and stride._side_steps < 0.5 and stride._backward < 0.5 else 0.0
+	if stride._stop_time >= 0.0 and stride._stop_clip == "stop_run":
+		var stop_setup: Dictionary = b.recordings._setups[stride._stop_clip]
+		var stopped := stride._stop_time / float(stop_setup.get("seconds", 1.0))
 		b._own_lean = maxf(b._own_lean, RigPose.envelope(stopped, float(stop_setup.get("in", 0.12)), float(stop_setup.get("out", 0.55))))
 
 
@@ -44,7 +45,9 @@ func _wait_for_pass(b: ModelBody, side: float) -> void:
 
 ## The recording of what he does.
 func _act(b: ModelBody, action: String, time: float, duration: float, side: float, keeper: bool, lead: float) -> void:
-	b.limbs.kick_swings = b.passes_low and TrickMove.is_one(action)
+	var stride := b.stride
+	var limbs := b.limbs
+	limbs.kick_swings = b.passes_low and TrickMove.is_one(action)
 	b._most = b._spine_most
 	b._side_pass = b.ready > 0.0 and b.ready_side
 	b._falls = action.begins_with("fall")
@@ -71,24 +74,24 @@ func _act(b: ModelBody, action: String, time: float, duration: float, side: floa
 				b._gets_up = 2 if at >= float(setup["hands"]) else 1
 		if HardShot.is_one(action):
 			_hard.clip = action
-			at = maxf(0.0, float(setup.get("start", 0.0)) + _hard.at(b.started, time, lead, b.stride._phase, side, b.stride._run))
-			var step := _hard.landing(time, lead, side, b.stride._phase_rate)
+			at = maxf(0.0, float(setup.get("start", 0.0)) + _hard.at(b.started, time, lead, stride._phase, side, stride._run))
+			var step := _hard.landing(time, lead, side, stride._phase_rate)
 			if step >= 0.0:
-				b.stride._phase = step
+				stride._phase = step
 		if action == WingCross.ACTION:
-			var from_ball := _wing.at(b.started, time, lead, b.stride._phase, side, b.stride._run)
+			var from_ball := _wing.at(b.started, time, lead, stride._phase, side, stride._run)
 			at = maxf(0.0, float(setup.get("start", 0.0)) + from_ball)
-			b.limbs.stand_comes = WingCross.stepping(from_ball)
-			b.limbs.kick_swings = WingCross.swings(from_ball)
-			var step := _wing.landing(time, lead, side, b.stride._phase_rate)
+			limbs.stand_comes = WingCross.stepping(from_ball)
+			limbs.kick_swings = WingCross.swings(from_ball)
+			var step := _wing.landing(time, lead, side, stride._phase_rate)
 			if step >= 0.0:
-				b.stride._phase = step
-		if lead > 0.0 and b.stride._run > 0.5 and b.stride_leg <= 0.0 and _landed_for != b.started and time - lead >= 0.0 and (key in ModelBody.KICKS_ON or key == SidePass.CLIP):
+				stride._phase = step
+		if lead > 0.0 and stride._run > 0.5 and b.stride_leg <= 0.0 and _landed_for != b.started and time - lead >= 0.0 and (key in ModelBody.KICKS_ON or key == SidePass.CLIP):
 			# The foot that stood is the one that leaves the ground when his legs run again: his stride, still hidden by
 			# the kick, goes there now.
 			_landed_for = b.started
-			b.stride._phase = fposmod(float(ModelBody._anim_cfg("kick_stride_phase", 0.5)) + (0.0 if side >= 0.0 else 0.5) \
-				- b.stride._phase_rate * ((b.stand_leaves + SidePass._n("stride_after", 0.06) if key == SidePass.CLIP else float(ModelBody._anim_cfg("kick_stride_at", 0.16))) - time + lead), 1.0)
+			stride._phase = fposmod(float(ModelBody._anim_cfg("kick_stride_phase", 0.5)) + (0.0 if side >= 0.0 else 0.5) \
+				- stride._phase_rate * ((b.stand_leaves + SidePass._n("stride_after", 0.06) if key == SidePass.CLIP else float(ModelBody._anim_cfg("kick_stride_at", 0.16))) - time + lead), 1.0)
 		b._side_pass = b._side_pass or key == SidePass.CLIP and time < lead
 		if key == SidePass.CLIP:
 			at = float(setup["start"]) + SidePass.at(time, lead)
@@ -99,7 +102,7 @@ func _act(b: ModelBody, action: String, time: float, duration: float, side: floa
 			# His hips go further through the ball than his chest, and further forward: that is where this movement has
 			# its strength. Held back, they take his back with them: he leans to the front.
 			b._most = b._most.lerp(Vector4.ONE * PI, w)
-			b.limbs.look_neck = 1.0 - w
+			limbs.look_neck = 1.0 - w
 		var hips_before := b._hips_at.y
 		var runs := b._locals.duplicate() if b.stride_leg > 0.0 else []
 		if key == SidePass.CLIP:
@@ -119,9 +122,13 @@ func _act(b: ModelBody, action: String, time: float, duration: float, side: floa
 			b._hips_at.y = lerpf(hips_before, b._hips_at.y, float(setup["hips_up"]))
 		if setup.has("low"):
 			# Recorded lower on his legs than a player who runs on.
-			b.limbs.rise = maxf(0.0, hips_before - b._hips_at.y) * (1.0 - float(setup["low"]))
-		if bool(setup.get("coded_arm", false)):
-			# The arm on the side of the opponent stays tucked, as PlayerActions poses it.
-			for part: String in ["Arm", "ForeArm"]:
-				var bone := int(b._bones[("Left" if side < 0.0 else "Right") + part])
-				b._locals[bone] = b._locals[bone].slerp(b._coded[bone], w)
+			limbs.rise = maxf(0.0, hips_before - b._hips_at.y) * (1.0 - float(setup["low"]))
+
+
+func _n(key: String, fallback: float) -> float:
+	return float(ModelBody._cfg(key, fallback))
+
+
+## The numbers of data/config above, read once for each body (tools/speed/numbers_once.py).
+var _model_windup_full: float = _n("model_windup_full", 0.35)
+var _model_windup_weight: float = _n("model_windup_weight", 0.85)
