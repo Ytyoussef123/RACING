@@ -28,7 +28,6 @@ var _backdrop := PitchBackdrop.new()
 var _men := CrewMen.new()
 var _cards := Control.new()
 var _bench := BenchPanel.new()
-var _flights := CardFlights.new()
 var _bench_room := Rect2()
 var _top_bar := Rect2()
 var _chosen := ""
@@ -37,6 +36,7 @@ var _touch := BoardTouch.new()
 var _target := ""
 ## {id: point} where he was let go: he slides to his new place from there.
 var _dropped_at: Dictionary = {}
+var _slides: CrewSlides = CrewSlides.new()
 
 
 func _init() -> void:
@@ -54,7 +54,7 @@ func _init() -> void:
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	for layer: Control in [_backdrop, _men, _cards, _bench, _flights]:
+	for layer: Control in [_backdrop, _men, _cards, _bench, _slides._flights]:
 		add_child(layer)
 	for layer: Control in [_backdrop, _men]:
 		layer.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
@@ -74,7 +74,7 @@ func arrange(bench_room: Rect2, top_bar: Rect2) -> void:
 ## five: [{"id", "number"}] in the order of the formation's places. others: the bench.
 ## Everybody who changes place slides there from where he was.
 func show_crew(five: Array, formation: FormationData, others: Array[String], chosen: String) -> void:
-	_flights.land_all()
+	_slides._flights.land_all()
 	var was := _where()
 	_chosen = chosen
 	# The old ones stay until the new ones are there, so that no picture is read from the phone again.
@@ -97,7 +97,7 @@ func show_crew(five: Array, formation: FormationData, others: Array[String], cho
 	for card in old_cards:
 		card.free()
 	for id: String in was:
-		_slide(id, was[id])
+		_slides._slide(self, id, was[id])
 	_show_marks()
 	_show_turn()
 
@@ -105,7 +105,7 @@ func show_crew(five: Array, formation: FormationData, others: Array[String], cho
 ## The other look: each man becomes his card at the same place, or stands again.
 func turn() -> void:
 	_touch.stop()
-	_end_slides()
+	_slides._end_slides(self)
 	standing = not standing
 	_turning = 0.0
 	_show_turn()
@@ -133,7 +133,7 @@ func bench_scrolls() -> bool:
 
 
 func is_moving() -> bool:
-	return _turning < 1.0 or _flights.get_child_count() > 0 or _men.men.any(func(man: CrewMan) -> bool: return man.way < 1.0)
+	return _turning < 1.0 or _slides._flights.get_child_count() > 0 or _men.men.any(func(man: CrewMan) -> bool: return man.way < 1.0)
 
 
 # --- The finger ----------------------------------------------------------------------------------
@@ -177,7 +177,7 @@ func _under(at: Vector2) -> String:
 # --- Drag and drop -------------------------------------------------------------------------------
 
 func _pick_up(id: String) -> void:
-	_end_slides()
+	_slides._end_slides(self)
 	Sfx.play("ui_click")
 	var man := man_of(id)
 	var from := man.feet if man != null else Vector2.ZERO
@@ -231,7 +231,7 @@ func _let_go(canceled: bool) -> void:
 	_target = ""
 	if onto.is_empty():
 		_bench.hide_card("")
-		_slide(id, feet)
+		_slides._slide(self, id, feet)
 	else:
 		_dropped_at = {id: feet}
 		dropped.emit(id, onto)
@@ -256,37 +256,6 @@ func _where() -> Dictionary:
 	return out
 
 
-## Sends a player from `feet` to his place: a standing man walks over the court, a card flies.
-func _slide(id: String, feet: Vector2) -> void:
-	var man := man_of(id)
-	if man != null and standing:
-		if feet.distance_to(man.feet) < 1.0:
-			return
-		man.from = feet
-		man.way = 0.0
-		man.stand(_camera)
-	elif man != null or _bench.has_player(id):
-		var place := man.card_box() if man != null else _bench.box_of(id)
-		if feet.distance_to(Vector2(place.get_center().x, place.end.y)) < 1.0:
-			return
-		_flights.send(_home_card(id), man.role if man != null else "", feet, place)
-	set_process(true)
-
-
-func _home_card(id: String) -> MiniCard:
-	for card: MiniCard in _cards.get_children():
-		if card.player_id == id:
-			return card
-	return _bench.card_of(id)
-
-
-func _end_slides() -> void:
-	for man in _men.men:
-		man.way = 1.0
-		man.stand(_camera)
-	_flights.land_all()
-
-
 func _process(delta: float) -> void:
 	var busy := _touch.wait(delta)
 	if _touch.is_carrying():
@@ -297,7 +266,7 @@ func _process(delta: float) -> void:
 			man.stand(_camera)
 			_men.queue_redraw()
 			busy = true
-	busy = _flights.advance(delta / SLIDE_SECONDS) or busy
+	busy = _slides._flights.advance(delta / SLIDE_SECONDS) or busy
 	if _turning < 1.0:
 		_turning = minf(1.0, _turning + delta / SLIDE_SECONDS)
 		_show_turn()

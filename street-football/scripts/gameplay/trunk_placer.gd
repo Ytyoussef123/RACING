@@ -69,6 +69,24 @@ func _place_trunk(p: LimbPlacer, locals: Array[Quaternion], hips_turn: Basis, hi
 	p._hands._touch_was = p.touch_weight
 
 
+## Standing still: the hips above the feet, and up to where the straighter leg is almost stretched (the
+## feet that are under the ground will be lifted out of it).
+func _stand_tall(p: LimbPlacer, locals: Array[Quaternion], hips_turn: Basis, hips_y: float) -> Vector3:
+	if p.posture.tall <= 0.0:
+		return Vector3.ZERO
+	var reach: Array[Vector3] = []
+	for leg: Array in p._legs:
+		var thigh := hips_turn * Basis(locals[leg[0]])
+		var shin := thigh * Basis(locals[leg[1]])
+		var ankle := thigh * p._origin[leg[1]] + shin * p._origin[leg[2]]
+		var hip := hips_y + (hips_turn * p._origin[leg[0]]).y
+		var toe := ankle + shin * Basis(locals[leg[2]]) * p._origin[leg[3]]
+		var under := minf(0.0, hip + minf(toe.y - p._toe_rest, ankle.y - p._ankle_rest))
+		reach.append(ankle - Vector3(0.0, under, 0.0))
+	var leg: Array = p._legs[0]
+	return p.posture.stand(reach, p._origin[leg[1]].length() + p._origin[leg[2]].length(), p._s.get_bone_global_rest(leg[2]).origin.z - p._s.get_bone_global_rest(leg[0]).origin.z)
+
+
 func _n(key: String, fallback: float) -> float:
 	return LimbPlacer._n(key, fallback)
 

@@ -47,6 +47,7 @@ var _hip_there: Vector3
 ## It is this foot that plays the ball (LimbPlacer.foot_side); it does so now.
 var _mine: bool
 var _plays: bool
+var _fold: LegFold = LegFold.new()
 
 
 func _init(i: int, skeleton: Skeleton3D, leg: Array, origin: Array[Vector3]) -> void:
@@ -226,43 +227,9 @@ func bends(p: LimbPlacer, delta: float, played: float, wanted: float) -> float:
 	if planter.planted and ((_new_hip.distance_to(goal_here) - length) * _unit > _plant_overreach \
 			or _new_hip.distance_to(goal_here) < length * _plant_underreach):
 		planter.let_go()
-	_tells(p, delta)
-	_folds(p, goal_here, floor_at)
+	_fold._tells(self, p, delta)
+	_fold._folds(self, p, goal_here, floor_at)
 	return wanted
-
-
-## Where the foot is, whether it is down and how fast it goes beside him, for the others.
-func _tells(p: LimbPlacer, delta: float) -> void:
-	p.foot_at[_i] = _goal + _to_world.basis * (_foot * _origin[_leg[3]]) * 0.5
-	p.foot_down[_i] = planter.planted
-	var beside := p.foot_at[_i] - _to_world * _hips_pos
-	if delta > 0.0:
-		p.foot_speed[_i] = Vector3.ZERO if _beside == Vector3.INF else ((beside - _beside) / delta).limit_length(12.0)
-		_beside = beside
-
-
-func _folds(p: LimbPlacer, goal_here: Vector3, floor_at: float) -> void:
-	var moved := _new_hip - _hip
-	var bend := Vector3.ZERO
-	if p.knee_ahead > 0.0 and p.foot_weight > 0.001 and _mine:
-		bend = _warp * Vector3.BACK * _hip.distance_to(_knee) * p.knee_ahead * p.foot_weight
-	var turns := LimbSolver.solve(_new_hip, _knee + moved, _ankle + moved, goal_here, _plant_leg_stretch, bend, false, _thigh * hinge, true)
-	var heel := LimbSolver.heel_up(turns, _foot * _origin[_leg[3]], p.foot_down[_i], deg_to_rad(_ankle_least_degrees), deg_to_rad(_ankle_soft_degrees))
-	if heel > 0.0:
-		# His ankle cannot fold more: the heel comes up over the toes that stay down.
-		var tilt := Basis((turns[0] as Basis) * _thigh * hinge, heel)
-		var toes_by := _foot * _origin[_leg[3]] - tilt * _foot * _origin[_leg[3]]
-		# On its way the heel turns alone, but its toes do not go into the ground for it.
-		var under_by := floor_at - (_to_world * (goal_here + tilt * _foot * _origin[_leg[3]])).y
-		if p.foot_down[_i] or under_by > 0.0:
-			goal_here += toes_by if p.foot_down[_i] else _to_skeleton.basis * (Vector3.UP * minf(under_by, maxf(0.0, (_to_world.basis * toes_by).y)))
-			turns = LimbSolver.solve(_new_hip, _knee + moved, _ankle + moved, goal_here, _plant_leg_stretch, bend, false, _thigh * hinge, true)
-		_foot = tilt * _foot
-	_thigh = (turns[0] as Basis) * _thigh
-	_shin = (turns[1] as Basis) * _shin
-	LimbPlacer.pose(_s, _leg[0], _hips_basis, _thigh)
-	LimbPlacer.pose(_s, _leg[1], _thigh, _shin)
-	LimbPlacer.pose(_s, _leg[2], _shin, _foot)
 
 
 ## The foot as it is drawn now stays there when nothing else holds it, beside where the recording has it. `there`: FootPlanter.hold.
@@ -287,9 +254,6 @@ func _n(key: String, fallback: float) -> float:
 	return LimbPlacer._n(key, fallback)
 
 
-## The numbers of data/config above, read once for each body (tools/speed/numbers_once.py).
-var _ankle_least_degrees: float = _n("ankle_least_degrees", 78.0)
-var _ankle_soft_degrees: float = _n("ankle_soft_degrees", 14.0)
 var _plant_leg_stretch: float = _n("plant_leg_stretch", 0.995)
 var _plant_overreach: float = _n("plant_overreach", 0.05)
 var _plant_underreach: float = _n("plant_underreach", 0.4)

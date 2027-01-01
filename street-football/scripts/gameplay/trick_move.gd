@@ -41,7 +41,7 @@ static func is_one(which: String) -> bool:
 static func side_for(player: Player, ctx: MatchContext, which: String, flicked: float) -> float:
 	if not bool(setup_of(which).get("good_foot", false)):
 		return flicked
-	return Dribbling.foot_for(player, Steering.flat(ctx.ball.position - player.position))
+	return DribbleFeet.foot_for(player, Steering.flat(ctx.ball.position - player.position))
 
 
 ## Seconds he brakes before it, as fast as he goes now.

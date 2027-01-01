@@ -236,7 +236,7 @@ func place(delta: float, locals: Array[Quaternion], hips_at: Vector3) -> void:
 	hips_pos += to_skeleton.basis * (shift + make_room)
 	if posture != null:
 		posture.begin(hips_basis)
-		hips_pos += _stand_tall(locals, hips_turn, hips_at.y)
+		hips_pos += _trunks._stand_tall(self, locals, hips_turn, hips_at.y)
 	var yaw := atan2(to_world.basis.z.x, to_world.basis.z.z) - travel
 	var wanted_drop := -1.0 if hips_even else 0.0
 	if stand_weight <= 0.001:
@@ -263,24 +263,6 @@ func place(delta: float, locals: Array[Quaternion], hips_at: Vector3) -> void:
 	_s.set_bone_pose_position(hips_bone, hips_pos)
 	_s.set_bone_pose_rotation(hips_bone, hips_basis.get_rotation_quaternion())
 	_trunks._place_trunk(self, locals, hips_turn, hips_basis, hips_pos, lean, to_skeleton)
-
-
-## Standing still: the hips above the feet, and up to where the straighter leg is almost stretched (the
-## feet that are under the ground will be lifted out of it).
-func _stand_tall(locals: Array[Quaternion], hips_turn: Basis, hips_y: float) -> Vector3:
-	if posture.tall <= 0.0:
-		return Vector3.ZERO
-	var reach: Array[Vector3] = []
-	for leg: Array in _legs:
-		var thigh := hips_turn * Basis(locals[leg[0]])
-		var shin := thigh * Basis(locals[leg[1]])
-		var ankle := thigh * _origin[leg[1]] + shin * _origin[leg[2]]
-		var hip := hips_y + (hips_turn * _origin[leg[0]]).y
-		var toe := ankle + shin * Basis(locals[leg[2]]) * _origin[leg[3]]
-		var under := minf(0.0, hip + minf(toe.y - _toe_rest, ankle.y - _ankle_rest))
-		reach.append(ankle - Vector3(0.0, under, 0.0))
-	var leg: Array = _legs[0]
-	return posture.stand(reach, _origin[leg[1]].length() + _origin[leg[2]].length(), _s.get_bone_global_rest(leg[2]).origin.z - _s.get_bone_global_rest(leg[0]).origin.z)
 
 
 static func pose(skeleton: Skeleton3D, bone: int, parent: Basis, turned: Basis) -> void:

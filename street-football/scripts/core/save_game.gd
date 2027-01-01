@@ -37,10 +37,10 @@ func load_or_start() -> void:
 			_apply_levels()
 			# Saves older than version 2 don't say who plays where: everybody where he is strongest, as before.
 			if int((parsed as Dictionary).get("version", 1)) < 2:
-				_give_shirts()
+				shirts = SaveReader.first_shirts(starters)
 				arrange()
 			elif not shirts.has_all(starters):
-				_give_shirts()
+				shirts = SaveReader.first_shirts(starters)
 			return
 		push_warning("SaveGame: damaged save, starting a new one")
 		var bad := FileAccess.open(save_path.get_basename() + ".bad.json", FileAccess.WRITE)
@@ -55,16 +55,16 @@ func start_new() -> void:
 		if old != null:
 			old.level_bonus = 0.0
 	coins = int(_cfg("starting_coins", 500))
-	owned = _strings(_cfg("starting_players", []))
-	starters = _strings(_cfg("starting_starters", []))
+	owned = SaveReader.strings(_cfg("starting_players", []))
+	starters = SaveReader.strings(_cfg("starting_starters", []))
 	levels = {}
 	for player_id in owned:
 		levels[player_id] = 1
 	formation_id = str(Config.get_value("match", "default_formation", "2-1-1"))
-	courts = _strings(_cfg("starting_courts", []))
+	courts = SaveReader.strings(_cfg("starting_courts", []))
 	record = {"played": 0, "wins": 0, "draws": 0, "losses": 0, "goals_for": 0, "goals_against": 0}
 	_apply_levels()
-	_give_shirts()
+	shirts = SaveReader.first_shirts(starters)
 	arrange()
 	save()
 
@@ -263,23 +263,15 @@ func record_match(goals_for: int, goals_against: int, difficulty: String) -> int
 # --- Internals -----------------------------------------------------------------------------------
 
 func _read(d: Dictionary) -> bool:
-	var read_owned := _strings(d.get("owned", []))
-	var read_starters := _strings(d.get("starters", []))
-	if read_owned.is_empty() or read_starters.size() != 5:
+	if not SaveReader.is_whole(d):
 		return false
-	for player_id in read_owned:
-		if Roster.player_exists(player_id) == false:
-			return false
-	for player_id in read_starters:
-		if not read_owned.has(player_id):
-			return false
 	coins = maxi(0, int(d.get("coins", 0)))
-	owned = read_owned
-	starters = read_starters
+	owned = SaveReader.strings(d.get("owned", []))
+	starters = SaveReader.strings(d.get("starters", []))
 	shirts = d.get("shirts", {})
 	levels = d.get("levels", {})
 	formation_id = str(d.get("formation", Config.get_value("match", "default_formation", "2-1-1")))
-	courts = _strings(d.get("courts", _cfg("starting_courts", [])))
+	courts = SaveReader.strings(d.get("courts", _cfg("starting_courts", [])))
 	record = d.get("record", {})
 	return true
 
@@ -294,30 +286,9 @@ func _apply_levels() -> void:
 			profile.level_bonus = (level_of(player_id) - 1) * per_level
 
 
-## The numbers of a new crew: 1 for the keeper, then 2 to 5.
-func _give_shirts() -> void:
-	shirts = {}
-	var number := 2
-	for player_id in starters:
-		var p: PlayerProfile = Roster.player(player_id)
-		if p != null and p.is_keeper() and not shirts.values().has(1):
-			shirts[player_id] = 1
-		else:
-			shirts[player_id] = number
-			number += 1
-
-
 func _pass_shirt(from: String, to: String) -> void:
 	shirts[to] = int(shirts.get(from, 0))
 	shirts.erase(from)
-
-
-static func _strings(values: Variant) -> Array[String]:
-	var result: Array[String] = []
-	if values is Array:
-		for v in values:
-			result.append(str(v))
-	return result
 
 
 func _cfg(key: String, fallback: Variant) -> Variant:

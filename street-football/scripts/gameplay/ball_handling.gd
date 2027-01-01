@@ -21,7 +21,7 @@ var dribbling: Dribbling = Dribbling.new()
 ## A ball in the air taken on the chest.
 var chest: ChestTouch = ChestTouch.new()
 
-## Seconds he has had the ball (0 without it): just taken, it cannot be stolen yet (Dribbling.can_steal).
+## Seconds he has had the ball (0 without it): just taken, it cannot be stolen yet (DribbleFeet.can_steal).
 var time_on_ball: float = 0.0
 ## Standing tackle: seconds until his foot reaches the ball (< 0: none), see TackleRules.
 var stab_left: float = -1.0
@@ -356,7 +356,7 @@ func _try_take(player: Player, ctx: MatchContext) -> void:
 		var rolling := FirstTouch.fast(player, ctx)
 		ctx.possession.take(player, ctx.ball)
 		dribbling.on_take(rolling, ctx.ball.position.y - ctx.ball.radius, FirstControl.of(player) if received else FirstControl.Kind.USUAL)
-	elif Dribbling.can_steal(player, ctx):
+	elif DribbleFeet.can_steal(player, ctx):
 		if not _foot_is_there(player, ctx):
 			return
 		holder.handling.block_control(_cfg("dribble_steal_cooldown", 0.4))
@@ -377,7 +377,7 @@ func _foot_is_there(player: Player, ctx: MatchContext) -> bool:
 	var step := _steps
 	if step - _steal_last > 1:
 		_steal_from = step
-		player.animate_touch(Dribbling.foot_for(player, Steering.flat(ctx.ball.position - player.position)), _cfg("dribble_steal_steps", 5.0) / 60.0, true)
+		player.animate_touch(DribbleFeet.foot_for(player, Steering.flat(ctx.ball.position - player.position)), _cfg("dribble_steal_steps", 5.0) / 60.0, true)
 	_steal_last = step
 	return step - _steal_from >= int(_cfg("dribble_steal_steps", 5.0))
 
@@ -454,7 +454,7 @@ func _foot_goes_first(player: Player, ctx: MatchContext, delta: float) -> bool:
 		if move.is_empty() or move == "roulette" or TrickMove.is_one(move):
 			return false
 		_skill_wait = float(Config.get_value("skills", "foot_first_seconds", 0.1))
-		player.animate_touch(Dribbling.foot_for(player, Steering.flat(ctx.ball.position - player.position)), _skill_wait, true)
+		player.animate_touch(DribbleFeet.foot_for(player, Steering.flat(ctx.ball.position - player.position)), _skill_wait, true)
 		return true
 	_skill_wait -= delta
 	if _skill_wait > 0.0:
