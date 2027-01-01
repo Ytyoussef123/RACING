@@ -1,6 +1,6 @@
 # Test room
 
-Last change: 2027-01-01, the balance point of a man who moves (`tips`) and the situations of the sweep open in the room (action 23, branch `claude/stage-3-order`). Before that: 2027-01-01, created: stage 2 of the action plan, actions 14 to 19 (branch `claude/stage-2-tools`).
+Last change: 2027-01-01, curves, circles, running across, tired men and turning away in the sweep, `MOST` lower (stage 4, branch `claude/stage-4-moves`). Before that: 2027-01-01, the balance point of a man who moves (`tips`) and the situations of the sweep open in the room (action 23, branch `claude/stage-3-order`). Before that: 2027-01-01, created: stage 2 of the action plan, actions 14 to 19 (branch `claude/stage-2-tools`).
 
 ## What it does now
 - **One room for every movement (action 18).** `tests/test_room.tscn`: one situation is played by the real game code and kept (`RoomTape`, on `GoalTape`), then any picture of it can be looked at, forward and back, at 1, 1/2, 1/4 or 1/8 of the speed, from six sides, on any man, with either good foot. Lists on the left, keys in the file. Slow speed exists here only, never in a match. Not in the APK (`tests/`).
@@ -12,7 +12,7 @@ Last change: 2027-01-01, the balance point of a man who moves (`tips`) and the s
   - `why` (17): what he does, what he did before, how long, and why it changed.
 - **The balance point** is `BodyWeight` (`scripts/gameplay/body_weight.gd`, `data/config/body_weight.json`: the share of each part of the body, de Leva 1996). `BodyWeight.balance` adds what pulls it (`RoomTape.PULL`: the bend of its way over 0.27 s). Nothing in the game leans by it yet: stage 4.
 - **Why a movement changes (`MoveWatch`, `MoveReasons`):** the reason is looked for in what the game knew at that moment (what was asked, the ball, who touched him). A change for which nothing of this is true has none, and that is a fault.
-- **Every movement, pace, direction, foot and man (action 19):** `tests/sweep.tscn` plays 334 situations (`SweepCases`) and lists what is not good enough with one limit for each thing (`PoseFaults.LIMITS`). `check=1` is a test: no kind of fault may come more often than today (`MOST`).
+- **Every movement, pace, direction, foot and man (action 19):** `tests/sweep.tscn` plays 383 situations (334 until stage 4) (`SweepCases`) and lists what is not good enough with one limit for each thing (`PoseFaults.LIMITS`). `check=1` is a test: no kind of fault may come more often than today (`MOST`).
 
 ## Where it lives
 - `tests/test_room.gd` (the room, on `move_film.gd`), `tests/room/`: `room_tape`, `room_marks`, `room_ink` (lines and arrows), `room_panel` (the lists), `room_list` (every situation, and every recording of `body.json` alone: `only_<name>`), `sole_marks`, `move_watch`, `move_reasons`, `pose_faults`, `sweep_cases`.
@@ -24,22 +24,22 @@ Last change: 2027-01-01, the balance point of a man who moves (`tips`) and the s
     for k in 1 2 3 4; do godot --headless --path . res://tests/sweep.tscn -- out=/tmp/s_$k.json men=man_0 feet=right part=$k/4 & done
     python3 -I tools/motion_lab/sweep.py /tmp/s_?.json [before=/tmp/old_1.json,...] [kind=slides] [worst=10]
 
-## What it found on its first day (man_0, right foot, of 100 situations: before stage 1, after it)
-| Fault | Limit | Before | After |
-|---|---|---|---|
-| a standing foot slides | 5 cm | 78 | 25 |
-| a foot jumps | 8 m/s in one picture | 59 | 26 |
-| a hand jumps | 6 m/s | 26 | 5 |
-| his head jumps | 2 m/s | 24 | 17 |
-| his hips jump | 1.5 m/s | 69 | 71 |
-| a sole goes into the ground | 3 cm | 75 | 2 |
-| his trunk leans to the front | 28 degrees | 9 | 4 |
-| no foot on the ground | 0.34 s | 1 | 10 (4 with `OneFootDown`) |
-| his balance point beside his feet (action 23) | 25 cm for 0.15 s | not measured | 74 |
+## What it found (man_0, right foot, of 100 situations: before stage 1, after it, after stage 4)
+| Fault | Limit | Before | Stage 1 | Stage 4 |
+|---|---|---|---|---|
+| a standing foot slides | 5 cm | 78 | 25 | 9 |
+| a foot jumps | 8 m/s in one picture | 59 | 26 | 19 |
+| a hand jumps | 6 m/s | 26 | 5 | 4 |
+| his head jumps | 2 m/s | 24 | 17 | 14 |
+| his hips jump | 1.5 m/s | 69 | 71 | 38 |
+| a sole goes into the ground | 3 cm | 75 | 2 | 2 |
+| his trunk leans to the front | 28 degrees | 9 | 4 | 2 |
+| no foot on the ground | 0.34 s | 1 | 10 (4 with `OneFootDown`) | 4 |
+| his balance point beside his feet (action 23) | 25 cm for 0.15 s | not measured | 74 | 74 |
 
-- **Hips:** they come up at once when the back foot leaves the ground (`LimbPlacer._hips_drop`). The largest thing left.
+- **Hips:** two gaits were mixed by time instead of by their way (`GaitSet.mix`), put right in stage 4. What is left is in passes, shots and tricks at a run: stages 5 to 7.
 - **No foot on the ground:** since stage 1 a foot that would slide is carried 4 cm over the ground (`FootSkims`): in braking turns with the ball both were, for up to 0.65 s. Since `OneFootDown` he plants one.
-- **Balance:** worst when he is stopped hard: a pass at a sprint (1.5 to 3 m beside his feet), starts (0.9 m), turns (0.5 to 0.7 m). The game brakes him harder than a man can: a lean alone does not put it right (actions 26, 27, 33).
+- **Balance, not better after stage 4:** the game starts and turns him faster than a man can, and his back stays upright. Worst when he is stopped hard: a pass at a sprint (1.5 to 3 m beside his feet), starts (0.9 m), turns (0.5 to 0.7 m). The game brakes him harder than a man can: a lean alone does not put it right (actions 26, 27, 33).
 - **Twitches:** 47 a minute in a match, all ten men together, he does something else for less than 0.12 s: a run inside a turn, a turn on the spot inside a walk. Actions 20 and 21: one table, with a least time.
 
 ## Do not undo
