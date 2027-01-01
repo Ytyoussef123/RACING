@@ -27,6 +27,8 @@ var _pictures := 0
 var _out_of_picture := 0
 var _goal_frame := -1
 var _frame := 0
+## The picture when the ball was sent into the goal.
+var _sent := 0
 var _clock_then := ""
 var _paused := false
 
@@ -68,6 +70,9 @@ func _process(_delta: float) -> void:
 		_tap()
 	if _goal_frame > 0 and not _replay.playing and party == null and _match.flow.state == MatchFlow.State.PLAYING:
 		_kicked_off()
+	# The ball was stopped on its way into the goal: it is sent again.
+	if _round > 0 and _goal_frame < 0 and _match.flow.state == MatchFlow.State.PLAYING and _frame > _sent + 60 * 10:
+		_score()
 	if _frame > 60 * 150:
 		_check("the three goals of the test came in time", false, "round %d" % _round)
 		_finish()
@@ -144,7 +149,8 @@ func _kicked_off() -> void:
 			continue
 		var s := p.body_shown()._skeleton
 		var head := (s.global_transform * s.get_bone_global_pose(int(p.body_shown()._bones["Head"]))).origin
-		upright += 1 if head.y > p.height * 0.7 and Vector2(head.x - p.position.x, head.z - p.position.z).length() < 0.7 else 0
+		# A keeper who is ready crouches: his head is at two thirds of his height. On the ground or on his knees it is lower.
+		upright += 1 if head.y > p.height * (0.6 if p.is_keeper else 0.7) and Vector2(head.x - p.position.x, head.z - p.position.z).length() < 0.7 else 0
 	_check(name + ": nobody keeps a pose of the replay", upright == ctx.all_players.size(), "%d of %d stand" % [upright, ctx.all_players.size()])
 	_round += 1
 	_goal_frame = -1
@@ -161,6 +167,7 @@ func _kicked_off() -> void:
 
 ## The next goals are not waited for: the ball is sent into the goal by the man of the person's side who is nearest to it.
 func _score() -> void:
+	_sent = _frame
 	for i in range(100):
 		await get_tree().physics_frame
 	var ctx: MatchContext = _match.ctx

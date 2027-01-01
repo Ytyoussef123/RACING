@@ -21,7 +21,7 @@ every pushed commit has `[skip ci]` in its message (the last commit of the push 
 4. List all the branches and ask: which finished work is **not** in the joined branch?
 5. Merge them one by one into the joined branch. `JOURNAL.md`, `testing-and-ci.md` and the workflow
    conflict most often: keep **both** sides.
-6. Import, then run **all** the suites of the workflow once (63 today, and the two scene runs), then `balance_lab` (24 matches). Each part
+6. Import, then run **all** the suites of the workflow once (65 today, and the two scene runs), then `balance_lab` (24 matches). Each part
    can be fine alone and wrong together: the goals went from 3.2 to about 2.2 like this.
 
    Before that, compare the joined branch with each branch (all of it found nothing on 2026-12-28, and once a real fault):
@@ -40,11 +40,22 @@ every pushed commit has `[skip ci]` in its message (the last commit of the push 
 
 7. The number: `export_presets.cfg` (`version/code` + 1, `version/name`), `project.godot`
    (`config/version`), `README.md` (Status), `JOURNAL.md`. After 0.9.24 (code 33) comes 0.9.25 (code 34).
-8. Commit **without** `[skip ci]` and push. It takes about 11 to 18 minutes with 26 suites, 22 with 35, longer with 43, 26 with 55 (the job may last 60). The step of the screenshots stops after 6 minutes and never blocks the build: with 0.9.23 only the 15 menus came out, look at the match here.
+8. Commit **without** `[skip ci]` and push. It takes about 11 to 18 minutes with 26 suites, 22 with 35, longer with 43, 26 with 55, 33 with 63 (the job may last 60). The step of the screenshots stops after 6 minutes and never blocks the build: with 0.9.23 only the 15 menus came out, look at the match here.
 9. Read the run: every suite "0 failure", no script error. Look at the screenshots:
    `python3 ../.github/scripts/decode_screenshots.py <log> <folder>`.
 10. Send to the user: the link of the artifact, what is new, **what to try first**, and what was not
     tested on a phone.
+
+### Run the suites as GitHub does, before the build (2027-01-01)
+
+"ubuntu-latest" is now Ubuntu 26.04: its mathematics library (glibc 2.43) gives other last digits than the one of 24.04, so a long simulated match goes
+another way there. 0.9.24 passed 63 of 63 here and failed on GitHub in `replay_test` (another match, a goal stopped, a keeper who crouches). To see the
+same matches here, without changing the machine:
+
+- Take `libc6` of Ubuntu 26.04 from `archive.ubuntu.com` (`dists/resolute-updates/main/binary-amd64/Packages.gz` gives the file and its SHA-256), unpack it in
+  a folder of its own (`dpkg-deb -x`), never install it.
+- A small `godot` script first in the PATH: `exec <folder>/usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2 --library-path <that folder>:/lib/x86_64-linux-gnu /usr/local/bin/godot "$@"`.
+- Run all the suites with both. A suite that plays a whole match must hold for more than one match: look for what must be true, not for what this match did.
 
 ### When GitHub's machines do not start (2026-12-30)
 
