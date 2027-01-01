@@ -6,6 +6,8 @@ extends RefCounted
 const DT := 1.0 / 60.0
 ## How far ahead the way of the ball is foreseen (pictures).
 const AHEAD := 90
+## The pictures on each side in which his weight speeds up or turns (0.13 s).
+const PULL := 8
 
 ## The joints kept of each picture (PoseFaults).
 const JOINTS: Array[String] = ["Hips", "Spine1", "Neck", "Head", "LeftArm", "LeftForeArm", "LeftHand", "RightArm", "RightForeArm", "RightHand",
@@ -15,7 +17,7 @@ var man: Player
 var ctx: MatchContext
 var ball: Ball
 var watch: MoveWatch
-## Per picture: {"speed", "asked", "facing", "weight" (world), "soles", "ball", "ball_goes", "spin", "held", "move", "why"...}.
+## Per picture: {"speed", "asked", "facing", "weight" (world), "pull" (m/s2), "balance" (his balance point), "soles", "ball", "ball_goes", "spin", "held", "move", "why"...}.
 var facts: Array[Dictionary] = []
 ## Per picture, each foot: SoleMarks.judge.
 var feet: Array = []
@@ -64,6 +66,31 @@ func _slowed() -> float:
 ## Once it is played to its end.
 func finish() -> void:
 	feet = SoleMarks.judge(facts.map(func(f: Dictionary) -> Array: return f["soles"]), floor_at, DT)
+	for i in range(facts.size()):
+		facts[i]["pull"] = _pull(i)
+		facts[i]["balance"] = BodyWeight.balance(facts[i]["weight"], facts[i]["pull"], floor_at)
+
+
+## How his weight speeds up, brakes or turns around picture `i` (m/s2, flat): the bend of its way over PULL pictures on each side.
+func _pull(i: int) -> Vector3:
+	var n := mini(PULL, mini(i, facts.size() - 1 - i))
+	if n < 3:
+		return Vector3.ZERO
+	var here: Vector3 = facts[i]["weight"]
+	var sum := Vector3.ZERO
+	var whole := 0.0
+	for k in range(-n, n + 1):
+		# The curve through them (least squares): how much it bends is worth more far from the middle.
+		var much := float(k * k) - float(n * (n + 1)) / 3.0
+		sum += ((facts[i + k]["weight"] as Vector3) - here) * much
+		whole += much * float(k * k) * 0.5
+	var bend := sum / maxf(0.001, whole) / (DT * DT)
+	return Vector3(bend.x, 0.0, bend.z)
+
+
+## How far the balance point of a man who moves is outside what he stands on at that picture (m; INF: no foot on the ground).
+func tips(i: int) -> float:
+	return BodyWeight.outside(facts[i]["balance"], SoleMarks.stands_on(facts[i]["soles"], floor_at))
 
 
 func size() -> int:

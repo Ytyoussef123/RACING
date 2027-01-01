@@ -83,6 +83,19 @@ func _balance_tells() -> void:
 		print("ROOM balance %s: %.3f m outside his feet at most, %.2f of his height up" % [body, worst, high])
 		_test("balance_over_his_feet_" + body, worst < 0.02 and high > 0.5 and high < 0.62)
 	_opt["body"] = "man_0"
+	# His weight on a circle of 4 m at 5 m/s is pulled to its middle by 6.25 m/s2, and presses that much outside the circle.
+	open("stand")
+	var high := 1.0
+	for i in range(tape.size()):
+		var turned := i * DT * 5.0 / 4.0
+		tape.facts[i]["weight"] = Vector3(cos(turned) * 4.0, tape.floor_at + high, sin(turned) * 4.0)
+	tape.finish()
+	var pull: Vector3 = tape.facts[40]["pull"]
+	var middle: Vector3 = -(tape.facts[40]["weight"] as Vector3).normalized()
+	print("ROOM circle: pulled by %.2f m/s2" % pull.length())
+	_test("what_pulls_him_in_a_turn", absf(pull.length() - 6.25) < 0.15 and pull.angle_to(Vector3(middle.x, 0.0, middle.z)) < 0.03)
+	var out := (tape.facts[40]["balance"] as Vector3).distance_to(Vector3(tape.facts[40]["weight"].x, tape.floor_at, tape.facts[40]["weight"].z))
+	_test("where_he_presses_then", absf(out - 6.25 / 9.81 * high) < 0.02)
 
 
 ## The line drawn ahead of a free ball against where it then goes, until somebody touches it.

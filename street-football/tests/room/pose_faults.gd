@@ -12,9 +12,10 @@ const DT := RoomTape.DT
 ##   through  his ankles come this near to each other (m)
 ##   floats   no foot on the ground for this long (s)
 ##   falls    he stands still with his weight this far outside his feet for a third of a second (m)
+##   tips     on his feet, his balance point (his weight and what pulls it: a start, a turn, a stop) is this far outside them for 0.15 s (m)
 ##   misses   when he kicks, the ball is this far from his foot (m)
 const LIMITS := {"jolt_foot": 8.0, "jolt_hand": 6.0, "jolt_head": 2.0, "jolt_hips": 1.5, "slides": 0.05, "sinks": 0.03, "folds": 150.0, "forward": 28.0,
-	"through": 0.07, "floats": 0.34, "falls": 0.15, "misses": 0.16}
+	"through": 0.07, "floats": 0.34, "falls": 0.15, "tips": 0.25, "misses": 0.16}
 ## Lying or falling he may do what a man on his feet may not.
 const LOW := ["fall", "tackle", "dive", "tackled", "stumble", "celebrate", "scoop", "warm", "get"]
 const FROM := 3
@@ -94,12 +95,14 @@ static func _is_low(tape: RoomTape, i: int) -> bool:
 static func _poses(tape: RoomTape, worst: Dictionary) -> void:
 	var out := 0
 	var leans: Array[float] = []
+	var tips: Array[float] = []
 	for i in range(FROM, tape.size()):
 		for side: String in ["Left", "Right"]:
 			var knee := _joint(tape, i, side + "Leg")
 			_note(worst, "folds", 180.0 - rad_to_deg((_joint(tape, i, side + "UpLeg") - knee).angle_to(_joint(tape, i, side + "Foot") - knee)), i)
 		if _is_low(tape, i):
 			leans.clear()
+			tips.clear()
 			out = 0
 			continue
 		_note(worst, "through", _joint(tape, i, "LeftFoot").distance_to(_joint(tape, i, "RightFoot")), i)
@@ -108,6 +111,11 @@ static func _poses(tape: RoomTape, worst: Dictionary) -> void:
 		if leans.size() > 6:
 			leans.pop_front()
 			_note(worst, "forward", leans.min(), i)
+		if tape.tips(i) != INF:
+			tips.append(tape.tips(i))
+			if tips.size() > 9:
+				tips.pop_front()
+				_note(worst, "tips", tips.min(), i)
 		var still := (tape.facts[i]["speed"] as Vector3).length() < 0.3 and str(tape.facts[i]["act"]).is_empty()
 		out = out + 1 if still and tape.outside(i) > float(LIMITS["falls"]) else 0
 		if out >= 20:

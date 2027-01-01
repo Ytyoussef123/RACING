@@ -96,7 +96,6 @@ static func _n(key: String, fallback: float) -> float:
 
 
 ## The numbers of data/config above, read once for each body (tools/speed/numbers_once.py).
-## The numbers of data/config above, read once for each body (tools/speed/numbers_once.py).
 var _carry_arm_fastest: float = _n("carry_arm_fastest", 10.0)
 var _carry_arm_most: float = _n("carry_arm_most", 0.25)
 var _carry_far_turn: float = _n("carry_far_turn", 0.3)

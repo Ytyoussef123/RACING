@@ -4,6 +4,8 @@ extends RefCounted
 ## The point on the ground under it is his balance point: over the foot that carries him he stands, beside it he falls.
 ## Only worked out when somebody asks for it. Numbers: data/config/body_weight.json.
 
+const GRAVITY := 9.81
+
 ## [from, to, share, at], the joints as bones of the skeleton; the same for every body with these names.
 var _parts: Array = []
 var _skeleton: Skeleton3D
@@ -26,6 +28,14 @@ func middle() -> Vector3:
 		sum += from.lerp(to, part[3]) * part[2]
 		whole += part[2]
 	return _skeleton.global_transform * (sum / maxf(0.001, whole))
+
+
+## His balance point on the ground (height `floor_at`) when his weight is at `middle` and is being pulled by `pull` (m/s2, flat: he speeds
+## up, brakes or turns): it has to be over his feet then. Standing still it is right under his weight; in a turn a man leans to the
+## inside until it comes back under his foot.
+static func balance(middle: Vector3, pull: Vector3, floor_at: float) -> Vector3:
+	var high := maxf(0.0, middle.y - floor_at)
+	return Vector3(middle.x - pull.x * high / GRAVITY, floor_at, middle.z - pull.z * high / GRAVITY)
 
 
 ## How far `point` (flat) is outside what the soles stand on (m, 0: over them). `soles`: points of them on the ground.

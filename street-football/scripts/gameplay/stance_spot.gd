@@ -58,7 +58,6 @@ static func _n(key: String, fallback: float) -> float:
 
 
 ## The numbers of data/config above, read once for each body (tools/speed/numbers_once.py).
-## The numbers of data/config above, read once for each body (tools/speed/numbers_once.py).
 var _chip_slows_most: float = _n("chip_slows_most", 8.0)
 var _chip_stand_turns: float = _n("chip_stand_turns", 1.0)
 var _stance_behind: float = _n("stance_behind", 0.12)

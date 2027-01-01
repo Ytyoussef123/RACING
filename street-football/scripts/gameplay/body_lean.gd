@@ -89,7 +89,6 @@ func _n(key: String, fallback: float) -> float:
 
 
 ## The numbers of data/config above, read once for each body (tools/speed/numbers_once.py).
-## The numbers of data/config above, read once for each body (tools/speed/numbers_once.py).
 var _accel_lean_max_degrees: float = _n("accel_lean_max_degrees", 12.0)
 var _accel_lean_per_ms2: float = _n("accel_lean_per_ms2", 0.8)
 var _brace_lean_degrees: float = _n("brace_lean_degrees", 7.0)

@@ -42,6 +42,5 @@ func _n(key: String, fallback: float) -> float:
 
 
 ## The numbers of data/config above, read once for each body (tools/speed/numbers_once.py).
-## The numbers of data/config above, read once for each body (tools/speed/numbers_once.py).
 var _ankle_least_degrees: float = _n("ankle_least_degrees", 78.0)
 var _ankle_soft_degrees: float = _n("ankle_soft_degrees", 14.0)

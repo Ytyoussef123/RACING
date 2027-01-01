@@ -3,7 +3,8 @@ extends Node3D
 ## The marks over the picture of the test room, each on or off:
 ##   bones  his joints and the bones between them
 ##   feet   a plate under each sole on the ground: green it stands, red it slides, white it lands or leaves
-##   pace   on the ground: his speed (blue) and what was asked (yellow); his weight (a dot, and its point on the ground)
+##   pace   on the ground: his speed (blue) and what was asked (yellow); his weight (a dot, and its point on the ground), and on the move the point
+##          it presses on with what pulls it: green over his feet, red beside them, where a real man would fall
 ##   ball   where the ball went (white), where it goes if nobody touches it (light blue), where it hits something, how it turns
 ##   why    what he is doing, what he did before, and why it changed
 
@@ -100,6 +101,14 @@ func _draw_pace(tape: RoomTape, i: int) -> void:
 	_ink.line(weight, under, Color(color, 0.5), 0.006)
 	_ink.dot(weight, 0.03, color)
 	_ink.plate(under, 0.035, color)
+	# On the move: where his weight presses with what pulls it (a start, a turn, a stop). Over his feet (green) he keeps his balance.
+	var tips := tape.tips(i)
+	if tips != INF and (f["pull"] as Vector3).length() > 1.0:
+		var at: Vector3 = f["balance"]
+		at.y = under.y
+		var holds := STANDS if tips < float(PoseFaults.LIMITS["tips"]) else SLIDES
+		_ink.line(under, at, holds, 0.01)
+		_ink.plate(at, 0.06, holds)
 
 
 func _draw_ball(tape: RoomTape, i: int) -> void:
