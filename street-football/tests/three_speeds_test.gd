@@ -9,7 +9,7 @@ extends "res://tests/ball_skin_lab.gd"
 ## In a whole match, so many of 100 touches may have no foot near: a ball that is being taken slows down with him. It goes from 0 to 35 of 100 with
 ## the match, before 2027 too.
 const MATCH_SHARE := 0.25
-const RUNS: Array[String] = ["calm", "sprint", "push", "turns_calm", "turns_sprint", "match"]
+const RUNS: Array[String] = ["calm", "sprint", "push", "turns_calm", "turns_sprint", "match", "match", "match"]
 const MATCH_SECONDS := 60.0
 ## His speed (m/s) and the farthest the ball runs from his middle (m), at least and at most.
 const SPEED := {"calm": [2.0, 2.7], "sprint": [5.2, 6.0], "push": [6.1, 6.8]}
@@ -51,7 +51,7 @@ func _ready() -> void:
 	SaveGame.in_memory = true
 	MatchSetup.test_mode = true
 	MatchSetup.home_team_id = SaveGame.MY_CREW_ID
-	_seeds = [4, 4, 4, 4, 4, 1]
+	_seeds = [4, 4, 4, 4, 4, 4, 1, 2]
 	_seconds = MATCH_SECONDS
 	var last := After.new()
 	last.lab = self
@@ -62,10 +62,18 @@ func _ready() -> void:
 
 
 func _next() -> void:
+	var next: String = RUNS[_index + 1] if _index + 1 < RUNS.size() else ""
+	# The matches are counted together: one alone says little (5 to 35 touches of 100 with no foot, by the match).
+	if next != "" and next == _run:
+		_was = Vector3.INF
+		_passer = null
+		_wait_foot = false
+		super()
+		return
 	if _run != "":
 		_report()
-	if _index + 1 < RUNS.size():
-		_run = RUNS[_index + 1]
+	if next != "":
+		_run = next
 		_case = "" if _run == "match" else _run
 		_seconds = MATCH_SECONDS
 		_speeds.clear()

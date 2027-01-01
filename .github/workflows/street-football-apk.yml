@@ -353,7 +353,7 @@ jobs:
 
       - name: Three speeds tests (headless)
         run: |
-          godot --headless --fixed-fps 60 --path "$PROJECT_DIR" res://tests/three_speeds_test.tscn --quit-after 30000 2>&1 | tee three_speeds.log
+          godot --headless --fixed-fps 60 --path "$PROJECT_DIR" res://tests/three_speeds_test.tscn --quit-after 45000 2>&1 | tee three_speeds.log
           grep -E "THREE SPEEDS |TEST (PASS|FAIL)" three_speeds.log || true
           if ! grep -q "THREE SPEEDS TESTS DONE: 0 failure" three_speeds.log; then
             echo "::error::Three speeds tests failed or did not finish (see above)."
