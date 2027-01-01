@@ -34,6 +34,9 @@ var moving: LayerLegs = LayerLegs.new()
 var acts: LayerActs = LayerActs.new()
 var upper: LayerArms = LayerArms.new()
 var corrects: LayerCorrections = LayerCorrections.new()
+## How fast he goes (world, flat), and whether this movement leaves the ground: then no foot is called down (OneFootDown).
+var goes: Vector3 = Vector3.ZERO
+var may_fly: bool = false
 ## Where the parts of his body are, for the others.
 var places: BodyPlaces = BodyPlaces.new()
 ## Each new movement starts from the pose he is in; `started` changes when one starts (ModelDriver).
@@ -167,26 +170,11 @@ func build(parent: Node3D, height: float, human: String = "", first_step: float 
 		_five = null
 	var most: Array = _cfg("spine_most_degrees", [26.0, 70.0, 45.0, 32.0])
 	_spine_most = Vector4(deg_to_rad(most[0]), deg_to_rad(most[1]), deg_to_rad(most[2]), deg_to_rad(most[3]))
-	corrects._ground.setup(_blender)
-	corrects._palms.setup(_blender, human.get_file().get_basename())
-	corrects._hold.setup(_blender)
-	corrects._weight.setup(_blender)
-	corrects._skims.setup(_blender)
-	corrects._legs_apart.setup(_blender)
 	_arm_bones.clear()
 	for arm: String in ["Left", "Right"]:
 		_arm_bones.append(["Shoulder", "Arm", "ForeArm", "Hand"].map(func(part: String) -> int: return int(_bones.get(arm + part, -1))))
-	corrects._arms.setup(_blender, _arm_bones)
-	corrects._around = HandsApart.new()
-	if not corrects._around.setup(_blender):
-		corrects._around = null
-	corrects._limits = JointLimits.new()
-	corrects._limits.setup(_blender)
-	corrects._hands = SoftHands.new()
-	if not corrects._hands.setup(_blender):
-		corrects._hands = null
 	limbs.setup(_blender, BodyDress.is_photo(human))
-	corrects._toes.setup(_blender, limbs.legs())
+	corrects.setup(_blender, human.get_file().get_basename(), _arm_bones, limbs.legs())
 	ball_round = float(Config.get_value("ball", "radius", 0.11)) * float(_anim_cfg("ball_visual_scale", 1.2))
 	_locals.resize(_skeleton.get_bone_count())
 	var top := float(_skeleton.get_bone_global_rest(_bones.get("HeadTop_End", _bones["Neck"])).origin.y)
@@ -233,21 +221,7 @@ func reset() -> void:
 	guard = 0.0
 	brace = 0.0
 	cheer = 0.0
-	corrects._carry.reset()
-	corrects._knees.reset()
-	if corrects._limits != null:
-		corrects._limits.reset()
-	corrects._hold.reset()
-	corrects._weight.reset()
-	corrects._skims.reset()
-	corrects._toes.reset()
-	corrects._arms.reset()
-	corrects._legs_apart.reset()
-	corrects._ball_apart.reset()
-	if corrects._around != null:
-		corrects._around.reset()
-	if corrects._hands != null:
-		corrects._hands.reset()
+	corrects.reset()
 	limbs.reset()
 
 

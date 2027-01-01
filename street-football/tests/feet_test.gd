@@ -16,6 +16,10 @@ const MOMENTS := 20
 ## From the ball of his foot to the tip of his shoe (m), and the most a hand or a foot changes its speed in one picture (m/s).
 const TIP := 0.07
 const JOLT_MOST := 10.0
+## The longest he may go without a foot on the ground in a hard turn (s): a sprinter's flight, and the step that ends it. On average over all
+## the turns and the longest one (0.28 and 0.48 before OneFootDown, 2027-01-01).
+const AIR_MEAN := 0.25
+const AIR_MOST := 0.4
 
 var _failures := 0
 var _player: Player
@@ -49,6 +53,7 @@ func _ready() -> void:
 		_toes(["run", "walk", "sprint"][pace], pace)
 	for slow: bool in [false, true]:
 		_weighs(slow)
+	_carried()
 	_turn_back("turn_sprint", 2)
 	_turn_back("turn_run", 0)
 	print("FEET TESTS DONE: %d failure(s)" % _failures)
@@ -73,6 +78,36 @@ func _toes(label: String, mode: int) -> void:
 	print("TOES %s: bent %.0f degrees at most, the tip %.3f m over the ground at the lowest" % [label, bent, deepest])
 	_failures += 0 if good else 1
 	print("TEST %s toes_%s" % ["PASS" if good else "FAIL", label])
+
+
+## One foot carries him, in the hardest turns too: he does not float over the ground with both feet on their way (OneFootDown).
+func _carried() -> void:
+	var bones: Dictionary = _player._animator.model._blender.bones
+	var parts := [bones["LeftToeBase"], bones["RightToeBase"], bones["LeftFoot"], bones["RightFoot"]]
+	var longest := 0.0
+	var sum := 0.0
+	var turns := 0
+	for mode: int in [0, 2]:
+		for degrees: float in [-135.0, -90.0, 90.0, 135.0, 180.0]:
+			for moment in range(0, MOMENTS, 2):
+				_player.reset_to(Vector3(-12.0, 0.0, 0.0), Vector3.RIGHT)
+				_player._animator.model.stride._phase = float(moment) / MOMENTS
+				var air := 0.0
+				var most := 0.0
+				for f in range(110):
+					_go(Vector3.RIGHT if f < 40 else Vector3.RIGHT.rotated(Vector3.UP, deg_to_rad(degrees)), mode)
+					var low := INF
+					for bone: int in parts:
+						low = minf(low, (_skeleton.global_transform * _skeleton.get_bone_global_pose(bone).origin).y - (_skeleton.global_transform * Vector3(0.0, _skeleton.get_bone_global_rest(bone).origin.y, 0.0)).y)
+					air = 0.0 if low < DOWN or f < 40 else air + DT
+					most = maxf(most, air)
+				longest = maxf(longest, most)
+				sum += most
+				turns += 1
+	var good := longest < AIR_MOST and sum / turns < AIR_MEAN
+	print("CARRIED: %d hard turns, the longest time without a foot on the ground %.2f s, %.3f s on average" % [turns, longest, sum / turns])
+	_failures += 0 if good else 1
+	print("TEST %s one_foot_carries_him" % ["PASS" if good else "FAIL"])
 
 
 ## A hand or a foot does not change its speed at once in sharp turns (FootWeight, ArmWeight), on a slow phone neither, where the movements

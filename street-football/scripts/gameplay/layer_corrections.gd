@@ -1,7 +1,7 @@
 class_name LayerCorrections
 extends RefCounted
 ## Layer 5, the corrections: what no body does is taken out of the pose, one thing after the other, each in its own class. The order matters:
-## join, back, knees, feet held, legs apart, ground, limits of the joints, ball, weight of the feet, soles, toes, lying, hands, arms, wrists.
+## join, back, knees, feet held, legs apart, ground, limits of the joints, one foot down, ball, weight of the feet, soles, toes, lying, hands, arms, wrists.
 
 var _carry: PoseCarry = PoseCarry.new()
 var _hands: SoftHands = null
@@ -12,11 +12,52 @@ var _palms: HandsDown = HandsDown.new()
 var _hold: FootHold = FootHold.new()
 var _weight: FootWeight = FootWeight.new()
 var _skims: FootSkims = FootSkims.new()
+var _one_down: OneFootDown = OneFootDown.new()
 var _toes: ToeBend = ToeBend.new()
 var _arms: ArmWeight = ArmWeight.new()
 var _legs_apart: LegsApart = LegsApart.new()
 var _ball_apart: BallApart = BallApart.new()
 var _knees: KneeEase = KneeEase.new()
+
+
+## `who`: the name of his file. `arms`: shoulder, upper arm, forearm and hand of each side; `legs`: LimbPlacer.legs.
+func setup(clips: ClipBlender, who: String, arms: Array, legs: Array) -> void:
+	_ground.setup(clips)
+	_palms.setup(clips, who)
+	_hold.setup(clips)
+	_weight.setup(clips)
+	_skims.setup(clips)
+	_legs_apart.setup(clips)
+	_arms.setup(clips, arms)
+	_around = HandsApart.new()
+	if not _around.setup(clips):
+		_around = null
+	_limits = JointLimits.new()
+	_limits.setup(clips)
+	_hands = SoftHands.new()
+	if not _hands.setup(clips):
+		_hands = null
+	_toes.setup(clips, legs)
+	_one_down.setup(clips, legs)
+
+
+func reset() -> void:
+	_carry.reset()
+	_knees.reset()
+	if _limits != null:
+		_limits.reset()
+	_hold.reset()
+	_weight.reset()
+	_skims.reset()
+	_one_down.reset()
+	_toes.reset()
+	_arms.reset()
+	_legs_apart.reset()
+	_ball_apart.reset()
+	if _around != null:
+		_around.reset()
+	if _hands != null:
+		_hands.reset()
 
 
 ## What no body does is taken out, one thing after the other, from the joins down to the hands.
@@ -55,17 +96,22 @@ func _correct(b: ModelBody, delta: float) -> void:
 	_ground.stand(delta, b.limbs.floor_height() - toe, b.limbs.legs(), b.limbs.hinges(), toe)
 	if _limits != null:
 		_limits.finish(delta, b.limbs.foot_down)
+	# On the ground he slides, lies and gets up as recorded.
+	var recorded := loose or b.sliding or b._gets_up > 0
+	if not recorded:
+		_one_down.finish(delta, b.limbs.legs(), b.limbs.hinges(), _busy_feet(b), b.goes, b.may_fly)
 	if not b._falls and b._gets_up == 0:
 		var plays := (0 if b.limbs.foot_side < 0.0 else 1) if b.limbs.foot_weight > 0.05 else -1
 		_ball_apart.finish(delta, b.ball_drawn, b.ball_round, b.limbs.legs(), b.limbs.hinges(), _carries_him(b), plays, b.limbs.floor_height() - toe)
-	# On the ground he slides, lies and gets up as recorded.
-	var recorded := loose or b.sliding or b._gets_up > 0
+	_weight.held = [_one_down.has(0), _one_down.has(1)]
 	_weight.finish(delta, b.limbs.floor_height(), b.limbs.legs(), b.limbs.hinges(), _foot_change(b), recorded)
 	if not recorded:
-		_skims.finish(delta, b.limbs.floor_height(), b.limbs.legs(), b.limbs.hinges(), -1 if b.kicking == 0.0 or b.has_struck else 1 if b.kicking < 0.0 else 0)
+		_skims.finish(delta, b.limbs.floor_height(), b.limbs.legs(), b.limbs.hinges(), _one_down.lands() if b.kicking == 0.0 or b.has_struck else 1 if b.kicking < 0.0 else 0, _one_down.leaves())
+		_one_down.watch(delta, b.limbs.legs(), _skims.high)
 		_toes.finish(delta, b.limbs.floor_height(), b.limbs.legs())
 	else:
 		_skims.reset()
+		_one_down.reset()
 		_toes.reset()
 	_ground.fallen = b._falls
 	_ground.kneels = not b.limbs.drops
@@ -93,11 +139,20 @@ func _carries_him(b: ModelBody) -> Array[bool]:
 	return carries
 
 
+## The feet that have something else to do than to carry him: until the strike both, the one that kicks and the one that stands beside the
+## ball (KickStance); the one that is at the ball.
+func _busy_feet(b: ModelBody) -> Array[bool]:
+	var busy: Array[bool] = [false, false]
+	for i in range(2):
+		busy[i] = b.kicking != 0.0 and not b.has_struck or b.limbs.foot_side == (-1.0 if i == 0 else 1.0) and b.limbs.foot_weight > 0.5
+	return busy
+
+
 ## How much each foot may change its speed in a second: the one that kicks is whipped, the one on the ball has to be there.
 func _foot_change(b: ModelBody) -> Array[float]:
 	var most: Array[float] = [0.0, 0.0]
 	for i in range(2):
 		var side := -1.0 if i == 0 else 1.0
 		var on_ball := b.limbs.foot_side == side and b.limbs.foot_weight > 0.05
-		most[i] = _weight.kick if b.kicking != 0.0 else _weight.ball if on_ball else _weight.usual
+		most[i] = _weight.usual if _one_down.has(i) else _weight.kick if b.kicking != 0.0 else _weight.ball if on_ball else _weight.usual
 	return most

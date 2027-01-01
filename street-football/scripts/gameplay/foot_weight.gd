@@ -12,6 +12,9 @@ var usual: float = _n("weight_usual", 230.0)
 var ball: float = _n("weight_ball", 300.0)
 var kick: float = _n("weight_kick", 1100.0)
 
+## The feet that OneFootDown puts on the ground: they come down and stop like a foot that goes somewhere, not struck still by the ground.
+var held: Array[bool] = [false, false]
+
 var _s: Skeleton3D
 ## Where each ankle is shown, how fast it goes, and where it was asked at the last picture (world).
 var _at: Array[Vector3] = [Vector3.INF, Vector3.INF]
@@ -53,7 +56,7 @@ func finish(delta: float, ground: float, legs: Array, hinges: Array[Vector3], mo
 		var far := late.length()
 		var toe := (_s.global_transform * _s.get_bone_global_pose(legs[i][3]).origin).y - ground
 		var change := most[i]
-		if toe < _weight_ground and far < _weight_near and Vector2(goes.x, goes.z).length() < _weight_stands:
+		if not held[i] and toe < _weight_ground and far < _weight_near and Vector2(goes.x, goes.z).length() < _weight_stands:
 			change = _weight_lands
 		# As fast as it can still stop where it must be.
 		var wanted := goes

@@ -9,7 +9,7 @@ extends "res://tests/test_room.gd"
 const MY_MEN: Array[String] = ["man_0", "man_1", "man_2"]
 ## 2027-01-01, after stage 1 of the action plan (before it: slides 78, jolt_foot 59, jolt_hand 26, sinks 75, forward 9, floats 1).
 const MOST := {"jolt_foot": 27.5, "jolt_hand": 6.5, "jolt_head": 18.0, "jolt_hips": 72.0, "slides": 26.5, "sinks": 2.5, "folds": 3.0, "forward": 4.5,
-	"through": 3.0, "floats": 11.0, "falls": 1.0, "misses": 4.5}
+	"through": 3.0, "floats": 5.5, "falls": 1.0, "misses": 4.5}
 
 
 func _ready() -> void:

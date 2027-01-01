@@ -19,6 +19,16 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
+### 2027-01-01 (10): one foot always carries him (branch `claude/feet-on-the-ground`, from `claude/next-version` at 469578f, one commit that can be joined alone; not joined, no APK)
+- A new list of every movement (stage 2 of the plan, `tests/sweep`, its own branch) showed a fault that came with stage 1: no foot on the ground for more than 0.34 s in 10 to 12 of 100 situations, 1 before stage 1. Mostly hard turns, above all at a sprint with the ball, passes played at a sprint, a ball taken while he turns. His feet no longer scraped the ground, they passed over it, and when both were on their way at once nothing carried him: he floated 4 cm up for up to 0.7 s.
+- `OneFootDown` (`scripts/gameplay/one_foot_down.gd`): after 0.22 s without a foot on the ground the nearest one comes down under him, stays where it lands and carries him until the other one is down or his body has passed it. `FootWeight` takes it there as fast as a foot goes, and it turns flat, and back into its movement, as fast as a foot turns (900 degrees a second).
+- Measured in five whole matches (1,679 s of men on their feet), before / now, for each minute of a man: 4.3 / 1.5 times over 0.34 s without a foot on the ground; jolts of a foot 22.1 / 21.1; a foot on the ground goes as fast as before (0.44 / 0.45 m/s, falls and tackles of the others in it).
+- Measured on three men, 1,002 situations (man_0 with the right foot; man_1 and man_2 with the left one), before / now, of 100: floats 11.5 / 5.6, longest 0.70 / 0.62 s (a weave at a sprint); slides 20.3 / 20.5; a foot that jolts 25.6 / 25.2; soles in the ground 2.0 / 2.0; hips, hands, head, leaning: the same. What is left: passes at a sprint (two flights with a landing of 3 cm between them: nobody sees it), and the kicks that leave the ground by themselves.
+- Cost: about 0.1 ms more a picture on the test computer (4.4 to 4.6 ms; the difference between two runs is as big). Nothing is worked out while a foot is on the ground.
+- Tried and not kept: calling down a foot that only hovers, sooner (0.1 s): more jolts (32 of 100) and slides (30) for 5 floats of 1,000 less; a foot that is down already and is not lifted by `FootSkims`: slides 29 of 100. The foot turned flat in one picture: a third more jolts in matches, and the list of movements did not show it: whole matches are measured too.
+- `feet_test` watches it: 100 hard turns, 0.48 / 0.33 s at most without a foot on the ground.
+- Look only: the movement of the match, the ball and the speeds are untouched.
+
 ### 2027-01-01 (9): stage 2 of the action plan, the tools to see and measure (branch `claude/stage-2-tools`)
 - The user, 16:29, asked whether I should go on with the other stages one by one: "Yes, go on". Stage 2 is actions 14 to 19. Nothing of it is seen in a match: the same 64 situations give the same bones to the last digit before and after.
 - One test room for every movement, with marks: bones, feet (green or red), speed and balance point, the way of the ball, what he does and why. Slow speed exists there only. `docs/features/test-room.md`.
