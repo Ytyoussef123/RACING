@@ -19,6 +19,11 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
+### 2027-01-01 (6): the computer's men walk with the ball (branch `claude/walks-with-the-ball`, waits for the user's yes, no APK)
+- Point 6 of the six: with nobody near him the computer's man walks with the ball and looks, then he runs or plays it. Under 3.5 m/s: 64 % of the time in his videos, 52 % before, 66 % now. `docs/features/ai.md`.
+- The six points are six branches, each one commit on top of the one before, so that he can take one and leave another: body-with-ball, body-duels, turns-without-ball, first-time-pass, match-up-waits, walks-with-the-ball. All six together, 24 simulated matches of 90 s on Normal, before / now: goals 25 to 7 / 25 to 6, shots 86 to 17 / 82 to 21, balls won 55 and 55 / 65 and 66, fouls 40 / 43. Six films (video, before, after) in the project's files, not in the repository: the pictures of eFootball are not ours.
+- None of it has been on a phone.
+
 ### 2027-01-01 (5): MATCH-UP waits (branch `claude/match-up-waits`, waits for the user's yes, no APK)
 - Point 5 of the six: MATCH-UP stops three meters away, watches for 0.7 s, then comes nearer, as in his videos; before, he ran right up to the man. It changes the play of the person's defender. `docs/features/defending.md`.
 

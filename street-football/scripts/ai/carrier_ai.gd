@@ -17,7 +17,7 @@ static func intent_for(player: Player, delta: float, ctx: MatchContext) -> Playe
 		var decided := _decide(player, ctx)
 		if decided != null:
 			return decided
-	return _dribble_intent(player, ctx)
+	return _dribble_intent(player, delta, ctx)
 
 
 static func _decide(player: Player, ctx: MatchContext) -> PlayerIntent:
@@ -149,7 +149,7 @@ static func _continue_shot(player: Player, delta: float) -> PlayerIntent:
 	return intent
 
 
-static func _dribble_intent(player: Player, ctx: MatchContext) -> PlayerIntent:
+static func _dribble_intent(player: Player, delta: float, ctx: MatchContext) -> PlayerIntent:
 	var team := player.team
 	var court := ctx.court
 	var goal := Vector3(team.target_goal_x(court), 0.0, 0.0)
@@ -179,6 +179,7 @@ static func _dribble_intent(player: Player, ctx: MatchContext) -> PlayerIntent:
 	var intent := PlayerIntent.new()
 	intent.move = dir
 	intent.sprint = space > Steering.num("dribble_sprint_space", 4.0) and not (team.brain != null and team.brain.plays.waits(player))
+	CarrierPace.apply(player, intent, space, delta, ctx)
 	return intent
 
 

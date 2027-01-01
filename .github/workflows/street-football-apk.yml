@@ -155,6 +155,16 @@ jobs:
             exit 1
           fi
 
+      - name: Computer's pace with the ball tests (headless)
+        run: |
+          godot --headless --path "$PROJECT_DIR" res://tests/carrier_pace_test.tscn --quit-after 6000 2>&1 | tee carrier_pace.log
+          grep -E "TEST (PASS|FAIL)" carrier_pace.log || true
+          if ! grep -q "CARRIER PACE TESTS DONE: 0 failure" carrier_pace.log; then
+            echo "::error::Computer's pace with the ball tests failed or did not finish (see above)."
+            awk '/SCRIPT ERROR|ERROR:/ && !seen[$0]++' carrier_pace.log | head -30
+            exit 1
+          fi
+
       - name: Warm-up tests (headless)
         run: |
           godot --headless --path "$PROJECT_DIR" res://tests/warm_up_test.tscn --quit-after 6000 2>&1 | tee warm_up.log

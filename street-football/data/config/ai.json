@@ -436,6 +436,8 @@
 	"contain_face_distance": 5.0,
 	"contain_near": 1.0,
 	"contain_go_seconds": 0.9,
+	"_pace": "The computer's man with the ball walks with it (calm, player.json dribble_calm_speed) for pace_least to pace_most seconds, pace_walk_chance of the times with nobody in front of him within pace_quiet m, pace_walk_near of them with somebody at pace_near, and the first pace_first_seconds after he has been given it; not with a man coming within pace_heels m from behind, pace_goal_distance m from the goal, or with pace_break_men opponents or fewer in front of him and pace_break_space m free.",
+	"pace_walk_chance": 0.4, "pace_walk_near": 0.03, "pace_near": 3.5, "pace_quiet": 7.0, "pace_first_seconds": 0.2, "pace_least": 0.7, "pace_most": 1.6, "pace_heels": 2.0, "pace_goal_distance": 13.0, "pace_break_men": 1, "pace_break_space": 6.0,
 	"_hold_first": "Going in, one time in hold_first_chance he comes with his body first (HoldOff, player.json hold_*): from hold_go_distance (m) on he goes up against the man and leans on him, no foot goes in before one of them gives way. At the back of a man slower than hold_back_speed (hold_back_dot: behind him) he always does, and his clock runs hold_back_hurry times as fast.",
 	"hold_first_chance": 0.6, "hold_go_distance": 1.9, "hold_back_hurry": 3.0, "hold_back_speed": 2.6, "hold_back_dot": -0.4,
 	"contain_loose_ball": 1.2,
