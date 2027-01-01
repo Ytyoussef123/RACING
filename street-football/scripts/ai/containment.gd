@@ -16,19 +16,27 @@ static func intent_for(player: Player, carrier: Player, delta: float, ctx: Match
 		s.contain_man = carrier
 		s.contain_left = _wait(player, ctx)
 		s.contain_go = 0.0
+		s.going_in = false
 	if s.contain_go > 0.0:
 		s.contain_go -= delta
 		return null
-	if _must_go(player, carrier, ctx):
-		return null
 	var run := Steering.flat(carrier.motion.velocity)
+	var at_his_back := _at_his_back(player, carrier, run)
+	if _must_go(player, carrier, ctx):
+		if not s.going_in:
+			s.going_in = true
+			s.body_first = at_his_back or ctx.rng.randf() < _n("hold_first_chance", 0.6)
+		return null
+	s.going_in = false
 	var to_goal := _to_goal(player, carrier.position, ctx)
 	var room := _room(player, carrier, to_goal, run)
 	if player.flat_distance_to(carrier.position) < room + _n("contain_near", 1.0):
-		s.contain_left -= delta
+		# At the back of a man who goes slowly he comes up against him sooner, with his body.
+		s.contain_left -= delta * (_n("hold_back_hurry", 3.0) if at_his_back else 1.0)
 		if s.contain_left <= 0.0:
 			s.contain_left = _wait(player, ctx)
 			s.contain_go = _n("contain_go_seconds", 0.9)
+			s.body_first = at_his_back or ctx.rng.randf() < _n("hold_first_chance", 0.6)
 			return null
 	var intent := _keep_off(player, carrier, carrier.position + run * _n("contain_lead_seconds", 0.25), to_goal, room, ctx)
 	if player.flat_distance_to(carrier.position) < room and run.dot(to_goal) > _n("contain_turn_speed", 3.2):
@@ -96,6 +104,11 @@ static func _room(player: Player, carrier: Player, to_goal: Vector3, run: Vector
 	if carrier.motion.facing.dot(to_goal) < _n("contain_back_dot", -0.2):
 		return room * _n("contain_back_mult", 0.75)
 	return room + maxf(0.0, run.dot(to_goal)) * _n("contain_run_seconds", 0.3)
+
+
+static func _at_his_back(player: Player, carrier: Player, run: Vector3) -> bool:
+	return run.length() < _n("hold_back_speed", 2.6) \
+		and Steering.flat(player.position - carrier.position).normalized().dot(carrier.motion.facing) < _n("hold_back_dot", -0.4)
 
 
 static func _to_goal(player: Player, from: Vector3, ctx: MatchContext) -> Vector3:

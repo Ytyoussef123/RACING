@@ -109,11 +109,19 @@ var brace: float = 0.0
 var brace_side: float = 1.0
 ## How much of the coded arms of a kick (KickShape) is shown.
 var open: float = 0.0
+## How much each arm is opened for his balance with the ball (left, right; BallStance).
+var balance: Array[float] = [0.0, 0.0]
 ## The foot that swings at the ball (+1 right, -1 left), 0: none.
 var kicking: float = 0.0
 ## How much of the coded arms after a goal (PlayerAnimator._open_arms) is shown.
 var cheer: float = 0.0
 var _guard_phase: float = 0.0
+## keep_trunk: of the last two pictures, and which pictures they are.
+var _kept_hips: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
+var _kept_neck: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
+var _kept_when: Array[int] = [-100, -100]
+## The number of the picture, where somebody works them out by hand (tests); -1: the engine's.
+static var by_hand: int = -1
 
 ## How much of the action's recorded movement is played (0..1).
 var action_weight: float = 1.0
@@ -279,6 +287,42 @@ func shoulder_toward(from: Vector3) -> Vector3:
 	var left := _skeleton.global_transform * _skeleton.get_bone_global_pose(_bones["LeftArm"]).origin
 	var right := _skeleton.global_transform * _skeleton.get_bone_global_pose(_bones["RightArm"]).origin
 	return left if left.distance_to(from) < right.distance_to(from) else right
+
+
+## His hips and his neck, from `place` (where he is drawn), for an opponent who leans on him. He keeps them at the end of each picture
+## he is worked out; the others read those of the picture before. So nobody looks at bones that somebody else is moving on another
+## core, and it does not matter who is worked out first (BodyCrew).
+func keep_trunk(place: Vector3) -> void:
+	var now := _picture()
+	var i := 0 if _kept_when[0] <= _kept_when[1] else 1
+	if now == _kept_when[1 - i]:
+		i = 1 - i
+	_kept_when[i] = now
+	_kept_hips[i] = _skeleton.global_transform * _skeleton.get_bone_global_pose(_bones["Hips"]).origin - place
+	_kept_neck[i] = _skeleton.global_transform * _skeleton.get_bone_global_pose(_bones["Neck"]).origin - place
+
+
+## Which of the two that he keeps is from the last picture before this one, -1: none.
+func _kept() -> int:
+	var now := _picture()
+	var i := 0 if _kept_when[0] > _kept_when[1] else 1
+	if _kept_when[i] >= now:
+		i = 1 - i
+	return i if _kept_when[i] >= now - 10 and _kept_when[i] < now else -1
+
+
+static func _picture() -> int:
+	return by_hand if by_hand >= 0 else Engine.get_process_frames()
+
+
+## Where his skin is `high` (m, for a man of 1.75 who stands) on the side of `from`: on the line from his hips to his neck, `deep` from
+## it. `place`: where he is drawn now.
+func body_toward(from: Vector3, high: float, deep: float, place: Vector3) -> Vector3:
+	var i := _kept()
+	# The share of his trunk at that height as he stands: bent or low, it goes with him.
+	var share := clampf((high - 0.98) / 0.5, 0.0, 1.0)
+	var at := place + (_kept_hips[i].lerp(_kept_neck[i], share) if i >= 0 else Vector3.UP * high * shape.size)
+	return at + Vector3(from.x - at.x, 0.0, from.z - at.z).limit_length(deep * shape.size)
 
 
 ## The middle of a ball that lies on the palm of his right (+1) or left (-1) hand (world): on it, not in it.
@@ -591,7 +635,7 @@ func apply(delta: float, p: RigPose, action: String, time: float, duration: floa
 		return
 	# Running with nothing else going on, the recorded cycle covers the coded pose: it is not worked out.
 	var covered := action.is_empty() and ready <= 0.0 and windup_amount <= 0.01 and _run >= 1.0 and _side_steps < 0.99 and not keeper \
-		and brace <= 0.01 and cheer <= 0.01 and open <= 0.0 and _tick > 1
+		and brace <= 0.01 and cheer <= 0.01 and open <= 0.0 and balance[0] <= 0.0 and balance[1] <= 0.0 and _tick > 1
 	if covered:
 		_hips_at = _coded_hips(p)
 	else:
@@ -715,6 +759,11 @@ func apply(delta: float, p: RigPose, action: String, time: float, duration: floa
 	if cheer > 0.01:
 		for part: String in ["LeftArm", "LeftForeArm", "RightArm", "RightForeArm"]:
 			_locals[int(_bones[part])] = _locals[int(_bones[part])].slerp(coded[int(_bones[part])], cheer)
+	for i in range(2):
+		if balance[i] > 0.0:
+			for part: String in ["Arm", "ForeArm"]:
+				var bone := int(_bones[("Left" if i == 0 else "Right") + part])
+				_locals[bone] = _locals[bone].slerp(coded[bone], balance[i])
 	if open > 0.0:
 		for part: String in ["LeftArm", "LeftForeArm", "RightArm", "RightForeArm"]:
 			_locals[int(_bones[part])] = _locals[int(_bones[part])].slerp(coded[int(_bones[part])], open)

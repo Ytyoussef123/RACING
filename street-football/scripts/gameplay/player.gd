@@ -78,6 +78,7 @@ var _get_up: GetUp = GetUp.new()
 ## An opponent leans on him: seconds since (counting down), and where he is.
 var _contact_left: float = 0.0
 var _contact_way: Vector3 = Vector3.ZERO
+var _contact_with: Player = null
 ## Led by GoalCelebration: he goes at this speed whatever his intent, his movement does the rest.
 var led: bool = false
 ## The way he faces at the end of the step he is led (ZERO: as before).
@@ -197,6 +198,8 @@ func update_look(delta: float, part: float = 1.0) -> void:
 	_animator.team = team
 	_animator.rival = _contact_way if _contact_left > 0.0 and down_time <= 0.0 else Vector3.ZERO
 	_animator.duel = footing.lean if down_time <= 0.0 else 0.0
+	_animator.rival_man = _contact_with if _animator.rival != Vector3.ZERO and is_instance_valid(_contact_with) else null
+	_animator.holds = footing.lean if is_instance_valid(footing.held_by) and down_time <= 0.0 else 0.0
 	_animator.hurt = injury_left > 0.0 and down_time <= 0.0
 	_animator.beat = float(number + (team.index * 7 if team != null else 0))
 	if ball_is:
@@ -244,6 +247,8 @@ func update_look(delta: float, part: float = 1.0) -> void:
 	if ball_in_hands or _grip.active():
 		_grip.finish(self, delta, ball.shown(part) + Vector3.UP * (_animator.model.ball_round - ball.radius) if ball_is and ball_in_hands and _animator.model != null else Vector3.INF)
 	_held_ball = ball_in_hands
+	if _contact_left > 0.0 and _animator.model != null:
+		_animator.model.keep_trunk(shown_position(part))
 
 
 ## PASS is held and he stands: he waits for one of the user's own passes (SidePass), on the foot that will play it. Once he
@@ -322,6 +327,11 @@ func animate_kick(action: String, reach: float, lead: float = 0.0, way: Vector3 
 	_animator.use_clip(movement)
 	if movement == SidePass.CLIP:
 		_animator.started_lead = SidePass.joins(lead)
+
+
+## The kick just started meets a ball that only comes now (FirstTouch), not the one at his feet.
+func plays_first_time() -> void:
+	_animator.first_time = true
 
 
 ## The kick just started is the long pass of an expert: a full swing (KickShape).
@@ -653,6 +663,7 @@ func move(delta: float, court: CourtData, dribbling: bool) -> void:
 	motion.soft_braking = RunOn.braking(self, dribbling)
 	motion.calm_to = RunOn.calm_pace(self) if dribbling and intent.calm else 0.0
 	motion.at_once = handling.has_queued_kick() or handling.is_charging or not handling.held_kick.kind.is_empty()
+	motion.keeps = is_keeper
 	motion.spot.good_side = 1.0 if preferred_foot == "left" else -1.0
 	motion.step(delta, dir, sprint, dribbling, walk, knock_on, face)
 	position += motion.velocity * delta
@@ -725,6 +736,14 @@ func shoulder_toward(from: Vector3) -> Vector3:
 	return _animator.model.shoulder_toward(from)
 
 
+## Where his skin is at this height (m, for a man of 1.75), on the side of `from` (world): for the hand of an opponent who leans on him.
+func body_toward(from: Vector3, high: float, deep: float) -> Vector3:
+	var place := shown_position(Engine.get_physics_interpolation_fraction())
+	if _animator.model == null:
+		return place + Vector3.UP * high + Steering.flat(from - place).limit_length(deep)
+	return _animator.model.body_toward(from, high, deep, place)
+
+
 ## He looks at this point (world) instead of the ball, until reset_to.
 func watch(point: Vector3) -> void:
 	_watched = point
@@ -780,7 +799,9 @@ func _go_down(movement: String, side: float, longer: float) -> void:
 
 
 ## An opponent's body is against his, on the side of `way` (PlayerCollisions).
-func touch_body(way: Vector3) -> void:
+func touch_body(way: Vector3, who: Player = null) -> void:
+	if who != null or _contact_left <= 0.0:
+		_contact_with = who
 	_contact_left = float(Config.get_value("player", "contact_arm_seconds", 0.35))
 	_contact_way = way
 

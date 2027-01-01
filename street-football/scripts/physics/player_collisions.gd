@@ -52,8 +52,8 @@ static func resolve(ctx: MatchContext) -> void:
 static func _lean(a: Player, b: Player, n: Vector2, share: float, press: float) -> void:
 	var way := Vector3(n.x, 0.0, n.y)
 	if press > _n("contact_arm_press", 0.3):
-		a.touch_body(way)
-		b.touch_body(-way)
+		a.touch_body(way, b)
+		b.touch_body(-way, a)
 	if a.slide_time > 0.0 or b.slide_time > 0.0:
 		return
 	var closing := (a.motion.velocity - b.motion.velocity).dot(way)

@@ -22,6 +22,17 @@ var tackle_timer: float = 0.0
 var contain_man: Player = null
 var contain_left: float = 0.0
 var contain_go: float = 0.0
+## He goes in with his body first (HoldOff), not with his foot.
+var body_first: bool = false
+## It is the moment to go in, and how has been decided (Containment).
+var going_in: bool = false
+## With the ball: he walks with it now, for how long he has decided that, and how long he had had it then (CarrierPace).
+var pace_walks: bool = true
+var pace_left: float = 0.0
+var pace_had: float = 0.0
+## The person holds MATCH-UP: the man he waits for, and for how long he has stood in front of him (MatchUpAssist).
+var match_up_man: Player = null
+var match_up_stood: float = 0.0
 ## Seconds before he sees what just changed (a pass, the ball won): each one at his own moment.
 var react_left: float = 0.0
 var attack_role: AttackRole = AttackRole.NONE
@@ -78,6 +89,10 @@ func reset() -> void:
 	tackle_timer = 0.0
 	contain_man = null
 	contain_go = 0.0
+	pace_left = 0.0
+	pace_had = 0.0
+	match_up_man = null
+	match_up_stood = 0.0
 	react_left = 0.0
 	attack_role = AttackRole.NONE
 	run_left = 0.0

@@ -5,6 +5,7 @@ extends RefCounted
 ## both lose their footing (Footing), the weaker one and the one with the ball sooner: he staggers, then
 ## may fall, and the ball is loose. No foul: it is a fair duel, from the side.
 ## A player who kicks at speed with an opponent on him may fall after his kick.
+## At a walk or standing it is HoldOff.
 ## `beside` is where a defender runs to get there. Numbers: data/config/player.json (duel_*, footing_*).
 
 var _kick_seen: int = -1
@@ -18,6 +19,10 @@ func update(ctx: MatchContext, delta: float) -> void:
 		for b in ctx.teams[1].players:
 			if side_by_side(a, b, ctx):
 				_lean(a, b, ctx, delta)
+			elif HoldOff.against(a, b, ctx):
+				HoldOff.lean(a, b, ctx, delta)
+			elif HoldOff.against(b, a, ctx):
+				HoldOff.lean(b, a, ctx, delta)
 	_watch_kicks(ctx)
 	for p in ctx.all_players:
 		if p.footing.fall_in >= 0.0:
@@ -56,8 +61,8 @@ func _lean(a: Player, b: Player, ctx: MatchContext, delta: float) -> void:
 	# Straight across their run: nobody is pushed forward or held back.
 	var run := (Steering.flat(a.motion.velocity) + Steering.flat(b.motion.velocity)).normalized()
 	var across := (to - run * to.dot(run)).normalized()
-	a.touch_body(across)
-	b.touch_body(-across)
+	a.touch_body(across, b)
+	b.touch_body(-across, a)
 	var edge := clampf((ShoulderCharge.duel_power(a) - ShoulderCharge.duel_power(b)) * _n("duel_strength_factor", 0.01), -0.4, 0.4)
 	var touching := gap < a.radius + b.radius + _n("duel_touch", 0.26)
 	for one: Array in [[a, b, across, edge], [b, a, -across, -edge]]:

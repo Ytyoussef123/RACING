@@ -12,6 +12,8 @@ extends RefCounted
 ## Radians: + forward, and + to his left.
 var lean_forward: float = 0.0
 var lean_side: float = 0.0
+## How much his head stays upright when he leans to a side (0..1; BallStance).
+var head_level: float = 0.0
 ## His shoulders are turned this much further than his hips (radians, + to his left): he turns on the spot.
 var shoulders_ahead: float = 0.0
 ## How much he turns on the spot (0..1): the foot he turns on stays, its heel comes round.
@@ -104,6 +106,8 @@ var kick_swings: bool = false
 var rejoins: bool = false
 ## Hips lowered by this much (m).
 var crouch: float = 0.0
+## The same in his balance with the ball (BallStance): also for the moment when both his feet are in the air.
+var sink: float = 0.0
 ## How much higher the hips are than in the recording (skeleton units): he bends his knees less, his feet stay.
 var rise: float = 0.0
 ## His hips go down for a foot that is out of reach. Not when he lies with a leg stretched along the ground.
@@ -123,6 +127,10 @@ var hands_gap: float = -1.0
 var touch_side: float = 1.0
 var touch_goal: Vector3 = Vector3.ZERO
 var touch_weight: float = 0.0
+## Where the elbow of that arm goes (world): ZERO, it stays on the side where the movement has it.
+var touch_elbow: Vector3 = Vector3.ZERO
+## Down along the body it lies on (world).
+var touch_down: Vector3 = Vector3.DOWN
 ## Where the head is turned (HeadLook): radians to his left, down, and how much it is held there.
 var look_yaw: float = 0.0
 var look_pitch: float = 0.0
@@ -223,7 +231,7 @@ func place(delta: float, locals: Array[Quaternion], hips_at: Vector3) -> void:
 	var lean := Basis.from_euler(Vector3(lean_forward - lean_back, 0.0, -lean_side))
 	var hips_basis := lean * Basis(Vector3.UP, -travel * _travel_hips_share) * hips_turn
 	var hips_pos := hips_at + lean * Vector3(0.0, hips_at.y, 0.0) - Vector3(0.0, hips_at.y, 0.0)
-	hips_pos.y += rise - (_hips_drop + crouch * support.grounded) / unit
+	hips_pos.y += rise - (_hips_drop + maxf(crouch * support.grounded, sink)) / unit
 	hips_pos += to_skeleton.basis * (shift + make_room)
 	if posture != null:
 		posture.begin(hips_basis)
@@ -473,6 +481,9 @@ func _place_trunk(locals: Array[Quaternion], hips_turn: Basis, hips_basis: Basis
 			# Half the turn between hips and chest here, the rest above.
 			wanted = Basis(parent.get_rotation_quaternion().slerp(wanted.get_rotation_quaternion(), 0.5)) \
 				if absf(travel) > 0.05 else wanted
+		if head_level > 0.0 and k >= _trunk.size() - 2:
+			# His eyes stay level: the neck gives back half of it, the head the rest.
+			wanted = Basis(Vector3.BACK, lean_side * head_level * (1.0 if is_head else 0.5)) * wanted
 		if k == _trunk.size() - 3:
 			# The shoulders come along a little, more when he looks over one of them.
 			wanted = Basis(Vector3.UP, look_yaw * look_hold * lerpf(_look_chest_share, _look_chest_share_far, smoothstep(0.7, 1.4, absf(look_yaw)))) * wanted
@@ -520,12 +531,25 @@ func _place_hands(locals: Array[Quaternion], chest: Basis, chest_at: Vector3, to
 			var comes := place - at
 			place -= comes.normalized() * _reach_hands_palm * per_meter
 		var goal := wrist.lerp(place, hands_weight)
+		var bend := Vector3.ZERO
 		if touch_weight > 0.001 and (touch_side < 0.0) == (i == 0):
 			goal = wrist.lerp(to_skeleton * touch_goal, touch_weight)
-		var turns := LimbSolver.solve(at, elbow, wrist, goal, 0.98)
+			bend = to_skeleton.basis * touch_elbow * touch_weight
+			if touch_elbow != Vector3.ZERO:
+				goal = _lower_on_him(at, goal, (to_skeleton.basis * touch_down).normalized(), _touch_folds * per_meter)
+		var turns := LimbSolver.solve(at, elbow, wrist, goal, 0.98, bend)
 		upper = (turns[0] as Basis) * upper
 		_pose(arm[0], base, upper)
 		_pose(arm[1], upper, (turns[1] as Basis) * fore)
+
+
+## His shoulder is right at the place for his hand: the arm cannot fold that much, the hand would go through. It goes lower down.
+static func _lower_on_him(shoulder: Vector3, goal: Vector3, down: Vector3, least: float) -> Vector3:
+	var to := goal - shoulder
+	if to.length() >= least:
+		return goal
+	var along := to.dot(down)
+	return goal + down * (sqrt(along * along + least * least - to.length_squared()) - along)
 
 
 ## Where the ankle must be for the foot to touch the ball from behind.
@@ -610,4 +634,5 @@ var _stance_wait_height: float = _n("stance_wait_height", 0.1)
 var _support_ball_air: float = _n("support_ball_air", 0.13)
 var _support_ball_height: float = _n("support_ball_height", 0.09)
 var _support_reach: float = _n("support_reach", 0.4)
+var _touch_folds: float = _n("touch_folds", 0.34)
 var _travel_hips_share: float = _n("travel_hips_share", 0.6)

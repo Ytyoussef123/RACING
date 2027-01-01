@@ -141,6 +141,20 @@ static func _chase(player: Player, delta: float, ctx: MatchContext) -> PlayerInt
 		intent.sprint = Steering.flat(carrier.motion.velocity).length() > float(Config.get_value("player", "duel_sprint_speed", 4.7))
 	var state := player.ai
 	state.tackle_timer -= delta
+	if player.footing.free_of == carrier and player.footing.free_left > 0.0:
+		# He has just lost such a duel: he gets his feet under him again first.
+		state.tackle_timer = maxf(state.tackle_timer, 0.1)
+		state.body_first = false
+	var gap := from_him.length()
+	if player.footing.held_by == carrier or kept == null and state.body_first and gap < Steering.num("hold_go_distance", 1.9) and player.footing.free_of != carrier:
+		# Body against body: he comes up against him, stays on him step for step and leans. No foot goes in before one of them gives way (HoldOff).
+		var run := Steering.flat(carrier.motion.velocity) - from_him.normalized() * (gap - player.radius - carrier.radius) * 3.5
+		intent = PlayerIntent.new()
+		intent.move = (run / maxf(0.5, player.motion.top_speed(false))).limit_length(1.0)
+		intent.face = -from_him
+		if player.footing.held_by == carrier:
+			state.contain_go = maxf(state.contain_go, 0.3)
+		return intent
 	var reach := float(Config.get_value("player", "tackle_reach", 1.3)) * Steering.num("tackle_reach_factor", 0.9)
 	if player.flat_distance_to(ctx.ball.position) <= reach and state.tackle_timer <= 0.0 \
 			and carrier.handling.time_on_ball >= player.team.tuning.steal_wait:

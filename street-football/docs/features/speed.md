@@ -86,6 +86,7 @@ Last change: 2026-12-30, what the goal replay costs (branch `claude/goal-replay`
 - What is on the screen during a match and changes rarely goes through `DrawnOnce`: every line, disc and letter drawn directly is an order for the phone at every picture.
 - While the bodies are worked out, `x == null` or `x != null` on something that is null for a long time (the ball in a warm-up, the man he passes to) is not safe on several cores: the engine works that question out again each time, in a place they all share. Ask `is_instance_valid(x)`.
 - A body, while it is worked out, writes only what is his: no static table filled on the way (fill it in `BodyCrew._fill_tables`), no other man changed. If two depend on each other in a picture, `BodyCrew.takes(..., in_turn)`. `body_helpers` 0 puts everything back on one core.
+- A body never reads the bones of another man while the bodies are worked out (2027-01-01): in a duel one leans on the other, and what he read depended on which core was first (hips that jumped). `ModelBody.keep_trunk` keeps the hips and the neck of the picture before, `Player.body_toward` answers with those.
 - In the scripts of the bodies, `_n("key", x)` in a method is turned into a member by `tools/speed/numbers_once.py`. After a merge that brings new ones: run it again on the scripts that carry its mark.
 
 ## How to check after a change

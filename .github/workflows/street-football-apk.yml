@@ -115,6 +115,56 @@ jobs:
             exit 1
           fi
 
+      - name: Body with the ball tests (headless)
+        run: |
+          godot --headless --path "$PROJECT_DIR" res://tests/ball_stance_test.tscn --quit-after 3000 2>&1 | tee ball_stance.log
+          grep -E "TEST (PASS|FAIL)" ball_stance.log || true
+          if ! grep -q "BALL STANCE TESTS DONE: 0 failure" ball_stance.log; then
+            echo "::error::Body with the ball tests failed or did not finish (see above)."
+            awk '/SCRIPT ERROR|ERROR:/ && !seen[$0]++' ball_stance.log | head -30
+            exit 1
+          fi
+
+      - name: Body against body tests (headless)
+        run: |
+          godot --headless --path "$PROJECT_DIR" res://tests/hold_off_test.tscn --quit-after 6000 2>&1 | tee hold_off.log
+          grep -E "TEST (PASS|FAIL)" hold_off.log || true
+          if ! grep -q "HOLD OFF TESTS DONE: 0 failure" hold_off.log; then
+            echo "::error::Body against body tests failed or did not finish (see above)."
+            awk '/SCRIPT ERROR|ERROR:/ && !seen[$0]++' hold_off.log | head -30
+            exit 1
+          fi
+
+      - name: First-time pass tests (headless)
+        run: |
+          godot --headless --path "$PROJECT_DIR" res://tests/first_time_test.tscn --quit-after 6000 2>&1 | tee first_time.log
+          grep -E "TEST (PASS|FAIL)" first_time.log || true
+          if ! grep -q "FIRST TIME TESTS DONE: 0 failure" first_time.log; then
+            echo "::error::First-time pass tests failed or did not finish (see above)."
+            awk '/SCRIPT ERROR|ERROR:/ && !seen[$0]++' first_time.log | head -30
+            exit 1
+          fi
+
+      - name: Match-up button tests (headless)
+        run: |
+          godot --headless --path "$PROJECT_DIR" res://tests/match_up_test.tscn --quit-after 6000 2>&1 | tee match_up.log
+          grep -E "TEST (PASS|FAIL)" match_up.log || true
+          if ! grep -q "MATCH UP TESTS DONE: 0 failure" match_up.log; then
+            echo "::error::Match-up button tests failed or did not finish (see above)."
+            awk '/SCRIPT ERROR|ERROR:/ && !seen[$0]++' match_up.log | head -30
+            exit 1
+          fi
+
+      - name: Computer's pace with the ball tests (headless)
+        run: |
+          godot --headless --path "$PROJECT_DIR" res://tests/carrier_pace_test.tscn --quit-after 6000 2>&1 | tee carrier_pace.log
+          grep -E "TEST (PASS|FAIL)" carrier_pace.log || true
+          if ! grep -q "CARRIER PACE TESTS DONE: 0 failure" carrier_pace.log; then
+            echo "::error::Computer's pace with the ball tests failed or did not finish (see above)."
+            awk '/SCRIPT ERROR|ERROR:/ && !seen[$0]++' carrier_pace.log | head -30
+            exit 1
+          fi
+
       - name: Warm-up tests (headless)
         run: |
           godot --headless --path "$PROJECT_DIR" res://tests/warm_up_test.tscn --quit-after 6000 2>&1 | tee warm_up.log
