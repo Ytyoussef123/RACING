@@ -145,6 +145,16 @@ jobs:
             exit 1
           fi
 
+      - name: Match-up button tests (headless)
+        run: |
+          godot --headless --path "$PROJECT_DIR" res://tests/match_up_test.tscn --quit-after 6000 2>&1 | tee match_up.log
+          grep -E "TEST (PASS|FAIL)" match_up.log || true
+          if ! grep -q "MATCH UP TESTS DONE: 0 failure" match_up.log; then
+            echo "::error::Match-up button tests failed or did not finish (see above)."
+            awk '/SCRIPT ERROR|ERROR:/ && !seen[$0]++' match_up.log | head -30
+            exit 1
+          fi
+
       - name: Warm-up tests (headless)
         run: |
           godot --headless --path "$PROJECT_DIR" res://tests/warm_up_test.tscn --quit-after 6000 2>&1 | tee warm_up.log

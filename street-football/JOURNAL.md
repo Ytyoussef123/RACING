@@ -19,6 +19,9 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
+### 2027-01-01 (5): MATCH-UP waits (branch `claude/match-up-waits`, waits for the user's yes, no APK)
+- Point 5 of the six: MATCH-UP stops three meters away, watches for 0.7 s, then comes nearer, as in his videos; before, he ran right up to the man. It changes the play of the person's defender. `docs/features/defending.md`.
+
 ### 2027-01-01 (4): a pass played first time (branch `claude/first-time-pass`, waits for the user's yes, no APK)
 - Point 4 of the six, a fault of ours: his body slipped up to 42 cm sideways in one picture as he played a ball first time. Now 13 at most, his leg reaches for the ball and his other foot is on the ground more often. Look only. `docs/features/passing-and-receiving.md`.
 

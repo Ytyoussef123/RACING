@@ -7,6 +7,8 @@ extends RefCounted
 
 static func apply(player: Player, intent: PlayerIntent, attacking: bool, delta: float,
 		ctx: MatchContext, human: HumanControl) -> PlayerIntent:
+	if attacking or not intent.match_up_held:
+		MatchUpAssist.let_go(player)
 	if attacking:
 		if player.is_keeper:
 			intent = _keeper_stick(player, intent, ctx, human)
@@ -21,7 +23,7 @@ static func apply(player: Player, intent: PlayerIntent, attacking: bool, delta: 
 			return PressAssist.pull(player, intent, ctx)
 		return PressAssist.apply(player, intent, delta, ctx)
 	if intent.match_up_held:
-		return MatchUpAssist.apply(player, intent, ctx)
+		return MatchUpAssist.apply(player, intent, ctx, delta)
 	return intent
 
 

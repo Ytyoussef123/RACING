@@ -7,7 +7,7 @@ extends "res://tests/speed_lab.gd"
 
 ## Long enough for a goal and new men on the pitch. Another match: seeds=5 (looked for when this one has none any more).
 const SECONDS := 20.0
-const SEED := 23
+const SEED := 12
 ## On the pitch at the start: more bodies built than that are new men.
 const MEN := 10
 
