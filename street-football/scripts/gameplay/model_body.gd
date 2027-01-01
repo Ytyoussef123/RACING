@@ -307,6 +307,30 @@ func rejoin() -> void:
 		_shoulders.finish()
 
 
+## The bones that make his pose, the hips first (GoalTape). The others follow them (_bend_skin).
+func posed_bones() -> PackedInt32Array:
+	return PackedInt32Array(_blender.active)
+
+
+## Writes his pose as it is drawn: the turns of these bones into `turns`, from place `from` on. Returns where his hips are.
+func write_pose(bones: PackedInt32Array, turns: Array[Quaternion], from: int) -> Vector3:
+	for bone in bones:
+		turns[from] = _skeleton.get_bone_pose_rotation(bone)
+		from += 1
+	return _skeleton.get_bone_pose_position(int(_bones["Hips"]))
+
+
+## Shows a pose written before: `share` of the way from the one at place `a` of `turns` to the one at `b`. His clothes follow it,
+## at `speed` (m/s, world).
+func show_pose(delta: float, speed: Vector3, bones: PackedInt32Array, hips: Vector3, turns: Array[Quaternion], a: int, b: int, share: float) -> void:
+	_skeleton.set_bone_pose_position(int(_bones["Hips"]), hips)
+	for i in range(bones.size()):
+		_skeleton.set_bone_pose_rotation(bones[i], turns[a + i].slerp(turns[b + i], share))
+	_bend_skin()
+	if dress != null:
+		dress.blow(delta, speed, way())
+
+
 ## How high the bottom of his neck is (world), as he was last drawn.
 func neck_height() -> float:
 	return (_skeleton.global_transform * _skeleton.get_bone_global_pose(_bones["Neck"])).origin.y
@@ -341,6 +365,10 @@ func way() -> Basis:
 ## Turns the body by `yaw` from where the player faces (a kick to the side).
 func turn(yaw: float) -> void:
 	_model.rotation.y = yaw
+
+
+func turned() -> float:
+	return _model.rotation.y
 
 
 func length_of(action: String) -> float:
@@ -771,6 +799,11 @@ func _place_limbs(delta: float) -> void:
 		_around.finish(delta, limbs.hands_weight, hands_under)
 	if _hands != null:
 		_hands.finish(delta, limbs.hands_weight)
+	_bend_skin()
+
+
+## The bones that carry only the skin, from those of the movements.
+func _bend_skin() -> void:
 	if _joints != null:
 		_joints.finish()
 	if _five != null:

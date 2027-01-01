@@ -20,6 +20,8 @@ var test_match_seconds: float = 0.0
 var test_seed: int = 0
 ## Tests only: a test match begins with the warm-up too (WarmUp).
 var test_warm_up: bool = false
+## Tests only: a test match shows its goals again too (GoalReplay).
+var test_replay: bool = false
 
 
 ## The court of the next match: the one chosen since the game was opened, else the one chosen the last time (Settings.court).

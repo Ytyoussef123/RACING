@@ -31,6 +31,7 @@ feature, so the last change to one feature is found in one place.
 | Team movement (jobs off the ball, support, runs in behind, give-and-go, cover, marking, spacing) | [team-movement.md](team-movement.md) |
 | Player stats, ratings, positions, players and crews | [player-stats.md](player-stats.md) |
 | Match flow: kick-off, goals, restarts, clock, results, formations | [match-flow.md](match-flow.md) |
+| Goal replay (each goal shown again after its celebration) | [goal-replay.md](goal-replay.md) |
 | Player body and animation | [player-body-and-animation.md](player-body-and-animation.md) |
 | Player clothes (cloth, folds, hanging, trims) | [player-clothes.md](player-clothes.md) |
 | MotionForge pipeline (one GLB of movements from the user's animation app, naming contract) | [motionforge-pipeline.md](motionforge-pipeline.md) |

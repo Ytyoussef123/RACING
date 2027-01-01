@@ -11,7 +11,7 @@ camera and the return to the kick-off. Most of our problems were around the move
 3. The camera is down beside him, close. Teammates run to him and **hold him**: the hug, or three men side by side (2026-12-28). The others clap or raise their arms, each differently.
 4. The opponents stay away and walk back.
 5. Arms come down, he gets up, they run back together.
-6. Kick-off: everybody stands normally. Goal to kick-off: 9 to 10.5 s, and a tap skips it.
+6. Kick-off: everybody stands normally. Goal to kick-off: 9 to 10.5 s, and a tap skips it. (Branch `claude/goal-replay`, waits for his yes: in place of 5, the goal is shown again, then the kick-off, [goal-replay.md](../features/goal-replay.md).)
 
 Royal and proud: straight body, calm heads.
 
@@ -77,6 +77,22 @@ Royal and proud: straight body, calm heads.
 | They hug through a wall, or nobody comes | The scorer stopped beside the wall | The side away from the wall is taken, and he stops 1.6 m from it (`way_wall`) |
 | A head fills the picture | An opponent or the keeper walked past the camera | They walk clear of its place, and the keepers cost points when it is chosen |
 | An old seed no longer scores the same goal | Any change of the gameplay changes the match | Look for a new seed for "after"; compare the scene, not the goal |
+
+## The goal shown again
+
+1. Find goals: `tests/replay_film.tscn` without a screen, with the `--resolution` of the film, one run a seed: it prints who scores, the frame of the goal and from where the replay is seen (`cost`: 0 nobody in the way, above 1 a crowd).
+2. Look at one picture of twenty of each replay, small, several goals on one sheet. Then the film.
+3. A new place for the camera: `view=5x8`, then `places_out`, `places_beside` in `replay.json`.
+
+| What was seen | Cause | Fix |
+|---|---|---|
+| From behind the goal nothing is seen (2026-12-30) | Our net is drawn with thick white strings | No place behind the goal |
+| The ball is in the net and he does not see it | The camera was beside the post, the wall hid the goal | The mouth of the goal must be seen (`edge_cost`) |
+| Empty sky and a bare wall behind them | Seen from the far side: nothing is built behind the near one | The far side costs 1 (`far_side_cost`) |
+| A back fills the picture for a moment | Only the average of the replay was judged | The worst moment counts by itself (`big_man`) |
+| The replay ends on an empty goal | After the shot it only looked at the ball | 0.45 s after the goal it comes back to the scorer (`back_to_him`), unless he is too far away to fit |
+| By night the ground mirrored another picture for one picture after a tap, and the ball was not there yet (2026-12-30) | The film, not the game: the tool drew with `force_draw()` before the end of the step, so everything placed in that step was one picture late | `tests/replay_film.gd` lets the engine draw (`frame_post_draw`) |
+| The ball is out of the picture in the first second | It was between the ball and the scorer, too far apart for any lens | It goes with the ball then (`_keep_the_ball`) |
 
 ## Check before showing
 

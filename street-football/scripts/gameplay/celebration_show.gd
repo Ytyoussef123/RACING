@@ -24,6 +24,7 @@ func _init(touch: TouchControls) -> void:
 
 func begin(party: GoalCelebration, camera: MatchCamera, court: CourtData, keep_off: Array[Control]) -> void:
 	_party = party
+	set_process(true)
 	camera.party = CelebrationCamera.new(party, court)
 	_hidden = _touch.visible
 	# A match played by itself (the tests) has no buttons.
@@ -32,6 +33,11 @@ func begin(party: GoalCelebration, camera: MatchCamera, court: CourtData, keep_o
 		_touch.hide()
 		_touch.set_process_input(false)
 		_tap.begin(float(Config.get_value("celebration", "skip_after", 0.8)), keep_off)
+
+
+## The goal is shown again (GoalReplay): the celebration is over, only the tap still goes to the kick-off.
+func rest() -> void:
+	set_process(false)
 
 
 func end() -> void:

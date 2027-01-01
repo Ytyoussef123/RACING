@@ -37,6 +37,17 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 - The APK 0.9.23 came out of GitHub too, at 00:11 (run 52853101113, 55 suites, same size, an `.apk` and not a `.bin`).
 - Next: his yes, then join; then offer 0.9.24 (code 33), because 0.9.23 on his phone has the fault. The APK only on his own words.
 
+### 2026-12-30 (7): each goal is shown again after its celebration (branch `claude/goal-replay`, from eaed2d5; NOT joined: waits for the user's yes to the film, no APK)
+- The user, 22:17: "Now I have the idea of the replay after the but ? What do you Think ?" Asked whether the shot should be in slow motion or all at real speed, 22:22: "For me, we can have the normal speed. The normal speed, I think."
+- When they let go of each other after the celebration the goal comes again, from the pass that made it to the ball in the net, seen from low down near the goal, then the kick-off. In place of their run back. A tap goes to the kick-off at any time, as before. Everything in `docs/features/goal-replay.md`.
+- Chosen by us, to tell him: 4.3 to 6.2 s long; both sides' goals; no own goals; 13.4 s from the goal to the kick-off on average (9 to 10.5 before); the sounds of the ball are heard again.
+- What is shown is what was drawn (`GoalTape` keeps the last 7 s of poses, 2.3 MB): `replay_test` compares every joint, 0.0 cm of difference.
+- Cost on this computer: 0.06 ms a picture while they play (about 1 %), the replay itself 0.5 ms instead of 3.7 for the celebration, and half of its triangles. Not measured on a phone.
+- Tests: `replay_test` is new; all 56 suites, 0 failures (30 Dec, each in a new home). Not on a phone, no APK.
+- The film: `tests/replay_film.gd`. Two older tools that draw in the same way (`celebration_video`, `skill_film`: `force_draw()`) may show the men and the ball one picture late in their films: only the films, not the game; not corrected here.
+- Seen from near in the replay: the shorts of the opponents' keeper through his shirt when he bends (known, still to correct).
+- Next: his yes or his corrections. Then join the newest `claude/next-version`, all the suites, push with `[skip ci]`.
+
 ### 2026-12-30 (6): version 0.9.23 (code 32), APK asked for by the user (branch `claude/next-version`)
 - The user, 22:15: "Build the New apk". A new agent does the work from now on, in place of the one before (his hand-over of 22:05); nothing in the game was changed for this version but its number.
 - New since 0.9.22, each in its own entry below: the three speeds with the ball and real touches, his playmaker's short, through and back-heel passes, clothes that look like cloth, natural shoulders, his three detailed men lighter from afar.
