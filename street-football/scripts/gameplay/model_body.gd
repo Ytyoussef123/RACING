@@ -135,77 +135,9 @@ var own_legs: float = 1.0
 var passes_low: bool = false
 
 
-## Loads the model under `parent`, sized to `height` meters. `human`: the path of a human body
-## (BodyDress.body_scene), empty for the plain character. `first_step`: where in his stride he begins (0..1): the
-## moment a kick leaves waits for his stride, so the same match must begin with the same one. False when it cannot be used.
+## Loads the model under `parent`, sized to `height` meters (BodyBuild). False when it cannot be used.
 func build(parent: Node3D, height: float, human: String = "", first_step: float = 0.0) -> bool:
-	var scene: PackedScene = ModelLibrary.load_scene(human)
-	var is_human := scene != null
-	var pack := str(_cfg("model_scene", ""))
-	if not is_human:
-		scene = ModelLibrary.load_scene(pack)
-	if scene == null:
-		return false
-	_model = scene.instantiate()
-	parent.add_child(_model)
-	worn = human.get_file().get_basename() if is_human else ""
-	# The ball exported with the movements is not part of the player.
-	var ball := _model.find_child("Ballon", true, false)
-	if ball != null:
-		ball.get_parent().remove_child(ball)
-		ball.free()
-	_skeleton = ModelLibrary.find(_model, "Skeleton3D") as Skeleton3D
-	if _skeleton == null:
-		_model.queue_free()
-		return false
-	if not _blender.setup(_skeleton):
-		_model.queue_free()
-		return false
-	_bones = _blender.bones
-	_joints = JointHelpers.new()
-	if not _joints.setup(_blender):
-		_joints = null
-	_five = BackJoints.new()
-	if not _five.setup(_blender):
-		_five = null
-	var most: Array = _cfg("spine_most_degrees", [26.0, 70.0, 45.0, 32.0])
-	_spine_most = Vector4(deg_to_rad(most[0]), deg_to_rad(most[1]), deg_to_rad(most[2]), deg_to_rad(most[3]))
-	_arm_bones.clear()
-	for arm: String in ["Left", "Right"]:
-		_arm_bones.append(["Shoulder", "Arm", "ForeArm", "Hand"].map(func(part: String) -> int: return int(_bones.get(arm + part, -1))))
-	limbs.setup(_blender, BodyDress.is_photo(human))
-	corrects.setup(_blender, human.get_file().get_basename(), _arm_bones, limbs.legs())
-	ball_round = float(Config.get_value("ball", "radius", 0.11)) * float(_anim_cfg("ball_visual_scale", 1.2))
-	_locals.resize(_skeleton.get_bone_count())
-	var top := float(_skeleton.get_bone_global_rest(_bones.get("HeadTop_End", _bones["Neck"])).origin.y)
-	var low := float(_skeleton.get_bone_global_rest(_bones.get("LeftToeBase", _bones["LeftLeg"])).origin.y)
-	var skeleton_scale := absf((_model.global_transform.affine_inverse() * _skeleton.global_transform).basis.get_scale().y)
-	var tall := maxf(0.01, (top - low) * skeleton_scale)
-	var factor := height / tall
-	_model.scale = Vector3.ONE * factor
-	_model.position = Vector3(0.0, -low * skeleton_scale * factor + float(_cfg("human_foot_height" if is_human else "model_foot_height", 0.03)), 0.0)
-	_unit = maxf(0.0001, skeleton_scale * factor)
-	shape.setup(_blender, limbs.legs())
-	corrects._ball_apart.setup(_blender, shape)
-	_collect_meshes(_model)
-	_shoulders = ShoulderJoints.new()
-	if _meshes.is_empty() or not _shoulders.setup(_blender, worn, _meshes[0].skin, _five):
-		_shoulders = null
-	if is_human:
-		dress = BodyDress.new()
-		dress.wear(_meshes, human)
-		if LighterCopy.wear(_meshes, human, _skeleton) == null:
-			ShadowTwin.wear(_meshes, human, _skeleton)
-	if bool(_cfg("model_hide_joints", false)):
-		for mesh in _meshes:
-			if mesh.name.to_lower().contains("joint"):
-				mesh.visible = false
-	recordings._load_clips(self, pack)
-	stride._phase = fposmod(first_step, 1.0)
-	_clock = stride._phase * 10.0
-	# Not everybody stands the same way.
-	_idle = "idle_b" if stride._phase > 0.5 and recordings._clips.has("idle_b") else "idle"
-	return true
+	return BodyBuild.new().build(self, parent, height, human, first_step)
 
 
 ## Removes the body from the player: somebody else takes his place.
@@ -344,13 +276,6 @@ func _bend_skin() -> void:
 		_five.finish()
 	if _shoulders != null:
 		_shoulders.finish()
-
-
-func _collect_meshes(node: Node) -> void:
-	if node is MeshInstance3D:
-		_meshes.append(node)
-	for child in node.get_children():
-		_collect_meshes(child)
 
 
 ## body.json, asked for many times a picture.

@@ -260,13 +260,7 @@ func _process(delta: float) -> void:
 	var busy := _touch.wait(delta)
 	if _touch.is_carrying():
 		busy = hand.rise(delta) or busy
-	for man in _men.men:
-		if man.way < 1.0:
-			man.way = minf(1.0, man.way + delta / SLIDE_SECONDS)
-			man.stand(_camera)
-			_men.queue_redraw()
-			busy = true
-	busy = _slides._flights.advance(delta / SLIDE_SECONDS) or busy
+	busy = _slides._go_on(self, delta) or busy
 	if _turning < 1.0:
 		_turning = minf(1.0, _turning + delta / SLIDE_SECONDS)
 		_show_turn()

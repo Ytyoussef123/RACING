@@ -34,3 +34,15 @@ func _end_slides(b: CrewBoard) -> void:
 		man.way = 1.0
 		man.stand(b._camera)
 	_flights.land_all()
+
+
+## True while somebody is still on his way.
+func _go_on(b: CrewBoard, delta: float) -> bool:
+	var busy := false
+	for man in b._men.men:
+		if man.way < 1.0:
+			man.way = minf(1.0, man.way + delta / CrewBoard.SLIDE_SECONDS)
+			man.stand(b._camera)
+			b._men.queue_redraw()
+			busy = true
+	return _flights.advance(delta / CrewBoard.SLIDE_SECONDS) or busy

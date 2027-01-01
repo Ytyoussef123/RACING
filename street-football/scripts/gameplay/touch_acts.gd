@@ -36,9 +36,19 @@ func play_sole(a: PlayerAnimator, foot: float, seconds: float, rolls: float) -> 
 	a.joins(a.sole_lead)
 
 
+## It has rolled the ball, or something else begins: it goes back to his stride.
+func sole_goes_on(a: PlayerAnimator, delta: float) -> void:
+	if a.sole_time < 0.0:
+		return
+	a.sole_time += delta
+	if a.sole_time > a.sole_lead + a.sole_seconds + _sole_out_seconds or not a.action.is_empty() or a.touch_time >= 0.0 and a.sole_time > a.sole_lead + a.sole_seconds:
+		a.sole_time = -1.0
+
+
 func _n(key: String, fallback: float) -> float:
 	return float(_cfg.get(key, fallback))
 
 
 ## The numbers of data/config above, read once for each body (tools/speed/numbers_once.py).
 var _cut_plant_until: float = _n("cut_plant_until", 0.5)
+var _sole_out_seconds: float = _n("sole_out_seconds", 0.12)

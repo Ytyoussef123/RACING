@@ -254,14 +254,6 @@ func can_stand(way: Vector3, degrees: float, foot: float, seconds: float, place:
 	return _driver == null or _driver.can_stand(way, degrees, foot, seconds, place, velocity, met)
 
 
-func swings_back(foot: float, seconds: float, place: Vector3, facing: Vector3) -> float:
-	return 0.0 if _driver == null else _driver.swings_back(foot, seconds, place, facing)
-
-
-func foot_from_ball(foot: float, facing: Vector3) -> float:
-	return INF if _driver == null else _driver.foot_from_ball(foot, facing)
-
-
 func update(delta: float, velocity: Vector3, facing: Vector3, turn_rate: float, top_speed: float) -> void:
 	_clock += delta
 	moves = velocity
@@ -279,10 +271,7 @@ func update(delta: float, velocity: Vector3, facing: Vector3, turn_rate: float, 
 	_coded._running_pose(self, sprint)
 	_coded._idle_pose(self)
 	_coded._touch_layer(self, delta)
-	if sole_time >= 0.0:
-		sole_time += delta
-		if sole_time > sole_lead + sole_seconds + _sole_out_seconds or not action.is_empty() or touch_time >= 0.0 and sole_time > sole_lead + sole_seconds:
-			sole_time = -1.0
+	_touches.sole_goes_on(self, delta)
 	if not action.is_empty():
 		_acts._act_goes_on(self, delta, speed)
 	_coded._brace(self, delta, facing)
@@ -309,5 +298,4 @@ var _move_blend_full_speed: float = _n("move_blend_full_speed", 1.1)
 var _move_blend_min_speed: float = _n("move_blend_min_speed", 0.15)
 var _move_blend_rate: float = _n("move_blend_rate", 6.0)
 var _run_gait_speed: float = _n("run_gait_speed", 2.4)
-var _sole_out_seconds: float = _n("sole_out_seconds", 0.12)
 var _walk_gait_full_speed: float = _n("walk_gait_full_speed", 1.7)

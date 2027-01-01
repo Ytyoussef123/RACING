@@ -78,12 +78,12 @@ func stands_for(way: Vector3, across: float, foot: float, lead: float, meets: Ve
 
 ## How fast (m/s, beside his body) the leg that kicks would have to go back to swing for a ball that leaves in `lead` seconds.
 func swings_back(foot: float, lead: float) -> float:
-	return _p._animator.swings_back(foot, lead, _p.position, _p.motion.facing)
+	return 0.0 if _p._animator._driver == null else _p._animator._driver.swings_back(foot, lead, _p.position, _p.motion.facing)
 
 
 ## How far that foot is from the ball (m, over the ground).
 func foot_from_ball(foot: float) -> float:
-	return _p._animator.foot_from_ball(foot, _p.motion.facing)
+	return INF if _p._animator._driver == null else _p._animator._driver.foot_from_ball(foot, _p.motion.facing)
 
 
 ## Seconds his last step takes before a hard shot (HardShot) or a cross from the wing (WingCross), from the stride he is in.
