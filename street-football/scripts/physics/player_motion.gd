@@ -154,6 +154,11 @@ func goal_speed() -> float:
 	return _goal
 
 
+## How hard he brakes now when he slows down, m/s2.
+func brakes() -> float:
+	return soft_braking if soft_braking > 0.0 else _deceleration
+
+
 ## Knock-on speed: full sprint, without the dribbling slowdown (the ball is pushed ahead).
 func knock_on_speed() -> float:
 	return top_speed(true, false) * _knock_on_factor
@@ -202,7 +207,7 @@ func _accelerate(target: Vector3, grip: float, delta: float) -> void:
 	var ahead := velocity / speed if speed > 0.1 else diff.normalized()
 	var along := ahead * diff.dot(ahead)
 	var across := diff - along
-	var rate := soft_braking if soft_braking > 0.0 else _deceleration
+	var rate := brakes()
 	if diff.dot(ahead) > 0.0:
 		rate = _acceleration * _accel_mult * (1.0 - _fade * clampf(speed / maxf(0.1, target.length()), 0.0, 1.0))
 	# Both parts together never push harder than a straight change would.

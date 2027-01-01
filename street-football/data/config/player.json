@@ -10,6 +10,8 @@
 	"acceleration": 12.0,
 	"acceleration_fade": 0.45,
 	"deceleration": 11.0,
+	"_stop_braking": "m/s2. Without the ball, when nothing asks him to go on: a person who stops (5 to 7) cannot brake as hard as deceleration, his feet slid or he leaned on nothing. 0: as deceleration.",
+	"stop_braking": 8.0,
 	"turn_acceleration": 11.0,
 	"push_seconds": 0.06,
 	"turn_speed_degrees": 540.0,

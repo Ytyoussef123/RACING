@@ -16,8 +16,8 @@ func _wind_up(b: ModelBody, action: String, windup: String, windup_amount: float
 		var wind_at := maxf(0.0, float(wind_setup.get("start", 0.0)) - float(wind_setup.get("wind", 0.15)))
 		b.mixer._mix(b, wind_key, wind_at, smoothstep(0.0, float(ModelBody._cfg("model_windup_full", 0.35)), windup_amount) \
 			* float(ModelBody._cfg("model_windup_weight", 0.85)), side < 0.0)
-	# His stride leans as people do (human_gaits.py).
-	b._own_lean = b.stride._run if not keeper and b.stride._side_steps < 0.5 and b.stride._backward < 0.5 else 0.0
+	# His stride leans as people do (human_gaits.py), ahead only, and not as he defends: in his guard he bowed 30 cm to the front.
+	b._own_lean = 0.0 if keeper else b.stride._run * (1.0 - smoothstep(0.0, 1.0, maxf(b.stride._side_steps, b.stride._backward))) * (1.0 - b.guard)
 	if b.stride._stop_time >= 0.0 and b.stride._stop_clip == "stop_run":
 		var stop_setup: Dictionary = b.recordings._setups[b.stride._stop_clip]
 		var stopped := b.stride._stop_time / float(stop_setup.get("seconds", 1.0))

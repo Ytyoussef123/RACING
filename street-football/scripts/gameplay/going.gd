@@ -20,6 +20,8 @@ var backward: bool = false
 var _model: ModelBody
 var _a: PlayerAnimator
 var _low_side: float = 1.0
+## When a recorded start or stop begins.
+var _passages: PassageChoice = PassageChoice.new()
 ## Highest recent speed, to see when he brakes.
 var _peak: float = 0.0
 var _limits: Array[float] = []
@@ -69,7 +71,10 @@ static func is_backward(forward: float, speed: float, from: float) -> bool:
 ## After his stride went on: braking from a run plays the recorded stop, dropped as soon as he goes again. Then `now` is told.
 func finish(delta: float, speed: float) -> void:
 	_peak = maxf(speed, _peak - _stop_forgets * delta)
-	if _a.accel < -_stop_brakes and _peak > _stop_from and speed < _peak * _stop_share \
+	if _model.stride.passage.playing():
+		# The recorded start or stop (PassageChoice) does it.
+		_peak = 0.0
+	elif _a.accel < -_stop_brakes and _peak > _stop_from and speed < _peak * _stop_share \
 			and _a.action.is_empty() and absf(_a.travel) < _stop_aside and may("stop"):
 		if not _model.stride.stopping():
 			_joins()
@@ -85,6 +90,7 @@ func finish(delta: float, speed: float) -> void:
 		if _model.stride.stopping() and _a.action.is_empty():
 			_joins()
 		_model.stride.cancel_stop()
+	_passages.update(self, delta, speed)
 	_tell(delta, speed)
 
 

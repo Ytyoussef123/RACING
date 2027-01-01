@@ -32,7 +32,7 @@ static func kind(action: String) -> String:
 ## `duration` seconds.
 static func part(action: String, time: float, lead: float, duration: float) -> String:
 	var which := kind(action)
-	if lead > 0.0:
+	if lead > 0.0 or which == "kick" or which == "pass":
 		var on := float(Config.get_value("acts", "contact", 0.02))
 		if time < lead - on:
 			return PREPARE

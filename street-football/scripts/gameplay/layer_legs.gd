@@ -12,28 +12,13 @@ func _moving_pose(b: ModelBody, keeper: bool) -> void:
 		b.mixer._mix(b, "keeper_ready", sway * float((b.recordings._setups["keeper_ready"] as Dictionary).get("seconds", 0.3)), 1.0, false)
 	elif not keeper and b.stride._run < 0.99 and b.recordings._clips.has(b._idle):
 		b.mixer._mix(b, b._idle, fposmod(b._clock, (b.recordings._clips[b._idle] as Animation).length), float(ModelBody._cfg("model_idle_weight", 0.6)), false)
-	if b.stride._run > 0.01:
-		var back_part := smoothstep(0.0, 1.0, b.stride._backward) if b.recordings._clips.has("jog_backward") else 0.0
-		if b.stride._side_steps < 0.99 and b.recordings._clips.has(b.stride._gait_a):
-			if back_part < 1.0:
-				b.mixer._mix(b, b.stride._gait_a, b.stride._phase * (b.recordings._clips[b.stride._gait_a] as Animation).length, b.stride._run, false)
-				if b.recordings._clips.has(b.stride._gait_b) and b.stride._gait_t > 0.01:
-					b.mixer._mix(b, b.stride._gait_b, b.stride._phase * (b.recordings._clips[b.stride._gait_b] as Animation).length, b.stride._run * b.stride._gait_t, false)
-			if back_part > 0.0:
-				# The same foot is in front in both.
-				var at := fposmod(b.stride._phase + float(ModelBody._cfg("model_backward_phase", 0.55)), 1.0)
-				b.mixer._mix(b, "jog_backward", at * (b.recordings._clips["jog_backward"] as Animation).length, b.stride._run * back_part, false)
-	if b.stride._side_steps > 0.01 and b.recordings._clips.has("side_step"):
-		var at := b.stride._phase * (b.recordings._clips["side_step"] as Animation).length
-		var other := 0.5 - 0.5 * b.stride._side_way
-		if other < 0.99:
-			b.mixer._mix(b, "side_step", at, b.stride._side_run * b.stride._side_steps, false)
-		if other > 0.01:
-			b.mixer._mix(b, "side_step", at, b.stride._side_run * b.stride._side_steps * smoothstep(0.0, 1.0, other), true)
+	_strides(b)
 	if b.guard > 0.01 and b.recordings._clips.has("guard"):
 		# The recording steps one way only: his arms and chest are the guard's, his legs go where he goes. Else, going back,
 		# he left both feet in front of him and sat behind them.
 		b.mixer._mix(b, "guard", b.stride._guard_phase * (b.recordings._clips["guard"] as Animation).length, b.guard, b.guard_side > 0.0, 1.0 - b.stride._run)
+	if b.stride.passage.playing():
+		b.mixer._mix(b, b.stride.passage.clip, b.stride.passage.at, b.stride.passage.weight, b.stride.passage.mirror)
 	if b.stride._stop_time >= 0.0:
 		var setup: Dictionary = b.recordings._setups[b.stride._stop_clip]
 		var t := b.stride._stop_time / maxf(0.01, float(setup.get("seconds", 1.0)))
@@ -45,3 +30,27 @@ func _moving_pose(b: ModelBody, keeper: bool) -> void:
 		if setup.has("low"):
 			# Recorded sitting back on his legs: he brakes a little taller.
 			b.limbs.rise = maxf(b.limbs.rise, maxf(0.0, before - b._hips_at.y) * (1.0 - float(setup["low"])))
+
+
+## Ahead, backward and to the side: each takes its share of how much he moves, the rest stays as he stands. Written one over the other with
+## that whole weight, a man who set off backward took half a step forward first.
+func _strides(b: ModelBody) -> void:
+	var s := b.stride
+	var aside := s._side_run * s._side_steps
+	var back := s._run * (1.0 - s._side_steps) * smoothstep(0.0, 1.0, s._backward)
+	var ahead := s._run * (1.0 - s._side_steps) - back
+	var right := 0.5 + 0.5 * s._side_way
+	_over(b, s._ahead, ahead, back + aside)
+	_over(b, s._back, back, aside)
+	_over(b, s._aside, aside * right, aside * (1.0 - right))
+	_over(b, s._aside, aside * (1.0 - right), 0.0, true)
+
+
+## Shows one of them so that `share` of it is left once what comes after it has taken `after`.
+func _over(b: ModelBody, gaits: GaitSet, share: float, after: float, mirror: bool = false) -> void:
+	if share > 0.005:
+		gaits.mix(b, b.stride._phase + (_side_other if mirror else 0.0), clampf(share / maxf(0.01, 1.0 - after), 0.0, 1.0), mirror)
+
+
+## The numbers of data/config above, read once for each body (tools/speed/numbers_once.py).
+var _side_other: float = float(ModelBody._cfg("model_side_other_phase", 0.0))

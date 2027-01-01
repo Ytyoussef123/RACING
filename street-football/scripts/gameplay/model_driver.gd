@@ -120,8 +120,8 @@ func update(delta: float, speed: float, forward: float, sideways: float, facing:
 	limbs.shoulders_ahead = move_toward(limbs.shoulders_ahead, clampf(_a.pivot_left * _pivot_shoulders_share, -_pivot_shoulders_most, _pivot_shoulders_most) \
 		* (_a.pivot if _a.action.is_empty() else 0.0), _pivot_shoulders_rate * delta)
 	limbs.pivots = _pivot
-	limbs.crouch = maxf(limbs.crouch, _pivot_crouch * _pivot)
-	limbs.travel = move_toward(limbs.travel, 0.0 if side_steps != 0.0 or TurnBack.playing(_a) or GetUp.playing(_a) else (_a.travel + _stance.turn * _turning._legs_run(self) + _turning._behind) * _a.move * (1.0 - _pivot), delta * _travel_turn_rate)
+	limbs.crouch = maxf(limbs.crouch, maxf(_pivot_crouch * _pivot, _model.stride.passage.sits(-_a.accel / maxf(1.0, _a.brakes))))
+	limbs.travel = move_toward(limbs.travel, 0.0 if side_steps != 0.0 or TurnBack.playing(_a) or GetUp.playing(_a) else (_a.travel + _stance.turn * _turning._legs_run(self) + _turning._behind) * _a.move * (1.0 - _pivot * (1.0 - _model.stride.passage.weight)), delta * _travel_turn_rate)
 	if _a.action == WingCross.ACTION or _a.action == Volley.ACTION or ChipPass.is_one(_a.action):
 		# His hips and chest are where the movement puts them.
 		limbs.travel *= 1.0 - _model.action_weight * smoothstep(0.0, 0.08 if _a.action == WingCross.ACTION else maxf(0.08, _a.lead), _a.action_time)
