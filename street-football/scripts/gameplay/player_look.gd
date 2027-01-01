@@ -45,6 +45,7 @@ func update_look(delta: float, part: float = 1.0) -> void:
 	_p._animator.wanted = Vector3(goes.x, 0.0, goes.z) if not _p.is_keeper and _p.stun_timer <= 0.0 and _p.slide_time <= 0.0 else Vector3.ZERO
 	_p._animator.goes_for = _p.motion.goal_speed()
 	_p._animator.brakes = _p.motion.brakes()
+	_p._animator.tired = Stamina.tired(_p)
 	_p._animator.strafing = _p.intent.face.length() > 0.1 or _p.is_keeper
 	_p._animator.pivot = _p.motion.spot.shown()
 	_p._animator.pivot_left = _p.motion.spot.left

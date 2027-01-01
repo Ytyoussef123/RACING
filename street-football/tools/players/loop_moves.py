@@ -1,7 +1,8 @@
 """Writes assets/art/players/motions/ways.glb: how a man walks, and goes to the side or backward, one stride each, from recordings of a real
-person: "The 100STYLE Dataset - Ian Mason" (ianxmason.com/100style, CC BY 4.0), the files the user sent. From street-football/:
+person: "The 100STYLE Dataset - Ian Mason" (ianxmason.com/100style, CC BY 4.0), the files the user sent; and how he runs, from the CMU Graphics
+Lab Motion Capture Database (mocap.cs.cmu.edu), as in ground_moves.py ("cmu" in TAKES). From street-football/:
 
-    python -I tools/players/loop_moves.py <folder of the .bvh files> [name...]     (numpy)
+    python -I tools/players/loop_moves.py <folder of the 100STYLE files> <folder of the CMU files> [name...]     (numpy)
 
 from, to: one stride (seconds), from a landing of the left foot to the next one: tools/players/stride_search.py finds the ones that close best.
 way: degrees he goes from where he looks (+ to his left), for the numbers printed. What is left between the last picture and the first is
@@ -17,6 +18,7 @@ sys.path.insert(0, HERE)
 sys.dont_write_bytecode = True
 import captured_moves  # noqa: E402
 import glb_io  # noqa: E402
+import ground_moves  # noqa: E402
 import mocap  # noqa: E402
 import style_moves  # noqa: E402
 import warm_ups  # noqa: E402
@@ -33,6 +35,8 @@ TAKES = {
     "cote_trot_droite": {"take": "SR", "from": 44.73, "to": 45.35, "way": -90},
     "arriere_marche": {"take": "BW", "from": 101.97, "to": 103.14, "way": 180},
     "arriere_trot": {"take": "BR", "from": 41.23, "to": 41.90, "way": 180},
+    "course_vraie": {"cmu": "09_09", "from": .36, "to": 1.12, "way": 0, "leans": 6, "down": 6},
+    "course_legere": {"cmu": "09_11", "from": .09, "to": .87, "way": 0, "leans": 6, "down": 6},
 }
 
 
@@ -58,23 +62,39 @@ def closed(local):
     return times(power(np.repeat(gap, len(local), 0), share), local)
 
 
-def main(folder, names=()):
+def walked(folder, setup, skeleton, joint, recs):
+    """World turns and hips of one stride, from the user's files; pictures a second."""
+    for take in ("ID", setup["take"]):
+        if take not in recs:
+            recs[take] = style_moves.Style(os.path.join(folder, "Neutral_%s.bvh" % take))
+    rec, stands = recs[setup["take"]], recs["ID"].standing(*style_moves.STANDS[1:])
+    start, end = setup["from"], setup["to"] + 1 / rec.fps
+    turns, hips, size = style_moves.on_him(rec, start, end, skeleton, joint, stands)
+    turns = warm_ups.upright(turns, skeleton, joint, LEANS)
+    return style_moves.feet_there(rec, start, end, turns, size, skeleton, joint)
+
+
+def ran(folder, setup, skeleton, joint):
+    """The same from a CMU recording."""
+    turns, hips, fps = ground_moves.movement(folder, {"take": setup["cmu"], "from": setup["from"], "to": setup["to"] + .0084, "way": (setup["from"], setup["to"])}, skeleton, joint)
+    turns = warm_ups.upright(turns, skeleton, joint, setup["leans"])
+    turns = warm_ups.knees_ahead(warm_ups.knees_bend(turns, skeleton), skeleton, fps)
+    hips, _ = warm_ups.grounded(turns, hips, skeleton, joint, fps)
+    return warm_ups.head_up(turns, skeleton, setup["down"]), hips
+
+
+def main(folder, cmu, names=()):
     skeleton = glb_io.read_skeleton(captured_moves.PACK)
     joint = {b: v[3] for b, v in skeleton.items()}
     if os.path.exists(OUT):
         os.remove(OUT)
     captured_moves.own_file(OUT)
     nodes = [n["name"].split("_", 1)[-1] for n in glb_io.read_doc(OUT)["nodes"]]
-    recs = {"ID": style_moves.Style(os.path.join(folder, "Neutral_ID.bvh"))}
-    stands = recs["ID"].standing(*style_moves.STANDS[1:])
+    recs = {}
     for name, setup in TAKES.items():
         if names and name not in names:
             continue
-        rec = recs.setdefault(setup["take"], style_moves.Style(os.path.join(folder, "Neutral_%s.bvh" % setup["take"])))
-        start, end = setup["from"], setup["to"] + 1 / rec.fps
-        turns, hips, size = style_moves.on_him(rec, start, end, skeleton, joint, stands)
-        turns = warm_ups.upright(turns, skeleton, joint, LEANS)
-        turns, hips = style_moves.feet_there(rec, start, end, turns, size, skeleton, joint)
+        turns, hips = ran(cmu, setup, skeleton, joint) if "cmu" in setup else walked(folder, setup, skeleton, joint, recs)
         # Straight on: his hips look the same way at both ends, and on the average to +Z.
         look = (turns["Hips"] @ skeleton["Hips"][2].T)[:, :, 2]
         yaw = np.unwrap(np.arctan2(look[:, 0], look[:, 2]))
@@ -114,4 +134,4 @@ def main(folder, names=()):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1], sys.argv[2:])
+    main(sys.argv[1], sys.argv[2], sys.argv[3:])

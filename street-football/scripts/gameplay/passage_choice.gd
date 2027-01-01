@@ -28,7 +28,7 @@ func update(g: Going, delta: float, speed: float) -> void:
 			return
 	if free and not a.guarding and g.side == 0.0 and not g.backward:
 		if _from_stand > 0.0 and _from_stand < _set_off_within and a.goes_for > _set_off_over and absf(a.pivot_left) < _set_off_turn:
-			g._joins()
+			g._joins(_set_off_joins)
 			way.begin(g._model, Passage.SET_OFF, a.pivot_left < 0.0 if absf(a.pivot_left) > _set_off_side else g._model.stride.behind(g._model) > 0.0, _from_stand)
 			_from_stand = INF
 		elif a.goes_for < 0.1 and speed > _stop_over and absf(a.travel) < _halt_aside and a.pivot < 0.1:
@@ -47,6 +47,7 @@ static func _n(key: String, fallback: float) -> float:
 
 
 ## The numbers of data/config above, read once for each body (tools/speed/numbers_once.py).
+var _set_off_joins: float = _n("set_off_joins", 0.22)
 var _set_off_at: float = _n("set_off_at", 0.15)
 var _starts_aside: float = _n("starts_aside", 0.3)
 var _starts_back: float = _n("starts_back", 0.25)

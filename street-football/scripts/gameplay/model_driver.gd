@@ -101,6 +101,7 @@ func update(delta: float, speed: float, forward: float, sideways: float, facing:
 			_model.stride.meet_stride(_model, velocity.normalized(), delta)
 		_model.stride.watch_stride(_model, velocity.normalized())
 	_was = _a.action
+	_model.stride.tired = _a.tired
 	_model.stride.advance(_model, delta, speed, backward, _a.move, side_steps)
 	_going.finish(delta, speed)
 	_leans._lean(self, delta, limbs, facing)

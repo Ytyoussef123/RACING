@@ -26,7 +26,7 @@ func setup(clips: ClipBlender, who: String, arms: Array, legs: Array) -> void:
 	_palms.setup(clips, who)
 	_hold.setup(clips)
 	_weight.setup(clips)
-	_skims.setup(clips)
+	_skims.setup(clips, legs)
 	_legs_apart.setup(clips)
 	_arms.setup(clips, arms)
 	_around = HandsApart.new()
@@ -71,6 +71,7 @@ func _correct(b: ModelBody, delta: float) -> void:
 	_carry.steps = not loose
 	_carry.steps_in = b._side_pass
 	_carry.turned = b._gets_up > 0
+	_carry.stands = down
 	_carry.hips_seconds = limbs.shift_seconds
 	_carry.arms = b._arm_bones if b._side_pass and kicking != 0.0 else []
 	_carry.step_to = limbs.stand_ankle if b._side_pass and kicking != 0.0 else Vector3.INF
@@ -113,7 +114,7 @@ func _correct(b: ModelBody, delta: float) -> void:
 	_weight.held = [_one_down.has(0) and kicking != -1.0, _one_down.has(1) and kicking != 1.0]
 	_weight.finish(delta, floors, legs, hinges, _foot_change(b), recorded)
 	if not recorded:
-		_skims.finish(delta, floors, legs, hinges, _one_down.lands() if kicking == 0.0 or b.has_struck else 1 if kicking < 0.0 else 0, _one_down.leaves())
+		_skims.finish(delta, floors, legs, hinges, _one_down.lands() if kicking == 0.0 or b.has_struck else 1 if kicking < 0.0 else 0, _one_down.leaves(), _toes.bend)
 		_one_down.watch(delta, legs, _skims.high)
 		_toes.finish(delta, floors, legs)
 	else:

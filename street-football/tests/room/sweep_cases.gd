@@ -6,6 +6,7 @@ extends RoomList
 ##   look     he goes that way and looks ahead (side steps, backward, diagonals); here sprint is his run
 ##   away     he goes back, looking ahead, then turns and runs on the same way; curve: he runs round in a circle (+: to his left), its width
 ##            by the degrees (45: wide, 90, 135: tight); circle: round on himself as he stands (walk), walks (run) or jogs (sprint)
+##   tired    he sets off and runs on, out of breath (Stamina)
 ##   pass, long, through   at that pace he plays it that way
 ##   receive  at that pace he gets a ball that comes from there
 ##   shot_<type>, skill_<which>   at that pace
@@ -31,6 +32,7 @@ static func sweep() -> Dictionary:
 				if what in ["turn", "turn_ball"] and way == 0:
 					continue
 				out["%s_%s_%d" % [what, pace, way]] = _one(what, pace, way)
+		out["tired_%s_0" % pace] = _one("tired", pace, 0)
 		for side: int in [1, -1]:
 			out["away_%s_%d" % [pace, 180 * side]] = _one("away", pace, 180 * side)
 			out["circle_%s_%d" % [pace, 180 * side]] = _one("circle", pace, 180 * side)
@@ -50,7 +52,7 @@ static func sweep() -> Dictionary:
 
 
 static func _one(what: String, pace: String, way: int, shot: String = "") -> Dictionary:
-	var x: float = STARTS["stand" if what in ["go", "look", "away", "curve", "circle"] else pace]
+	var x: float = STARTS["stand" if what in ["go", "look", "away", "curve", "circle", "tired"] else pace]
 	var cast := {"A": MotionLabCases._at(TEO, x, 0.0)}
 	var there := Vector3.RIGHT.rotated(Vector3.UP, deg_to_rad(way))
 	if what in ["pass", "long", "through"]:
@@ -65,7 +67,7 @@ static func _one(what: String, pace: String, way: int, shot: String = "") -> Dic
 		cast["A"] = MotionLabCases._at(TEO, x + 6.0, 1.0)
 		cast["K"] = MotionLabCases._at(KEEPER, 20.2, 0.0, Vector3.LEFT)
 	return {"play": "_sweep_" + what.trim_suffix("_ball"), "act": [pace, way, shot], "frames": 120 if what != "receive" else 130, "skip": 30,
-		"free": what in ["go", "turn", "look", "away", "curve", "circle"], "cast": cast}
+		"free": what in ["go", "turn", "look", "away", "curve", "circle", "tired"], "cast": cast}
 
 
 static func about_sweep(name: String) -> String:
@@ -94,6 +96,12 @@ func _sweep_turn(cast: Dictionary, _ctx: MatchContext, i: int) -> void:
 func _sweep_look(cast: Dictionary, _ctx: MatchContext, i: int) -> void:
 	cast["A"].intent.move = _way() * {"walk": 0.35, "run": 0.7, "sprint": 1.0}[act[0]] if i > 35 and i < 115 else Vector3.ZERO
 	cast["A"].intent.face = Vector3.RIGHT
+
+
+func _sweep_tired(cast: Dictionary, _ctx: MatchContext, i: int) -> void:
+	_paced(cast["A"])
+	cast["A"].energy = 0.0
+	cast["A"].intent.move = Vector3.RIGHT if i > 35 else Vector3.ZERO
 
 
 func _sweep_away(cast: Dictionary, _ctx: MatchContext, i: int) -> void:

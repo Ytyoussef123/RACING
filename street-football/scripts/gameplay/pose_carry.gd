@@ -67,6 +67,8 @@ var step_seconds: float = 0.1
 var arms: Array = []
 ## The seconds his hips have to get to their place (0: as the rest of him). They go there over the ground, whatever way he turns meanwhile.
 var hips_seconds: float = 0.0
+## Each foot stands on the ground, as asked (FootPlanter).
+var stands: Array[bool] = [false, false]
 ## The movement that starts has turned the player at once (GetUp: he falls the way he faces, recorded from the way he will look).
 var turned: bool = false
 var _joins: PoseJoin = PoseJoin.new()
@@ -176,11 +178,12 @@ func _find_jumps(delta: float, bones: Array[int], legs: Array, feet: Array[Trans
 			for part in range(3):
 				jumps.erase(leg[part])
 			continue
-		if _places[i + 1].jumps(delta, feet[i].origin, most) or i != kicking and (jumps.has(leg[0]) or jumps.has(leg[1])):
+		if _places[i + 1].jumps(delta, feet[i].origin, most) or i != kicking and not stands[i] and (jumps.has(leg[0]) or jumps.has(leg[1])):
 			for part in range(3):
 				jumps[leg[part]] = true
 		else:
-			# The leg that kicks: only its foot tells.
+			# The leg that kicks: only its foot tells. So does a foot that has just landed: the ground stops it, and its leg with it. Joined as
+			# a jump, it went on over the ground, and he set off at a sprint without his second step.
 			for part in range(3):
 				jumps.erase(leg[part])
 	return jumps

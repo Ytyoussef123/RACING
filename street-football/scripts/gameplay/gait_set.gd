@@ -9,6 +9,8 @@ var fast: String = ""
 var share: float = 0.0
 ## How far he goes in one stride (m).
 var stride: float = 2.1
+## Which man he is: a row of the list may have "others", the same way of going by other people, and each man has his own.
+var who: int = 0
 ## Where his stride begins in each of them ("phase" in the list: share of the stride).
 var _slow_from: float = 0.0
 var _fast_from: float = 0.0
@@ -22,8 +24,10 @@ func _init(list: String) -> void:
 	_all = ModelBody._cfg(list, [])
 
 
-## The two around `speed` (m/s). `size`: how long his strides are beside those of the recordings.
-func at_speed(speed: float, size: float) -> void:
+## The two around `speed` (m/s). `size`: how long his strides are beside those of the recordings. `tired` (0..1): his knees come up less and his
+## steps are shorter, as if he went slower.
+func at_speed(speed: float, size: float, tired: float = 0.0) -> void:
+	speed *= 1.0 - _tired_slower * tired
 	fast = ""
 	share = 0.0
 	if _all.is_empty():
@@ -34,7 +38,7 @@ func at_speed(speed: float, size: float) -> void:
 		if speed < float(low.get("speed", 0.0)):
 			break
 		var high: Dictionary = _all[i]
-		fast = str(high.get("clip", ""))
+		fast = _clip_of(high)
 		_fast_from = float(high.get("phase", 0.0))
 		_fast_reversed = bool(high.get("reversed", false))
 		share = clampf((speed - float(low.get("speed", 0.0))) / maxf(0.01, float(high.get("speed", 1.0)) - float(low.get("speed", 0.0))), 0.0, 1.0)
@@ -42,10 +46,16 @@ func at_speed(speed: float, size: float) -> void:
 		if share < 1.0 or i == _all.size() - 1:
 			break
 		low = high
-	slow = str(low.get("clip", ""))
+	slow = _clip_of(low)
 	_slow_from = float(low.get("phase", 0.0))
 	_slow_reversed = bool(low.get("reversed", false))
-	stride *= size
+	stride *= size * (1.0 - _tired_shorter * tired)
+
+
+func _clip_of(row: Dictionary) -> String:
+	var others: Array = row.get("others", [])
+	var which := who % (others.size() + 1)
+	return str(row.get("clip", "")) if which == 0 else str(others[which - 1])
 
 
 ## Shows them where his stride is (`phase`), with weight `w`.
@@ -63,3 +73,7 @@ func mix(b: ModelBody, phase: float, w: float, mirror: bool = false) -> void:
 
 func _one(b: ModelBody, clip: String, at: float, reversed: bool, w: float, mirror: bool) -> void:
 	b.mixer._mix(b, clip, (1.0 - at if reversed else at) * (b.recordings._clips[clip] as Animation).length, w, mirror)
+
+
+var _tired_slower: float = float(ModelBody._cfg("tired_slower", 0.25))
+var _tired_shorter: float = float(ModelBody._cfg("tired_shorter", 0.08))

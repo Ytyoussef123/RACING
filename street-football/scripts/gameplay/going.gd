@@ -95,9 +95,9 @@ func finish(delta: float, speed: float) -> void:
 
 
 ## The cycle he runs with changes: from the pose he is in, unless a touch or a movement does it already.
-func _joins() -> void:
+func _joins(seconds: float = _joins_seconds) -> void:
 	if _a.action.is_empty() and _a.touch_time < 0.0:
-		_a.joins(-_joins_seconds)
+		_a.joins(-seconds)
 
 
 ## The table lets `way` follow what he does now, and that has lasted long enough.

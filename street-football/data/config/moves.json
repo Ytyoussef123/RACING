@@ -20,6 +20,7 @@
 	},
 	"_set_off": "He sets off with the recorded first steps when he stood (under set_off_at m/s) less than set_off_within meters ago and means to go faster than set_off_over (m/s), without the ball, as soon as he has less than set_off_turn radians left to come round: with the foot of that side if more than set_off_side are left, else with the one that is behind.",
 	"set_off_side": 0.3,
+	"set_off_joins": 0.16,
 	"set_off_at": 0.15,
 	"set_off_within": 0.6,
 	"set_off_over": 2.6,

@@ -16,6 +16,8 @@ var _stride_size: float = 1.0
 ## How much he runs backward (0..1): his legs go from one way of running to the other.
 var _backward: float = 0.0
 ## The recorded ways of going ahead, to the side and backward.
+## How tired he is (0..1).
+var tired: float = 0.0
 var _ahead: GaitSet = GaitSet.new("model_gaits")
 var _aside: GaitSet = GaitSet.new("model_side_gaits")
 var _back: GaitSet = GaitSet.new("model_back_gaits")
@@ -175,7 +177,7 @@ func advance(b: ModelBody, delta: float, speed: float, backward: bool, moving: f
 		if _stop_time > float((b.recordings._setups[_stop_clip] as Dictionary).get("seconds", 1.0)):
 			_stop_time = -1.0
 	_guard_phase = fposmod(_guard_phase + speed * delta / maxf(0.1, _model_guard_stride), 1.0)
-	_ahead.at_speed(speed, _stride_size)
+	_ahead.at_speed(speed, _stride_size, tired)
 	var stride := _ahead.stride
 	if _backward > 0.0:
 		_back.at_speed(speed, _stride_size)
