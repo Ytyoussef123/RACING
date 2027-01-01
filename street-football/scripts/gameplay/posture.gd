@@ -15,6 +15,10 @@ var own: float = 0.0
 ## make it a little bit inclined to the front... You should not."
 var opens: float = 0.0
 
+## 0..1: he is on his feet however much his hips lean, and his back leans to the front no further than posture_low_most (a hard turn, TurnBack:
+## its recording bowed 39 degrees as he pushed off).
+var low: float = 0.0
+
 var _upright: Array[Basis] = []
 var _forward: Vector3 = Vector3.BACK
 var _weight: float = 1.0
@@ -31,7 +35,7 @@ func begin(hips: Basis) -> void:
 	var body := hips * _upright[0]
 	_forward = (body * Vector3.BACK).slide(Vector3.UP).normalized()
 	var tilt := rad_to_deg((body * Vector3.UP).angle_to(Vector3.UP))
-	_weight = 0.0 if _forward == Vector3.ZERO else 1.0 - smoothstep(_posture_free_from, _posture_free_to, tilt)
+	_weight = 0.0 if _forward == Vector3.ZERO else maxf(low, 1.0 - smoothstep(_posture_free_from, _posture_free_to, tilt))
 
 
 ## The turn of trunk bone `k` (1: lowest of the spine), straightened. `turned`: in the skeleton's space.
@@ -47,6 +51,8 @@ func straighten(k: int, turned: Basis) -> Basis:
 			wanted = lean * lerpf(1.0, _posture_open_head, opens)
 	elif lean > 0.0:
 		wanted = lean * lerpf(_posture_lean_share, 1.0, own * (1.0 - opens))
+		if low > 0.0:
+			wanted = lerpf(wanted, minf(wanted, _posture_low_most), low)
 	elif k == _upright.size() - 2:
 		wanted = maxf(lean, -_posture_neck_back_max)
 	var weight := _weight * (1.0 - smoothstep(60.0, 90.0, absf(lean)))
@@ -77,6 +83,7 @@ static func _n(key: String, fallback: float) -> float:
 
 
 ## The numbers of data/config above, read once for each body (tools/speed/numbers_once.py).
+var _posture_low_most: float = _n("posture_low_most", 14.0)
 var _posture_free_from: float = _n("posture_free_from", 28.0)
 var _posture_free_to: float = _n("posture_free_to", 50.0)
 var _posture_head_back_max: float = _n("posture_head_back_max", 20.0)
