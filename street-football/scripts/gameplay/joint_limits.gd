@@ -101,8 +101,10 @@ func _leg(i: int, delta: float, stands: bool) -> void:
 	var away := ahead.signed_angle_to(flat.normalized(), -down) * smoothstep(0.15, 0.5, flat.length()) if flat.length() > 0.01 else 0.0
 	if _known:
 		# Behind him it is the same place to his left and to his right: it stays on the side where it was.
-		if absf(away + TAU * signf(_away[i]) - _away[i]) < absf(away - _away[i]):
-			away += TAU * signf(_away[i])
+		# Not further round than he can be held there: wound up past it, the foot stayed turned away from him for the rest of his run.
+		var behind := away + TAU * signf(_away[i])
+		if absf(behind) <= PI * 1.2 and absf(behind - _away[i]) < absf(away - _away[i]):
+			away = behind
 	_away[i] = clampf(away, -PI * 1.2, PI * 1.2)
 	away = _away[i]
 	var ankle_most := _limit_ankle_turn

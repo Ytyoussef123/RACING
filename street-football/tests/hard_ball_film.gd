@@ -10,6 +10,8 @@ const SCENES := {
 	"stands": {"who": "leon_achterbosch", "ball": {"from": 0.0, "stick": 50.0, "waits": 0.75}, "speed": 15.0, "place": 1, "seconds": 2.6},
 	"runs": {"who": "moussa_kandere", "ball": {"from": 0.0, "stick": 0.0, "runs": true, "lets_go": true}, "speed": 15.0, "place": 0, "seconds": 2.2},
 	"plays_at_once": {"who": "moussa_kandere", "ball": {"from": 0.0}, "speed": 18.0, "place": 1, "seconds": 1.8, "tap": 0.08},
+	"first_time": {"who": "moussa_kandere", "ball": {"from": 0.0}, "speed": 13.0, "place": 2, "seconds": 1.8, "tap": -0.3},
+	"first_time_runs": {"who": "leon_achterbosch", "ball": {"from": 40.0, "stick": 0.0, "runs": true}, "speed": 12.0, "place": 3, "seconds": 2.0, "tap": -0.3},
 	"keeper_tap": {"back": "tap, stick let go", "d": 11.0, "angle": -60.0, "place": 0, "seconds": 3.2},
 	"keeper_full": {"back": "held full, stick let go", "d": 14.0, "angle": 20.0, "seconds": 3.6},
 }

@@ -22,6 +22,8 @@ var _cut: CutStance = CutStance.new()
 var _balance: BallStance = BallStance.new()
 ## How he leaned at the last picture (to his side, forward).
 var _leaned: Vector2 = Vector2.ZERO
+## He still straightens from a pass played first time (_straightens).
+var _straightening: bool = false
 var _head: HeadLook = HeadLook.new()
 var _arms: CheerArms = CheerArms.new()
 var _shape: KickShape = KickShape.new()
@@ -615,11 +617,16 @@ func _goes_down_for_it(delta: float, limbs: LimbPlacer) -> void:
 
 ## A pass played first time: what he leaned into his run goes as fast as a body straightens. Gone at once, his hips jumped aside.
 func _straightens(delta: float, limbs: LimbPlacer) -> void:
-	if _stance.soon > 0.0:
-		var most := deg_to_rad(lerpf(900.0, _stance_soon_straightens, _stance.soon)) * delta
+	var asked := Vector2(limbs.lean_side, limbs.lean_forward)
+	# He runs off out of it before he has straightened: on at the same pace until he leans as his run asks.
+	_straightening = _stance.soon > 0.0 or _straightening and _a.action.is_empty()
+	if _straightening:
+		var most := deg_to_rad(lerpf(900.0, _stance_soon_straightens, _stance.soon) if _stance.soon > 0.0 else _stance_soon_leans) * delta
 		limbs.lean_side = clampf(limbs.lean_side, _leaned.x - most, _leaned.x + most)
 		limbs.lean_forward = clampf(limbs.lean_forward, _leaned.y - most, _leaned.y + most)
 	_leaned = Vector2(limbs.lean_side, limbs.lean_forward)
+	if _stance.soon <= 0.0 and _leaned.is_equal_approx(asked):
+		_straightening = false
 
 
 ## Bent over the ball in his hands, his hips go back so that it stays in front of his chest.
@@ -832,6 +839,7 @@ var _touch_inside_from: float = deg_to_rad(_n("touch_inside_from", 45.0))
 var _touch_inside_near: float = _n("touch_inside_near", 0.45)
 var _touch_sole_from: float = deg_to_rad(_n("touch_sole_from", 125.0))
 var _touch_lets_go: float = _n("touch_lets_go", 0.12)
+var _stance_soon_leans: float = _n("stance_soon_leans", 90.0)
 var _stance_soon_straightens: float = _n("stance_soon_straightens", 40.0)
 var _pivot_crouch: float = _n("pivot_crouch", 0.04)
 var _pivot_rate: float = _n("pivot_rate", 18.0)

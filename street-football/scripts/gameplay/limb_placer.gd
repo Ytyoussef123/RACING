@@ -129,6 +129,9 @@ var touch_goal: Vector3 = Vector3.ZERO
 var touch_weight: float = 0.0
 ## Where the elbow of that arm goes (world): ZERO, it stays on the side where the movement has it.
 var touch_elbow: Vector3 = Vector3.ZERO
+## How far his elbow turns around his arm for it (radians), and the weight at the last picture (_elbow_goes).
+var _elbow_by: float = 0.0
+var _touch_was: float = 0.0
 ## Down along the body it lies on (world).
 var touch_down: Vector3 = Vector3.DOWN
 ## Where the head is turned (HeadLook): radians to his left, down, and how much it is held there.
@@ -502,6 +505,7 @@ func _place_trunk(locals: Array[Quaternion], hips_turn: Basis, hips_basis: Basis
 			chest_at = at
 	if hands_weight > 0.001 or touch_weight > 0.001:
 		_place_hands(locals, chest, chest_at, to_skeleton)
+	_touch_was = touch_weight
 
 
 func _place_hands(locals: Array[Quaternion], chest: Basis, chest_at: Vector3, to_skeleton: Transform3D) -> void:
@@ -534,13 +538,30 @@ func _place_hands(locals: Array[Quaternion], chest: Basis, chest_at: Vector3, to
 		var bend := Vector3.ZERO
 		if touch_weight > 0.001 and (touch_side < 0.0) == (i == 0):
 			goal = wrist.lerp(to_skeleton * touch_goal, touch_weight)
-			bend = to_skeleton.basis * touch_elbow * touch_weight
+			bend = _elbow_goes(elbow - at, wrist - at, goal - at, to_skeleton.basis * touch_elbow, touch_weight)
 			if touch_elbow != Vector3.ZERO:
-				goal = _lower_on_him(at, goal, (to_skeleton.basis * touch_down).normalized(), _touch_folds * per_meter)
+				# Only as far as the hand is on him: an arm that is his own again folds as in the movement.
+				goal = goal.lerp(_lower_on_him(at, goal, (to_skeleton.basis * touch_down).normalized(), _touch_folds * per_meter), smoothstep(0.0, 0.5, touch_weight))
 		var turns := LimbSolver.solve(at, elbow, wrist, goal, 0.98, bend)
 		upper = (turns[0] as Basis) * upper
 		_pose(arm[0], base, upper)
 		_pose(arm[1], upper, (turns[1] as Basis) * fore)
+
+
+## What to add to the elbow so that it turns around the arm, from its side in the movement to where `pull` has it, by `share`.
+## Simply added, a pull the other way went through the arm: the elbow changed sides in one picture.
+func _elbow_goes(elbow: Vector3, wrist: Vector3, goal: Vector3, pull: Vector3, share: float) -> Vector3:
+	var dir := goal.normalized()
+	var own := (LimbSolver.arc(wrist, goal) * elbow).slide(dir)
+	var full := (own + pull).slide(dir)
+	if own.length() < 0.0001 or full.length() < 0.0001:
+		return pull * share
+	var by := own.signed_angle_to(full, dir)
+	# The way round it has begun: behind him both ways are as long.
+	if _touch_was > 0.0 and absf(by + TAU * signf(_elbow_by) - _elbow_by) < absf(by - _elbow_by):
+		by += TAU * signf(_elbow_by)
+	_elbow_by = by
+	return Basis(dir, by * share) * own.lerp(own.normalized() * full.length(), share) - own
 
 
 ## His shoulder is right at the place for his hand: the arm cannot fold that much, the hand would go through. It goes lower down.

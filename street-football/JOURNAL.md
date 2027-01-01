@@ -19,31 +19,31 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
-### 2027-01-01 (6): the computer's men walk with the ball (branch `claude/walks-with-the-ball`, waits for the user's yes, no APK)
+### 2027-01-01 (6): the computer's men walk with the ball (branch `claude/walks-with-the-ball`, in 0.9.24 on the user's word of 1 Jan 2027)
 - Point 6 of the six: with nobody near him the computer's man walks with the ball and looks, then he runs or plays it. Under 3.5 m/s: 64 % of the time in his videos, 52 % before, 66 % now. `docs/features/ai.md`.
 - The six points are six branches, each one commit on top of the one before, so that he can take one and leave another: body-with-ball, body-duels, turns-without-ball, first-time-pass, match-up-waits, walks-with-the-ball. All six together, 24 simulated matches of 90 s on Normal, before / now: goals 25 to 7 / 25 to 6, shots 86 to 17 / 82 to 21, balls won 55 and 55 / 65 and 66, fouls 40 / 43. Six films (video, before, after) in the project's files, not in the repository: the pictures of eFootball are not ours.
 - None of it has been on a phone.
 
-### 2027-01-01 (5): MATCH-UP waits (branch `claude/match-up-waits`, waits for the user's yes, no APK)
+### 2027-01-01 (5): MATCH-UP waits (branch `claude/match-up-waits`, in 0.9.24 on the user's word of 1 Jan 2027)
 - Point 5 of the six: MATCH-UP stops three meters away, watches for 0.7 s, then comes nearer, as in his videos; before, he ran right up to the man. It changes the play of the person's defender. `docs/features/defending.md`.
 
-### 2027-01-01 (4): a pass played first time (branch `claude/first-time-pass`, waits for the user's yes, no APK)
+### 2027-01-01 (4): a pass played first time (branch `claude/first-time-pass`, in 0.9.24 on the user's word of 1 Jan 2027)
 - Point 4 of the six, a fault of ours: his body slipped up to 42 cm sideways in one picture as he played a ball first time. Now 13 at most, his leg reaches for the ball and his other foot is on the ground more often. Look only. `docs/features/passing-and-receiving.md`.
 
-### 2027-01-01 (3): turning without the ball (branch `claude/turns-without-ball`, waits for the user's yes, no APK)
+### 2027-01-01 (3): turning without the ball (branch `claude/turns-without-ball`, in 0.9.24 on the user's word of 1 Jan 2027)
 - Point 3 of the six: half a turn without the ball in about 0.7 s, a foot planted and then small steps, as in his videos (0.35 s before, one spin). `docs/features/player-movement.md`.
 - A computer's player who turns round is about 0.3 s later on his way, on both sides: the balance of the matches is in the sixth entry.
 
-### 2027-01-01 (2): body against body (branch `claude/body-duels`, waits for the user's yes, no APK)
+### 2027-01-01 (2): body against body (branch `claude/body-duels`, in 0.9.24 on the user's word of 1 Jan 2027)
 - Point 2 of the six: in his videos they lean on each other for 0.8 to 1.5 s, at a walk, standing and with the back turned; ours for a quarter of a second. Now about a second, a hand on the other one, then one of them gives way. Rule and numbers: `docs/features/defending.md`.
 - It changes the play, not only the look. In whole matches a duel for the person's ball lasts 0.8 s and more in 17 of 100 cases (8 before); on the run they are short as before.
 
-### 2027-01-01 (1): his body with the ball (branch `claude/body-with-ball`, waits for the user's yes, no APK)
+### 2027-01-01 (1): his body with the ball (branch `claude/body-with-ball`, in 0.9.24 on the user's word of 1 Jan 2027)
 - The user, 31 Dec 23:21, with two eFootball videos: "I want you now just to analyze everything... and compare it according to our game, in order to see what we can improve, in order to have the same level." Every picture of both was measured beside his game 0.9.23. Six differences, the biggest first: body with the ball, body duels, turning without the ball, first-time pass, MATCH-UP, the computer's men with the ball. His answer, 00:23: "start by point one, but once you finish point one, make point two... one after one... create for each one a video before after... goal is to achieve that level of quality." Nothing is joined before he has seen the films.
 - Point 1, look only: `BallStance`. He sinks on his knees, leans and opens his arms in every turn, and is tall again after. Details and numbers: `docs/features/player-body-and-animation.md`.
 - Already as in the videos, left alone: the speeds of all men, how far the ball is from the feet, the control of a pass, the half turn on a pass.
 
-### 2026-12-31 (1): a hard pass never rolls through him, the keeper stops a hard pass back with his foot (branch `claude/two-small-ideas`, from de735a2; waits for the user's yes, no APK)
+### 2026-12-31 (1): a hard pass never rolls through him, the keeper stops a hard pass back with his foot (branch `claude/two-small-ideas`, from de735a2; in 0.9.24 on the user's word of 1 Jan 2027)
 - The user, 30 Dec 23:04: "Both", to the two small ideas left on old branches of 0.9.18: a fast ball just received can be played at once (`claude/project-thread-1kwv6j`), the keeper stops a very hard back pass with his feet (`claude/project-thread-61h5kw`). Made again by hand on 0.9.23, nothing merged.
 - **Measured first, and a fault of 0.9.23 found:** since the three speeds nothing but the ground slows the ball between two touches. A ball taken when it was already closer than 0.62 m, with the stick let go, was neither "arriving" nor held: it rolled on through him. 0.9.22 did not have it, and none of the 55 suites lets go of the stick with a hard pass coming. The user was told the same evening.
 - Balls lost, his four men and the keeper, 8 places each (40 passes; 9 / 12 / 15 / 18 / 21 / 24 m/s), 0.9.22, 0.9.23, now:
@@ -61,7 +61,7 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 - The APK 0.9.23 came out of GitHub too, at 00:11 (run 52853101113, 55 suites, same size, an `.apk` and not a `.bin`).
 - Next: his yes, then join; then offer 0.9.24 (code 33), because 0.9.23 on his phone has the fault. The APK only on his own words.
 
-### 2026-12-30 (7): each goal is shown again after its celebration (branch `claude/goal-replay`, from eaed2d5; NOT joined: waits for the user's yes to the film, no APK)
+### 2026-12-30 (7): each goal is shown again after its celebration (branch `claude/goal-replay`, from eaed2d5; in 0.9.24 on the user's word of 1 Jan 2027)
 - The user, 22:17: "Now I have the idea of the replay after the but ? What do you Think ?" Asked whether the shot should be in slow motion or all at real speed, 22:22: "For me, we can have the normal speed. The normal speed, I think."
 - When they let go of each other after the celebration the goal comes again, from the pass that made it to the ball in the net, seen from low down near the goal, then the kick-off. In place of their run back. A tap goes to the kick-off at any time, as before. Everything in `docs/features/goal-replay.md`.
 - Chosen by us, to tell him: 4.3 to 6.2 s long; both sides' goals; no own goals; 13.4 s from the goal to the kick-off on average (9 to 10.5 before); the sounds of the ball are heard again.

@@ -1,6 +1,6 @@
 # Goal replay
 
-Last change: 2026-12-30, first version (branch `claude/goal-replay`, from eaed2d5). **Not in `claude/next-version`: it waits for the user's yes to the film.**
+Last change: 2026-12-30, first version (branch `claude/goal-replay`, from eaed2d5). In 0.9.24 on the user's word of 1 Jan 2027.
 
 ## What it does now
 - After the celebration of a goal, when they let go of each other, the picture goes dark for 0.2 s and the goal is shown again, at the speed it was played, seen from low down near the goal. Then the kick-off. It takes the place of the 1.5 s in which they run back to their places.

@@ -11,7 +11,7 @@ camera and the return to the kick-off. Most of our problems were around the move
 3. The camera is down beside him, close. Teammates run to him and **hold him**: the hug, or three men side by side (2026-12-28). The others clap or raise their arms, each differently.
 4. The opponents stay away and walk back.
 5. Arms come down, he gets up, they run back together.
-6. Kick-off: everybody stands normally. Goal to kick-off: 9 to 10.5 s, and a tap skips it. (Branch `claude/goal-replay`, waits for his yes: in place of 5, the goal is shown again, then the kick-off, [goal-replay.md](../features/goal-replay.md).)
+6. Kick-off: everybody stands normally. Goal to kick-off: 9 to 10.5 s until 0.9.23, and a tap skips it. (Since 0.9.24, in place of 5, the goal is shown again, then the kick-off, 12.4 to 15.3 s in all, [goal-replay.md](../features/goal-replay.md).)
 
 Royal and proud: straight body, calm heads.
 
