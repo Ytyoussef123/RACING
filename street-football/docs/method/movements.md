@@ -170,6 +170,7 @@ We tried five ways. From the best to the worst:
 | Pictures of "before" and "after" are two pictures apart | The first try, which looks for the moment of the ball, began in another pose than the second | Play it again until the ball leaves at the same picture (`kick_film`) |
 | Beside a good football game he looks stiff although speeds, steps and ball are the same (2027-01-01, two eFootball videos) | His body stays tall with the arms down in every turn | Measure how high his head goes up and down along the same path, not only his speed. Sink on the knees, hips over to the new side, arms open, only while he changes his way (`BallStance`) |
 | He leans out of the turn instead of into it, for some pictures (2027-01-01) | The lean was kept from his own left and right, and his body had come round meanwhile | Keep it as a direction in the world, and read his left and right from it at each picture |
+| A defender turns round like a door (2027-01-01) | One even spin of the whole body, both feet together | The turn gathers quickly and dies slowly, he sets off as he comes round, and the feet step under him (`SpotTurn`, `alone_*`) |
 | His hips swing 15 cm in two pictures when his foot goes to the ball (2027-01-01) | The lean was taken back with the weight of the foot, which goes from 0 to 1 in 0.1 s | Take it back slowly (`reach_rate`), and let no lean change faster than `lean_fastest` degrees a second |
 
 **Before the game is sold:** the DeepMotion clips (`pass_long`, `cross_run`, `cross_wing`, `receive_front`) come

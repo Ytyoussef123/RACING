@@ -89,6 +89,10 @@ func update(delta: float, a: PlayerAnimator, model: ModelBody, velocity: Vector3
 		var comes := gap / maxf(1.0, a.ball_speed.length())
 		wanted = _await_share * (1.0 - smoothstep(_await_near, _await_far, comes))
 		open = wanted
+	elif not a.keeper and (a.action.is_empty() or a.action == "cut") and a.pivot > 0.01:
+		# Turning on the spot without the ball: low on the planted foot, his feet wide, his hands out.
+		wanted = a.pivot * _alone_share
+		open = wanted
 	_leans_on = lerpf(_leans_on, maxf(a.holds, a.duel * _duel_run) if is_instance_valid(a.rival_man) and not a.keeper else 0.0, 1.0 - exp(-_duel_rate * delta))
 	if _leans_on > 0.01:
 		# Against an opponent he is low and leans into him, his other leg and his other arm far out.
@@ -208,6 +212,7 @@ static func _n(key: String, fallback: float) -> float:
 
 
 var _always: float = _n("always", 0.2)
+var _alone_share: float = _n("alone_share", 0.6)
 var _arm_elbow: float = _n("arm_elbow", 48.0)
 var _arm_elbow_high: float = _n("arm_elbow_high", 28.0)
 var _arm_forward: float = _n("arm_forward", 4.0)

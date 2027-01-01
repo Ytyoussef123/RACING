@@ -658,6 +658,7 @@ func move(delta: float, court: CourtData, dribbling: bool) -> void:
 	motion.soft_braking = RunOn.braking(self, dribbling)
 	motion.calm_to = RunOn.calm_pace(self) if dribbling and intent.calm else 0.0
 	motion.at_once = handling.has_queued_kick() or handling.is_charging or not handling.held_kick.kind.is_empty()
+	motion.keeps = is_keeper
 	motion.spot.good_side = 1.0 if preferred_foot == "left" else -1.0
 	motion.step(delta, dir, sprint, dribbling, walk, knock_on, face)
 	position += motion.velocity * delta

@@ -1,5 +1,5 @@
 extends Node
-## Headless checks of the turns on the spot with the ball (SpotTurn, BallRound, LegsApart), run by CI:
+## Headless checks of the turns on the spot, with the ball and without (SpotTurn, BallRound, LegsApart), run by CI:
 ##   godot --headless --path street-football res://tests/spot_turn_test.tscn
 ## Prints one "TEST PASS" / "TEST FAIL" line per check, then "SPOT TURN TESTS DONE: N failure(s)".
 
@@ -180,8 +180,27 @@ func _test_kick_waits() -> void:
 
 
 func _test_without_ball() -> void:
-	var t := _when(_turns(0.0, 90.0, "right", false, false)["yaw"], 90.0, 0.9)
-	_check("without the ball nothing changes", t < 0.24, "%.2f" % t)
+	for degrees in [90.0, -90.0]:
+		var quarter := _when(_turns(0.0, degrees, "right", false, false)["yaw"], degrees, 0.9)
+		_check("without the ball a quarter turn takes 0.25 to 0.45 s (%d)" % int(degrees), quarter >= 0.25 and quarter <= 0.45, "%.2f" % quarter)
+	# Right-footed, he goes round to his right.
+	var r := _turns(0.0, 180.0, "right", false, false)
+	var first := _when(r["yaw"], -90.0, 1.0)
+	var half := _when(r["yaw"], -180.0, 0.97)
+	_check("without the ball half a turn takes 0.6 to 0.85 s, the first half of it less than the rest", half >= 0.6 and half <= 0.85 and first < half - first, "%.2f, the first quarter %.2f" % [half, first])
+	_check("without the ball he does not run backward under his body", _fastest_before(r, 110.0) < 1.1, "%.1f m/s" % _fastest_before(r, 110.0))
+	_check("without the ball he is on his way soon", r["speed"][int(1.0 / DT)] > 2.5, "%.1f m/s after 1 s" % r["speed"][int(1.0 / DT)])
+	_check("running, without the ball, a quarter turn is not slower", _when(_turns(1.0, 90.0, "right", false, false)["yaw"], 90.0, 0.9) < 0.42)
+
+
+## The fastest he goes before he has turned this far.
+func _fastest_before(r: Dictionary, degrees: float) -> float:
+	var most := 0.0
+	for i in range(r["yaw"].size()):
+		if absf(r["yaw"][i]) > degrees:
+			break
+		most = maxf(most, r["speed"][i])
+	return most
 
 
 func _test_seconds() -> void:

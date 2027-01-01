@@ -33,10 +33,12 @@ var _goal: float = 0.0
 ## Above 0: he slows down this hard (m/s2) instead of `deceleration` (RunOn), set by Player every frame.
 var soft_braking: float = 0.0
 
-## With the ball, slowly on his way: he turns on the spot like somebody with weight.
+## Slowly on his way, with the ball or without: he turns on the spot like somebody with weight.
 var spot: SpotTurn = SpotTurn.new()
 ## A kick waits: he turns to it as quickly as before.
 var at_once: bool = false
+## A keeper between his posts: without the ball he turns as quickly as before.
+var keeps: bool = false
 
 ## The push he gives now, m/s2 (it takes push_seconds to change).
 var _push: Vector3 = Vector3.ZERO
@@ -119,6 +121,7 @@ func copy_from(other: PlayerMotion) -> void:
 	calm_to = other.calm_to
 	soft_braking = other.soft_braking
 	at_once = other.at_once
+	keeps = other.keeps
 	_push = other._push
 	_dribble_factor = other._dribble_factor
 	_run_mult = other._run_mult
@@ -174,8 +177,13 @@ func step(delta: float, move: Vector3, sprint: bool, dribbling: bool, walk: bool
 	var grip := _grip(speed)
 	# `face`: the body looks there instead of where he goes (jogging backward).
 	var look := Vector3(face.x, 0.0, face.z)
-	spot.update(speed, dribbling and moving and not at_once and not in_a_slide and look.length() <= 0.1)
-	if spot.slow > 0.0:
+	var free := not at_once and not in_a_slide
+	if dribbling:
+		spot.update(speed, free and moving and look.length() <= 0.1)
+	else:
+		# To where he goes or to where he looks; a ball that comes to him has its own way of turning (Reception).
+		spot.update(speed, free and not keeps and turn_factor >= 1.0 and (moving or look.length() > 0.1), true)
+	if spot.slow > 0.0 and look.length() <= 0.1:
 		target *= spot.goes(facing.signed_angle_to(wanted, Vector3.UP))
 	_accelerate(target, grip, delta)
 	_turn(delta, look if look.length() > 0.1 else wanted, dribbling, minf(grip, _grip_slide if in_a_slide else _grip_body))
@@ -234,7 +242,7 @@ func _turn(delta: float, wanted: Vector3, dribbling: bool, grip: float = 1.0) ->
 			max_turn = minf(max_turn, absf(diff) * (1.0 - exp(-_turn_ease * delta)))
 		var turns := clampf(diff, -max_turn, max_turn)
 		if spot.on and delta > 0.0:
-			turns = spot.step(spot.way(old_yaw, target_yaw), max_turn / delta, _dribble_turn_mult, delta)
+			turns = spot.step(spot.way(old_yaw, target_yaw), max_turn / delta, _dribble_turn_mult if dribbling else _turn_mult, delta)
 		var new_yaw := old_yaw + turns
 		facing = Vector3(sin(new_yaw), 0.0, cos(new_yaw))
 	var turned := wrapf(atan2(facing.x, facing.z) - old_yaw, -PI, PI)

@@ -441,7 +441,8 @@ func _test_turn_grip() -> void:
 	var slow := PlayerMotion.new()
 	slow.reset(Vector3.RIGHT)
 	slow.velocity = Vector3.RIGHT * slow.walk_speed()
-	for i in range(9):
+	# A quarter of a second: walking, he comes round on his foot first (SpotTurn).
+	for i in range(15):
 		fast.step(DT, Vector3.BACK, true, false)
 		slow.step(DT, Vector3.BACK, false, false, true)
 	var fast_turn := atan2(fast.velocity.z, fast.velocity.x)

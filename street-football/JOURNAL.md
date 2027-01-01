@@ -19,6 +19,10 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
+### 2027-01-01 (3): turning without the ball (branch `claude/turns-without-ball`, waits for the user's yes, no APK)
+- Point 3 of the six: half a turn without the ball in about 0.7 s, a foot planted and then small steps, as in his videos (0.35 s before, one spin). `docs/features/player-movement.md`.
+- A computer's player who turns round is about 0.3 s later on his way, on both sides: the balance of the matches is in the sixth entry.
+
 ### 2027-01-01 (2): body against body (branch `claude/body-duels`, waits for the user's yes, no APK)
 - Point 2 of the six: in his videos they lean on each other for 0.8 to 1.5 s, at a walk, standing and with the back turned; ours for a quarter of a second. Now about a second, a hand on the other one, then one of them gives way. Rule and numbers: `docs/features/defending.md`.
 - It changes the play, not only the look. In whole matches a duel for the person's ball lasts 0.8 s and more in 17 of 100 cases (8 before); on the run they are short as before.
