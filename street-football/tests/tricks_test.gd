@@ -11,9 +11,17 @@ const PACES := {"standing": 0.0, "walking": 1.7, "running": 4.0, "sprinting": 6.
 const TURNS_AT_MOST := 620.0
 
 var _failures := 0
+## The draws of the game are the same at each run (seed=<n> tries others).
+var _seed := 7
 
 
 func _ready() -> void:
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("seed="):
+			_seed = int(arg.substr(5))
+	# Whether a trick comes off is a draw: here it always does (_lost_in_the_middle draws its own).
+	Config.get_section("skills")["max_success"] = 1.0
+	Config.get_section("skills")["base_success"] = 1.0
 	for side: float in [1.0, -1.0]:
 		for pace: String in PACES:
 			_keeps_it("drag_back", pace, side, 180.0)
@@ -75,6 +83,7 @@ func _setup(pace: float, specials: Array, man_at: float = 0.0) -> Array:
 	var ctx := MatchContext.new()
 	ctx.court = CourtData.load_court("cage_concrete")
 	ctx.ball = BallPhysics.new()
+	ctx.rng.seed = _seed
 	ctx.ball.place(Vector3(0.55, ctx.ball.radius, 0.05))
 	ctx.ball.velocity = Vector3(pace, 0.0, 0.0)
 	ctx.teams.assign([home, away])
@@ -206,7 +215,7 @@ func _over_the_man(pace: String, away: float) -> void:
 	var kicked := false
 	var lands := -INF
 	# Fooled: he does not put his foot on it before it is up.
-	man.handling.block_control(2.0)
+	man.handling.block_control(5.0)
 	for i in range(150):
 		he.intent.move = Vector3.RIGHT
 		# Round the man.

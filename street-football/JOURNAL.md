@@ -23,6 +23,9 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 - The user asked for a whole plan to bring the game to a professional level (his brief of 15 modules, 1 Jan 09:58), read it, and said at 10:45: "Yes, start stage 1". Godot stays. Stage 1 is actions 4 to 13 of the plan: what one sees today that is wrong. Each one: film before and after, measures, tests; into the game only on his yes, no APK before he asks.
 - Action 4: a hard ball never goes through a post or the bar (two in three did at 26 m/s). `docs/features/ball-physics.md`.
 - Actions 5 to 8: drag-back, step-over, elastico, nutmeg, heel flick, rainbow and side dodge each have a movement of their own, made from the same numbers as the ball's way (`TrickMove`, `data/config/tricks.json`, `tools/players/trick_moves.py`): the foot is on the ball when it goes, one foot stands, the back stays upright. `docs/features/skill-moves.md`.
+- Actions 9, 11 and 13: a foot on the ground stays where it is, a foot weighs something, the toes bend at push-off. `docs/features/player-body-and-animation.md`. Said in the plan: men jerk 16 % of the time in a match; true is 7.6 %, the rest were men out of the picture, whose bodies are worked out less often.
+- Action 10: a pass at a sprint in one clean swing, for everybody. `docs/features/passing-and-receiving.md`.
+- Action 12 was repaired in 0.9.24 already.
 
 ### 2027-01-01 (7): version 0.9.24 (code 33), APK asked for by the user (branch `claude/next-version`)
 - The user, 09:56: "generate APK now. Launch the generation of it with APK for everything we did that not existing now in the APK." His yes to everything made since 0.9.23: the replay of each goal, the two small ideas (hard passes, the keeper's foot), the six points of his eFootball videos. Each has its own entry below.

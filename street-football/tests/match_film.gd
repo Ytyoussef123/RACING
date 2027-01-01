@@ -16,6 +16,8 @@ func _ready() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("out="):
 			_out = arg.substr(4)
+	# Every man as he looks when he is seen: out of sight his body is worked out at one picture of three, which reads as jerks.
+	Config.get_section("performance")["out_of_sight_every"] = 1
 	process_priority = 100
 	super()
 

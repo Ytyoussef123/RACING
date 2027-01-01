@@ -228,6 +228,8 @@
 	"_expert_step": "His movement for both (PassStep): the user's own pass (SidePass) for every ground pass up to expert_step_speed m/s. Running he takes the first of expert_step_leads (seconds until the ball leaves) at which his standing foot can be beside the ball and he upright over it; with the other foot if that is expert_step_other_foot s sooner and his body has to turn at most expert_step_other_turns degrees. A leg that has to go back faster than expert_step_leg_free m/s before it swings counts expert_step_leg_cost s for each m/s. The ball gains or loses at most expert_step_ball m/s2 on the way to that place.",
 	"expert_step_speed": 7.0,
 	"expert_step_leads": [0.12, 0.14, 0.16, 0.18, 0.2, 0.22, 0.24, 0.26, 0.28, 0.3],
+	"_sprint_step_leads": "The same at a sprint for the man the person plays, when he is no expert: sooner or not at all, the ball leaves 0.2 s after the finger at the latest.",
+	"sprint_step_leads": [0.12, 0.14, 0.16, 0.18, 0.2],
 	"expert_step_other_foot": 0.05,
 	"expert_step_leg_free": 3.0,
 	"expert_step_leg_cost": 0.012,

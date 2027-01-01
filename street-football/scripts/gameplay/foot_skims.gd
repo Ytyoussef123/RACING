@@ -1,0 +1,57 @@
+class_name FootSkims
+extends RefCounted
+## A foot that goes somewhere passes over the ground, it does not scrape it (look only), the last word on his feet: joining two
+## movements, playing the ball or making way for it, a sole went along the ground at 2 to 10 m/s. The ball of a foot that moves
+## is kept skim_height (m) over the ground, wholly from skim_to on, not at all below skim_from (m/s); as soon as it stops it is down.
+## Numbers: data/config/animation.json (skim_*).
+
+var _s: Skeleton3D
+var _was: Array[Vector3] = [Vector3.INF, Vector3.INF]
+## What is added to the height of each foot (m).
+var _up: Array[float] = [0.0, 0.0]
+
+
+func setup(clips: ClipBlender) -> void:
+	_s = clips.skeleton
+
+
+func reset() -> void:
+	_was.fill(Vector3.INF)
+	_up.fill(0.0)
+
+
+## `ground`: the height of the balls of his feet when he stands (world). `stands`: the foot he sets down beside the ball he kicks (0, 1,
+## or -1): it has its own step, and it must be down before the strike.
+func finish(delta: float, ground: float, legs: Array, hinges: Array[Vector3], stands: int) -> void:
+	if delta <= 0.0:
+		return
+	for i in range(2):
+		var at := _s.global_transform * _s.get_bone_global_pose(legs[i][3]).origin
+		var flat := at.slide(Vector3.UP)
+		var speed := 0.0 if _was[i] == Vector3.INF else _was[i].distance_to(flat) / delta
+		_was[i] = flat
+		var wanted := maxf(0.0, _skim_height - maxf(-0.03, at.y - ground)) * smoothstep(_skim_from, _skim_to, speed) if speed < _skim_lost and i != stands else 0.0
+		_up[i] = wanted if wanted > _up[i] else maxf(wanted, _up[i] - _skim_falls * delta)
+		# One that comes up by itself needs no help.
+		_up[i] = minf(_up[i], maxf(0.0, _skim_height - maxf(-0.03, at.y - ground)))
+		if _up[i] > 0.0005:
+			var foot := _s.get_bone_global_pose(legs[i][2])
+			foot.origin += _s.global_basis.inverse() * (Vector3.UP * _up[i])
+			PoseCarry._stand(_s, legs[i], foot, hinges[i])
+
+
+static var _numbers: Dictionary = {}
+
+
+static func _n(key: String, fallback: float) -> float:
+	if _numbers.is_empty():
+		_numbers = Config.get_section("animation")
+	return float(_numbers.get(key, fallback))
+
+
+## The numbers of data/config above, read once for each body (tools/speed/numbers_once.py).
+var _skim_falls: float = _n("skim_falls", 1.8)
+var _skim_from: float = _n("skim_from", 0.3)
+var _skim_height: float = _n("skim_height", 0.036)
+var _skim_lost: float = _n("skim_lost", 30.0)
+var _skim_to: float = _n("skim_to", 1.0)

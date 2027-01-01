@@ -31,16 +31,10 @@ static func perform(player: Player, ctx: MatchContext, flick: Vector3, roll: flo
 	if move == "roulette":
 		side = RouletteMove.exit_side(player, ctx, dir)
 		player.roulette.start(player, ctx, side)
-	elif TrickMove.is_one(move):
+		player.animate("roulette", side, 0.0, RouletteMove.windup())
+	else:
 		side = TrickMove.side_for(player, ctx, move, side)
 		player.trick.start(player, ctx, move, side, _way_out(move, player, ctx, dir))
-		ctx.emit_event("skill", player.position, 1.0, "SKILL_" + move.to_upper())
-		return move
-	else:
-		_do(move, player, ctx, dir)
-		fool_defenders(player, ctx)
-	var looks := {"step_over": "feint", "elastico": "feint", "drag_back": "drag_back", "roulette": "roulette"}
-	player.animate(str(looks.get(move, "skill")), side, 0.0, RouletteMove.windup() if move == "roulette" else 0.0)
 	ctx.emit_event("skill", player.position, 1.0, "SKILL_" + move.to_upper())
 	return move
 
@@ -137,7 +131,7 @@ static func _way_out(move: String, player: Player, ctx: MatchContext, dir: Vecto
 	return player.motion.facing if mate == null else Steering.flat(mate.position - player.position).normalized()
 
 
-## The moment when the ball leaves his foot (TrickMove).
+## The moment when the ball leaves his foot (TrickMove): a nutmeg, a rainbow, a heel flick, a dodge. In the others it stays his.
 static func send(move: String, player: Player, ctx: MatchContext, way: Vector3) -> void:
 	if move == "dodge":
 		SideDodge.kick(player, ctx, way)
@@ -161,16 +155,6 @@ static func _do(move: String, player: Player, ctx: MatchContext, dir: Vector3) -
 			# From behind him over his own head: a little faster than he runs, and not against his back.
 			player.ghost_timer = maxf(player.ghost_timer, _num("rainbow_ghost_seconds", 0.5))
 			_play_to_self(player, ctx, _rainbow(player, ctx, run.dot(facing)), block)
-		"step_over", "elastico":
-			var side := dir - facing * dir.dot(facing)
-			side = side.normalized() if side.length() > 0.01 else Vector3(-facing.z, 0.0, facing.x)
-			var speed := _num("elastico_side_speed", 4.5) if move == "elastico" else _num("step_over_side_speed", 3.5)
-			player.motion.facing = (facing + side).normalized()
-			_play_to_self(player, ctx, run * 0.5 + side * speed, block)
-		"drag_back":
-			player.motion.facing = -facing
-			player.motion.velocity = -facing * 0.5
-			_play_to_self(player, ctx, -facing * _num("drag_back_speed", 3.0), block)
 		"heel_flick":
 			var mate := _teammate_behind(player, ctx, dir)
 			if mate != null:

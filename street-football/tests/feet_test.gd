@@ -1,7 +1,7 @@
 extends Node
 ## Headless check that the players' feet do not slide: one player walks, runs, sprints, turns, stops,
 ## side-steps and turns on the spot, stepped by hand at 60 Hz, from many moments of his stride. While a foot is on the ground, its speed
-## over the ground is measured. Prints one "FEET" line per situation and
+## over the ground is measured. Then his toes as he pushes off, and that no hand or foot jumps in sharp turns. Prints one "FEET" line per situation and
 ## "FEET TESTS DONE: N failure(s)".
 
 const DT := 1.0 / 60.0
@@ -9,10 +9,13 @@ const PLAYER_SCENE := preload("res://scenes/player/player.tscn")
 ## A foot is on the ground when its lowest point is this close to it (m).
 const DOWN := 0.03
 ## Largest accepted average slide of a foot on the ground (m/s), over MOMENTS moments of his stride: one moment alone
-## can be 0.2 or 0.8 by luck in sharp turns (0.46 over all, also with the speeds before 2026-12-28).
-const MAX_SLIDE := 0.3
-const MAX_SLIDE_IN_TURNS := 0.48
+## can be better or worse by luck in sharp turns (0.06 over all since 2027-01-01, 0.23 before, 0.46 before 2026-12-28).
+const MAX_SLIDE := 0.15
+const MAX_SLIDE_IN_TURNS := 0.15
 const MOMENTS := 20
+## From the ball of his foot to the tip of his shoe (m), and the most a hand or a foot changes its speed in one picture (m/s).
+const TIP := 0.07
+const JOLT_MOST := 10.0
 
 var _failures := 0
 var _player: Player
@@ -42,10 +45,70 @@ func _ready() -> void:
 	_measure("side_steps", [[80, right * 0.6, 0, up], [80, -right * 0.6, 0, up]])
 	_measure("backward", [[100, right * 0.6, 0, -right]])
 	_measure("turn_on_the_spot", [[1, right, 1, Vector3.ZERO], [40, Vector3.ZERO, 0, up], [40, Vector3.ZERO, 0, -right], [40, Vector3.ZERO, 0, right]])
+	for pace in range(3):
+		_toes(["run", "walk", "sprint"][pace], pace)
+	for slow: bool in [false, true]:
+		_weighs(slow)
 	_turn_back("turn_sprint", 2)
 	_turn_back("turn_run", 0)
 	print("FEET TESTS DONE: %d failure(s)" % _failures)
 	get_tree().quit(1 if _failures > 0 else 0)
+
+
+## As he pushes off the front of his shoe stays flat on the ground: bent enough, and its tip does not go into the ground (ToeBend).
+func _toes(label: String, mode: int) -> void:
+	_player.reset_to(Vector3(-15.0, 0.0, 4.0), Vector3.RIGHT)
+	var bent := 0.0
+	var deepest := INF
+	for f in range(150):
+		_go(Vector3.RIGHT, mode)
+		if f < 40:
+			continue
+		for i in range(2):
+			bent = maxf(bent, rad_to_deg(_player._animator.model._toes.bend[i]))
+			var toe := _skeleton.global_transform * _skeleton.get_bone_global_pose(_feet[i])
+			var ahead := (toe.basis.orthonormalized() * _skeleton.get_bone_global_rest(_feet[i]).basis.orthonormalized().inverse() * Vector3.BACK).normalized()
+			deepest = minf(deepest, toe.origin.y + ahead.y * TIP)
+	var good := bent > 20.0 and bent < 45.0 and deepest > 0.0
+	print("TOES %s: bent %.0f degrees at most, the tip %.3f m over the ground at the lowest" % [label, bent, deepest])
+	_failures += 0 if good else 1
+	print("TEST %s toes_%s" % ["PASS" if good else "FAIL", label])
+
+
+## A hand or a foot does not change its speed at once in sharp turns (FootWeight, ArmWeight), on a slow phone neither, where the movements
+## are read at every other picture.
+func _weighs(slow: bool) -> void:
+	FrameRate.stop_watching()
+	FrameRate.full_motion = not slow
+	var worst := {}
+	for moment in range(MOMENTS):
+		_player.reset_to(Vector3(-15.0, 0.0, 4.0), Vector3.RIGHT)
+		_player._animator.model._phase = float(moment) / MOMENTS
+		var was := {}
+		for f in range(160):
+			_go([Vector3.RIGHT, Vector3.FORWARD, Vector3.LEFT, Vector3.RIGHT][f / 40], 2 if f < 80 else 0)
+			for part: String in ["LeftHand", "RightHand", "LeftFoot", "RightFoot"]:
+				var bones: Dictionary = _player._animator.model._blender.bones
+				var at := _skeleton.global_transform * _skeleton.get_bone_global_pose(bones[part]).origin - _skeleton.global_transform * _skeleton.get_bone_global_pose(bones["Hips"]).origin
+				var speed: Vector3 = (at - was[part][0]) / DT if was.has(part) else Vector3.ZERO
+				if f > 20 and was.has(part):
+					worst[part] = maxf(worst.get(part, 0.0), speed.distance_to(was[part][1]))
+				was[part] = [at, speed]
+	var most: float = worst.values().max()
+	print("WEIGHS %s: %s m/s in one picture at most" % ["slow phone" if slow else "fast phone", str(worst)])
+	_failures += 0 if most < JOLT_MOST else 1
+	print("TEST %s weighs_%s" % ["PASS" if most < JOLT_MOST else "FAIL", "slow" if slow else "fast"])
+	FrameRate.full_motion = true
+
+
+func _go(move: Vector3, mode: int) -> void:
+	var intent := PlayerIntent.new()
+	intent.move = move
+	intent.walk = mode == 1
+	intent.sprint = mode == 2
+	_player.intent = intent
+	_player.move(DT, _court, false)
+	_player.update_look(DT)
 
 
 ## Turning back the way he came plays the user's movement (TurnBack), and the body ends where he goes;

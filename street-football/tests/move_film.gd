@@ -7,6 +7,8 @@ extends "res://tests/motion_lab.gd"
 ## Headless with dump=<file.json> (several cases allowed): the numbers only.
 ## who: the player filmed (the one the situation is about); body: man_0..2, body_0..3 (empty: his own);
 ## near: how close (1: whole body, 2: twice closer), aim: height looked at (m; 0.9 = the hips);
+## slow=1: as on a slow phone, the movements read at every other picture (FrameRate.full_motion).
+## mine=1: he is the one the person plays (his kicks leave sooner).
 ## foot: his good foot (left, right). set: other numbers to try (set=animation.look_rate:9). phase: his stride at the start (0..1). from, to, every: frames (1/60 s). Pictures: <case>_<view>_<frame>.jpg.
 
 const MATCH_SCENE := preload("res://scenes/match/match.tscn")
@@ -16,7 +18,7 @@ const VIEWS := {"right": Vector3(0.0, 0.0, 1.0), "left": Vector3(0.0, 0.0, -1.0)
 var _game: Node
 var _camera: Camera3D
 var _opt := {"set": "", "foot": "", "out": "", "case": "dribble", "who": "", "body": "", "views": "right", "from": "0", "to": "100000", "every": "2",
-	"near": "1", "aim": "0.95", "phase": "0", "dump": "", "seed": "0", "turn": "1", "wait": "0"}
+	"near": "1", "aim": "0.95", "phase": "0", "dump": "", "seed": "0", "turn": "1", "wait": "0", "mine": "0", "slow": "0"}
 var _look := Vector3.ZERO
 var _way := Vector3.RIGHT
 
@@ -113,6 +115,8 @@ func _film(name: String) -> Dictionary:
 				p.use_model_body("res://assets/art/players/bodies/%s.glb" % _opt["body"])
 				p.reset_to(setup["cast"][id]["at"], setup["cast"][id].get("facing", Vector3.RIGHT))
 			p._animator.model._phase = float(_opt["phase"])
+			if str(_opt["mine"]) == "1":
+				p.set_selected(true)
 			p._animator.model._clock = 1.0
 			p._animator.model._idle = "idle"
 	for team in teams:
@@ -128,6 +132,8 @@ func _film(name: String) -> Dictionary:
 	_look = star.position
 	_way = star.motion.facing
 	var skeleton := _skeleton(star)
+	FrameRate.stop_watching()
+	FrameRate.full_motion = str(_opt["slow"]) != "1"
 	var record := {"bones": [], "frames": [], "ball": [], "action": [], "events": [], "facing": [], "speed": [], "inside": [], "held": []}
 	for i in range(skeleton.get_bone_count()):
 		record["bones"].append(ModelLibrary.short(skeleton.get_bone_name(i)))

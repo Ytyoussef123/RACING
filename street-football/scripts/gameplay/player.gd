@@ -310,7 +310,7 @@ func animate_kick(action: String, reach: float, lead: float = 0.0, way: Vector3 
 		var side: float = asked.get("foot", _side_foot(asked["way"]))
 		var across: float = asked.get("across", SidePass.across(motion.facing, asked["way"], side))
 		if asked.has("meets") or _animator.can_stand(asked["way"], across, side, lead, position, motion.velocity):
-			_animator.pace = asked["pace"] if ExpertPass.expert(self) and not BackHeel.behind(across) else INF
+			_animator.pace = asked["pace"] if SidePass.steps(self) and not BackHeel.behind(across) else INF
 			way = asked["way"]
 			foot = side
 			movement = SidePass.CLIP

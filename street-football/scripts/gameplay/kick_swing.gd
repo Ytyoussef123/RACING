@@ -13,7 +13,7 @@ var _waited: float = 0.0
 var _wing: bool = false
 ## The swing in progress is one of the user's chips on the run (ChipPass).
 var _chip: bool = false
-## The last step of an expert's ground pass in progress (PassStep.choose), {} for another kick.
+## The last step of a ground pass of an expert, or at a sprint, in progress (PassStep.choose), {} for another kick.
 var _step: Dictionary = {}
 
 
@@ -91,7 +91,7 @@ func ready(player: Player, ctx: MatchContext, action: String, way: Vector3, delt
 		# The ball leaves on a whole step of the game, and his look is one step ahead: the foot is there at that very picture.
 		seconds = (ceilf(seconds / delta) + 1.0) * delta
 	var asked := SidePass.asked(player, ctx, true) if action == "pass" else {}
-	_step = PassStep.choose(player, asked, ctx) if ExpertPass.expert(player) else {}
+	_step = PassStep.choose(player, asked, ctx) if SidePass.steps(player) else {}
 	if _step.is_empty() and asked.has("heel"):
 		if _waited < PassStep.heel_waits():
 			# Not with the ball or his feet as they are: in a moment.
