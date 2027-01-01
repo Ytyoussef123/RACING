@@ -26,7 +26,7 @@ static func clean(anim: Animation, name: String) -> void:
 	for track in range(anim.get_track_count()):
 		if anim.track_get_type(track) != Animation.TYPE_ROTATION_3D or anim.track_get_path(track).get_subname_count() == 0:
 			continue
-		var bone := ModelLibrary.short(str(anim.track_get_path(track).get_subname(0)))
+		var bone := BoneNames.of_tracks(anim)[track]
 		var leg := LEGS.any(func(end: String) -> bool: return bone.ends_with(end))
 		for time in range(int(_n("clean_times", 2))):
 			_calm(anim, track, loops, _n("clean_leg_times", 3.0) if leg and not gait else 1.0)

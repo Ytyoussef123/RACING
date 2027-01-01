@@ -84,7 +84,7 @@ func _film(ctx: MatchContext, team: Team, pictures: bool) -> void:
 		record["cast"].append([p.profile.id, p.height, p.wears.model_scene()])
 	for p: Player in cast:
 		var bones := p._animator.model._skeleton
-		record["bones"].append(range(bones.get_bone_count()).map(func(i: int) -> String: return ModelLibrary.short(bones.get_bone_name(i))))
+		record["bones"].append(range(bones.get_bone_count()).map(func(i: int) -> String: return BoneNames.bare(bones.get_bone_name(i))))
 	var frame := 0
 	var look := scorer.position
 	while frame < mini(int(_opt["to"]), 1500) and not party.over():

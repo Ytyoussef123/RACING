@@ -165,7 +165,7 @@ func _film(name: String) -> Dictionary:
 	var skeleton := _skeleton(star)
 	var record := {"bones": [], "frames": [], "ball": [], "action": [], "events": [], "facing": [], "speed": [], "inside": [], "held": []}
 	for i in range(skeleton.get_bone_count()):
-		record["bones"].append(ModelLibrary.short(skeleton.get_bone_name(i)))
+		record["bones"].append(BoneNames.bare(skeleton.get_bone_name(i)))
 	var skip := int(setup.get("skip", 0))
 	for i in range(skip + int(setup["frames"])):
 		# wait=N: he does the same a little later, in another moment of his stride.

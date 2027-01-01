@@ -167,7 +167,7 @@ func _describe(p: Player, key: String, kit: Dictionary, out: Dictionary, human: 
 	if (out["bones"] as Array).is_empty():
 		var s := _skeleton(p)
 		for i in range(s.get_bone_count()):
-			out["bones"].append(ModelLibrary.short(s.get_bone_name(i)))
+			out["bones"].append(BoneNames.bare(s.get_bone_name(i)))
 
 
 ## One game step, in the order of match.gd: intents, moves, collisions, ball handling, ball, looks.

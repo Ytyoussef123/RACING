@@ -10,12 +10,10 @@ func _tracks_of(c: ClipBlender, anim: Animation) -> PackedInt32Array:
 		return known
 	var hips := -1
 	var turns := {}
+	var names := BoneNames.of_tracks(anim)
 	for track in range(anim.get_track_count()):
-		var path := anim.track_get_path(track)
-		if path.get_subname_count() == 0:
-			continue
-		var name_key := ModelLibrary.short(str(path.get_subname(0)))
-		if not c.bones.has(name_key) or _is_detail(name_key):
+		var name_key := names[track]
+		if not c.bones.has(name_key) or BoneNames.is_detail(name_key):
 			continue
 		var kind := anim.track_get_type(track)
 		if kind == Animation.TYPE_ROTATION_3D:
@@ -27,14 +25,6 @@ func _tracks_of(c: ClipBlender, anim: Animation) -> PackedInt32Array:
 		list.append_array([turns[bone], bone])
 	ClipBlender._tracks[anim] = list
 	return list
-
-
-## Finger and end bones: left in their rest pose. The helper bones of the joints ("...Half"): JointHelpers.
-static func _is_detail(bone_name: String) -> bool:
-	for part in ["Thumb", "Index", "Middle", "Ring", "Pinky", "_End", "End", "Half"]:
-		if bone_name.contains(part):
-			return true
-	return false
 
 
 ## A copy of its parent bone (same name, no offset): skinned meshes exported by MotionForge

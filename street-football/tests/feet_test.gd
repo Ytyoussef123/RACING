@@ -36,7 +36,7 @@ func _ready() -> void:
 	_player.use_model_body()
 	_skeleton = ModelLibrary.find(_player.get_node("Body"), "Skeleton3D") as Skeleton3D
 	for i in range(_skeleton.get_bone_count()):
-		if ModelLibrary.short(_skeleton.get_bone_name(i)) in ["LeftToeBase", "RightToeBase"]:
+		if BoneNames.bare(_skeleton.get_bone_name(i)) in ["LeftToeBase", "RightToeBase"]:
 			_feet.append(i)
 	var right := Vector3.RIGHT
 	var up := Vector3.FORWARD

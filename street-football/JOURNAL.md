@@ -26,6 +26,7 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 - Measured on three men, 1,002 situations (man_0 with the right foot; man_1 and man_2 with the left one), before / now, of 100: floats 11.5 / 5.6, longest 0.70 / 0.62 s (a weave at a sprint); slides 20.3 / 20.5; a foot that jolts 25.6 / 25.2; soles in the ground 2.0 / 2.0; hips, hands, head, leaning: the same. What is left: passes at a sprint (two flights with a landing of 3 cm between them: nobody sees it), and the kicks that leave the ground by themselves.
 - Cost: about 0.1 ms more a picture on the test computer (4.4 to 4.6 ms; the difference between two runs is as big). Nothing is worked out while a foot is on the ground.
 - Tried and not kept: calling down a foot that only hovers, sooner (0.1 s): more jolts (32 of 100) and slides (30) for 5 floats of 1,000 less; a foot that is down already and is not lifted by `FootSkims`: slides 29 of 100. The foot turned flat in one picture: a third more jolts in matches, and the list of movements did not show it: whole matches are measured too.
+- The foot that is asked for a kick while it carries him is the kick's at once (`LayerCorrections._foot_change`): held, it came 0.20 m short of the ball in one of the sprint passes of `expert_pass_test`.
 - `feet_test` watches it: 100 hard turns, 0.48 / 0.33 s at most without a foot on the ground.
 - Look only: the movement of the match, the ball and the speeds are untouched.
 

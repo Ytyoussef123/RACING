@@ -110,7 +110,7 @@ func _take(man: Node3D, pose: Dictionary, bone: String, from: String, near: floa
 	# Every bone in its place, in the skeleton's own space (which may be scaled).
 	var home := skeleton.global_transform.affine_inverse()
 	for i in range(skeleton.get_bone_count()):
-		var short := ModelLibrary.short(skeleton.get_bone_name(i))
+		var short := BoneNames.bare(skeleton.get_bone_name(i))
 		if pose.has(short):
 			var scale := skeleton.get_bone_global_rest(i).basis.get_scale()
 			var there: Transform3D = home * (pose[short] as Transform3D)

@@ -11,7 +11,7 @@ static func write(row: Dictionary, p: Player) -> void:
 	var s := ModelLibrary.find(p.get_node("Body"), "Skeleton3D") as Skeleton3D
 	var every := OS.get_cmdline_user_args().has("bones=all")
 	for i in range(s.get_bone_count()):
-		var bone := ModelLibrary.short(s.get_bone_name(i))
+		var bone := BoneNames.bare(s.get_bone_name(i))
 		if every or FEW.has(bone):
 			var at := s.global_transform * s.get_bone_global_pose(i)
 			var q := at.basis.orthonormalized().get_rotation_quaternion()

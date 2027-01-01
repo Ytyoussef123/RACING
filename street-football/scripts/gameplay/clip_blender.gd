@@ -37,16 +37,16 @@ static var _tracks: Dictionary = {}
 var _reads: ClipTracks = ClipTracks.new()
 
 
-## False when the skeleton is not a full Mixamo body.
+## False when a bone is missing (bones.json, "needed").
 func setup(new_skeleton: Skeleton3D) -> bool:
 	skeleton = new_skeleton
+	var names := BoneNames.of_skeleton(skeleton)
 	for i in range(skeleton.get_bone_count()):
-		var key := ModelLibrary.short(skeleton.get_bone_name(i))
+		var key := names[i]
 		# A second copy of a bone (one per skinned mesh, nested in the first): it follows the first.
 		if not _reads._is_alias(self, i) and not bones.has(key):
 			bones[key] = i
-	for key in ["Hips", "Spine", "Neck", "LeftUpLeg", "LeftLeg", "LeftFoot", "LeftToeBase", "RightUpLeg", "RightLeg",
-			"RightFoot", "RightToeBase", "LeftArm", "LeftForeArm", "RightArm", "RightForeArm"]:
+	for key: String in BoneNames.needed():
 		if not bones.has(key):
 			return false
 	_hips = bones["Hips"]
@@ -54,10 +54,10 @@ func setup(new_skeleton: Skeleton3D) -> bool:
 		rest_local.append(skeleton.get_bone_rest(i).basis.orthonormalized())
 		rest_global.append(skeleton.get_bone_global_rest(i).basis.orthonormalized())
 		parents.append(skeleton.get_bone_parent(i))
-		var bone_name := ModelLibrary.short(skeleton.get_bone_name(i))
+		var bone_name := names[i]
 		var other := bone_name.replace("Left", "Right") if bone_name.contains("Left") else bone_name.replace("Right", "Left")
 		_opposite.append(int(bones.get(other, i)))
-		if not ClipTracks._is_detail(bone_name) and not _reads._is_alias(self, i):
+		if not BoneNames.is_detail(bone_name) and not _reads._is_alias(self, i):
 			active.append(i)
 	for key: String in ["Hips", "LeftUpLeg", "LeftLeg", "LeftFoot", "LeftToeBase", "RightUpLeg", "RightLeg", "RightFoot", "RightToeBase"]:
 		if bones.has(key):
