@@ -83,6 +83,14 @@ jobs:
             exit 1
           fi
 
+      - name: Tricks tests (headless)
+        run: |
+          godot --headless --path "$PROJECT_DIR" res://tests/tricks_test.tscn --quit-after 60000 2>&1 | tee tricks.log
+          if ! grep -q "TRICKS TESTS DONE: 0 failure" tricks.log; then
+            echo "::error::Tricks tests failed or did not finish (see above)."
+            exit 1
+          fi
+
       - name: Player stats tests (headless)
         run: |
           godot --headless --path "$PROJECT_DIR" res://tests/stats_test.tscn --quit-after 3000 2>&1 | tee stats.log

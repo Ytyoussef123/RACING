@@ -18,6 +18,8 @@ var handling: BallHandling = BallHandling.new()
 var reception: Reception = Reception.new()
 ## The roulette he is doing, if any: it moves him and the ball.
 var roulette: RouletteMove = RouletteMove.new()
+## Another trick done foot by foot (drag-back): it moves him and the ball too.
+var trick: TrickMove = TrickMove.new()
 ## How steady he is on his legs (BodyDuel).
 var footing: Footing = Footing.new()
 var ai: AiPlayerState = AiPlayerState.new()
@@ -401,6 +403,11 @@ func movement_shown() -> String:
 	return _animator.clip
 
 
+## A roulette or another trick moves him and the ball: he does not steer.
+func in_a_trick() -> bool:
+	return roulette.active or trick.active()
+
+
 ## He slides for the ball (either slide), or gets up from it: what he plays now he plays from the ground (SlideTackle.lies) or as he
 ## rises, not with a movement that starts from his feet (SidePass, ChipPass).
 func in_a_slide() -> bool:
@@ -481,6 +488,7 @@ func become(new_profile: PlayerProfile, shirt_number: int, human: String) -> voi
 	slide_wins = null
 	down_time = 0.0
 	roulette.cancel()
+	trick.cancel()
 	footing.reset()
 	var worn := _animator.model
 	_animator.model = null
@@ -572,6 +580,7 @@ func reset_to(ground_position: Vector3, facing: Vector3) -> void:
 	placed_left = 0.0
 	handling.reset()
 	roulette.cancel()
+	trick.cancel()
 	ai.reset()
 	reception.reset()
 	footing.reset()
@@ -624,8 +633,14 @@ func move(delta: float, court: CourtData, dribbling: bool) -> void:
 		clamp_to_court(court)
 		_update_visual()
 		return
-	if roulette.active and stun_timer <= 0.0:
-		roulette.step(self, delta)
+	if trick.may_end() and trick.asked_out(intent, handling.has_queued_kick()):
+		trick.cancel()
+		_animator.end_action()
+	if (in_a_trick() or trick.runs_on) and stun_timer <= 0.0:
+		if roulette.active:
+			roulette.step(self, delta)
+		else:
+			trick.step(self, delta)
 		position += motion.velocity * delta
 		clamp_to_court(court)
 		_update_visual()
@@ -784,6 +799,7 @@ func _go_down(movement: String, side: float, longer: float) -> void:
 	tackle_pending = false
 	slide_wins = null
 	roulette.cancel()
+	trick.cancel()
 	handling.reset()
 	var clip := GetUp.clip(self, movement, longer > 0.0)
 	_get_up.stop()

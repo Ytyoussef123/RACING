@@ -22,6 +22,7 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 ### 2027-01-01 (8): stage 1 of the action plan, the repairs (branch `claude/stage-1-repairs`, waiting for the user's yes)
 - The user asked for a whole plan to bring the game to a professional level (his brief of 15 modules, 1 Jan 09:58), read it, and said at 10:45: "Yes, start stage 1". Godot stays. Stage 1 is actions 4 to 13 of the plan: what one sees today that is wrong. Each one: film before and after, measures, tests; into the game only on his yes, no APK before he asks.
 - Action 4: a hard ball never goes through a post or the bar (two in three did at 26 m/s). `docs/features/ball-physics.md`.
+- Actions 5 to 8: drag-back, step-over, elastico, nutmeg, heel flick, rainbow and side dodge each have a movement of their own, made from the same numbers as the ball's way (`TrickMove`, `data/config/tricks.json`, `tools/players/trick_moves.py`): the foot is on the ball when it goes, one foot stands, the back stays upright. `docs/features/skill-moves.md`.
 
 ### 2027-01-01 (7): version 0.9.24 (code 33), APK asked for by the user (branch `claude/next-version`)
 - The user, 09:56: "generate APK now. Launch the generation of it with APK for everything we did that not existing now in the APK." His yes to everything made since 0.9.23: the replay of each goal, the two small ideas (hard passes, the keeper's foot), the six points of his eFootball videos. Each has its own entry below.

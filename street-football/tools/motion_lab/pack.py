@@ -39,7 +39,7 @@ def body(path, hairs):
     def get(i):
         acc = doc["accessors"][i]
         view = doc["bufferViews"][acc["bufferView"]]
-        kind = {5126: "<f4", 5121: "u1", 5123: "<u2"}[acc["componentType"]]
+        kind = {5126: "<f4", 5121: "u1", 5123: "<u2", 5125: "<u4"}[acc["componentType"]]
         wide = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4, "MAT4": 16}[acc["type"]]
         data = np.frombuffer(blob, kind, acc["count"] * wide, view.get("byteOffset", 0) + acc.get("byteOffset", 0))
         return data.reshape(-1, wide)

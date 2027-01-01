@@ -255,12 +255,16 @@ func update(delta: float, player: Player, ctx: MatchContext) -> void:
 		_shot_type = ""
 		if not _queued.is_empty() and _can_kick(player, ctx):
 			_kick_when_ready(player, ctx, delta)
-	if player.roulette.active and (possession.holder != player or player.stun_timer > 0.0):
+	if player.in_a_trick() and (possession.holder != player or player.stun_timer > 0.0):
 		player.roulette.cancel()
+		player.trick.cancel()
 	if possession.holder == player:
-		if player.roulette.active:
+		if player.in_a_trick():
 			dribbling.reset()
-			player.roulette.carry(player, ctx, delta)
+			if player.roulette.active:
+				player.roulette.carry(player, ctx, delta)
+			else:
+				player.trick.carry(player, ctx, delta)
 		elif player.ball_in_hands:
 			_in_hands(player, ctx, delta)
 		elif chest.carries():
@@ -274,9 +278,9 @@ func update(delta: float, player: Player, ctx: MatchContext) -> void:
 		pass
 	elif possession.holder == null or possession.holder.team != player.team:
 		BodyBounce.apply(player, ctx)
-	next_way = Vector3.ZERO if player.roulette.active or player.ball_in_hands else waiting_kick_way(player, ctx)
+	next_way = Vector3.ZERO if player.in_a_trick() or player.ball_in_hands else waiting_kick_way(player, ctx)
 	held_pass = SidePass.asked(player, ctx, false) if held_kick.kind in ["pass", "through"] and possession.holder == player else {}
-	dribbling.active = possession.holder == player and not player.ball_in_hands and not player.roulette.active
+	dribbling.active = possession.holder == player and not player.ball_in_hands and not player.in_a_trick()
 	if player.ball_in_hands and possession.holder != player:
 		player.ball_in_hands = false
 
@@ -447,7 +451,7 @@ func _kick_when_ready(player: Player, ctx: MatchContext, delta: float) -> void:
 func _foot_goes_first(player: Player, ctx: MatchContext, delta: float) -> bool:
 	if _skill_wait < 0.0:
 		var move := SkillMoves.asked(player, ctx, _queued_move, _queued_aim)
-		if move.is_empty() or move == "roulette":
+		if move.is_empty() or move == "roulette" or TrickMove.is_one(move):
 			return false
 		_skill_wait = float(Config.get_value("skills", "foot_first_seconds", 0.1))
 		player.animate_touch(Dribbling.foot_for(player, Steering.flat(ctx.ball.position - player.position)), _skill_wait, true)
@@ -542,7 +546,7 @@ func _can_take(player: Player, ctx: MatchContext) -> bool:
 ## True when this player can kick now: the ball (his own, or loose) is within reach.
 func _can_kick(player: Player, ctx: MatchContext) -> bool:
 	var holder := ctx.possession.holder
-	if holder != null and holder != player or player.roulette.active:
+	if holder != null and holder != player or player.in_a_trick():
 		return false
 	if player.ball_in_hands:
 		return true

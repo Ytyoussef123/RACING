@@ -74,6 +74,10 @@ func _film(name: String) -> Dictionary:
 	var more := MoveFilmCases.new()
 	more.pace = int(setup.get("pace", 0))
 	more.act = setup.get("act", "")
+	more.xmove = str(setup.get("xmove", ""))
+	more.xpace = str(setup.get("xpace", "run"))
+	more.xdeg = float(setup.get("xdeg", 90))
+	more.xsprint = bool(setup.get("xsprint", false))
 	_cases = more
 	# The seed that ends as its name says, found without pictures.
 	var number := int(_opt["seed"])

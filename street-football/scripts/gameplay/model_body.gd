@@ -157,6 +157,8 @@ var ready_side: bool = false
 var stride_leg: float = 0.0
 ## How much of the action's hips and legs is played (0: they go on with his stride).
 var own_legs: float = 1.0
+## The foot of `limbs.foot_side` passes low over the ground in a trick, it does not stand there (TrickMove).
+var passes_low: bool = false
 
 
 ## Loads the model under `parent`, sized to `height` meters. `human`: the path of a human body
@@ -670,7 +672,7 @@ func apply(delta: float, p: RigPose, action: String, time: float, duration: floa
 			_locals[bone] = (before[bone] as Quaternion).slerp(_locals[bone], ready)
 		_hips_at.y = lerpf(before_y, _hips_at.y, ready)
 		own_lean = maxf(own_lean, ready)
-	limbs.kick_swings = false
+	limbs.kick_swings = passes_low and TrickMove.is_one(action)
 	var most := _spine_most
 	_side_pass = ready > 0.0 and ready_side
 	_falls = action.begins_with("fall")
