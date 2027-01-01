@@ -25,7 +25,6 @@ var _coded: CodedPose = CodedPose.new()
 var _cfg: Dictionary = Config.get_section("animation")
 var move: float = 0.0
 var accel: float = 0.0
-var _prev_forward: float = 0.0
 var turn_lean: float = 0.0
 ## Angle between where the player goes and where he faces (radians, + = to his right), smoothed.
 var travel: float = 0.0
@@ -138,6 +137,9 @@ var calm: bool = false
 var chest: ChestTouch = null
 ## Hurt: he limps.
 var hurt: bool = false
+var _goes: BodyTravel = BodyTravel.new()
+var _acts: ActClock = ActClock.new()
+var _touches: TouchActs = TouchActs.new()
 
 
 func _init(rig: PlayerRig) -> void:
@@ -198,7 +200,7 @@ func reset() -> void:
 	accel = 0.0
 	turn_lean = 0.0
 	travel = 0.0
-	_prev_forward = 0.0
+	_goes._prev_forward = 0.0
 	if model != null:
 		model.reset()
 	_driver = null
@@ -260,37 +262,6 @@ func foot_from_ball(foot: float, facing: Vector3) -> float:
 	return INF if _driver == null else _driver.foot_from_ball(foot, facing)
 
 
-## `turning`: the ball is sent another way, with that foot whatever the stride. `push`: the way the foot pushes it (flat, one
-## long; ZERO: straight on): his toes, the inside of his foot or his sole plays it (ModelDriver).
-## Dribble touch with the right (+1) or left (-1) foot, reaching the ball in `lead` seconds.
-func play_touch(foot: float, seconds: float, turning: bool = false, push: Vector3 = Vector3.ZERO) -> void:
-	touch_time = 0.0
-	touch_push = push
-	touch_lead = maxf(0.0, seconds)
-	joins(touch_lead)
-	touch_side = 1.0 if foot >= 0.0 else -1.0
-	# Running, the foot that is swinging forward anyway takes the ball.
-	if model != null and move > 0.5 and not turning:
-		touch_side = model.stride.touch_foot(model, touch_lead, not action.is_empty())
-	if action == "cut" and action_time < action_duration * _cut_plant_until:
-		# The other foot stands and pushes.
-		touch_side = side
-	elif model != null:
-		touch_side = model.stride.nearer_foot(model, touch_side, ball_at, touch_lead)
-	if model != null and move > 0.5 and action.is_empty():
-		model.stride.meet_ball(touch_lead, touch_side)
-
-
-## The sole of that foot goes on top of the ball in `seconds` and rolls it for `rolls` seconds.
-func play_sole(foot: float, seconds: float, rolls: float) -> void:
-	sole_time = 0.0
-	sole_lead = maxf(0.02, seconds)
-	sole_seconds = rolls
-	sole_side = 1.0 if foot >= 0.0 else -1.0
-	touch_time = -1.0
-	joins(sole_lead)
-
-
 func update(delta: float, velocity: Vector3, facing: Vector3, turn_rate: float, top_speed: float) -> void:
 	_clock += delta
 	moves = velocity
@@ -300,8 +271,8 @@ func update(delta: float, velocity: Vector3, facing: Vector3, turn_rate: float, 
 	var target_move := smoothstep(_move_blend_min_speed, _move_blend_full_speed, speed)
 	move = move_toward(move, target_move, delta * _move_blend_rate)
 	_coded._advance_phase(self, delta, speed, forward)
-	_update_leans(delta, speed, forward, turn_rate)
-	_update_travel(delta, speed, forward, sideways)
+	_goes._update_leans(self, delta, speed, forward, turn_rate)
+	_goes._update_travel(self, delta, speed, forward, sideways)
 	var sprint := clampf(speed / maxf(1.0, top_speed), 0.0, 1.0)
 	_coded._walk = 1.0 - smoothstep(_walk_gait_full_speed, _run_gait_speed, speed)
 	pose.clear()
@@ -313,29 +284,11 @@ func update(delta: float, velocity: Vector3, facing: Vector3, turn_rate: float, 
 		if sole_time > sole_lead + sole_seconds + _sole_out_seconds or not action.is_empty() or touch_time >= 0.0 and sole_time > sole_lead + sole_seconds:
 			sole_time = -1.0
 	if not action.is_empty():
-		if hold_left > 0.0 and action_time >= _fall_hold_at:
-			# In pain, he moves a little where he lies.
-			hold_left -= delta
-			action_time += sin(hold_left * _fall_hold_rate) * _fall_hold_sway * delta
-		else:
-			action_time += delta
-		# Up from a dive and already running: the end of the movement is cut short.
-		if action == "dive" and action_time > _dive_down_seconds and speed > _dive_cancel_speed \
-				and action_time < action_duration * 0.88:
-			action_time = action_duration * 0.88
-			joins(-_carry_up_seconds)
-		var t := clampf(action_time / action_duration, 0.0, 1.0)
-		PlayerActions.apply(pose, action, t, side, _reach, _cfg)
-		if t >= 1.0:
-			action = ""
-			# The touch hidden by the movement shows now.
-			if touch_time >= 0.0:
-				joins(maxf(0.0, touch_lead - touch_time))
+		_acts._act_goes_on(self, delta, speed)
 	_coded._brace(self, delta, facing)
 	_coded._open_arms(self, delta)
 	if holding:
-		for arm: float in [-1.0, 1.0]:
-			pose.blend_arm(arm, _hold_arm_forward, _hold_arm_out, _hold_elbow, 1.0)
+		_coded._holds_it(self)
 	# The head stays level when the body leans.
 	pose.v[RigPose.NECK_X] = -(pose.v[RigPose.ROOT_X] + pose.v[RigPose.SPINE_X]) * _head_stabilize
 	if model == null:
@@ -346,56 +299,15 @@ func update(delta: float, velocity: Vector3, facing: Vector3, turn_rate: float, 
 		_driver.update(delta, speed, forward, sideways, facing, velocity)
 
 
-func _update_leans(delta: float, speed: float, forward: float, turn_rate: float) -> void:
-	if delta <= 0.0:
-		return
-	var now := (forward - _prev_forward) / delta
-	_prev_forward = forward
-	accel = lerpf(accel, now, 1.0 - exp(-_accel_smoothing * delta))
-	# Centripetal lean: tan(angle) = speed * turn rate / g, toned down.
-	var lean := rad_to_deg(atan(speed * turn_rate / 9.81)) * _turn_lean_factor
-	var max_lean := _turn_lean_max_degrees
-	lean = clampf(lean, -max_lean, max_lean)
-	turn_lean = lerpf(turn_lean, lean, 1.0 - exp(-_turn_lean_smoothing * delta))
-
-
-## Direction of travel against the facing, measured from the running direction (forward, or
-## backward when back-pedalling), limited to a quarter turn.
-func _update_travel(delta: float, speed: float, forward: float, sideways: float) -> void:
-	var angle := 0.0
-	if speed > 0.3 and action != "roulette" and not TrickMove.is_one(action) and not action.begins_with("celebrate"):
-		var backward := Going.is_backward(forward, speed, _back_from)
-		angle = atan2(-sideways, -forward) if backward else atan2(sideways, forward)
-		angle = clampf(angle, -PI * 0.5, PI * 0.5)
-	travel = lerpf(travel, angle, 1.0 - exp(-_travel_smoothing * delta))
-
-
 func _n(key: String, fallback: float) -> float:
 	return float(_cfg.get(key, fallback))
 
 
-## The numbers of data/config above, read once for each body (tools/speed/numbers_once.py).
-var _back_from: float = float(Config.get_value("moves", "back_from", -0.4))
-var _accel_smoothing: float = _n("accel_smoothing", 8.0)
-var _carry_up_seconds: float = _n("carry_up_seconds", 0.35)
-var _cut_plant_until: float = _n("cut_plant_until", 0.5)
-var _dive_cancel_speed: float = _n("dive_cancel_speed", 1.3)
-var _dive_down_seconds: float = _n("dive_down_seconds", 1.1)
 var _end_action_seconds: float = _n("end_action_seconds", 0.4)
-var _fall_hold_at: float = _n("fall_hold_at", 1.0)
-var _fall_hold_rate: float = _n("fall_hold_rate", 5.0)
-var _fall_hold_sway: float = _n("fall_hold_sway", 0.5)
 var _head_stabilize: float = _n("head_stabilize", 0.7)
-var _hold_arm_forward: float = _n("hold_arm_forward", 55.0)
-var _hold_arm_out: float = _n("hold_arm_out", 14.0)
-var _hold_elbow: float = _n("hold_elbow", 70.0)
 var _move_blend_full_speed: float = _n("move_blend_full_speed", 1.1)
 var _move_blend_min_speed: float = _n("move_blend_min_speed", 0.15)
 var _move_blend_rate: float = _n("move_blend_rate", 6.0)
 var _run_gait_speed: float = _n("run_gait_speed", 2.4)
 var _sole_out_seconds: float = _n("sole_out_seconds", 0.12)
-var _travel_smoothing: float = _n("travel_smoothing", 12.0)
-var _turn_lean_factor: float = _n("turn_lean_factor", 0.5)
-var _turn_lean_max_degrees: float = _n("turn_lean_max_degrees", 18.0)
-var _turn_lean_smoothing: float = _n("turn_lean_smoothing", 8.0)
 var _walk_gait_full_speed: float = _n("walk_gait_full_speed", 1.7)

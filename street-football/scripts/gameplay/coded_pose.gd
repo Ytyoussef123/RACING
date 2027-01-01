@@ -49,7 +49,7 @@ func _open_arms(a: PlayerAnimator, delta: float) -> void:
 ## exactly when the foot meets the ball.
 func _advance_phase(a: PlayerAnimator, delta: float, speed: float, forward: float) -> void:
 	var cycle := _gait_cycle_min + _gait_cycle_per_speed * speed
-	var direction := -1.0 if Going.is_backward(forward, speed, a._back_from) else 1.0
+	var direction := -1.0 if Going.is_backward(forward, speed, a._goes._back_from) else 1.0
 	var rate := speed / maxf(0.1, cycle) * TAU * direction
 	if a.touch_time >= 0.0 and a.touch_time < a.touch_lead:
 		var left := a.touch_lead - a.touch_time
@@ -159,6 +159,12 @@ func _touch_layer(a: PlayerAnimator, delta: float) -> void:
 	a.pose.blend_leg(a.touch_side, thigh, _touch_knee_degrees, 0.0, w)
 
 
+## The keeper's arms around the ball in his hands.
+func _holds_it(a: PlayerAnimator) -> void:
+	for arm: float in [-1.0, 1.0]:
+		a.pose.blend_arm(arm, _hold_arm_forward, _hold_arm_out, _hold_elbow, 1.0)
+
+
 func _n(key: String, fallback: float) -> float:
 	return float(_cfg.get(key, fallback))
 
@@ -228,3 +234,6 @@ var _walk_hip_degrees: float = _n("walk_hip_degrees", 20.0)
 var _walk_knee_stance: float = _n("walk_knee_stance", 4.0)
 var _walk_knee_swing: float = _n("walk_knee_swing", 50.0)
 var _walk_lean_degrees: float = _n("walk_lean_degrees", 3.0)
+var _hold_arm_forward: float = _n("hold_arm_forward", 55.0)
+var _hold_arm_out: float = _n("hold_arm_out", 14.0)
+var _hold_elbow: float = _n("hold_elbow", 70.0)

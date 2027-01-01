@@ -435,7 +435,7 @@ func thrown_ball(at: Vector3) -> Vector3:
 
 ## Dribble touch with the right (+1) or left (-1) foot: the foot reaches the ball in `lead` seconds.
 func animate_touch(side: float, lead: float, turning: bool = false, push: Vector3 = Vector3.ZERO) -> void:
-	_animator.play_touch(side, lead, turning, push)
+	_animator._touches.play_touch(_animator, side, lead, turning, push)
 
 
 ## The ball is not there yet when the foot of a touch is: it waits for it.
@@ -445,7 +445,7 @@ func touch_waits(delta: float) -> void:
 
 ## The sole of the right (+1) or left (-1) foot comes onto the ball in `lead` seconds and rolls it for `seconds` (BallRound).
 func animate_sole(side: float, lead: float, seconds: float) -> void:
-	_animator.play_sole(side, lead, seconds)
+	_animator._touches.play_sole(_animator, side, lead, seconds)
 
 
 ## Keeper dive toward a point: rolls to the side where it is.

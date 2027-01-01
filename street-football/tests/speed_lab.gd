@@ -113,10 +113,10 @@ func _next() -> void:
 		# Where each man is in his stride comes from a number of the engine: the same in every version here.
 		place += 1
 		var body := p._animator.model
-		body._phase = fposmod(place * 0.37, 1.0)
-		body._clock = body._phase * 10.0
+		body.stride._phase = fposmod(place * 0.37, 1.0)
+		body._clock = body.stride._phase * 10.0
 		p._animator._clock = fposmod(place * 0.618, 10.0)
-		body._idle = "idle_b" if body._phase > 0.5 and body._clips.has("idle_b") else "idle"
+		body._idle = "idle_b" if body.stride._phase > 0.5 and body.recordings._clips.has("idle_b") else "idle"
 	for part in _off:
 		if part != "shadows":
 			_match.get_node(part).visible = false
