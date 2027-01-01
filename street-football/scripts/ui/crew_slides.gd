@@ -19,7 +19,7 @@ func _slide(b: CrewBoard, id: String, feet: Vector2) -> void:
 		if feet.distance_to(Vector2(place.get_center().x, place.end.y)) < 1.0:
 			return
 		_flights.send(_home_card(b, id), man.role if man != null else "", feet, place)
-	set_process(true)
+	b.set_process(true)
 
 
 func _home_card(b: CrewBoard, id: String) -> MiniCard:

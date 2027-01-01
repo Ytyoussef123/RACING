@@ -1,3 +1,4 @@
+class_name MatchScene
 extends Node3D
 ## 5v5 match: builds the court and the two teams, then runs the fixed-step loop:
 ## input -> switching -> AI intents -> movement -> collisions -> saves -> ball handling -> ball
@@ -17,7 +18,6 @@ var _human: HumanControl
 var _frame: int = 0
 ## Shoulder to shoulder duels, and the falls.
 var _duels: BodyDuel = BodyDuel.new()
-var _goals: Array[Dictionary] = []
 var _pause_menu: PauseMenu
 ## Replacements of the home crew.
 var _bench: MatchBench
@@ -41,6 +41,11 @@ var _night: NightMatch
 @onready var _camera: MatchCamera = $Camera
 @onready var _hud: MatchHud = $UI/Hud
 @onready var _touch: TouchControls = $UI/TouchControls
+## Its parts: what it stops for, what is seen and heard, the pause, the teams.
+var _referee: MatchReferee = MatchReferee.new()
+var _sights: MatchSights = MatchSights.new()
+var _pauses: MatchPause = MatchPause.new()
+var _teams: MatchTeams = MatchTeams.new()
 
 
 func _ready() -> void:
@@ -56,7 +61,7 @@ func _ready() -> void:
 	_builder.build(ctx.court)
 	CourtLight.apply($Sun, $WorldEnvironment)
 	BodyDress.darkest = SnowMatch.number("own_black", 0.14) if SnowMatch.wanted(ctx.court) else 0.0
-	_build_teams()
+	_teams._build_teams(self)
 	add_child(BodyCrew.new())
 	if NightMatch.wanted(ctx.court):
 		_night = NightMatch.new()
@@ -77,14 +82,14 @@ func _ready() -> void:
 	if GoalReplay.wanted():
 		_replay = GoalReplay.new(ctx, flow, _ball, _camera, _hud)
 		add_child(_replay)
-	_hud.pause_pressed.connect(_open_pause)
+	_hud.pause_pressed.connect(func() -> void: _pauses._open_pause(self))
 	_pause_menu = PAUSE_MENU_SCENE.instantiate()
 	add_child(_pause_menu)
-	_pause_menu.resume_pressed.connect(_close_pause)
-	_pause_menu.formation_pressed.connect(_on_formation_pressed)
-	_pause_menu.replacements_confirmed.connect(_on_replacements)
+	_pause_menu.resume_pressed.connect(func() -> void: _pauses._close_pause(self))
+	_pause_menu.formation_pressed.connect(func() -> void: _pauses._on_formation_pressed(self))
+	_pause_menu.replacements_confirmed.connect(func(lineup: Array[String]) -> void: _pauses._on_replacements(self, lineup))
 	_pause_menu.quit_pressed.connect(func() -> void: Screens.go("main_menu"))
-	_hud.formation_pressed.connect(_on_formation_pressed)
+	_hud.formation_pressed.connect(func() -> void: _pauses._on_formation_pressed(self))
 	_hud.set_court_name(ctx.court.name_key)
 	for side in range(2):
 		var team := ctx.teams[side]
@@ -101,24 +106,6 @@ func _ready() -> void:
 	_commentator.open()
 	_camera.opening = _warm_up != null
 	_camera.snap_to(_warm_up.looks_at() if _warm_up != null else ctx.ball.position, ctx.court)
-
-
-func _build_teams() -> void:
-	var home_data: TeamData = Roster.team(MatchSetup.get_home_team_id())
-	var away_data: TeamData = Roster.team(MatchSetup.get_away_team_id())
-	var mates_tuning := AiTuning.for_difficulty(str(Config.get_value("ai", "teammates_difficulty", "normal")))
-	var opp_tuning := AiTuning.for_difficulty(MatchSetup.get_difficulty())
-	var home_speed := mates_tuning.speed_factor if MatchSetup.test_mode else 1.0
-	var away_alt := TeamFactory.kits_clash(home_data.color("kit", Color.WHITE), away_data.color("kit", Color.BLACK))
-	var home := TeamFactory.build(_players_root, PLAYER_SCENE, 0, home_data, MatchSetup.get_formation_id(),
-		false, mates_tuning, home_speed)
-	var away := TeamFactory.build(_players_root, PLAYER_SCENE, 1, away_data,
-		str(Config.get_value("ai", "opponent_formation", "1-2-1")), away_alt, opp_tuning, opp_tuning.speed_factor)
-	home.opponent = away
-	away.opponent = home
-	ctx.add_team(home)
-	ctx.add_team(away)
-	_bench = MatchBench.new(home)
 
 
 func _physics_process(delta: float) -> void:
@@ -164,13 +151,13 @@ func _physics_process(delta: float) -> void:
 	if playing and ctx.possession.holder != null:
 		ctx.stats.possession_time[ctx.possession.holder.team.index] += delta
 	if playing:
-		_check_play(event, delta)
+		_referee._check_play(self, event, delta)
 	else:
 		if _celebration != null and _celebration.over():
 			flow.end_stop()
 		_run_pending(flow.tick_stop(delta))
 	_commentator.update(delta)
-	_play_events()
+	_sights._play_events(self)
 	_hud.set_score(flow.scores[0], flow.scores[1])
 	_hud.set_clock(flow.clock_text())
 
@@ -195,31 +182,6 @@ func _follow(delta: float, part: float) -> void:
 		_camera.follow(delta, ctx.ball.shown(part), ctx.ball.velocity, ctx.court)
 
 
-## Turns this frame's match events into effects (and, with Sfx, sounds), then clears them.
-func _play_events() -> void:
-	for e in ctx.events:
-		var kind := str(e["kind"])
-		var at: Vector3 = e["position"]
-		var strength := float(e["strength"])
-		Sfx.play_event(kind, strength)
-		if _replay != null:
-			_replay.hears(kind, strength)
-		match kind:
-			"tackle_won", "shoulder_won", "foul", "duel_fall":
-				_effects.dust(at)
-			"post":
-				_camera.shake(_anim("hit_shake_strength", 0.12), _anim("hit_shake_seconds", 0.2))
-			"skill":
-				var label := str(e.get("label", ""))
-				if not label.is_empty() and not _camera.is_position_behind(at):
-					_hud.show_callout(tr(label), _camera.unproject_position(at + Vector3.UP * 2.4))
-				Sfx.play("kick_soft", 10.0)
-			"wall":
-				if strength > 8.0:
-					_camera.shake(_anim("hit_shake_strength", 0.12) * 0.6, _anim("hit_shake_seconds", 0.2))
-	ctx.events.clear()
-
-
 func _anim(key: String, fallback: float) -> float:
 	return float(Config.get_value("animation", key, fallback))
 
@@ -230,48 +192,6 @@ func _update_ball_handling(delta: float) -> void:
 	for i in range(count):
 		var p := ctx.all_players[(i + _frame) % count]
 		p.handling.update(delta, p, ctx)
-
-
-func _check_play(event: CourtBounds.Event, delta: float) -> void:
-	var goal_side := GoalDetector.check(ctx.ball, ctx.court)
-	if goal_side != 0:
-		var scorer: Team = ctx.teams[0] if ctx.teams[0].attack_sign == float(goal_side) else ctx.teams[1]
-		flow.scores[scorer.index] += 1
-		_record_goal(scorer)
-		goal_scored.emit(scorer.index)
-		ctx.possession.release(ctx.ball)
-		_hud.show_message(tr("MSG_GOAL"))
-		Sfx.play("goal_horn")
-		# An own goal is not celebrated.
-		flow.stop(float(Config.get_value("celebration", "longest_seconds", 20.0)) if _celebration != null else float(Config.get_value("match", "goal_message_seconds", 2.0)),
-			{"type": "kickoff", "team": scorer.opponent})
-		return
-	if not ctx.foul.is_empty():
-		var free_kick := Fouls.restart_plan(ctx)
-		if ctx.possession.holder != null and not ctx.possession.holder.ball_in_hands:
-			ctx.possession.release(ctx.ball)
-		_hud.show_message(tr(str(free_kick["key"])))
-		Sfx.play("whistle_short")
-		var hurt := bool(ctx.foul["hurt"])
-		if hurt and not _camera.is_position_behind(ctx.foul["spot"]):
-			_hud.show_callout(tr("CALLOUT_HURT"), _camera.unproject_position((ctx.foul["spot"] as Vector3) + Vector3.UP * 2.0))
-		flow.stop(float(Config.get_value("match", "foul_hurt_message_seconds" if hurt else "foul_message_seconds", 2.6)),
-			{"type": "restart", "plan": free_kick})
-		return
-	if event == CourtBounds.Event.OUT:
-		var plan := RestartPlacer.plan_out(ctx)
-		ctx.possession.release(ctx.ball)
-		_hud.show_message(tr(str(plan["key"])))
-		Sfx.play("whistle_short")
-		flow.stop(float(Config.get_value("match", "restart_message_seconds", 1.5)),
-			{"type": "restart", "plan": plan})
-		return
-	if flow.tick_clock(delta):
-		ctx.possession.release(ctx.ball)
-		_hud.show_message("%s  %d – %d" % [tr("MSG_FULL_TIME"), flow.scores[0], flow.scores[1]])
-		Sfx.play("whistle_end")
-		flow.finish(float(Config.get_value("match", "full_time_message_seconds", 4.0)))
-		full_time.emit(flow.scores[0], flow.scores[1])
 
 
 func _run_pending(action: Dictionary) -> void:
@@ -288,7 +208,7 @@ func _run_pending(action: Dictionary) -> void:
 			if _replay != null:
 				_replay.cut()
 		"end":
-			MatchSetup.last_result = _build_result()
+			MatchSetup.last_result = _referee._build_result(self)
 			if not MatchSetup.test_mode:
 				var earned := SaveGame.record_match(flow.scores[0], flow.scores[1], MatchSetup.get_difficulty())
 				MatchSetup.last_result["coins_earned"] = earned
@@ -344,7 +264,7 @@ func _kick_off(kicking: Team) -> void:
 	_celebration = null
 	_hud.hide_message()
 	Sfx.play("whistle_short")
-	_make_changes()
+	_pauses._make_changes(self)
 	_put_at_kick_off(kicking)
 	if celebrated:
 		_camera.snap_to(ctx.ball.position, ctx.court)
@@ -357,99 +277,11 @@ func _put_at_kick_off(kicking: Team) -> void:
 		_human.controlled.set_selected(true)
 
 
-func _on_formation_pressed() -> void:
-	var team := ctx.teams[0]
-	team.set_formation(FormationData.load_formation(FormationData.next_id(team.formation.id)))
-	MatchSetup.formation_id = team.formation.id
-	_hud.set_formation_name(team.formation.id)
-	_pause_menu.set_formation_name(team.formation.id)
-
-
-## At once, behind the pause menu; during a goal celebration, at the kick-off.
-func _on_replacements(lineup: Array[String]) -> void:
-	_bench.plan(lineup)
-	if _celebration == null:
-		_make_changes()
-	_close_pause()
-
-
-func _make_changes() -> void:
-	var lines: Array[String] = []
-	var changes := _bench.apply()
-	if _night != null and not changes.is_empty():
-		_night.show_players()
-	for change in changes:
-		lines.append(tr("MSG_REPLACEMENT") % [change["in"], change["out"]])
-	if _replay != null and not changes.is_empty():
-		_replay.cut()
-	if not lines.is_empty():
-		_hud.show_notice("\n".join(lines))
-		_commentator.on_replacements(changes)
-
-
-func _open_pause() -> void:
-	if flow.state == MatchFlow.State.FULL_TIME:
-		return
-	_touch.release_all()
-	get_tree().paused = true
-	_pause_menu.open(ctx.teams[0].formation.id, _bench)
-
-
-func _close_pause() -> void:
-	_pause_menu.close()
-	get_tree().paused = false
-
-
 ## Android back button: pause, or resume when already paused.
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
 		if get_tree().paused:
 			if not _pause_menu.go_back():
-				_close_pause()
+				_pauses._close_pause(self)
 		else:
-			_open_pause()
-
-
-## The scorer is the last player who kicked the ball: from the scoring team, or an own goal.
-func _record_goal(scorer_team: Team) -> void:
-	var kicker := ctx.possession.last_kicker
-	if kicker != null and kicker.team == scorer_team:
-		var ways: Array = Config.get_value("animation", "celebrations", ["celebrate"])
-		_celebration = GoalCelebration.new(ctx, kicker, str(ways[(_goals.size() + absi(hash(kicker.display_name))) % ways.size()]))
-		if _human != null:
-			_human.controlled.set_selected(false)
-		_show.begin(_celebration, _camera, ctx.court, _hud.corner_buttons())
-		_message_left = float(Config.get_value("celebration", "message_seconds", 2.0))
-		if _replay != null:
-			_replay.goal(kicker)
-	var goal_x := scorer_team.target_goal_x(ctx.court)
-	var colors: Array[Color] = [scorer_team.color, scorer_team.keeper_color, Color.WHITE]
-	_effects.confetti(Vector3(goal_x, 0.0, 0.0), colors)
-	_camera.shake(_anim("goal_shake_strength", 0.35), _anim("goal_shake_seconds", 0.5))
-	var elapsed := MatchSetup.get_match_seconds() - flow.time_left
-	var seconds := int(elapsed)
-	_goals.append({
-		"team": scorer_team.index,
-		"scorer": kicker.display_name if kicker != null else "?",
-		"own_goal": kicker != null and kicker.team != scorer_team,
-		"time": "%d:%02d" % [seconds / 60, seconds % 60],
-	})
-
-
-func _build_result() -> Dictionary:
-	var stats := ctx.stats
-	return {
-		"home_id": ctx.teams[0].data.id if ctx.teams[0].data != null else "",
-		"away_id": ctx.teams[1].data.id if ctx.teams[1].data != null else "",
-		"home_score": flow.scores[0],
-		"away_score": flow.scores[1],
-		"goals": _goals.duplicate(),
-		"stats": {
-			"shots": [stats.shots[0], stats.shots[1]],
-			"saves": [stats.saves[0], stats.saves[1]],
-			"passes_completed": [stats.passes_completed[0], stats.passes_completed[1]],
-			"balls_won": [stats.balls_won[0], stats.balls_won[1]],
-			"fouls": [stats.fouls[0], stats.fouls[1]],
-			"possession": [stats.possession_percent(0), stats.possession_percent(1)],
-		},
-	}
+			_pauses._open_pause(self)

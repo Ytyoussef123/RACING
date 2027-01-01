@@ -34,7 +34,7 @@ func _run() -> void:
 	var spot := p.position
 	var slot := p.slot_index
 	var starters := SaveGame.starters.duplicate()
-	game._open_pause()
+	game._pauses._open_pause(game)
 	_tap(menu, "TITLE_REPLACEMENTS")
 	_check("the screen opens", view.visible)
 	_tap(view, "Player_moussa_kandere")
@@ -65,7 +65,7 @@ func _run() -> void:
 	var keeper := team.keeper
 	game._celebration = GoalCelebration.new(game.ctx, team.outfield()[0], "celebrate")
 	game.flow.stop(0.5, {"type": "kickoff", "team": team.opponent})
-	game._open_pause()
+	game._pauses._open_pause(game)
 	_tap(menu, "TITLE_REPLACEMENTS")
 	_swap(view, keeper.profile.id, "moussa_kandere")
 	_check("a warning without a keeper", view._warning.text == "REPLACE_NO_KEEPER")
@@ -74,11 +74,11 @@ func _run() -> void:
 	await _steps(60)
 	_check("kick-off: he is in goal", keeper.profile.id == "moussa_kandere" and keeper.is_keeper)
 	_check("still tired", keeper.energy < 0.7, str(keeper.energy))
-	game._on_formation_pressed()
+	game._pauses._on_formation_pressed(game)
 	_check("a new formation leaves him in goal", team.keeper == keeper)
 	for change: Array in [["ilyes_benzerrak", "bruno_sallestra"], ["leon_achterbosch", "tomas_velarrubia"]]:
 		bench.plan(_with(bench.on_court(), change[0], change[1]))
-		game._make_changes()
+		game._pauses._make_changes(game)
 	await _steps(30)
 	_check("several changes: nobody twice", _ids(team).size() == 5 and bench.waiting.size() == 2)
 	game.free()
@@ -87,9 +87,9 @@ func _run() -> void:
 	MatchSetup.home_team_id = "concrete_kings"
 	game = MATCH_SCENE.instantiate()
 	add_child(game)
-	game._open_pause()
+	game._pauses._open_pause(game)
 	_check("no bench, no button", not game._pause_menu._replace_button.visible)
-	game._close_pause()
+	game._pauses._close_pause(game)
 	print("REPLACEMENTS TESTS DONE: %d failure(s)" % _failures)
 	get_tree().quit(1 if _failures > 0 else 0)
 

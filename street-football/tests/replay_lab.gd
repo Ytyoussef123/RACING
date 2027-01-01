@@ -77,7 +77,7 @@ func note(key: String, steps: bool) -> void:
 	_add_to(sums, "sum", Time.get_ticks_usec() - from)
 	if _screen and _frame >= _from and _frame % (_draw_every if _part() == "play" else _draw_every / 2) == 0:
 		_draw.call_deferred(sums)
-	if not _match._goals.is_empty() and _match.flow.state == MatchFlow.State.PLAYING:
+	if not _match._referee._goals.is_empty() and _match.flow.state == MatchFlow.State.PLAYING:
 		_tell()
 
 

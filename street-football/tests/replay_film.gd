@@ -77,9 +77,9 @@ func _process(_delta: float) -> void:
 		return
 	_frame += 1
 	var replay: GoalReplay = _match._replay
-	if _goal_seen < 0 and not _match._goals.is_empty():
+	if _goal_seen < 0 and not _match._referee._goals.is_empty():
 		_goal_seen = _frame
-		print("REPLAY FILM goal=%d by %s, team %d, %s" % [_frame, _match._goals[0]["scorer"], _match._goals[0]["team"], _match._celebration.action if _match._celebration != null else "no celebration"])
+		print("REPLAY FILM goal=%d by %s, team %d, %s" % [_frame, _match._referee._goals[0]["scorer"], _match._referee._goals[0]["team"], _match._celebration.action if _match._celebration != null else "no celebration"])
 		if _match._celebration != null:
 			# This match has nobody at the buttons: the words a person sees are shown all the same.
 			_match._show._tap.begin(0.8, _match._hud.corner_buttons())
