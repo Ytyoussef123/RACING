@@ -161,6 +161,15 @@ func finish(delta: float, skeleton: Skeleton3D, bones: Array[int], hips: int, se
 	_last_delta = delta
 
 
+## OneFootDown has put foot `i` on the ground after this: the next movement begins from where it stands, not from where it was going.
+func drawn(skeleton: Skeleton3D, bones: Array[int], leg: Array, i: int) -> void:
+	var at := skeleton.global_transform * skeleton.get_bone_global_pose(leg[2])
+	_places[i + 1].drawn(at.origin, _last_delta)
+	_foot_turns[i] = at.basis.get_rotation_quaternion()
+	for part in range(3):
+		_shown[bones.find(leg[part])] = _joins._turn_shown(self, skeleton, leg[part])
+
+
 ## The bones that change their speed too much in one picture. A leg goes all together.
 func _find_jumps(delta: float, bones: Array[int], legs: Array, feet: Array[Transform3D]) -> Dictionary:
 	# The middle of a turn asked for, against the one before and the one before that: half the change of speed.

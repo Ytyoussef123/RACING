@@ -116,6 +116,8 @@ func _correct(b: ModelBody, delta: float) -> void:
 	if not recorded:
 		_skims.finish(delta, floors, legs, hinges, _one_down.lands() if kicking == 0.0 or b.has_struck else 1 if kicking < 0.0 else 0, _one_down.leaves(), _toes.bend, down)
 		_one_down.watch(delta, legs, _skims.high)
+		if _one_down.who >= 0:
+			_carry.drawn(b._skeleton, b._blender.active, legs[_one_down.who], _one_down.who)
 		_toes.finish(delta, floors, legs)
 	else:
 		_skims.reset()
