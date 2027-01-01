@@ -40,7 +40,7 @@ every pushed commit has `[skip ci]` in its message (the last commit of the push 
 
 7. The number: `export_presets.cfg` (`version/code` + 1, `version/name`), `project.godot`
    (`config/version`), `README.md` (Status), `JOURNAL.md`. After 0.9.24 (code 33) comes 0.9.25 (code 34).
-8. Commit **without** `[skip ci]` and push. It takes about 11 to 18 minutes with 26 suites, 22 with 35, longer with 43, 26 with 55 (the job may last 60). The step of the screenshots stops after 6 minutes and never blocks the build: with 0.9.23 only the 15 menus came out, look at the match here.
+8. Commit **without** `[skip ci]` and push. It takes about 11 to 18 minutes with 26 suites, 22 with 35, longer with 43, 26 with 55, 33 with 63 (the job may last 60). The step of the screenshots stops after 6 minutes and never blocks the build: with 0.9.23 only the 15 menus came out, look at the match here.
 9. Read the run: every suite "0 failure", no script error. Look at the screenshots:
    `python3 ../.github/scripts/decode_screenshots.py <log> <folder>`.
 10. Send to the user: the link of the artifact, what is new, **what to try first**, and what was not
