@@ -302,7 +302,7 @@ func place(delta: float, locals: Array[Quaternion], hips_at: Vector3) -> void:
 		_soles[i] = maxf(0.0, sole + planter.offset.y)
 		if support.weight[i] > 0.0:
 			# Its sole flat on the ground, the way it points.
-			foot = _flat(foot, _s.get_bone_global_rest(leg[2]).basis.orthonormalized(), support.weight[i])
+			foot = LimbSolver.sole_flat(foot, _s.get_bone_global_rest(leg[2]).basis.orthonormalized(), support.weight[i])
 			goal = goal + to_world.basis * (twist * (toe - ankle)) - to_world.basis * (foot * _origin[leg[3]])
 		# The leg hangs from the hips where they really are.
 		var new_hip := hips_pos + hips_basis * _origin[leg[0]]
@@ -341,7 +341,7 @@ func place(delta: float, locals: Array[Quaternion], hips_at: Vector3) -> void:
 		plays = plays and not _played_down[i]
 		if plays:
 			if foot_rolls:
-				foot = _flat(foot, _s.get_bone_global_rest(leg[2]).basis.orthonormalized(), foot_weight)
+				foot = LimbSolver.sole_flat(foot, _s.get_bone_global_rest(leg[2]).basis.orthonormalized(), foot_weight)
 			if not foot_follows:
 				_foot_away = _ankle_at_ball(to_world, foot * _origin[leg[3]], unit) - goal
 			# Over the ground, there and back.
@@ -432,13 +432,6 @@ func _has_to_go(i: int) -> bool:
 	# Low over the ground after a long time in the air, the foot that has played the ball may carry him.
 	var lands := _to_ball and not kick_swings and support.air > _support_ball_air and _soles[i] < _support_ball_height
 	return plays and (_to_ball and not lands or kick_swings) or not plays and (stand_weight > 0.001 or stand_jumps)
-
-
-## `foot` with its sole flat, by `share`, pointing the same way.
-func _flat(foot: Basis, rest: Basis, share: float) -> Basis:
-	var way := foot * rest.inverse() * Vector3.BACK
-	var level := Basis(Vector3.UP, atan2(way.x, way.z)) * rest
-	return Basis(foot.get_rotation_quaternion().slerp(level.get_rotation_quaternion(), share))
 
 
 ## How much the heel must come up (radians) so that the foot is not folded toward the shin more than a

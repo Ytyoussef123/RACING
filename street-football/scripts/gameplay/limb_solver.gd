@@ -94,3 +94,10 @@ static func swing(hip: Vector3, from: Vector3, to: Vector3, part: float) -> Vect
 	if angle > 1.6 and (Basis(axis, angle * 0.5) * a).y > 0.0:
 		angle -= TAU
 	return hip + (Basis(axis, angle * part) * (a / far)) * lerpf(far, end, part)
+
+
+## `foot` with its sole flat, by `share`, pointing the same way. `rest`: the foot of a man who stands.
+static func sole_flat(foot: Basis, rest: Basis, share: float) -> Basis:
+	var way := foot * rest.inverse() * Vector3.BACK
+	var level := Basis(Vector3.UP, atan2(way.x, way.z)) * rest
+	return Basis(foot.get_rotation_quaternion().slerp(level.get_rotation_quaternion(), share))
