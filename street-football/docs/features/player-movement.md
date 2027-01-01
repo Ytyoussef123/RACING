@@ -29,6 +29,7 @@ Last change: 2027-01-01, turns on the spot without the ball (branch `claude/turn
 
 ## Where it lives
 - Code (2026-12-29): `scripts/physics/spot_turn.gd` (SpotTurn): `update`, `step`, `goes`, `way`, `waits`, `seconds`, `shown`. Numbers `pivot_*` in `player.json`. Test: `tests/spot_turn_test.tscn`.
+- Since 2027-01-01 `Player` is in small parts (`PlayerSteps` moves him, `PlayerState` is what is known about him): [code-map.md](code-map.md).
 - Code: `scripts/physics/player_motion.gd` (PlayerMotion): `step`, `top_speed`, `walk_speed`, `knock_on_speed`, `_accelerate`, `_grip`, `_turn`, `apply_sheet`, `reset`.
 - Code: `scripts/physics/player_collisions.gd` (PlayerCollisions): `resolve`.
 - Code: `scripts/gameplay/player.gd` (Player): `move`, `stat`, `clamp_to_court`, `_update_energy`, `apply_profile`. `scripts/gameplay/player_intent.gd` (PlayerIntent): move, aim, sprint, `walk`, `knock_on`, `dribble_dir`...

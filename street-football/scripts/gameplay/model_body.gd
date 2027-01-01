@@ -227,7 +227,7 @@ func set_kit(kit: Color) -> void:
 		mesh.material_override = material
 
 
-## Poses the skeleton, one layer after the other (docs/features/player-body-and-animation.md, "Six layers"):
+## Poses the skeleton, one layer after the other (docs/features/code-map.md):
 ##   1. the legs that move (LayerLegs): the coded pose, then the recorded cycles of his stride;
 ##   2. the legs that act (LayerActs): the wind-up, the wait before a pass, the recording of `action` (if any), mirrored for side -1: its key
 ##      moment ("start", the contact of a kick) comes `lead` seconds after the action starts;

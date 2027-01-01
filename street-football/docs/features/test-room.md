@@ -1,16 +1,16 @@
 # Test room
 
-Last change: 2027-01-01, created: stage 2 of the action plan, actions 14 to 19 (branch `claude/stage-2-tools`).
+Last change: 2027-01-01, the balance point of a man who moves (`tips`) and the situations of the sweep open in the room (action 23, branch `claude/stage-3-order`). Before that: 2027-01-01, created: stage 2 of the action plan, actions 14 to 19 (branch `claude/stage-2-tools`).
 
 ## What it does now
 - **One room for every movement (action 18).** `tests/test_room.tscn`: one situation is played by the real game code and kept (`RoomTape`, on `GoalTape`), then any picture of it can be looked at, forward and back, at 1, 1/2, 1/4 or 1/8 of the speed, from six sides, on any man, with either good foot. Lists on the left, keys in the file. Slow speed exists here only, never in a match. Not in the APK (`tests/`).
 - **Marks over the picture (`RoomMarks`), each on or off:**
   - `bones` (14): his joints and bones, left blue, right pink.
   - `feet` (14): a plate under each sole on the ground: green it stands, red it slides (more than 0.25 m/s), white it lands or leaves.
-  - `pace` (15): on the ground his speed (blue) and what was asked (yellow); his balance point, white over his feet, pink when it is more than 12 cm outside them.
+  - `pace` (15): on the ground his speed (blue) and what was asked (yellow); his balance point, white over his feet, pink when it is more than 12 cm outside them. When he starts, turns or stops, also the point his weight presses on with what pulls it: green over his feet, red beside them (a real man would fall).
   - `ball` (16): where the ball went (white), where it goes if nobody touches it (light blue), where it hits something, which way it bends.
   - `why` (17): what he does, what he did before, how long, and why it changed.
-- **The balance point** is `BodyWeight` (`scripts/gameplay/body_weight.gd`, `data/config/body_weight.json`: the share of each part of the body, de Leva 1996). In the game nobody asks for it yet: action 23 will.
+- **The balance point** is `BodyWeight` (`scripts/gameplay/body_weight.gd`, `data/config/body_weight.json`: the share of each part of the body, de Leva 1996). `BodyWeight.balance` adds what pulls it (`RoomTape.PULL`: the bend of its way over 0.27 s). Nothing in the game leans by it yet: stage 4.
 - **Why a movement changes (`MoveWatch`, `MoveReasons`):** the reason is looked for in what the game knew at that moment (what was asked, the ball, who touched him). A change for which nothing of this is true has none, and that is a fault.
 - **Every movement, pace, direction, foot and man (action 19):** `tests/sweep.tscn` plays 334 situations (`SweepCases`) and lists what is not good enough with one limit for each thing (`PoseFaults.LIMITS`). `check=1` is a test: no kind of fault may come more often than today (`MOST`).
 
@@ -34,10 +34,12 @@ Last change: 2027-01-01, created: stage 2 of the action plan, actions 14 to 19 (
 | his hips jump | 1.5 m/s | 69 | 71 |
 | a sole goes into the ground | 3 cm | 75 | 2 |
 | his trunk leans to the front | 28 degrees | 9 | 4 |
-| no foot on the ground | 0.34 s | 1 | 10 |
+| no foot on the ground | 0.34 s | 1 | 10 (4 with `OneFootDown`) |
+| his balance point beside his feet (action 23) | 25 cm for 0.15 s | not measured | 74 |
 
 - **Hips:** they come up at once when the back foot leaves the ground (`LimbPlacer._hips_drop`). The largest thing left.
-- **No foot on the ground:** since stage 1 a foot that would slide is carried 4 cm over the ground (`FootSkims`): in braking turns with the ball both are, for up to 0.65 s. He must plant one: action 33.
+- **No foot on the ground:** since stage 1 a foot that would slide is carried 4 cm over the ground (`FootSkims`): in braking turns with the ball both were, for up to 0.65 s. Since `OneFootDown` he plants one.
+- **Balance:** worst when he is stopped hard: a pass at a sprint (1.5 to 3 m beside his feet), starts (0.9 m), turns (0.5 to 0.7 m). The game brakes him harder than a man can: a lean alone does not put it right (actions 26, 27, 33).
 - **Twitches:** 47 a minute in a match, all ten men together, he does something else for less than 0.12 s: a run inside a turn, a turn on the spot inside a walk. Actions 20 and 21: one table, with a least time.
 
 ## Do not undo

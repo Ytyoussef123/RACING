@@ -91,6 +91,30 @@ jobs:
             exit 1
           fi
 
+      - name: Scripts read and short (headless)
+        run: |
+          godot --headless --path "$PROJECT_DIR" res://tests/scripts_test.tscn --quit-after 900000 2>&1 | tee scripts.log
+          if ! grep -q "SCRIPTS TESTS DONE: 0 failure" scripts.log; then
+            echo "::error::Scripts read and short failed or did not finish (see above)."
+            exit 1
+          fi
+
+      - name: Table of acts tests (headless)
+        run: |
+          godot --headless --path "$PROJECT_DIR" res://tests/acts_test.tscn --quit-after 900000 2>&1 | tee acts.log
+          if ! grep -q "ACTS TESTS DONE: 0 failure" acts.log; then
+            echo "::error::Table of acts tests failed or did not finish (see above)."
+            exit 1
+          fi
+
+      - name: Bones tests (headless)
+        run: |
+          godot --headless --path "$PROJECT_DIR" res://tests/bones_test.tscn --quit-after 900000 2>&1 | tee bones.log
+          if ! grep -q "BONES TESTS DONE: 0 failure" bones.log; then
+            echo "::error::Bones tests failed or did not finish (see above)."
+            exit 1
+          fi
+
       - name: Test room tests (headless)
         run: |
           godot --headless --path "$PROJECT_DIR" res://tests/room_test.tscn --quit-after 900000 2>&1 | tee room.log

@@ -42,6 +42,7 @@ feature, so the last change to one feature is found in one place.
 | Audio and visual effects | [audio-and-effects.md](audio-and-effects.md) |
 | Speed of the game (pictures per second, what a picture costs) | [speed.md](speed.md) |
 | Tests and CI (screenshots, motion study, balance, APK) | [testing-and-ci.md](testing-and-ci.md) |
+| Which file does what (the player, his body, the match), the map of the bones | [code-map.md](code-map.md) |
 | Test room: marks over each movement, why it changes, every movement measured | [test-room.md](test-room.md) |
 
 How to do the work, step by step (new player, movement, celebration, APK...): [../method/README.md](../method/README.md).
