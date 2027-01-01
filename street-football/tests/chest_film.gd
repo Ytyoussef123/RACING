@@ -114,7 +114,7 @@ func _receive(name: String, contact: int) -> int:
 	a.set_selected(true)
 	a._ring.visible = _ring
 	(_game._ball.get_node("Trail") as Node3D).visible = false
-	a._animator.model._phase = 0.0
+	a._animator.model.stride._phase = 0.0
 	a._animator.model._clock = 1.0
 	a._animator.model._idle = "idle"
 	a._animator._clock = 1.0

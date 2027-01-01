@@ -90,7 +90,7 @@ func update(delta: float, a: PlayerAnimator, model: ModelBody, velocity: Vector3
 		a.action = ""
 		a.joins(-lerpf(float(_n("ends_seconds", 0.4)), float(_n("ends_runs_seconds", 0.25)), runs))
 		if speed > 0.5:
-			model.meet_stride(velocity.normalized(), delta)
+			model.stride.meet_stride(model, velocity.normalized(), delta)
 
 
 ## He goes another way than he slid: he does not spin on his knee. He pushes himself up first, then turns on his feet.

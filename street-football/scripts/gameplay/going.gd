@@ -71,20 +71,20 @@ func finish(delta: float, speed: float) -> void:
 	_peak = maxf(speed, _peak - _stop_forgets * delta)
 	if _a.accel < -_stop_brakes and _peak > _stop_from and speed < _peak * _stop_share \
 			and _a.action.is_empty() and absf(_a.travel) < _stop_aside and may("stop"):
-		if not _model.stopping():
+		if not _model.stride.stopping():
 			_joins()
-		_model.stop(false)
+		_model.stride.stop(_model, false)
 		_peak = speed
 	elif _a.accel < -_stop_brakes and speed > _stop_run_from and _a.wanted.length() < 0.2 and _a.action.is_empty() and _a.touch_time < 0.0 \
-			and absf(_a.travel) < _stop_aside and not _a.keeper and not _model.stopping() and may("stop_run"):
+			and absf(_a.travel) < _stop_aside and not _a.keeper and not _model.stride.stopping() and may("stop_run"):
 		# Nothing asks him to go on: the foot that lands now already brakes him.
 		_joins()
-		_model.stop(true)
+		_model.stride.stop(_model, true)
 		_peak = 0.0
 	elif _a.accel > 2.0 and speed > _stop_over or not _a.action.is_empty():
-		if _model.stopping() and _a.action.is_empty():
+		if _model.stride.stopping() and _a.action.is_empty():
 			_joins()
-		_model.cancel_stop()
+		_model.stride.cancel_stop()
 	_tell(delta, speed)
 
 
@@ -113,13 +113,13 @@ func _tell(delta: float, speed: float) -> void:
 
 ## What is shown now.
 func _seen(speed: float) -> String:
-	if _model._stop_time >= 0.0:
-		return _model._stop_clip
+	if _model.stride._stop_time >= 0.0:
+		return _model.stride._stop_clip
 	if _a.pivot > _spot_from:
 		return "turn_on_the_spot"
-	if _model._side_steps > 0.5:
+	if _model.stride._side_steps > 0.5:
 		return "side_step"
-	if _model._backward > 0.5 and speed > 0.4:
+	if _model.stride._backward > 0.5 and speed > 0.4:
 		return "backward"
 	var was := SPEEDS.find(now)
 	var wanted := 0

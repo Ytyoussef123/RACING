@@ -65,7 +65,7 @@ func _toes(label: String, mode: int) -> void:
 		if f < 40:
 			continue
 		for i in range(2):
-			bent = maxf(bent, rad_to_deg(_player._animator.model._toes.bend[i]))
+			bent = maxf(bent, rad_to_deg(_player._animator.model.corrects._toes.bend[i]))
 			var toe := _skeleton.global_transform * _skeleton.get_bone_global_pose(_feet[i])
 			var ahead := (toe.basis.orthonormalized() * _skeleton.get_bone_global_rest(_feet[i]).basis.orthonormalized().inverse() * Vector3.BACK).normalized()
 			deepest = minf(deepest, toe.origin.y + ahead.y * TIP)
@@ -83,7 +83,7 @@ func _weighs(slow: bool) -> void:
 	var worst := {}
 	for moment in range(MOMENTS):
 		_player.reset_to(Vector3(-15.0, 0.0, 4.0), Vector3.RIGHT)
-		_player._animator.model._phase = float(moment) / MOMENTS
+		_player._animator.model.stride._phase = float(moment) / MOMENTS
 		var was := {}
 		for f in range(160):
 			_go([Vector3.RIGHT, Vector3.FORWARD, Vector3.LEFT, Vector3.RIGHT][f / 40], 2 if f < 80 else 0)
@@ -164,7 +164,7 @@ func _slide(plan: Array, moment: float) -> Vector3:
 	for i in range(30):
 		_player.update_look(DT)
 	# Where he is in his stride is different for every player in a match.
-	_player._animator.model._phase = moment
+	_player._animator.model.stride._phase = moment
 	var rest := _skeleton.get_bone_global_rest(_feet[0]).origin.y
 	var unit := _skeleton.global_transform.basis.get_scale().y
 	var before: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]

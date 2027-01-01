@@ -172,7 +172,7 @@ func _ask(delta: float, a: PlayerAnimator, model: ModelBody, limbs: LimbPlacer) 
 		arms[i] = _open * _arms_weight * others
 		if arms[i] <= 0.0:
 			continue
-		var stride := model.over_right_leg() * (1.0 if i == 0 else -1.0) * a.move
+		var stride := model.stride.over_right_leg() * (1.0 if i == 0 else -1.0) * a.move
 		var high := low * smoothstep(0.3, 1.0, away)
 		a.pose.blend_arm(-1.0 if i == 0 else 1.0, lerpf(_arm_forward, _arm_forward_high, high) + _arm_swing * stride,
 			lerpf(lerpf(_arm_out, _arm_out_low, low), _arm_out_high, high), lerpf(_arm_elbow, _arm_elbow_high, high), 1.0)

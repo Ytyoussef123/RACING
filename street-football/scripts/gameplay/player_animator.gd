@@ -275,14 +275,14 @@ func play_touch(foot: float, seconds: float, turning: bool = false, push: Vector
 	touch_side = 1.0 if foot >= 0.0 else -1.0
 	# Running, the foot that is swinging forward anyway takes the ball.
 	if model != null and move > 0.5 and not turning:
-		touch_side = model.touch_foot(touch_lead, not action.is_empty())
+		touch_side = model.stride.touch_foot(model, touch_lead, not action.is_empty())
 	if action == "cut" and action_time < action_duration * _cut_plant_until:
 		# The other foot stands and pushes.
 		touch_side = side
 	elif model != null:
-		touch_side = model.nearer_foot(touch_side, ball_at, touch_lead)
+		touch_side = model.stride.nearer_foot(model, touch_side, ball_at, touch_lead)
 	if model != null and move > 0.5 and action.is_empty():
-		model.meet_ball(touch_lead, touch_side)
+		model.stride.meet_ball(touch_lead, touch_side)
 
 
 ## The sole of that foot goes on top of the ball in `seconds` and rolls it for `rolls` seconds.

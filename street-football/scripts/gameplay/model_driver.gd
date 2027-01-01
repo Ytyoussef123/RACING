@@ -92,7 +92,7 @@ func update(delta: float, speed: float, forward: float, sideways: float, facing:
 	var limbs := _model.limbs
 	_ready.update(delta, _a, _model.place())
 	_stance.ready = _ready.amount
-	_stance.size = _model.size_for(SidePass.CLIP)
+	_stance.size = _model.recordings.size_for(_model, SidePass.CLIP)
 	_model.across = _a.across
 	_model.ready_side = _a.held_way != Vector3.ZERO
 	_model.ready_across = _a.held_across
@@ -109,8 +109,8 @@ func update(delta: float, speed: float, forward: float, sideways: float, facing:
 	_model.hands_wide = _warmed > 0.0 and not warms
 	if warms:
 		# On the spot: his feet stay, his hips go over them as recorded.
-		limbs.shift = _model.hips_beside(_a.clip, _a.action_time, _a.side < 0.0) \
-			* RigPose.envelope(maxf(0.1, _a.action_time / _a.action_duration), 0.1, float(_model.setup_of(_a.clip).get("out", 0.92)))
+		limbs.shift = _model.recordings.hips_beside(_model, _a.clip, _a.action_time, _a.side < 0.0) \
+			* RigPose.envelope(maxf(0.1, _a.action_time / _a.action_duration), 0.1, float(_model.recordings.setup_of(_a.clip).get("out", 0.92)))
 	var behind := _follow_way(delta, facing)
 	behind += _slide.turn(delta, _a, atan2(facing.x, facing.z) + behind)
 	_model.turn(_stance.turn + _steady(delta, facing) + _cut.back.turn + behind + _chase_turn(delta, facing))
@@ -121,16 +121,16 @@ func update(delta: float, speed: float, forward: float, sideways: float, facing:
 	_going.choose(delta, speed, forward, sideways)
 	var side_steps := _going.side
 	var backward := _going.backward
-	_model.steer = _steer(delta, speed)
+	_model.stride.steer = _steer(delta, speed)
 	if limbs.support.air > 0.0 and speed > _meet_stride_speed:
 		# His stride may wait for the ball only while a foot carries him: in the air nobody waits.
-		_model.steer = maxf(_model.steer, 0.0)
+		_model.stride.steer = maxf(_model.stride.steer, 0.0)
 	if speed > _meet_stride_speed and not backward and side_steps == 0.0:
 		if _a.action.is_empty() and _was in (_cfg.get("meet_stride_after", []) as Array):
-			_model.meet_stride(velocity.normalized(), delta)
-		_model.watch_stride(velocity.normalized())
+			_model.stride.meet_stride(_model, velocity.normalized(), delta)
+		_model.stride.watch_stride(_model, velocity.normalized())
 	_was = _a.action
-	_model.advance(delta, speed, backward, _a.move, side_steps)
+	_model.stride.advance(_model, delta, speed, backward, _a.move, side_steps)
 	_going.finish(delta, speed)
 	limbs.lean_forward = deg_to_rad(clampf(_a.accel * _accel_lean_per_ms2, -_brake_lean_max_degrees,
 		_accel_lean_max_degrees))
@@ -140,7 +140,7 @@ func update(delta: float, speed: float, forward: float, sideways: float, facing:
 		var own := RigPose.envelope(clampf(_a.action_time / _a.action_duration, 0.0, 1.0), 0.12, 0.6)
 		limbs.lean_forward *= 1.0 - own
 		limbs.lean_side *= 1.0 - own
-	if (HardShot.is_one(_a.action) or SlideTackle.playing(_a) or _a.clip == SidePass.CLIP and _a.action == "pass") and _model.keeps(_a.clip, "own_arms"):
+	if (HardShot.is_one(_a.action) or SlideTackle.playing(_a) or _a.clip == SidePass.CLIP and _a.action == "pass") and _model.recordings.keeps(_a.clip, "own_arms"):
 		# From its first picture on, not by the weight the movement before had (a control on the run): one picture later his hips would jump.
 		var holds := _model.action_weight if _model.started == _a.started else 1.0
 		limbs.lean_forward *= 1.0 - holds
@@ -154,7 +154,7 @@ func update(delta: float, speed: float, forward: float, sideways: float, facing:
 	_limp = move_toward(_limp, 1.0 if _a.hurt else 0.0, delta * 2.0)
 	if _limp > 0.0:
 		# Over the bad leg (the right one) he drops to its side, quickly; on the good one he takes his time.
-		var step := maxf(0.0, _model.over_right_leg())
+		var step := maxf(0.0, _model.stride.over_right_leg())
 		limbs.lean_side += deg_to_rad(_limp_lean_degrees) * step * _limp * _a.move
 		limbs.lean_forward += deg_to_rad(_limp_forward_degrees) * (0.4 + 0.6 * step) * _limp * _a.move
 	if _a.brace > 0.0:
@@ -171,7 +171,7 @@ func update(delta: float, speed: float, forward: float, sideways: float, facing:
 	_model.sliding = _a.action.begins_with("tackle") and _a.action != "tackle_stand"
 	_last_step = delta
 	_model.hands_under = _under_guard if _model.guard > 0.3 or side_steps != 0.0 and not _a.keeper and _a.action.is_empty() else -1.0
-	if HardShot.is_one(_a.action) and _a.action_time > _a.lead and not _model.keeps(_a.clip, "own_arms"):
+	if HardShot.is_one(_a.action) and _a.action_time > _a.lead and not _model.recordings.keeps(_a.clip, "own_arms"):
 		_model.hands_under = _under_shot
 	if absf(sideways) > 0.3 and _model.guard < 0.05:
 		_model.guard_side = signf(sideways)
@@ -226,7 +226,7 @@ func update(delta: float, speed: float, forward: float, sideways: float, facing:
 	_arms.update(delta, _a, limbs, _model.place(), _model.way())
 	_balance.hand_on(_a, _model, limbs)
 	# With a ball on his chest his head does what it does in the recording.
-	_head.update(delta, _a, _model.place(), _model.way(), loose.has(_a.action) or _a.action == ChestTouch.ACTION or _model.keeps(_a.clip, "own_head") or warms and not _a.calm)
+	_head.update(delta, _a, _model.place(), _model.way(), loose.has(_a.action) or _a.action == ChestTouch.ACTION or _model.recordings.keeps(_a.clip, "own_head") or warms and not _a.calm)
 	limbs.look_yaw = _head.yaw
 	limbs.look_pitch = _head.pitch
 	limbs.look_hold = _head.hold
@@ -262,13 +262,13 @@ func update(delta: float, speed: float, forward: float, sideways: float, facing:
 	_model.stride_leg = move_toward(_model.stride_leg, 1.0 if _stance.in_stride else 0.0, delta * _stride_leg_rate) if not _stance.in_stride else 1.0
 	_model.ready = smoothstep(0.0, 1.0, _ready.amount)
 	_model.ready_far = smoothstep(0.0, 1.0, _ready.far)
-	_model.ready_at = _ready.clock(_model.length_of(PassReady.CLIP))
+	_model.ready_at = _ready.clock(_model.recordings.length_of(PassReady.CLIP))
 	_model.apply(delta, _a.pose, "" if _a.action.is_empty() else _a.clip, _a.action_time, _a.action_duration, _a.side if not _a.action.is_empty() else _a.windup_side,
 		_a.keeper, _a.windup, _a.windup_amount, _a.lead)
 
 
 func can_stand(way: Vector3, degrees: float, foot: float, seconds: float, place: Vector3, velocity: Vector3, met: Vector3) -> bool:
-	_stance.size = _model.size_for(SidePass.CLIP)
+	_stance.size = _model.recordings.size_for(_model, SidePass.CLIP)
 	var body := place + velocity * seconds
 	return _stance.can_stand(_a.ball_at + _a.ball_speed * seconds if met == Vector3.INF else body + met, body, velocity, way, degrees, foot, seconds, met != Vector3.INF)
 
@@ -377,7 +377,7 @@ func _steer(delta: float, speed: float) -> float:
 		return 0.0
 	# The touch has begun: the foot that plays it is brought in front in time.
 	var most := _touch_stride_catch if touching else lerpf(_touch_stride_steer_walk, _touch_stride_steer, smoothstep(1.8, 3.0, speed))
-	return clampf(_model.stride_error(left) / left, -most, most)
+	return clampf(_model.stride.stride_error(left) / left, -most, most)
 
 
 ## Shoulder duel: he leans into the opponent; the one who is pushed is thrown to the other side.
@@ -535,7 +535,7 @@ func _reach_for_ball() -> void:
 			# It meets the ball at full speed: just before, it is still behind it, it does not wait there.
 			limbs.foot_goal -= _a.kick_way * minf((contact - time) * _strike_speed(), _reach_strike_most)
 		if _a.action.is_empty() or touch_again:
-			w *= _model.touch_share
+			w *= _model.stride.touch_share
 		limbs.foot_weight = w * (1.0 - smoothstep(_reach_foot_near, _reach_foot_far, ground))
 	if (_a.sliding or _slide_weight > 0.0) and (_a.action == "tackle_run" or _a.action == "tackle"):
 		_slide_to_ball(limbs)
@@ -612,8 +612,8 @@ func _make_room(delta: float) -> void:
 	var limbs := _model.limbs
 	var wanted := Vector3.ZERO
 	if _a.holding and not _a.throwing():
-		wanted = (_room + _model.ball_inside(_a.ball_at)).limit_length(_ball_room_most)
-		if _model.ball_inside(_a.ball_at) == Vector3.ZERO:
+		wanted = (_room + _model.places.ball_inside(_model, _a.ball_at)).limit_length(_ball_room_most)
+		if _model.places.ball_inside(_model, _a.ball_at) == Vector3.ZERO:
 			wanted *= 0.9
 	_room = _room.lerp(wanted, 1.0 - exp(-_ball_room_rate * delta))
 	# In his guard he goes back on bent legs (his side steps are low by themselves).

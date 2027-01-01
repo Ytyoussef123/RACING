@@ -93,7 +93,7 @@ func _play(name: String, contact: int) -> int:
 	a.set_selected(true)
 	for p in ctx.all_players:
 		p.visible = p == a or p == b
-	a._animator.model._phase = 0.0
+	a._animator.model.stride._phase = 0.0
 	a._animator.model._clock = 1.0
 	a._animator._clock = 1.0
 	ctx.ball.place(a.position + Vector3(0.48, ctx.ball.radius, 0.0))

@@ -93,7 +93,7 @@ func middle(part: float) -> Vector3:
 
 
 func neck_height() -> float:
-	return scorer._animator.model.neck_height() if scorer._animator.model != null else scorer.height * 0.85
+	return scorer._animator.model.places.neck_height(scorer._animator.model) if scorer._animator.model != null else scorer.height * 0.85
 
 
 ## After everybody has been posed for this picture.

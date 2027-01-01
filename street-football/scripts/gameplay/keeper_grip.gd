@@ -43,7 +43,7 @@ func finish(p: Player, delta: float, ball: Vector3) -> void:
 		var share := _two
 		if throws and side == a.side:
 			share = maxf(_two, _one)
-			out = out.slerp(-a.model.palm_way(side), _one).normalized()
+			out = out.slerp(-a.model.places.palm_way(a.model, side), _one).normalized()
 			_out = out
 			_spot = ball + out * a.model.ball_round - _wrist(a.model, hand)
 		if share > 0.001:

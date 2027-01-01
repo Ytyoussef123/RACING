@@ -136,7 +136,7 @@ func _prepare(name: String) -> Dictionary:
 				p._animator.model._model.free()
 				p.use_model_body("res://assets/art/players/bodies/%s.glb" % _opt["body"])
 				p.reset_to(setup["cast"][id]["at"], setup["cast"][id].get("facing", Vector3.RIGHT))
-			p._animator.model._phase = float(_opt["phase"])
+			p._animator.model.stride._phase = float(_opt["phase"])
 			if str(_opt["mine"]) == "1":
 				p.set_selected(true)
 			p._animator.model._clock = 1.0
@@ -223,4 +223,4 @@ func _inside(p: Player) -> Array:
 	var limbs := model.limbs
 	return _round([model.started, model.started_lead, limbs.foot_side, limbs.foot_weight, limbs.stand_weight,
 		limbs._feet[0].offset.length(), limbs._feet[1].offset.length(), 1.0 if limbs._feet[0].planted else 0.0, 1.0 if limbs._feet[1].planted else 0.0,
-		model._carry._places[1].glide.value().length(), model._carry._places[2].glide.value().length(), limbs.crouch, limbs.shift.length()])
+		model.corrects._carry._places[1].glide.value().length(), model.corrects._carry._places[2].glide.value().length(), limbs.crouch, limbs.shift.length()])

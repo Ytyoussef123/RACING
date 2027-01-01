@@ -129,7 +129,7 @@ func _spawn(id: String, who: Dictionary, teams: Array[Team], out: Dictionary) ->
 		teams[index].keeper = p
 	p.reset_to(who["at"], who.get("facing", Vector3.RIGHT))
 	# The same stride every time, so two versions can be compared.
-	p._animator.model._phase = float(who.get("phase", 0.0))
+	p._animator.model.stride._phase = float(who.get("phase", 0.0))
 	p._animator.model._clock = 1.0
 	p._animator.model._idle = "idle"
 	p._animator._clock = 1.0

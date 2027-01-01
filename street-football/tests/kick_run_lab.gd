@@ -108,7 +108,7 @@ func _play(kind: String, hold: int, sprint: bool, quiet: bool = false) -> Vector
 			low = minf(low, speed)
 			far = maxf(far, gap)
 			touches += int(me._animator.started != touch_was)
-		if me._animator.model.stopping():
+		if me._animator.model.stride.stopping():
 			stops += 1
 		if left < 0 and ctx.possession.holder != me:
 			left = i - _press - hold
@@ -116,7 +116,7 @@ func _play(kind: String, hold: int, sprint: bool, quiet: bool = false) -> Vector
 			after_low = minf(after_low, speed)
 		if _trace and i >= _press - 4 and i % 2 == 0:
 			print("  %3d v=%.2f gap=%.2f ball=%.2f act=%s stop=%s queued=%s bar=%s" % [i - _press, speed, gap, Vector2(ctx.ball.velocity.x, ctx.ball.velocity.z).length(),
-				me._animator.action, me._animator.model.stopping(), me.handling.has_queued_kick(), me.handling.bar_shown()])
+				me._animator.action, me._animator.model.stride.stopping(), me.handling.has_queued_kick(), me.handling.bar_shown()])
 	if not quiet:
 		print("KICK RUN %s: speed %.2f -> lowest %.2f, hardest braking %.1f, ball at most %.2f m, %d touches, stop pose %d frames, left %d frames after the finger at %.2f m, lowest after %.2f" % [
 			name, before, low, jerk, far, touches, stops, left, contact, after_low])

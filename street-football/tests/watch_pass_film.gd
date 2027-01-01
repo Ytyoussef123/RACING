@@ -114,7 +114,7 @@ func _film(name: String) -> void:
 	ctx.ball.place(a.position + ahead * 0.5 + Vector3.UP * ctx.ball.radius)
 	ctx.possession.take(a, ctx.ball)
 	human.select(a)
-	a._animator.model._phase = 0.0
+	a._animator.model.stride._phase = 0.0
 	a._animator.model._clock = 1.0
 	var press := int(_args["press"])
 	var hold := int(60.0 * float(setup.get("air", 0.1)))

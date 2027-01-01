@@ -100,7 +100,7 @@ func _play(name: String, contact: int) -> int:
 	b.set_selected(true)
 	for p: Player in [a, b]:
 		p.handling.reset()
-		p._animator.model._phase = 0.0
+		p._animator.model.stride._phase = 0.0
 		p._animator.model._clock = 1.0
 		p._animator._clock = 1.0
 	for p in ctx.all_players:

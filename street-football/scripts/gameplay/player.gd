@@ -235,7 +235,7 @@ func update_look(delta: float, part: float = 1.0) -> void:
 	# As he is drawn (_show_at): a move can turn him after that, the next picture shows it.
 	_animator.update(delta, motion.velocity, Vector3(sin(_body.rotation.y), 0.0, cos(_body.rotation.y)), motion.turn_rate, motion.top_speed(true))
 	if ball_in_hands and ball_is and _animator.model != null and _animator.throwing():
-		_in_hand.see(_animator.model.hand(_animator.side), delta)
+		_in_hand.see(_animator.model.places.hand(_animator.model, _animator.side), delta)
 		ball.in_hand = _in_hand.drawn(_animator.action_time)
 		if ball.in_hand == Vector3.INF:
 			ball.in_hand = ball.shown(part)
@@ -250,7 +250,7 @@ func update_look(delta: float, part: float = 1.0) -> void:
 		_grip.finish(self, delta, ball.shown(part) + Vector3.UP * (_animator.model.ball_round - ball.radius) if ball_is and ball_in_hands and _animator.model != null else Vector3.INF)
 	_held_ball = ball_in_hands
 	if _contact_left > 0.0 and _animator.model != null:
-		_animator.model.keep_trunk(shown_position(part))
+		_animator.model.places.keep_trunk(_animator.model, shown_position(part))
 
 
 ## PASS is held and he stands: he waits for one of the user's own passes (SidePass), on the foot that will play it. Once he
@@ -272,7 +272,7 @@ func _hold_side_pass() -> void:
 func _hold_under_chin(part: float, delta: float) -> void:
 	ball.in_hand = Vector3.INF
 	var at := ball.shown(part)
-	var over := at.y - (_animator.model.neck_height() - float(Config.get_value("player", "keeper_ball_under_neck", 0.3)))
+	var over := at.y - (_animator.model.places.neck_height(_animator.model) - float(Config.get_value("player", "keeper_ball_under_neck", 0.3)))
 	if over > 0.0 and not _animator.playing("dive"):
 		at += Vector3.DOWN * minf(over, 0.35)
 	ball.in_hand = at + _out_of_him(at, delta)
@@ -355,7 +355,7 @@ func pass_foot(way: Vector3) -> float:
 
 
 func pass_size() -> float:
-	return _animator.model.size_for(SidePass.CLIP)
+	return _animator.model.recordings.size_for(_animator.model, SidePass.CLIP)
 
 
 func stands_for(way: Vector3, across: float, foot: float, lead: float, meets: Vector3) -> bool:
@@ -378,24 +378,24 @@ func last_step(action: String, way: Vector3, usual: float) -> float:
 		return usual
 	var foot := KickStance.foot(self, action, way)
 	if action == WingCross.ACTION:
-		return _animator.model.wing_step(foot)
-	return _animator.model.hard_step(_hard_shot(foot, usual) if action == HardShot.ACTION else action, foot)
+		return _animator.model.stride.wing_step(foot)
+	return _animator.model.stride.hard_step(_hard_shot(foot, usual) if action == HardShot.ACTION else action, foot)
 
 
 ## The leg his stride brings sooner for this movement, his `good` one when it does not matter much.
 func stride_leg(action: String, good: float) -> float:
 	if _animator.model == null:
 		return good
-	return good if _animator.model.hard_step(action, good) <= _animator.model.hard_step(action, -good) + float(Config.get_value("animation", "chip_good_leg_waits", 0.03)) else -good
+	return good if _animator.model.stride.hard_step(action, good) <= _animator.model.stride.hard_step(action, -good) + float(Config.get_value("animation", "chip_good_leg_waits", 0.03)) else -good
 
 
 ## The leg (+1 right, -1 left) that will come forward in his stride `seconds` from now.
 func leg_coming(seconds: float) -> float:
-	return 1.0 if _animator.model == null else _animator.model.swinging_foot(seconds)
+	return 1.0 if _animator.model == null else _animator.model.stride.swinging_foot(seconds)
 
 
 func has_movement(clip: String) -> bool:
-	return _animator.model != null and _animator.model.has_clip(clip)
+	return _animator.model != null and _animator.model.recordings.has_clip(clip)
 
 
 ## The recorded movement he is playing (body.json model_clips).
@@ -419,7 +419,7 @@ func _hard_shot(foot: float, lead: float) -> String:
 	if _animator.model == null:
 		return HardShot.ACTION
 	var recent: Array[String] = []
-	return _animator.model.hard_shot(foot, lead < float(Config.get_value("animation", "hard_lead_min", 0.2)), recent if team == null else team.hard_shots)
+	return _animator.model.stride.hard_shot(foot, lead < float(Config.get_value("animation", "hard_lead_min", 0.2)), recent if team == null else team.hard_shots)
 
 
 ## Where the ball in his hands is: with the hand that throws it, once the throw has begun (as shown), falling in front
@@ -748,7 +748,7 @@ func show_again(at: Vector3, yaw: float) -> void:
 func shoulder_toward(from: Vector3) -> Vector3:
 	if _animator.model == null:
 		return position + Vector3.UP * height * 0.8
-	return _animator.model.shoulder_toward(from)
+	return _animator.model.places.shoulder_toward(_animator.model, from)
 
 
 ## Where his skin is at this height (m, for a man of 1.75), on the side of `from` (world): for the hand of an opponent who leans on him.
@@ -756,7 +756,7 @@ func body_toward(from: Vector3, high: float, deep: float) -> Vector3:
 	var place := shown_position(Engine.get_physics_interpolation_fraction())
 	if _animator.model == null:
 		return place + Vector3.UP * high + Steering.flat(from - place).limit_length(deep)
-	return _animator.model.body_toward(from, high, deep, place)
+	return _animator.model.places.body_toward(_animator.model, from, high, deep, place)
 
 
 ## He looks at this point (world) instead of the ball, until reset_to.
@@ -806,7 +806,7 @@ func _go_down(movement: String, side: float, longer: float) -> void:
 	if not clip.is_empty():
 		if movement == "fall_light":
 			side = GetUp.side(self)
-		face_now(_get_up.begin(clip, motion.facing, side, _animator.model.size_for(clip) * _body.scale.y))
+		face_now(_get_up.begin(clip, motion.facing, side, _animator.model.recordings.size_for(_animator.model, clip) * _body.scale.y))
 	animate(movement, side, 0.0, 0.0, clip)
 	_animator.hold_left = longer
 	# He can walk again a moment before the movement ends.
