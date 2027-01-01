@@ -54,7 +54,7 @@ func watch(player: Player, ctx: MatchContext, way: Vector3, delta: float) -> voi
 	_left = float(meet["t"])
 	side = float(meet["side"])
 	player.volley_side = side
-	player.animate_kick(ACTION, 0.0, maxf(STEP, _left), way)
+	player.acts.animate_kick(ACTION, 0.0, maxf(STEP, _left), way)
 
 
 ## The balls that can be volleyed: a pass or a clearance in the air (a cross is a lofted pass).

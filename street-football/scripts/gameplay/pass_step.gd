@@ -10,15 +10,15 @@ extends RefCounted
 ## "meets" (where the ball is from him then, flat). {} when he cannot stand for it: today's pass plays.
 ## `anyhow`: he has waited long enough for a back-heel, he plays it as well as he can.
 static func choose(player: Player, asked: Dictionary, ctx: MatchContext, anyhow: bool = false) -> Dictionary:
-	if asked.is_empty() or not player.has_movement(SidePass.CLIP):
+	if asked.is_empty() or not player.acts.has_movement(SidePass.CLIP):
 		return {}
 	var way: Vector3 = asked["way"]
 	var heel := asked.has("heel")
 	var goes := Steering.flat(player.motion.velocity)
 	var gap := Steering.flat(ctx.ball.position - player.position)
 	var rolls := Steering.flat(ctx.ball.velocity)
-	var usual := player.pass_foot(way) if not heel else BackHeel.foot(player, way)
-	var size := player.pass_size()
+	var usual := player.acts.pass_foot(way) if not heel else BackHeel.foot(player, way)
+	var size := player.acts.pass_size()
 	# The person's men answer the finger: at a sprint they take a step only if it is there soon (sprint_step_leads).
 	var leads := "sprint_step_leads" if player.selected and not ExpertPass.expert(player) else "expert_step_leads"
 	var best := {}
@@ -39,11 +39,11 @@ static func choose(player: Player, asked: Dictionary, ctx: MatchContext, anyhow:
 			if not heel and not SidePass.plays(player, way, asked["pace"], lead) or heel and player.in_a_slide():
 				continue
 			var meets := reached(wanted, gap, rolls - goes, lead)
-			if not anyhow and (heel and meets.distance_to(wanted) > _n("heel_ball_misses", 0.12) or not player.stands_for(way, across, foot, lead, meets)):
+			if not anyhow and (heel and meets.distance_to(wanted) > _n("heel_ball_misses", 0.12) or not player.acts.stands_for(way, across, foot, lead, meets)):
 				continue
 			# A leg that has just come forward needs time to go back first: from there it would jump to the ball, or go through it.
-			var back := player.swings_back(foot, lead)
-			if heel and not anyhow and (back > _n("heel_leg_most", 3.0) or goes.length() > 1.0 and player.foot_from_ball(-foot) < _n("heel_stand_free", 0.13)):
+			var back := player.acts.swings_back(foot, lead)
+			if heel and not anyhow and (back > _n("heel_leg_most", 3.0) or goes.length() > 1.0 and player.acts.foot_from_ball(-foot) < _n("heel_stand_free", 0.13)):
 				continue
 			costs += maxf(0.0, back - _n("expert_step_leg_free", 3.0)) * _n("expert_step_leg_cost", 0.012)
 			if costs < most:

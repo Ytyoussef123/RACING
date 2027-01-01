@@ -2,7 +2,7 @@ class_name MatchBench
 extends RefCounted
 ## Replacements during the match, for the crew that has a bench (My Crew): who is on the bench, and
 ## the changes the person has asked for. A replacement takes the exact place of the man he
-## replaces: the same Player node gets another identity (Player.become), so the ball, the jobs and the
+## replaces: the same Player node gets another identity (Player.wears.become), so the ball, the jobs and the
 ## person's control go on. No limit, and who went off can come back, as tired as he was minus his rest.
 ## The crew saved in My Crew does not change.
 
@@ -74,7 +74,7 @@ func apply() -> Array[Dictionary]:
 		_states[out.id] = {"energy": p.energy, "injury": p.injury_left}
 		waiting[waiting.find(id)] = out.id
 		var state: Dictionary = _states.get(id, {})
-		p.become(Roster.player(id), int(_numbers[id]), BodyDress.crew_man(id))
+		p.wears.become(Roster.player(id), int(_numbers[id]), BodyDress.crew_man(id))
 		p.energy = float(state.get("energy", 1.0))
 		p.injury_left = float(state.get("injury", 0.0))
 		TeamFactory.dress(team, p, false)

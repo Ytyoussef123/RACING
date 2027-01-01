@@ -137,7 +137,7 @@ static func _share(when: PackedFloat32Array, count: int, k: int, at: float) -> f
 	return clampf((at - from) / maxf(0.0001, when[(k + 1) % room] - from), 0.0, 1.0)
 
 
-## One man. A man out of the picture has his body worked out less often (Player._out_of_sight): his own moments, not those of
+## One man. A man out of the picture has his body worked out less often (Player.look._out_of_sight): his own moments, not those of
 ## the others, or he would go on by jerks when the replay looks at him from another side.
 class Track:
 	extends RefCounted
@@ -176,7 +176,7 @@ class Track:
 			return
 		var i := count % _room
 		_when[i] = at
-		_places[i] = man.drawn_at()
+		_places[i] = man.look.drawn_at()
 		_hips[i] = model.write_pose(_bones, _turns, i * _bones.size())
 		count += 1
 
@@ -193,5 +193,5 @@ class Track:
 		var from := _places[a]
 		var to := _places[b]
 		var speed := Vector3(to.x - from.x, 0.0, to.z - from.z) / maxf(0.001, _when[b] - _when[a])
-		man.show_again(Vector3(lerpf(from.x, to.x, share), 0.0, lerpf(from.z, to.z, share)), lerp_angle(from.y, to.y, share))
+		man.look.show_again(Vector3(lerpf(from.x, to.x, share), 0.0, lerpf(from.z, to.z, share)), lerp_angle(from.y, to.y, share))
 		_model.show_pose(delta, speed, _bones, _hips[a].lerp(_hips[b], share), _turns, a * _bones.size(), b * _bones.size(), share)

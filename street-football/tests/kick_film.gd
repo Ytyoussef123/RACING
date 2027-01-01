@@ -259,7 +259,7 @@ func _play(name: String, contact: int) -> int:
 		p.set_selected(false)
 	var a: Player = ctx.teams[0].outfield()[0]
 	for p in ctx.teams[0].outfield():
-		var body := p.model_scene().get_file().get_basename()
+		var body := p.wears.model_scene().get_file().get_basename()
 		if p.profile.id == _him or _him.is_empty() and BodyDress.is_photo(body) and (_man.is_empty() or body == _man):
 			a = p
 			break

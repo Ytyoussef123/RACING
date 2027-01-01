@@ -259,7 +259,7 @@ func _radius() -> float:
 
 
 ## Left wing, left leg; right wing, right leg: whichever way he faces, whatever his good foot, the user's players and the
-## computer's (they kick through the same Player.animate_kick), whichever movement plays.
+## computer's (they kick through the same Player.acts.animate_kick), whichever movement plays.
 func _crosses_with_the_outside_leg(p: Player) -> void:
 	var wrong := ""
 	var good := p.preferred_foot

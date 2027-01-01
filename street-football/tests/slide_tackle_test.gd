@@ -227,7 +227,7 @@ func _check_getting_up() -> void:
 
 func _his_man() -> Player:
 	for p: Player in _game.ctx.teams[0].outfield():
-		if BodyDress.is_photo(p.model_scene().get_file().get_basename()):
+		if BodyDress.is_photo(p.wears.model_scene().get_file().get_basename()):
 			return p
 	return _game.ctx.teams[0].outfield()[0]
 

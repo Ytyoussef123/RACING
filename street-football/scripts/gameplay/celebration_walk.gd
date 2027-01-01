@@ -40,7 +40,7 @@ func _gather(c: GoalCelebration, p: Player, mate: Dictionary, delta: float) -> v
 		p.intent.face = Steering.flat(c.scorer.position - p.position)
 		var arms: Array = mate["arms"]
 		p.gesture = str(arms[mini(arms.size() - 1, int(float(mate["arrived"]) / _n("mates_cheer_seconds", 1.3)))])
-		p.gesture_at = c.scorer.shoulder_toward(p.position)
+		p.gesture_at = c.scorer.look.shoulder_toward(p.position)
 		return
 	var speed := lerpf(_n("mates_near_speed", 4.6), _n("mates_far_speed", 6.4), clampf(far / _n("mates_far", 9.0), 0.0, 1.0))
 	# He slows down as he comes near, and does not run into anybody.

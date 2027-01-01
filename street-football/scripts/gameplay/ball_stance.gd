@@ -184,7 +184,7 @@ func _fits(a: PlayerAnimator, model: ModelBody, limbs: LimbPlacer, left: Vector3
 	var here := model.place()
 	var fits := 1.0
 	for high: float in [_trunk_low, _trunk_high]:
-		var him := a.rival_man.body_toward(here, high, 0.0)
+		var him := a.rival_man.look.body_toward(here, high, 0.0)
 		var to := Vector3(him.x - here.x, 0.0, him.z - here.z)
 		var gap := to.length()
 		if gap < 0.01:
@@ -200,9 +200,9 @@ func hand_on(a: PlayerAnimator, model: ModelBody, limbs: LimbPlacer) -> void:
 	if _leans_on <= 0.02 or not is_instance_valid(a.rival_man):
 		return
 	limbs.touch_side = model.brace_side
-	limbs.touch_goal = a.rival_man.body_toward(model.place(), _hand_height, _hand_deep)
+	limbs.touch_goal = a.rival_man.look.body_toward(model.place(), _hand_height, _hand_deep)
 	limbs.touch_weight = maxf(limbs.touch_weight, smoothstep(0.2, 1.0, _leans_on) * smoothstep(0.2, 0.9, a.brace))
-	limbs.touch_down = (a.rival_man.body_toward(model.place(), _trunk_low, _hand_deep) - limbs.touch_goal).normalized()
+	limbs.touch_down = (a.rival_man.look.body_toward(model.place(), _trunk_low, _hand_deep) - limbs.touch_goal).normalized()
 	# The elbow hangs down and back on his own side: out to the side, it would go through the other man.
 	limbs.touch_elbow = (Vector3.DOWN - a.rival * _elbow_back) * _elbow_down
 

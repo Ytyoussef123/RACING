@@ -44,7 +44,7 @@ var action_time: float = 0.0
 ## Changes each time a movement or a touch starts (PoseCarry), and seconds from there to the ball (0: none;
 ## below 0: how long to take to join it).
 var started: int = 0
-## The kick meets a ball that only comes now, not the one at his feet (Player.plays_first_time).
+## The kick meets a ball that only comes now, not the one at his feet (Player.acts.plays_first_time).
 var first_time: bool = false
 var started_lead: float = 0.0
 var action_duration: float = 0.3

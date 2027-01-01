@@ -23,7 +23,7 @@ var _size: float = 1.0
 ## The movement he plays for the fall `action` ("": the fall made before).
 static func clip(p: Player, action: String, hurt: bool) -> String:
 	var name := action + UP
-	if hurt or not (_n("falls", []) as Array).has(action) or not p.has_movement(name):
+	if hurt or not (_n("falls", []) as Array).has(action) or not p.acts.has_movement(name):
 		return ""
 	if action == "fall_light" and p.team != null:
 		p.team.falls += 1

@@ -54,7 +54,7 @@ func _ready() -> void:
 	files.sort()
 	var totals := {}
 	for i in range(0, files.size(), 4):
-		shooter.apply_profile(PlayerProfile.load_player(str(files[i]).get_basename()), "ATT", 9)
+		shooter.wears.apply_profile(PlayerProfile.load_player(str(files[i]).get_basename()), "ATT", 9)
 		if _exact:
 			shooter.sheet["shot_error_degrees"] = 0.0
 			shooter.sheet["long_shot_error_per_meter"] = 0.0

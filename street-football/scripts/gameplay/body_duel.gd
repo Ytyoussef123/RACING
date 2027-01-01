@@ -117,7 +117,7 @@ static func bring_down(p: Player, by: Player, ctx: MatchContext) -> void:
 			ctx.stats.balls_won[by.team.index] += 1
 	if ctx.possession.pass_target == p:
 		ctx.possession.pass_target = null
-	p.stumble_down()
+	p.falls.stumble_down()
 	p.footing.reset()
 	p.footing.safe_left = p.down_time + _n("footing_safe_seconds", 1.5)
 	if by != null:

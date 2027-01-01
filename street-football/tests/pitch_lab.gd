@@ -82,7 +82,7 @@ func _start_next() -> void:
 				p._animator.model = null
 				p.set_process(false)
 	if _match != null and _look_away:
-		# Nobody is looking: bodies are worked out less often (Player._out_of_sight). The play is the same.
+		# Nobody is looking: bodies are worked out less often (Player.look._out_of_sight). The play is the same.
 		var sky := Camera3D.new()
 		_match.add_child(sky)
 		sky.position = Vector3(0.0, 500.0, 0.0)

@@ -80,7 +80,7 @@ func _see(p: Player) -> void:
 	var s: Skeleton3D = body._skeleton
 	var was: Dictionary = _parts.get(p, {})
 	var now := {}
-	if p._looks_skipped > 0 or p._out_of_sight():
+	if p._looks_skipped > 0 or p.look._out_of_sight():
 		# Nobody sees him: his body is worked out at every third picture only.
 		_parts.erase(p)
 		return

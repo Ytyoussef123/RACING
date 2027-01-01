@@ -27,7 +27,7 @@ func _film(name: String) -> void:
 	for p: Player in _game.ctx.all_players:
 		p.reset_to(Vector3(-18.0 + p.slot_index, 0.0, 11.0 if p.team.index == 0 else -11.0), Vector3.RIGHT)
 	for p: Player in _game.ctx.teams[0].outfield():
-		if BodyDress.is_photo(p.model_scene().get_file().get_basename()):
+		if BodyDress.is_photo(p.wears.model_scene().get_file().get_basename()):
 			ours = p
 			break
 	_game.ctx.ball.place(Vector3(-15.0, _game.ctx.ball.radius, 12.5))

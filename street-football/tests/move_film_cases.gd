@@ -95,7 +95,7 @@ static func every() -> Dictionary:
 ## His arms alone, as after a goal (GoalCelebration).
 func _arms(cast: Dictionary, _ctx: MatchContext, i: int) -> void:
 	cast["A"].gesture = act if i > 20 and i < 100 else ""
-	cast["A"].gesture_at = cast["B"].shoulder_toward(cast["A"].position)
+	cast["A"].gesture_at = cast["B"].look.shoulder_toward(cast["A"].position)
 
 
 ## He stands, walks or jogs, then the stick is pushed `act[1]` degrees to his left, at once, and held there.
@@ -145,9 +145,9 @@ func _fall(cast: Dictionary, ctx: MatchContext, i: int) -> void:
 		a.intent.sprint = act[1] == "sprint"
 	elif i == 70:
 		if act[0] == "duel":
-			a.stumble_down()
+			a.falls.stumble_down()
 		else:
-			a.fall(act[0] != "back", side, 1.3 if act[0] == "hurt" else 0.0)
+			a.falls.fall(act[0] != "back", side, 1.3 if act[0] == "hurt" else 0.0)
 	else:
 		a.intent.move = {"stays": Vector3.ZERO, "ahead": Vector3.RIGHT, "back": Vector3.LEFT, "left": Vector3.FORWARD, "right": Vector3.BACK}[act[3]]
 

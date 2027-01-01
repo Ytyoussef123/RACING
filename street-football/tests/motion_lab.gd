@@ -121,8 +121,8 @@ func _spawn(id: String, who: Dictionary, teams: Array[Team], out: Dictionary) ->
 	p.is_keeper = keeper
 	var star := id == _star
 	var name_id: String = STAR_PLAYERS[_star_role] if star else str(who["who"])
-	p.apply_profile(Roster.player(name_id), "GK" if keeper else "MID", STAR_NUMBERS[_star_role] if star else int(who["number"]))
-	var human := BodyDress.home_man(_star_role) if star else p.model_scene()
+	p.wears.apply_profile(Roster.player(name_id), "GK" if keeper else "MID", STAR_NUMBERS[_star_role] if star else int(who["number"]))
+	var human := BodyDress.home_man(_star_role) if star else p.wears.model_scene()
 	p.use_model_body(human)
 	teams[index].players.append(p)
 	if keeper:
@@ -144,8 +144,8 @@ func _spawn(id: String, who: Dictionary, teams: Array[Team], out: Dictionary) ->
 func _describe(p: Player, key: String, kit: Dictionary, out: Dictionary, human: String = "") -> void:
 	var id := p.profile.id
 	var look := {"name": p.display_name, "number": p.number, "keeper": p.is_keeper, "height": p.height,
-		"body": (human if not human.is_empty() else p.model_scene()).get_file().get_basename(),
-		"skin": BodyDress.lit_skin(p._skin()).to_html(false), "hair": BodyDress.lit_hair(p.profile.look_color("hair", Color.BLACK)).to_html(false),
+		"body": (human if not human.is_empty() else p.wears.model_scene()).get_file().get_basename(),
+		"skin": BodyDress.lit_skin(p.wears._skin()).to_html(false), "hair": BodyDress.lit_hair(p.profile.look_color("hair", Color.BLACK)).to_html(false),
 		"hair_style": str(p.profile.look.get("hair_style", "short")), "boots": PlayerRig.boot_color_for(id).to_html(false),
 		"pattern": maxi(0, (Config.get_value("body", "kit_patterns", ["plain"]) as Array).find(str(kit.get("pattern", "plain"))))}
 	for part in ["shirt", "trim", "shorts", "socks"]:
@@ -154,7 +154,7 @@ func _describe(p: Player, key: String, kit: Dictionary, out: Dictionary, human: 
 	look["scalp"] = float(scalps.get(look["hair_style"], 0.9))
 	var beards: Array = Config.get_value("body", "human_beards", [0.0])
 	look["beard"] = float(beards[absi(hash(id + "beard")) % beards.size()])
-	var eye := BodyDress.eye_tint(id, p._skin())
+	var eye := BodyDress.eye_tint(id, p.wears._skin())
 	look["eye"] = [eye.x, eye.y, eye.z]
 	var face := BodyDress.face_shape(id)
 	look["face"] = [face.x, face.y, face.z, face.w]

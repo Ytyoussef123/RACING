@@ -3,7 +3,7 @@ extends RefCounted
 ## The ball is never drawn inside a player (look only): what is left of it in a body after the feet have gone round it
 ## (BallApart) moves the drawn ball out by those few centimeters, along the ground when it rolls, and it comes back softly to
 ## the ball of the game. The game's own ball does not move. In the keeper's hands it goes out of his body the same way, and
-## his hands go with it (Player._hold_under_chin).
+## his hands go with it (Player.look._hold_under_chin).
 ## Numbers: data/config/animation.json (ball_out_*).
 
 const TRIES := 6

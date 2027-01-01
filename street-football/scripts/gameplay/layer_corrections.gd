@@ -103,7 +103,8 @@ func _correct(b: ModelBody, delta: float) -> void:
 	if not b._falls and b._gets_up == 0:
 		var plays := (0 if b.limbs.foot_side < 0.0 else 1) if b.limbs.foot_weight > 0.05 else -1
 		_ball_apart.finish(delta, b.ball_drawn, b.ball_round, b.limbs.legs(), b.limbs.hinges(), _carries_him(b), plays, b.limbs.floor_height() - toe)
-	_weight.held = [_one_down.has(0), _one_down.has(1)]
+	# The foot that is asked for a kick now is the kick's.
+	_weight.held = [_one_down.has(0) and b.kicking != -1.0, _one_down.has(1) and b.kicking != 1.0]
 	_weight.finish(delta, b.limbs.floor_height(), b.limbs.legs(), b.limbs.hinges(), _foot_change(b), recorded)
 	if not recorded:
 		_skims.finish(delta, b.limbs.floor_height(), b.limbs.legs(), b.limbs.hinges(), _one_down.lands() if b.kicking == 0.0 or b.has_struck else 1 if b.kicking < 0.0 else 0, _one_down.leaves())
@@ -154,5 +155,5 @@ func _foot_change(b: ModelBody) -> Array[float]:
 	for i in range(2):
 		var side := -1.0 if i == 0 else 1.0
 		var on_ball := b.limbs.foot_side == side and b.limbs.foot_weight > 0.05
-		most[i] = _weight.usual if _one_down.has(i) else _weight.kick if b.kicking != 0.0 else _weight.ball if on_ball else _weight.usual
+		most[i] = _weight.usual if _one_down.has(i) and b.kicking != side else _weight.kick if b.kicking != 0.0 else _weight.ball if on_ball else _weight.usual
 	return most

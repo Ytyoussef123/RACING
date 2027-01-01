@@ -111,10 +111,10 @@ func _players() -> void:
 		_view.add_child(player)
 		player.profile = Roster.player(id)
 		player.is_keeper = player.profile.is_keeper()
-		player.apply_profile(player.profile, str(player.profile.positions[0]), int(numbers[id]))
+		player.wears.apply_profile(player.profile, str(player.profile.positions[0]), int(numbers[id]))
 		player.ball = ball
 		player.use_model_body()
-		player.set_kit(crew.color("keeper" if player.is_keeper else "kit", Color.WHITE), crew.kit_style(false, player.is_keeper))
+		player.wears.set_kit(crew.color("keeper" if player.is_keeper else "kit", Color.WHITE), crew.kit_style(false, player.is_keeper))
 		player.get_node("Shadow").visible = false
 		player.set_selected(false)
 		player.reset_to(Vector3.ZERO, Vector3(0.22, 0.0, 1.0).normalized())

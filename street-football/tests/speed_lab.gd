@@ -176,9 +176,9 @@ func _bring_down() -> void:
 			ctx.possession.release(ctx.ball)
 		var way := _fallen / ctx.all_players.size()
 		if way % 2 == 0:
-			p.stumble_down()
+			p.falls.stumble_down()
 		else:
-			p.fall(way % 4 == 1, 1.0 if way % 3 == 0 else -1.0, 1.3 if way % 7 == 5 else 0.0)
+			p.falls.fall(way % 4 == 1, 1.0 if way % 3 == 0 else -1.0, 1.3 if way % 7 == 5 else 0.0)
 		return
 
 

@@ -13,7 +13,7 @@ func _comes_nearer(d: Dribbling, player: Player, ball: BallPhysics, to_ball: Vec
 		return false
 	if not DribblePace.in_reach(to_ball / _cfg("dribble_turn_reach_margin", 1.15), player.motion.facing, d._feet._low(d, player)):
 		return true
-	var foot := minf(player.foot_from_ball(1.0), player.foot_from_ball(-1.0))
+	var foot := minf(player.acts.foot_from_ball(1.0), player.acts.foot_from_ball(-1.0))
 	return foot != INF and foot > _cfg("first_touch_foot_near", 0.3) and (to_ball + closing * delta).length() >= _cfg("first_touch_nearest", 0.42)
 
 

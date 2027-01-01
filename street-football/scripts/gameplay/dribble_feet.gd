@@ -10,7 +10,7 @@ func _soon_in_reach(d: Dribbling, player: Player, to_ball: Vector3, ball_vel: Ve
 	var slowing := ball_vel.normalized() * (d._slows + float(Config.get_value("ball", "rolling_friction", 1.6)) + float(Config.get_value("ball", "rolling_drag", 0.25)) * ball_vel.length())
 	var wait := _cfg("dribble_turn_windup", 0.1)
 	# Both feet far behind the ball in his stride: nobody throws a leg there at once.
-	var foot := minf(player.foot_from_ball(1.0), player.foot_from_ball(-1.0))
+	var foot := minf(player.acts.foot_from_ball(1.0), player.acts.foot_from_ball(-1.0))
 	if foot != INF:
 		wait = clampf(foot / _cfg("dribble_turn_foot_speed", 6.5), wait, _cfg("dribble_turn_windup_most", 0.18))
 	while wait <= _cfg("dribble_turn_foresees", 0.25) + 0.001:

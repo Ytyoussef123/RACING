@@ -208,7 +208,7 @@ static func kick(handling: BallHandling, player: Player, ctx: MatchContext, kick
 	var movement := asked if HardShot.is_one(asked) else _movement(player, kick_velocity, kind, ctx.possession.last_shot_type)
 	player.ball_in_hands = false
 	ctx.possession.kicked(player, target, ctx.ball, kind)
-	player.animate_kick(movement, player.flat_distance_to(ctx.ball.position))
+	player.acts.animate_kick(movement, player.flat_distance_to(ctx.ball.position))
 	ctx.emit_event("shot" if kind == "shot" else "pass", ctx.ball.position, kick_velocity.length())
 	ctx.ball.kick(kick_velocity, spin)
 	# The ball leaves his foot: his own body does not deflect it (kicks across the body).

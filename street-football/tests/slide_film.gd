@@ -81,7 +81,7 @@ func _run(name: String, number: int, shows: bool) -> String:
 		p.injury_left = 0.0
 	var a: Player = ctx.teams[0].outfield()[0]
 	for p in ctx.teams[0].outfield():
-		if BodyDress.is_photo(p.model_scene().get_file().get_basename()):
+		if BodyDress.is_photo(p.wears.model_scene().get_file().get_basename()):
 			a = p
 			break
 	DumpBones.dress(a)

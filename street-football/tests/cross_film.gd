@@ -81,7 +81,7 @@ func _play(name: String, contact: int) -> int:
 	var men := ctx.teams[0].outfield()
 	var a: Player = men[0]
 	for p in men:
-		if BodyDress.is_photo(p.model_scene().get_file().get_basename()):
+		if BodyDress.is_photo(p.wears.model_scene().get_file().get_basename()):
 			a = p
 			break
 	if int(_args["body"]) >= 0:
