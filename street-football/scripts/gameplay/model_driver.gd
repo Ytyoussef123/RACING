@@ -20,6 +20,8 @@ var _from: Vector3 = Vector3.ZERO
 var _stance: KickStance = KickStance.new()
 var _cut: CutStance = CutStance.new()
 var _balance: BallStance = BallStance.new()
+## How he leaned at the last picture (to his side, forward).
+var _leaned: Vector2 = Vector2.ZERO
 var _head: HeadLook = HeadLook.new()
 var _arms: CheerArms = CheerArms.new()
 var _shape: KickShape = KickShape.new()
@@ -224,7 +226,9 @@ func update(delta: float, speed: float, forward: float, sideways: float, facing:
 	_make_room(delta)
 	_shape.update(delta, _a, limbs)
 	_model.open = _shape.arms
+	_balance.first_time = _stance.soon
 	_balance.update(delta, _a, _model, velocity)
+	_straightens(delta, limbs)
 	_model.kicking = _a.side if _shape.swinging or _a.striking() else 0.0
 	_arms.update(delta, _a, limbs, _model.place(), _model.way())
 	_balance.hand_on(_a, _model, limbs)
@@ -609,6 +613,15 @@ func _goes_down_for_it(delta: float, limbs: LimbPlacer) -> void:
 	limbs.crouch = maxf(limbs.crouch, _stoops)
 
 
+## A pass played first time: what he leaned into his run goes as fast as a body straightens. Gone at once, his hips jumped aside.
+func _straightens(delta: float, limbs: LimbPlacer) -> void:
+	if _stance.soon > 0.0:
+		var most := deg_to_rad(lerpf(900.0, _stance_soon_straightens, _stance.soon)) * delta
+		limbs.lean_side = clampf(limbs.lean_side, _leaned.x - most, _leaned.x + most)
+		limbs.lean_forward = clampf(limbs.lean_forward, _leaned.y - most, _leaned.y + most)
+	_leaned = Vector2(limbs.lean_side, limbs.lean_forward)
+
+
 ## Bent over the ball in his hands, his hips go back so that it stays in front of his chest.
 func _make_room(delta: float) -> void:
 	var limbs := _model.limbs
@@ -819,6 +832,7 @@ var _touch_inside_from: float = deg_to_rad(_n("touch_inside_from", 45.0))
 var _touch_inside_near: float = _n("touch_inside_near", 0.45)
 var _touch_sole_from: float = deg_to_rad(_n("touch_sole_from", 125.0))
 var _touch_lets_go: float = _n("touch_lets_go", 0.12)
+var _stance_soon_straightens: float = _n("stance_soon_straightens", 40.0)
 var _pivot_crouch: float = _n("pivot_crouch", 0.04)
 var _pivot_rate: float = _n("pivot_rate", 18.0)
 var _pivot_shoulders_most: float = deg_to_rad(_n("pivot_shoulders_most", 24.0))

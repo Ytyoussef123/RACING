@@ -21,6 +21,8 @@ var in_stride: bool = false
 ## The ball of his chip is this much too near for his foot (m): his body stays that much behind (ChipPass).
 var _short: float = 0.0
 var _decided: int = -1
+## 0..1: he plays this pass first time, the ball there nearly at once: no time to be beside it.
+var soon: float = 0.0
 ## One of the user's own passes (SidePass): his size beside the skeleton of the movements, where he stands for it.
 var size: float = 1.0
 var ground: SidePassGround = SidePassGround.new()
@@ -282,7 +284,9 @@ static func _goal(way: Vector3, facing: Vector3, degrees: float) -> float:
 
 ## A ground pass: his weight goes over the standing foot, then back over both feet.
 func _carry_hips(delta: float, a: PlayerAnimator, limbs: LimbPlacer, place: Vector3, facing: Vector3, velocity: Vector3) -> void:
-	limbs.shift_seconds = 0.0
+	# Played first time there is no time to be beside the ball: his hips go there as a body can, and on after it, his leg reaches for it.
+	soon = 1.0 - smoothstep(_stance_soon_from, _stance_soon_to, a.lead) if a.first_time and a.action in ["pass", "pass_long"] and a.lead > 0.0 else 0.0
+	limbs.shift_seconds = _stance_soon_seconds * soon
 	var own := a.clip == SidePass.CLIP and a.action == "pass" and a.lead > 0.0
 	if own or ready > 0.0 and a.action.is_empty() and a.held_way != Vector3.ZERO:
 		_carry_own(delta, a, limbs, place, velocity, own)
@@ -295,7 +299,7 @@ func _carry_hips(delta: float, a: PlayerAnimator, limbs: LimbPlacer, place: Vect
 			to = Vector3(_spot.x - place.x, 0.0, _spot.z - place.z) - way * _stance_long_back \
 				+ Vector3(way.z, 0.0, -way.x) * a.side * _stance_long_away
 			most = _stance_long_carry_max
-		var there := to.limit_length(most) * smoothstep(0.0, a.lead * _stance_carry_until, a.action_time)
+		var there := to.limit_length(most) * smoothstep(0.0, maxf(a.lead * _stance_carry_until, _stance_soon_seconds * soon), a.action_time)
 		limbs.shift = limbs.shift.lerp(there, 1.0 - exp(-_stance_carry_rate * delta))
 	elif ready > 0.0 and _set:
 		# Half of his weight is there already.
@@ -328,7 +332,8 @@ func _carry_own(delta: float, a: PlayerAnimator, limbs: LimbPlacer, place: Vecto
 		var comes := smoothstep(0.0, maxf(0.02, a.lead - early), a.action_time)
 		there *= lerpf(1.0, comes, goes)
 	# Without, he is asked there at once and joining the movements brings him, by one way until the ball, as his standing foot.
-	limbs.shift_seconds = SidePass._n("there_share", 0.9) * a.lead * quick if left > 0.0 else 0.0
+	# Nor faster than a body goes: played first time, he is beside the ball a little after it has left.
+	limbs.shift_seconds = maxf(SidePass._n("there_share", 0.9) * a.lead, SidePass._n("soon_seconds", 0.3) if a.first_time else 0.0) * quick if left > 0.0 else 0.0
 	# What he goes on under a body that stays is taken off at once, or he would tip that much.
 	if kicks and _own_started == a.started:
 		limbs.shift += (there - _own_before) * goes
@@ -379,6 +384,9 @@ var _stance_long_carry_max: float = _n("stance_long_carry_max", 0.46)
 var _stance_open_rate: float = _n("stance_open_rate", 6.0)
 var _stance_open_share: float = _n("stance_open_share", 0.55)
 var _stance_out: float = _n("stance_out", 0.12)
+var _stance_soon_from: float = _n("stance_soon_from", 0.15)
+var _stance_soon_seconds: float = _n("stance_soon_seconds", 0.3)
+var _stance_soon_to: float = _n("stance_soon_to", 0.3)
 var _stance_pass_back: float = _n("stance_pass_back", 0.15)
 var _stance_reach: float = _n("stance_reach", 0.42)
 var _stance_turn_back: float = _n("stance_turn_back", 7.0)

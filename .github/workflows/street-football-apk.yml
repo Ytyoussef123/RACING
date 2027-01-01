@@ -135,6 +135,16 @@ jobs:
             exit 1
           fi
 
+      - name: First-time pass tests (headless)
+        run: |
+          godot --headless --path "$PROJECT_DIR" res://tests/first_time_test.tscn --quit-after 6000 2>&1 | tee first_time.log
+          grep -E "TEST (PASS|FAIL)" first_time.log || true
+          if ! grep -q "FIRST TIME TESTS DONE: 0 failure" first_time.log; then
+            echo "::error::First-time pass tests failed or did not finish (see above)."
+            awk '/SCRIPT ERROR|ERROR:/ && !seen[$0]++' first_time.log | head -30
+            exit 1
+          fi
+
       - name: Warm-up tests (headless)
         run: |
           godot --headless --path "$PROJECT_DIR" res://tests/warm_up_test.tscn --quit-after 6000 2>&1 | tee warm_up.log

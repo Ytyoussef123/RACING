@@ -47,6 +47,8 @@ var action_time: float = 0.0
 ## Changes each time a movement or a touch starts (PoseCarry), and seconds from there to the ball (0: none;
 ## below 0: how long to take to join it).
 var started: int = 0
+## The kick meets a ball that only comes now, not the one at his feet (Player.plays_first_time).
+var first_time: bool = false
 var started_lead: float = 0.0
 var action_duration: float = 0.3
 var side: float = 1.0
@@ -152,6 +154,7 @@ func _init(rig: PlayerRig) -> void:
 ## side: +1 right / -1 left. reach: ball distance for a kick (the body lunges toward a far ball).
 ## lead: seconds until the key moment of the movement (the foot meets the ball).
 func play(new_action: String, new_side: float = 1.0, reach: float = 0.0, contact: float = 0.0, way: Vector3 = Vector3.ZERO) -> void:
+	first_time = false
 	if SlideTackle.lies(self, new_action):
 		poke_left = contact + SlideTackle.poke_keeps()
 		return

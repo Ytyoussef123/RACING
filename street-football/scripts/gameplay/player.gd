@@ -329,6 +329,11 @@ func animate_kick(action: String, reach: float, lead: float = 0.0, way: Vector3 
 		_animator.started_lead = SidePass.joins(lead)
 
 
+## The kick just started meets a ball that only comes now (FirstTouch), not the one at his feet.
+func plays_first_time() -> void:
+	_animator.first_time = true
+
+
 ## The kick just started is the long pass of an expert: a full swing (KickShape).
 func swings_long(on: bool) -> void:
 	_animator.long_swing = on

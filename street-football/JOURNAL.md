@@ -19,6 +19,9 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
+### 2027-01-01 (4): a pass played first time (branch `claude/first-time-pass`, waits for the user's yes, no APK)
+- Point 4 of the six, a fault of ours: his body slipped up to 42 cm sideways in one picture as he played a ball first time. Now 13 at most, his leg reaches for the ball and his other foot is on the ground more often. Look only. `docs/features/passing-and-receiving.md`.
+
 ### 2027-01-01 (3): turning without the ball (branch `claude/turns-without-ball`, waits for the user's yes, no APK)
 - Point 3 of the six: half a turn without the ball in about 0.7 s, a foot planted and then small steps, as in his videos (0.35 s before, one spin). `docs/features/player-movement.md`.
 - A computer's player who turns round is about 0.3 s later on his way, on both sides: the balance of the matches is in the sixth entry.

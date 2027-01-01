@@ -31,6 +31,8 @@ var _has_room: float = 1.0
 ## Seconds left of a change of way: he does not stand up in the middle of it.
 var _keeps: float = 0.0
 var _last: Vector3 = Vector3.ZERO
+## 0..1: he plays a pass first time (KickStance.soon), set by ModelDriver.
+var first_time: float = 0.0
 var _pushed: Vector3 = Vector3.ZERO
 
 
@@ -93,6 +95,10 @@ func update(delta: float, a: PlayerAnimator, model: ModelBody, velocity: Vector3
 		# Turning on the spot without the ball: low on the planted foot, his feet wide, his hands out.
 		wanted = a.pivot * _alone_share
 		open = wanted
+	elif first_time > 0.0 and a.action_time < a.lead + _first_seconds:
+		# A pass played first time: he sinks on the leg that carries him, so that the other one reaches the ball.
+		wanted = first_time * _first_low
+		open = first_time
 	_leans_on = lerpf(_leans_on, maxf(a.holds, a.duel * _duel_run) if is_instance_valid(a.rival_man) and not a.keeper else 0.0, 1.0 - exp(-_duel_rate * delta))
 	if _leans_on > 0.01:
 		# Against an opponent he is low and leans into him, his other leg and his other arm far out.
@@ -102,7 +108,7 @@ func update(delta: float, a: PlayerAnimator, model: ModelBody, velocity: Vector3
 	_keeps = maxf(0.0, _keeps - delta)
 	# Down fast, up again slowly; a spring without bounce, so that nothing starts with a jerk.
 	var quick := not a.action.is_empty() and a.action != "cut"
-	var sinks := _spring(delta, low, _low_goes, wanted, _down_rate if wanted > low else _leave_rate if quick else _up_rate)
+	var sinks := _spring(delta, low, _low_goes, wanted, (_down_rate if first_time <= 0.0 else _first_rate) if wanted > low else _leave_rate if quick else _up_rate)
 	low = clampf(sinks.x, 0.0, 1.0)
 	_low_goes = sinks.y
 	var goes := exp(-_side_rate * delta)
@@ -248,6 +254,9 @@ var _elbow_down: float = _n("elbow_down", 0.8)
 var _hand_deep: float = _n("hand_deep", 0.29)
 var _hand_height: float = _n("hand_height", 1.22)
 var _head_level: float = _n("head_level", 0.6)
+var _first_low: float = _n("first_low", 0.9)
+var _first_rate: float = _n("first_rate", 26.0)
+var _first_seconds: float = _n("first_seconds", 0.12)
 var _hips_over: float = _n("hips_over", 0.1)
 var _keep_seconds: float = _n("keep_seconds", 0.15)
 var _keep_share: float = _n("keep_share", 0.7)
