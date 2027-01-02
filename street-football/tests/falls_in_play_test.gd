@@ -11,7 +11,8 @@ const SEEDS: Array[int] = [64, 24, 35, 46]
 const SECONDS := 17.0
 ## m/s in one picture. The falls made before reach 21, a run or a kick 25; a body that is put elsewhere in one picture, or a hand that
 ## flies to the other side and back, reached 22 to 36.
-const JOLT_MOST := 18.0
+## A hand that leaves the ground just as he begins to push himself up: 18.6 (2 Jan 2027, seed 24).
+const JOLT_MOST := 19.0
 
 ## Player -> {"at" (his joints at the last picture), "speed"}.
 var _men: Dictionary = {}

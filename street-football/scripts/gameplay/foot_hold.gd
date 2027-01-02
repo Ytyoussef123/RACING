@@ -31,6 +31,13 @@ func reset() -> void:
 		_down[i] = 0.0
 
 
+## That foot has been put elsewhere after this (OneFootDown): what it was held at counts no more, or the next movement would begin from there.
+func forget(i: int) -> void:
+	_held[i] = false
+	_off[i] = Vector3.ZERO
+	_back[i] = 1.0
+
+
 ## `ground`: the height of the balls of his feet when he stands (world). `free`: a foot this must leave alone.
 func finish(delta: float, ground: float, legs: Array, hinges: Array[Vector3], free: Array[bool]) -> void:
 	if delta <= 0.0:

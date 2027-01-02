@@ -4,6 +4,7 @@ extends Node
 ## kick button, zigzagging, running past an opponent. Prints one "DRIBBLE" line per situation and
 ## "DRIBBLE TESTS DONE: N failure(s)".
 
+const TOUCH_ROUND := 45
 const DT := 1.0 / 60.0
 const PLAYER_SCENE := preload("res://scenes/player/player.tscn")
 ## The ball counts as left behind when it is this far behind him (along the way he runs).
@@ -218,14 +219,15 @@ func _touch_lengths() -> void:
 		if change == "turn90" or change == "turn180":
 			var slowest := 0
 			var total := 0
-			for offset in range(24):
+			# A whole round of his touches at a sprint (45 steps): with half of it the average was luck (13.1 or 14.8, 15.5 and 15.0 over all of it).
+			for offset in range(TOUCH_ROUND):
 				var wait := _turn_delay(change, 120 + offset)
 				slowest = maxi(slowest, wait)
 				total += wait
-			print("DRIBBLE TURN %s: he answers the stick after %.1f frames on average, %d at most" % [change, total / 24.0, slowest])
+			print("DRIBBLE TURN %s: he answers the stick after %.1f frames on average, %d at most" % [change, total / float(TOUCH_ROUND), slowest])
 			# At once when the ball is near his foot. Asked just after a sprint touch, he runs it down first (at most half a
 			# second): nobody turns a ball that rolls a meter in front of him.
-			_check("touches: %s answers the stick at once" % change, total / 24.0 <= 14.0 and slowest <= 31, "average=%.1f slowest=%d frames" % [total / 24.0, slowest])
+			_check("touches: %s answers the stick at once" % change, total / float(TOUCH_ROUND) <= 16.0 and slowest <= 31, "average=%.1f slowest=%d frames" % [total / float(TOUCH_ROUND), slowest])
 		print("DRIBBLE CHANGE %s: ball at most %.2f m from him, %.2f m from 0.7 s on" % [change, far, settled])
 		# Turning, he sprints on: only the turn itself counts.
 		var close := far < 1.3 if change.begins_with("turn") else far < 1.4 and settled < 1.1

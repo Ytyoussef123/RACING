@@ -13,6 +13,10 @@ var _speed: Array[float] = [0.0, 0.0]
 var _reach: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
 var _goes: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
 var _seen: int = 0
+## The pictures so far; in which one each leg was put elsewhere (drawn), and where.
+var _pictures: int = 0
+var _put: Array[int] = [-9, -9]
+var _drawn: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
 
 
 func reset() -> void:
@@ -20,11 +24,28 @@ func reset() -> void:
 	_seen = 0
 
 
+## That leg has been put elsewhere after this (OneFootDown): the next movement begins from where it is drawn.
+func drawn(skeleton: Skeleton3D, leg: Array, i: int, delta: float) -> void:
+	var hip := skeleton.get_bone_global_pose(leg[0]).origin
+	var knee := skeleton.get_bone_global_pose(leg[1]).origin
+	var foot := skeleton.get_bone_global_pose(leg[2]).origin
+	var reach := skeleton.global_basis * (foot - hip)
+	var bend := (knee - hip).angle_to(foot - knee)
+	if _put[i] == _pictures - 1:
+		_goes[i] = (reach - _drawn[i]) / delta
+		_speed[i] = (bend - _bend[i]) / delta
+	_reach[i] = reach
+	_drawn[i] = reach
+	_bend[i] = bend
+	_put[i] = _pictures
+
+
 ## `legs`: thigh, shin and foot bones of each leg. `keeps`: 0 the left foot, 1 the right one: its place matters now.
 ## `kicks`: the leg that kicks (0, 1, or -1).
 func finish(delta: float, skeleton: Skeleton3D, legs: Array, hinges: Array[Vector3], keeps: Array[bool], kicks: int) -> void:
 	if delta <= 0.0:
 		return
+	_pictures += 1
 	_throw(delta, skeleton, legs, hinges, keeps, kicks)
 	for i in range(legs.size()):
 		var leg: Array = legs[i]

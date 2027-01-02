@@ -76,6 +76,9 @@ var turned: bool = false
 var on_ball: int = -1
 var ball_share: float = 0.0
 var _given: Array[float] = [0.0, 0.0]
+## Each foot was put elsewhere after this in the last picture (drawn); a movement has begun from there now.
+var _moved: Array[bool] = [false, false]
+var from_drawn: Array[bool] = [false, false]
 var _joins: PoseJoin = PoseJoin.new()
 var _steps_over: FootJoin = FootJoin.new()
 
@@ -144,6 +147,8 @@ func finish(delta: float, skeleton: Skeleton3D, bones: Array[int], hips: int, se
 			quick = step_seconds
 		var gap := place.follow(delta, feet[i].origin, starts or goes == i or jumps.has(legs[i][2]), quick, 1.6 if step_to == Vector3.INF else 3.0)
 		away[i] = gap.length()
+		from_drawn[i] = _moved[i] and place.just_started
+		_moved[i] = false
 		if place.just_started:
 			var turn := _foot_turns[i] * feet[i].basis.get_rotation_quaternion().inverse()
 			_foot_turn_gaps[i] = turn if turn.w >= 0.0 else -turn
@@ -178,6 +183,7 @@ func finish(delta: float, skeleton: Skeleton3D, bones: Array[int], hips: int, se
 func drawn(skeleton: Skeleton3D, bones: Array[int], leg: Array, i: int) -> void:
 	var at := skeleton.global_transform * skeleton.get_bone_global_pose(leg[2])
 	_places[i + 1].drawn(at.origin, _last_delta)
+	_moved[i] = true
 	_foot_turns[i] = at.basis.get_rotation_quaternion()
 	for part in range(3):
 		_shown[bones.find(leg[part])] = _joins._turn_shown(self, skeleton, leg[part])

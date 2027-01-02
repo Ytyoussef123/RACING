@@ -84,6 +84,9 @@ func _correct(b: ModelBody, delta: float) -> void:
 	_carry.toes = limbs.toes()
 	_carry.floors = limbs.floor_height()
 	_carry.finish(delta, b._skeleton, b._blender.active, b._bones["Hips"], b.started, b.started_lead, legs)
+	for i in range(2):
+		if _carry.from_drawn[i]:
+			_weight.begins(i)
 	b.upper._share_back(b)
 	var on_ball := limbs.foot_weight > 0.4
 	_knees.finish(delta, b._skeleton, legs, hinges, [down[0] or on_ball and limbs.foot_side < 0.0,
@@ -120,6 +123,8 @@ func _correct(b: ModelBody, delta: float) -> void:
 		_one_down.watch(delta, legs, _skims.high)
 		if _one_down.who >= 0:
 			_carry.drawn(b._skeleton, b._blender.active, legs[_one_down.who], _one_down.who)
+			_hold.forget(_one_down.who)
+			_knees.drawn(b._skeleton, legs[_one_down.who], _one_down.who, delta)
 		if _carry.on_ball >= 0 and _carry.on_ball != _one_down.who and kicking == 0.0:
 			# Nor from where the foot on the ball was asked to be, but from where it is. It goes on with him: what the ball has pushed it
 			# aside in this picture (BallApart) is not the way it goes.

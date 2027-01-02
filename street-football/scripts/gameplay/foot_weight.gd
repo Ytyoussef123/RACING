@@ -32,6 +32,11 @@ func reset() -> void:
 	_asked.fill(Vector3.INF)
 
 
+## Its next movement begins from where it was drawn (PoseCarry.drawn): what it was late is in that already.
+func begins(i: int) -> void:
+	_asked[i] = _at[i]
+
+
 ## `ground`: the height of the balls of his feet when he stands (world). `most`: the most each foot may change its speed.
 ## `free`: he slides, falls or gets up, as recorded: what a foot was late goes away within weight_away seconds, and no more comes.
 func finish(delta: float, ground: float, legs: Array, hinges: Array[Vector3], most: Array[float], free: bool) -> void:
