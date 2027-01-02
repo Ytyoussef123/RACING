@@ -16,6 +16,8 @@ var _back: Array[float] = [1.0, 1.0]
 var _steps: Array[bool] = [false, false]
 var _was: Array[Vector3] = [Vector3.INF, Vector3.INF]
 var _down: Array[float] = [0.0, 0.0]
+## How high the small step has each foot (m).
+var _up: Array[float] = [0.0, 0.0]
 
 
 func setup(clips: ClipBlender) -> void:
@@ -29,11 +31,13 @@ func reset() -> void:
 		_back[i] = 1.0
 		_was[i] = Vector3.INF
 		_down[i] = 0.0
+		_up[i] = 0.0
 
 
 ## That foot has been put elsewhere after this (OneFootDown): what it was held at counts no more, or the next movement would begin from there.
 func forget(i: int) -> void:
 	_held[i] = false
+	_up[i] = 0.0
 	_off[i] = Vector3.ZERO
 	_back[i] = 1.0
 
@@ -75,12 +79,14 @@ func finish(delta: float, ground: float, legs: Array, hinges: Array[Vector3], fr
 		if not _held[i]:
 			_back[i] = minf(1.0, _back[i] + delta / _hold_back)
 			_off[i] = _from[i] * (1.0 - smoothstep(0.0, 1.0, _back[i]))
-		var lift := 0.0
-		if _steps[i] and _back[i] < 1.0:
-			lift = pow(sin(_back[i] * PI), 1.5) * minf(_hold_lift, _from[i].length() * 0.5)
-		if _off[i].length() > 0.0005 or lift > 0.0005:
+		if _held[i]:
+			# Held again in the middle of its small step (the other one has left the ground): it comes down there, it does not wait in the air.
+			_up[i] = maxf(0.0, _up[i] - _hold_falls * delta)
+		else:
+			_up[i] = pow(sin(_back[i] * PI), 1.5) * minf(_hold_lift, _from[i].length() * 0.5) if _steps[i] and _back[i] < 1.0 else 0.0
+		if _off[i].length() > 0.0005 or _up[i] > 0.0005:
 			var foot := _s.get_bone_global_pose(legs[i][2])
-			foot.origin += _s.global_basis.inverse() * (_off[i] + Vector3.UP * lift)
+			foot.origin += _s.global_basis.inverse() * (_off[i] + Vector3.UP * _up[i])
 			PoseCarry._stand(_s, legs[i], foot, hinges[i])
 
 
@@ -113,6 +119,7 @@ static func _n(key: String, fallback: float) -> float:
 ## The numbers of data/config above, read once for each body (tools/speed/numbers_once.py).
 var _hold_after: float = _n("hold_after", 0.03)
 var _hold_back: float = _n("hold_back", 0.16)
+var _hold_falls: float = _n("hold_falls", 0.8)
 var _hold_far: float = _n("hold_far", 0.24)
 var _hold_height: float = _n("hold_height", 0.012)
 var _hold_leaves: float = _n("hold_leaves", 0.03)
