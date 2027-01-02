@@ -107,7 +107,9 @@ func _on_the_go(strides: Array) -> void:
 
 
 func _form(name: String) -> void:
-	var kicks := "Right" if float(_rows[0]["side"]) > 0.0 else "Left"
+	# The foot of the kick itself: before it, he still has the one of his last act.
+	var played := _rows.filter(func(row: Dictionary) -> bool: return int(row["frame"]) == 0)
+	var kicks := "Right" if float((played[0] if not played.is_empty() else _rows[0])["side"]) > 0.0 else "Left"
 	var stands := "Left" if kicks == "Right" else "Right"
 	var standing := not "run" in name
 	var lean := 0.0

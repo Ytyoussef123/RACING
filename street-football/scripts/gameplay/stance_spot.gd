@@ -30,9 +30,10 @@ func _choose_spot(k: KickStance, a: PlayerAnimator, place: Vector3, facing: Vect
 	var hard := HardShot.is_one(a.action)
 	var spot := Vector3(ball.x, 0.0, ball.z) - way * (float(HardShot.value(a.clip, "hard_stand_behind", 0.3)) if hard else _stance_behind) \
 		+ beside * (float(HardShot.value(a.clip, "hard_stand_beside", 0.22)) if hard else _stance_beside)
-	if a.clip == PassWays.OUTSIDE:
-		# Its other side is free for the foot that plays it.
-		spot = Vector3(ball.x, 0.0, ball.z) - way * PassWays.outside("behind") + beside * PassWays.outside("beside")
+	if a.clip == PassWays.OUTSIDE or a.clip == PassWays.DRIVEN:
+		# There is room beside the ball for the leg that plays it.
+		var from_ball := PassWays.stands(a.clip)
+		spot = Vector3(ball.x, 0.0, ball.z) - way * from_ball.x + beside * from_ball.y
 	if a.action == WingCross.ACTION:
 		spot = Vector3(ball.x, 0.0, ball.z) + WingCross.beside(facing, a.side)
 		body = place + velocity * maxf(0.0, wait - _wing_down_before)

@@ -224,3 +224,6 @@ from the free plan, not for commercial use. Make them again with a paid plan, or
 3. **The foot away from a man is only right when he does not stand on it.** With 0.12 s left he cannot change legs: it became a hop.
 4. **In a pass in his stride the other foot still has to stand.** Not beside the ball (too far), but where his stride has it, or lands.
 5. **A test that plays one moment of the stride says little.** Ten moments, three steps apart, and count.
+6. **A foot that stays down ties the other one to it.** It stood 1.2 m behind the ball and the leg that kicks missed by 33 cm. Before it may stay, ask whether the other leg still reaches the ball from there.
+7. **Softer for a soft pass must not touch the ordinary one.** The first numbers made his leg go up 37 cm instead of 75 after every normal pass: compare with the recording at the speed of the usual pass first.
+8. **The foot that turned out looks at the ball with its heel in the other leg.** A laces kick needs the toes where the ball goes; shins 2 to 5 cm apart became 7 to 9.

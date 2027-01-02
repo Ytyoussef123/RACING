@@ -25,7 +25,9 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 - First time on the run: his other foot is down in 17 of 24, it was 10.
 - **A fault of before found and put right:** after a toe poke a pass asked at once was played from 1.1 m away, no foot near the ball.
 - The pass step at a sprint (`PassStep`) belongs to another branch and is not touched: his hips still jump there.
-- @@TESTS6@@
+- All 74 test groups pass (pass_kinds_test is new, CI step "Kinds of passes tests"). They had found four things, put right: his leg went up only 37 cm after an ordinary pass (75 as in his file again), in the hard flat pass his shins came to 2 to 5 cm from each other (now 7 to 9), the foot that stays on the ground was sometimes so far behind that the other one missed the ball by 33 cm, and the long ball swung higher than a person's.
+- The same 464 situations with stage 5 and now: feet that jolt 25.8 and 23.9 of 100, heads 14.8 and 12.7, feet over the ground 5.4 and 4.7, hips 43.4 and 43.8 (the passes at a sprint), hands 4.1 and 5.6. The limits of the sweep are set for them.
+- As light as stage 5: 4.9 and 4.8 ms a picture, 2.5 and 2.6 ms a step of the game. Film: three passes, before beside now.
 
 ### 2027-01-02 (1): stage 5 of the action plan, the ball at his feet (branch `claude/stage-5-ball`, on `claude/next-version` 9dcab29; waits for the user's yes, no APK)
 - On the user's "Yes, go on" of 1 Jan 16:29. Actions 37 to 45. No new gesture: everything comes from the stick and from where the ball and the defender are. Actions 46 to 48 (Cruyff turn, body feint, shoulder drop) wait for action 3: how his thumb asks for them.

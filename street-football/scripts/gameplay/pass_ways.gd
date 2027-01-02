@@ -40,6 +40,9 @@ func begins(asked: Dictionary) -> void:
 	if clip == OUTSIDE:
 		faces = asked["faces"]
 		opens = TouchChoice.opens(TouchChoice.OUTSIDE, out_degrees(faces, asked["way"], asked["foot"]))
+	elif clip == DRIVEN:
+		# His toes look where the ball goes: turned out as recorded, his heel came into the other leg.
+		opens = -deg_to_rad(_d("turns_in"))
 
 
 ## Where his body turns for it and stands for it: where the ball goes (`way`), or on as he goes.
@@ -149,6 +152,11 @@ static func outside(key: String) -> float:
 
 static func driven(key: String) -> float:
 	return _d(key)
+
+
+## Where he stands for that movement: how far behind the ball and how far beside it (m).
+static func stands(movement: String) -> Vector2:
+	return Vector2(_o("behind"), _o("beside")) if movement == OUTSIDE else Vector2(_d("behind"), _d("beside"))
 
 
 static func _p(key: String) -> float:

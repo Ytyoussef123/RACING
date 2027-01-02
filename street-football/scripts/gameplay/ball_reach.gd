@@ -186,7 +186,7 @@ func _reach_for_ball(d: ModelDriver) -> void:
 		limbs.foot_folds = a.touch_time >= 0.0 and (action.is_empty() or action == "cut" or touch_again)
 		if limbs.foot_folds:
 			limbs.foot_open = a._touches.opens * w
-		elif a.clip == PassWays.OUTSIDE:
+		elif a.clip == PassWays.OUTSIDE or a.clip == PassWays.DRIVEN:
 			limbs.foot_open = a.plays.opens * w
 		limbs.foot_weight = w * (1.0 - smoothstep(_reach_foot_near, _reach_foot_far, ground))
 	if (a.sliding or _slide_weight > 0.0) and (action == "tackle_run" or action == "tackle"):

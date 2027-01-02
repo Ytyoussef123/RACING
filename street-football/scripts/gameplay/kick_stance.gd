@@ -144,7 +144,7 @@ func update(delta: float, a: PlayerAnimator, limbs: LimbPlacer, place: Vector3, 
 		in_stride = a.action == "pass" and not own and a.move > 0.5 and _early <= 0.0 \
 			and (needs.length() * a.lead > _stance_foot_keeps if limbs.foot_down[foot] else change > _stance_foot_change)
 		if in_stride:
-			_strides = _in_his_step(limbs.foot_at[foot], _feet_speed[foot], limbs.foot_down[foot], place + velocity * a.lead, a.lead)
+			_strides = _in_his_step(limbs.foot_at[foot], _feet_speed[foot], limbs.foot_down[foot], place + velocity * a.lead, a.ball_at + a.ball_speed * a.lead, a.lead)
 	if in_stride:
 		if _strides == Vector3.INF:
 			limbs.stand_weight = 0.0
@@ -196,11 +196,11 @@ func foot_from(side: float, ball: Vector3, facing: Vector3) -> float:
 
 
 ## He passes in his stride: the other foot is not brought beside the ball, but it is down as he plays it, where his stride takes it. Carrying him
-## now, it stays; on its way, it lands. `body`: where he will be then. INF: it is too far behind him by then, it goes on.
-func _in_his_step(at: Vector3, goes: Vector3, down: bool, body: Vector3, seconds: float) -> Vector3:
+## now, it stays; on its way, it lands. `body`, `ball`: where they will be then. INF: it is too far behind by then, it goes on.
+func _in_his_step(at: Vector3, goes: Vector3, down: bool, body: Vector3, ball: Vector3, seconds: float) -> Vector3:
 	var there := _flat(at) if down else _flat(at + goes * seconds)
 	var from := there - _flat(body)
-	if down and from.length() > _stance_stride_reach:
+	if down and (from.length() > _stance_stride_reach or there.distance_to(_flat(ball)) > _stance_stride_ball):
 		return Vector3.INF
 	return _flat(body) + from.limit_length(_stance_stride_reach)
 
@@ -249,3 +249,4 @@ var _stance_hold: float = _n("stance_hold", 0.1)
 var _stance_knocked: float = _n("stance_knocked", 0.3)
 var _stance_out: float = _n("stance_out", 0.12)
 var _stance_stride_reach: float = _n("stance_stride_reach", 0.4)
+var _stance_stride_ball: float = _n("stance_stride_ball", 0.95)
