@@ -2,7 +2,7 @@ extends "res://tests/ball_skin_lab.gd"
 ## Headless check of the three speeds with the ball and of its touches, with his thumb on the real stick and SPRINT button:
 ## calm, sprint, the push after a second pull of the stick, turns at both speeds, then a match.
 ##  - each speed is its own, and the ball runs ahead and comes back to his foot at every one;
-##  - only a foot makes it go faster or another way: between two touches the ground slows it;
+##  - only a foot makes it go faster or another way: between two touches, and in the last step before a pass, the ground slows it;
 ##  - it is never drawn deep inside a body.
 ## Prints "THREE SPEEDS TESTS DONE: N failure(s)". Measured on the skins themselves: tools/motion_lab/ball_skin.py.
 
@@ -20,8 +20,9 @@ const NEAR_FOOT := 0.07
 ## Deep in a body (m), and the share of the pictures with the ball near a man where it may be (a hand that lets go, a man who falls on it).
 const DEEP := 0.03
 const DEEP_MOST := 0.03
-## How far the last step of a pass may take the ball from its own way (m, mean; 0.9.24: 0.14, stage 1: 0.16).
-const EASED_MOST := 0.35
+## What the ground and his last touch may take off its speed in one step (m/s), and how much of a change is none at all.
+const SLOWED := 0.2
+const NO_CHANGE := 0.01
 
 var _run := ""
 var _failures := 0
@@ -34,14 +35,9 @@ var _touched := 0
 var _alone_touches := 0
 var _worst := 0.0
 var _wait_foot := false
-## The ball rolling to the place of his foot in the last step of a pass (PassStep): who plays it, where and how fast it was when he
-## began, for how long, where it is now, and how far from its own way each of them took it (m).
-var _passer: Player = null
-var _passed_from := Vector3.ZERO
-var _rolled := Vector3.ZERO
-var _pictures := 0
-var _last := Vector3.ZERO
-var _eased: Array[float] = []
+## The steps of the game in the last step before a pass (PassStep), and those in which the ball was moved with no foot near.
+var _before_pass := 0
+var _by_itself := 0
 var _near_men := 0
 var _deep := 0
 
@@ -66,7 +62,6 @@ func _next() -> void:
 	# The matches are counted together: one alone says little (5 to 35 touches of 100 with no foot, by the match).
 	if next != "" and next == _run:
 		_was = Vector3.INF
-		_passer = null
 		_wait_foot = false
 		super()
 		return
@@ -84,8 +79,8 @@ func _next() -> void:
 		_worst = 0.0
 		_near_men = 0
 		_deep = 0
-		_passer = null
-		_eased.clear()
+		_before_pass = 0
+		_by_itself = 0
 	super()
 
 
@@ -104,8 +99,9 @@ func done() -> void:
 			for part: Array in p.shape().leg(0) + p.shape().leg(1) + p.shape().trunk(true):
 				deep = maxf(deep, BodyShape.out(part, ball, round).length())
 			_deep += 1 if deep > DEEP else 0
-	if _last_step(holder, ctx):
-		# Not a touch: the ball comes to the foot that is on its way to it.
+	var step: Dictionary = holder.handling._swing._step if holder != null and holder.handling._swing._left > 0.0 else {}
+	if step.has("meets"):
+		# A back-heel: there the ball still comes to his heel by itself (PassStep.reached).
 		_was = Vector3.INF
 		_wait_foot = false
 		return
@@ -123,6 +119,9 @@ func done() -> void:
 	if _case != "" and holder.intent.move.length() > 0.5 and _thumb != null and _thumb.time > 1.6:
 		_speeds.append(Steering.flat(holder.motion.velocity).length())
 		_aheads.append(holder.flat_distance_to(ctx.ball.position))
+	if not step.is_empty() and _was != Vector3.INF and _kicks == ctx.possession.kick_count:
+		_before_pass += 1
+		_by_itself += 1 if minf(foot, _foot_was) > NEAR_FOOT and _moved(_was, now) else 0
 	if _wait_foot:
 		_note(minf(foot, _foot_was))
 		_wait_foot = false
@@ -136,23 +135,10 @@ func done() -> void:
 	_kicks = ctx.possession.kick_count
 
 
-## Whether he is in the last step of a pass now; once it is over, how far the ball was taken from its own way.
-func _last_step(holder: Player, ctx: MatchContext) -> bool:
-	var at := Steering.flat(ctx.ball.position)
-	if holder != null and not holder.handling._swing._step.is_empty() and holder.handling._swing._left > 0.0:
-		if _passer != holder:
-			_passer = holder
-			_passed_from = at
-			_rolled = Steering.flat(ctx.ball.velocity)
-			_pictures = 0
-		_last = _passed_from + _rolled * (_pictures / 60.0)
-		_pictures += 1
-		_last -= at
-		return true
-	if _passer != null:
-		_eased.append(_last.length())
-		_passer = null
-	return false
+## Whether something else than the ground changed the ball's speed (flat).
+static func _moved(was: Vector3, now: Vector3) -> bool:
+	var slowed := was.move_toward(Vector3.ZERO, SLOWED)
+	return Geometry3D.get_closest_point_to_segment(now, was, slowed).distance_to(now) > NO_CHANGE
 
 
 func _note(foot: float) -> void:
@@ -166,10 +152,10 @@ func _report() -> void:
 	print("THREE SPEEDS %s: %d touches, %d with no foot (%.0f cm at worst), the ball in a body in %.1f of 100 pictures" % [_run, _touched, _alone_touches, _worst * 100.0, share * 100.0])
 	_check(_run + ": a foot plays it each time", _touched >= 4 and _alone_touches <= int(_touched * (MATCH_SHARE if _run == "match" else 0.1)))
 	_check(_run + ": it does not go into a body", share <= DEEP_MOST)
-	if not _eased.is_empty():
-		var mean: float = _eased.reduce(func(sum: float, far: float) -> float: return sum + far, 0.0) / _eased.size()
-		print("THREE SPEEDS %s: %d passes with a last step, the ball %.0f cm from its own way at the foot (mean)" % [_run, _eased.size(), mean * 100.0])
-		_check(_run + ": before a pass the ball comes to his foot by a little only", mean < EASED_MOST)
+	if _before_pass > 0:
+		print("THREE SPEEDS %s: %d steps of the game before a pass, in %d the ball was moved by nobody" % [_run, _before_pass, _by_itself])
+	if _run == "match":
+		_check(_run + ": before a pass he goes to the ball, it does not roll to his foot", _before_pass > 0 and _by_itself == 0)
 	if not SPEED.has(_run):
 		return
 	_speeds.sort()

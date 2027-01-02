@@ -79,6 +79,8 @@ func open(name: String) -> void:
 			_ball._show(1.0, DT)
 			tape.write()
 	tape.finish()
+	# Shown where the tape has it, not where the play ended.
+	_ball.set_process(false)
 	_opt["case"] = name
 	_at = 0.0
 

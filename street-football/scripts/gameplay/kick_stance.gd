@@ -96,12 +96,13 @@ func update(delta: float, a: PlayerAnimator, limbs: LimbPlacer, place: Vector3, 
 		ground.hips_up = SidePass._n("expert_hips_up", 0.0) if ground.hips_ahead > 0.0 else 0.0
 	if own and a.action_time < a.lead or own_ready:
 		var wait := maxf(0.0, a.lead - a.action_time) if own else 0.0
-		var meets := _flat(a.ball_at + a.ball_speed * wait if not own or a.meets == Vector3.INF or wait <= 0.0 else place + velocity * wait + a.meets)
+		var known := own and a.meets != Vector3.INF and wait > 0.0
+		var meets := _flat(a.meets if known else a.ball_at + a.ball_speed * wait)
 		# An opponent has just knocked the ball away: he swings where it was, his body does not leap after it.
 		var knocked := own and a.action_time > delta * 1.5 and _meets != Vector3.INF and meets.distance_to(_meets) > _stance_knocked
 		if not knocked:
 			_meets = meets if own else Vector3.INF
-			ground.plan(meets, _flat(place + velocity * wait), _flat(velocity), a.kick_way if own else a.held_way,
+			ground.plan(meets, _flat(a.meets_from if known else place + velocity * wait), _flat(velocity), a.kick_way if own else a.held_way,
 				a.across if own else a.held_across, a.side if own else a.windup_side, size)
 	_carries._carry_hips(self, delta, a, limbs, place, facing, velocity)
 	if ready > 0.0 and not kicking and a.ball_known:

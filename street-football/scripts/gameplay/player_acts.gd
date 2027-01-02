@@ -17,12 +17,12 @@ func animate_kick(action: String, reach: float, lead: float = 0.0, way: Vector3 
 		return
 	var foot := KickStance.foot(_p, action, way)
 	var movement := CrossKick.movement(_p, action, way)
-	_p._animator.meets = asked.get("meets", Vector3.INF)
-	if not asked.is_empty() and (asked.has("meets") or SidePass.plays(_p, asked["way"], asked["pace"], lead)) and _p._animator.model != null:
+	meets_at(asked.get("ball", Vector3.INF), asked.get("him", Vector3.INF))
+	if not asked.is_empty() and (asked.has("ball") or SidePass.plays(_p, asked["way"], asked["pace"], lead)) and _p._animator.model != null:
 		# An expert has chosen his foot and his moment already (PassStep).
 		var side: float = asked.get("foot", _side_foot(asked["way"]))
 		var across: float = asked.get("across", SidePass.across(_p.motion.facing, asked["way"], side))
-		if asked.has("meets") or _p._animator.can_stand(asked["way"], across, side, lead, _p.position, _p.motion.velocity):
+		if asked.has("ball") or _p._animator.can_stand(asked["way"], across, side, lead, _p.position, _p.motion.velocity):
 			_p._animator.pace = asked["pace"] if SidePass.steps(_p) and not BackHeel.behind(across) else INF
 			way = asked["way"]
 			foot = side
@@ -63,7 +63,7 @@ func _side_foot(way: Vector3) -> float:
 
 
 ## PassStep: the foot he would play that ground pass with, his size beside the skeleton of the movement, and whether he can stand upright
-## for it in `lead` seconds, the ball at `meets` from him then.
+## for it in `lead` seconds, the ball and he at those places then (flat).
 func pass_foot(way: Vector3) -> float:
 	return _side_foot(way)
 
@@ -72,8 +72,14 @@ func pass_size() -> float:
 	return _p._animator.model.recordings.size_for(_p._animator.model, SidePass.CLIP)
 
 
-func stands_for(way: Vector3, across: float, foot: float, lead: float, meets: Vector3) -> bool:
-	return _p._animator.can_stand(way, across, foot, lead, _p.position, _p.motion.velocity, meets)
+func stands_for(way: Vector3, across: float, foot: float, lead: float, ball_then: Vector3, him_then: Vector3) -> bool:
+	return _p._animator.can_stand(way, across, foot, lead, _p.position, _p.motion.velocity, ball_then, him_then)
+
+
+## The same places, looked for again in each step of the game until his foot is there (INF: as they go now).
+func meets_at(ball_then: Vector3, him_then: Vector3) -> void:
+	_p._animator.meets = ball_then
+	_p._animator.meets_from = him_then
 
 
 ## How fast (m/s, beside his body) the leg that kicks would have to go back to swing for a ball that leaves in `lead` seconds.

@@ -19,6 +19,12 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
+### 2027-01-01 (12): before a pass at a sprint he goes to the ball (branch `claude/sprint-pass-touch`, from `claude/next-version` with stages 2 and 3; not joined: the user wants the film first, no APK)
+- In the last step of a pass (0.12 to 0.3 s) the ball was guided to the place of his foot: 7 cm in the middle, 22 at most, in 202 of 210 passes at a sprint of his three men. Nobody touched it. Asked whether to correct it: "Yes, film first".
+- Now nothing but the ground moves it. `StepAhead` runs the next steps of the game in thought, ball and man, and he sets his feet to the place where both will be; `PassStep` looks again at each step. 0 of 210 now, and the ball leaves at the same moment (189 / 190 ms after the finger). Numbers and what was tried: `docs/features/passing-and-receiving.md`.
+- The back-heel keeps the old way (0.1 s later without it), and so do hard shots, chips and crosses on the run: to ask the user about.
+- `three_speeds_test` now looks at the last step before a pass as at any other moment (it was left out). `expert_pass_test` measures the ball to the whole foot, no longer to its two ends. The test room drew its pictures without the ball (the ball went on by itself): corrected. `same_match` said "not the same" on a busy computer (the men were drawn with less care): corrected.
+
 ### 2027-01-01 (11): stage 3 of the action plan, a clean order (branch `claude/stage-3-order`, on stage 2 and the repair of (10); joined to `claude/next-version` on the user's "Yes, put them in" of 1 Jan 2027 21:24, no APK)
 - On the user's "Yes, go on" of 16:29. Actions 20 to 25. **The game must look and play exactly as before**, and it does: the same match drawn in the version before and in this one, nine seeds, every joint of every man the same to the last digit (`tests/same_match.tscn`).
 - Action 20: one table for the ways he moves (`data/config/moves.json`, `Going`). Action 21: one table for what he does and what may stop it (`data/config/acts.json`, `ActTable`). Action 22: six layers, each in its own file. Action 25: 18 scripts were over 300 lines (the longest 1,036), now none is over 310 (`scripts_test`). Which file does what: `docs/features/code-map.md`.

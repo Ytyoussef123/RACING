@@ -268,6 +268,12 @@ func meeting() -> bool:
 	return _meets_in > 0.0
 
 
+## The ground slows a ball he dribbles, as in `update` while a kick waits: one step of it in thought (StepAhead), he at `place`.
+func slows_down(ball: BallPhysics, place: Vector3, delta: float) -> void:
+	var held := _cfg("dribble_check_friction", 9.0) if sprint_touch and Steering.flat(ball.position).distance_to(place) > _cfg("dribble_check_distance", 0.75) else 0.0
+	_slow_ball(ball, delta, _slows + held)
+
+
 ## Seconds until a foot plays it again (-1: not soon): his stride brings the foot there in time (ModelDriver).
 func next_touch(player: Player, ball: BallPhysics) -> float:
 	if _windup > 0.0:

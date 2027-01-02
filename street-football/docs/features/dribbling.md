@@ -71,7 +71,7 @@ Last change: 2026-12-31, a fast ball he takes is played in that same step, never
 - 2026-11-14: Phase 2: ball kept in front of the player (`dribble_distance`, `dribble_stiffness`). Branch `feature/core-match` (`main`), commit `19add2a`.
 
 ## Do not undo
-- Between two touches only the ground slows the ball, and a touch needs a foot in reach (user, 2026-12-30). Never pull the ball along with him, never send it without a foot: `three_speeds_test` counts both. One exception, older than stage 1: in the last step of a pass (`PassStep`, 0.12 to 0.3 s) the ball rolls to the place where the foot meets it, about 14 cm from its own way; the test looks at it by itself.
+- Between two touches only the ground slows the ball, and a touch needs a foot in reach (user, 2026-12-30). Never pull the ball along with him, never send it without a foot: `three_speeds_test` counts both, since 2027-01-01 in the last step before a pass too (`PassStep`: he goes to the ball). What still steers the ball in its last step: the back-heel, hard shots, chips and crosses on the run.
 - CALM is the person's stick alone. The computer's players keep RUN: their speeds are the balance of the game.
 - Any change to a turn: `dribble_stress` with 8 seeds before and after (one seed of 300 runs says nothing: 3 to 8 times). See the numbers of 2026-12-29.
 - A ball drifting off his way after a long touch is chased (`_chase_drift`), and a ball behind him with the stick along his run is fetched: without them it ended beside or behind him and the user had to turn back (2026-12-26). The sliding turn out of a sprint still starts at once (`dribble_test` turn90 / turn180).

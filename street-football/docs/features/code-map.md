@@ -34,6 +34,7 @@ No script of the game is longer than about 300 lines: `scripts_test` fails above
 - `PoseCarry`: `pose_join.gd`, `foot_join.gd`. `KickStance`: `stance_turn.gd`, `stance_carry.gd`, `stance_spot.gd`. `JointLimits`: `arm_limits.gd`. `ClipBlender`: `clip_tracks.gd`.
 
 ### The ball, the match
+- A pass on the run: `pass_step.gd` (which leg, which moment), `step_ahead.gd` (where the ball and he will be).
 - `BallHandling`: `asked_kick.gd` (what the joystick and the buttons ask), `queued_kick.gd` (the kick that waits), `ball_taking.gd`.
 - `Dribbling`: `dribble_arrival.gd` (a fast ball), `dribble_touch.gd` (one touch), `dribble_curve.gd`, `dribble_stop.gd`, `dribble_feet.gd` (which foot; who can take the ball off him). `ChestTouch`: `chest_drop.gd`.
 - `match.gd` (MatchScene): `match_referee.gd` (goal, foul, out, end, result), `match_sights.gd` (dust, shake), `match_pause.gd`, `match_teams.gd`.
