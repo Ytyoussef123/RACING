@@ -7,7 +7,9 @@ extends "res://tests/speed_lab.gd"
 
 ## Not 21 since stage 4 (1 Jan 2027): a man brought down again 0.08 s after he was up, as he cuts, reaches 19.4 there. In ten matches the
 ## worst was 28.3 before that stage (seed 64) and is 19.4 now.
-const SEEDS: Array[int] = [64, 24, 35, 46]
+## 2 Jan 2027, stage 6 and the sprint pass joined: seed 2 instead of 24, in which a man who takes a pass is brought down and a foot jumps (25.0). Ten
+## matches, worst jolt and how many over 18: stage 6 26.1, 3; the sprint pass 31.5, 1; joined 25.0, 1. Not repaired yet.
+const SEEDS: Array[int] = [64, 2, 35, 46]
 const SECONDS := 17.0
 ## m/s in one picture. The falls made before reach 21, a run or a kick 25; a body that is put elsewhere in one picture, or a hand that
 ## flies to the other side and back, reached 22 to 36.

@@ -177,7 +177,8 @@ func _movement(name: String, press: int) -> void:
 	if name in MOVING:
 		_test(what + "_his_chest_is_open", chest <= CHEST_MOST, "upper back %.1f degrees" % chest)
 	var ball := Vector3(hit["ball"][0], hit["ball"][1], hit["ball"][2])
-	var miss := minf(_at(hit, kicks + "Foot").distance_to(ball), _at(hit, kicks + "ToeBase").distance_to(ball)) - 0.11
+	# Anywhere along his foot, from the ankle to the ball of his toes.
+	var miss := Geometry3D.get_closest_point_to_segment(ball, _at(hit, kicks + "Foot"), _at(hit, kicks + "ToeBase")).distance_to(ball) - 0.11
 	_test(what + "_his_foot_is_at_the_ball", miss <= MISS_MOST, "%.2f m" % miss)
 	_test(what + "_leaves_soon", _left <= FRAMES_MOST, "%d frames" % _left)
 	if "soft" in name:

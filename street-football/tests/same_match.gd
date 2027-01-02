@@ -37,6 +37,8 @@ func _process(_d: float) -> void:
 	if _match == null or _over:
 		return
 	_f += 1
+	# A busy computer must not draw them with less care: that is another look.
+	FrameRate.full_motion = true
 	var pic := 0
 	var sim := 0
 	for p: Player in _match.ctx.all_players:

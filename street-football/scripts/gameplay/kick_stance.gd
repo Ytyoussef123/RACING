@@ -28,6 +28,8 @@ var size: float = 1.0
 var ground: SidePassGround = SidePassGround.new()
 ## Where he meets the ball of his own pass on its way (world, flat; INF: none).
 var _meets: Vector3 = Vector3.INF
+## Where he will be then (flat, PassStep), for his hips (StanceCarry); INF: as he goes now.
+var from: Vector3 = Vector3.INF
 ## How far the player has been turned under one of the user's own passes while his body kept its way (radians, all passes together):
 ## his body has not to follow that (ModelDriver).
 var kept: float = 0.0
@@ -98,12 +100,18 @@ func update(delta: float, a: PlayerAnimator, limbs: LimbPlacer, place: Vector3, 
 		ground.hips_up = SidePass._n("expert_hips_up", 0.0) if ground.hips_ahead > 0.0 else 0.0
 	if own and a.action_time < a.lead or own_ready:
 		var wait := maxf(0.0, a.lead - a.action_time) if own else 0.0
-		var meets := _flat(a.ball_at + a.ball_speed * wait if not own or a.meets == Vector3.INF or wait <= 0.0 else place + velocity * wait + a.meets)
+		var known := own and a.meets != Vector3.INF and wait > 0.0
+		var meets := _flat(a.meets if known else a.ball_at + a.ball_speed * wait)
 		# An opponent has just knocked the ball away: he swings where it was, his body does not leap after it.
-		var knocked := own and a.action_time > delta * 1.5 and _meets != Vector3.INF and meets.distance_to(_meets) > _stance_knocked
+		var goes_on := own and a.action_time > delta * 1.5 and _meets != Vector3.INF
+		var knocked := goes_on and meets.distance_to(_meets) > _stance_knocked
+		from = _flat(a.meets_from) if known and (not goes_on or from == Vector3.INF) else from.move_toward(_flat(a.meets_from), _stance_follows * delta) if known else Vector3.INF
 		if not knocked:
+			if known and goes_on:
+				# Touched a little, the ball or he: he goes there as fast as a body can, not in one picture.
+				meets = _meets.move_toward(meets, _stance_follows * delta)
 			_meets = meets if own else Vector3.INF
-			ground.plan(meets, _flat(place + velocity * wait), _flat(velocity), a.kick_way if own else a.held_way,
+			ground.plan(meets, from if known else _flat(place + velocity * wait), _flat(velocity), a.kick_way if own else a.held_way,
 				a.across if own else a.held_across, a.side if own else a.windup_side, size)
 	_carries._carry_hips(self, delta, a, limbs, place, facing, velocity)
 	if ready > 0.0 and not kicking and a.ball_known:
@@ -243,6 +251,7 @@ static func _n(key: String, fallback: float) -> float:
 var _hard_stand_lift: float = _n("hard_stand_lift", 0.35)
 var _ready_step_lift: float = _n("ready_step_lift", 0.4)
 var _stance_down_share: float = _n("stance_down_share", 0.55)
+var _stance_follows: float = _n("stance_follows", 4.0)
 var _stance_foot_change: float = _n("stance_foot_change", 9.0)
 var _stance_foot_keeps: float = _n("stance_foot_keeps", 0.2)
 var _stance_hold: float = _n("stance_hold", 0.1)

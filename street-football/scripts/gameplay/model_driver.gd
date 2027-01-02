@@ -188,10 +188,10 @@ func update(delta: float, speed: float, forward: float, sideways: float, facing:
 		_a.keeper, _a.windup, _a.windup_amount, _a.lead)
 
 
-func can_stand(way: Vector3, degrees: float, foot: float, seconds: float, place: Vector3, velocity: Vector3, met: Vector3) -> bool:
+func can_stand(way: Vector3, degrees: float, foot: float, seconds: float, place: Vector3, velocity: Vector3, met: Vector3, from: Vector3) -> bool:
 	_stance.size = _model.recordings.size_for(_model, SidePass.CLIP)
-	var body := place + velocity * seconds
-	return _stance.can_stand(_a.ball_at + _a.ball_speed * seconds if met == Vector3.INF else body + met, body, velocity, way, degrees, foot, seconds, met != Vector3.INF)
+	var body := place + velocity * seconds if met == Vector3.INF else from
+	return _stance.can_stand(_a.ball_at + _a.ball_speed * seconds if met == Vector3.INF else met, body, velocity, way, degrees, foot, seconds, met != Vector3.INF)
 
 
 func swings_back(foot: float, seconds: float, place: Vector3, facing: Vector3) -> float:

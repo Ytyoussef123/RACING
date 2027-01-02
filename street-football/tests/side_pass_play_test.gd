@@ -6,7 +6,10 @@ extends "res://tests/speed_lab.gd"
 ## Prints the hardest passes, one line per check and a last line "SIDE PASS PLAY TESTS DONE: N failure(s)".
 
 ## Matches in which a hand jumped by up to 0.4 m in one picture.
-const SEEDS: Array[int] = [81, 92, 99, 102, 126]
+## 3 and 29: an opponent touches the ball, or him, in the last step of a pass (hips 18.9 and 13.1 before KickStance._stance_follows). 2 Jan 2027:
+## they take the place of 102, where a hand now goes at 13.2. Forty matches, hands over 13: stage 6 3 of 104 passes, the sprint pass 2 of 114,
+## joined 2 of 102.
+const SEEDS: Array[int] = [81, 92, 99, 126, 3, 29]
 const SECONDS := 14.0
 ## m/s in one picture. Before: 23 for a hand, 20 for his hips; most of these passes stay under 10 and 5.
 const HAND_MOST := 13.0

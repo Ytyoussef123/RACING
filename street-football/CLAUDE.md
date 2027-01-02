@@ -94,3 +94,11 @@ and goals per match (`MATCH BALANCE`). Check it after any gameplay change.
 
 The subagents are defined in `../.claude/agents/` (repository root) with `model` and `effort` in their frontmatter.
 The main session's model and effort are set by the user (`/model`, `/effort max`).
+
+### Using fewer tokens (the user, 2 January 2027)
+
+1. **Tests:** after each modification, run the test groups of the subject that changed. Stages worked on together (for example 7 and 8) get one run
+   of every group before the merge, and what fails is repaired before merging. Before an APK, every group as today.
+2. **Reading:** read only the files, and the parts of them, that the work needs.
+3. **Films:** make one only when the user asks for it.
+4. **Actions:** group several actions of the plan in one task, not one task for each.

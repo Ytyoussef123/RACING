@@ -45,11 +45,8 @@ func ready(player: Player, ctx: MatchContext, action: String, way: Vector3, delt
 					Steering.flat(player.motion.velocity), _left, delta)
 				ctx.ball.velocity.x = rolls.x
 				ctx.ball.velocity.z = rolls.z
-			if not _step.is_empty() and ctx.possession.holder == player:
-				var rolls := PassStep.ball_speed(_step["meets"], Steering.flat(ctx.ball.position - player.position), Steering.flat(ctx.ball.velocity),
-					Steering.flat(player.motion.velocity), _left, delta)
-				ctx.ball.velocity.x = rolls.x
-				ctx.ball.velocity.z = rolls.z
+			if not _step.is_empty():
+				PassStep.follow(player, ctx, _step, _left, delta)
 			return false
 		var kept := bends
 		cancel()
@@ -101,14 +98,14 @@ func ready(player: Player, ctx: MatchContext, action: String, way: Vector3, delt
 	if action == "pass" or action == "pass_long" or _chip:
 		player.acts.passes(ctx, PassWays.lands(player, ctx) if action == "pass_long" else 0.0)
 	var asked := SidePass.asked(player, ctx, true) if action == "pass" else {}
-	_step = PassStep.choose(player, asked, ctx) if SidePass.steps(player) else {}
+	_step = PassStep.choose(player, asked, ctx, delta) if SidePass.steps(player) else {}
 	if _step.is_empty() and asked.has("heel"):
 		if _waited < PassStep.heel_waits():
 			# Not with the ball or his feet as they are: in a moment.
 			_waited += delta
 			_left = -1.0
 			return false
-		_step = PassStep.choose(player, asked, ctx, true)
+		_step = PassStep.choose(player, asked, ctx, delta, true)
 	if not _step.is_empty():
 		# The ball leaves on a whole step of the game, and his foot is there at that very picture.
 		seconds = ceilf(float(_step["lead"]) / delta - 0.001) * delta

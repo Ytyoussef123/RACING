@@ -1,6 +1,6 @@
 # Which file does what (the player)
 
-Last change: 2027-01-02, PassWays (stage 6 of the plan, branch `claude/stage-6-passes`, waits for the user's yes, no APK). Before that: 2027-01-02, the files of the ball at his feet (stage 5 of the plan, branch `claude/stage-5-ball`, waits for the user's yes, no APK). Before that: 2027-01-01, the files of going without the ball (stage 4, branch `claude/stage-4-moves`). Before that: 2027-01-01, big files cut into small ones, one table for the ways he moves, one for what he does, one map of the bones (actions 20 to 25 of the plan, stage 3, branch `claude/stage-3-order`, joined to `claude/next-version` on the user's "Yes, put them in" of 1 Jan 2027, no APK). The game looks and plays the same.
+Last change: 2027-01-02, PassWays (stage 6 of the plan, branch `claude/stage-6-passes`, joined to `claude/next-version` on the user's "Okay, merge all the tree to be in the next version" of 2 Jan 2027, no APK). Before that: 2027-01-02, the files of the ball at his feet (stage 5 of the plan, branch `claude/stage-5-ball`, joined to `claude/next-version` on the user's "Okay, merge all the tree to be in the next version" of 2 Jan 2027, no APK). Before that: 2027-01-01, the files of going without the ball (stage 4, branch `claude/stage-4-moves`). Before that: 2027-01-01, big files cut into small ones, one table for the ways he moves, one for what he does, one map of the bones (actions 20 to 25 of the plan, stage 3, branch `claude/stage-3-order`, joined to `claude/next-version` on the user's "Yes, put them in" of 1 Jan 2027, no APK). The game looks and plays the same.
 
 ## What it does now
 No script of the game is longer than about 300 lines: `scripts_test` fails above 310. A big class keeps its name and its public functions; its parts are classes of their own, held in a member of it. A function of a part takes the one that holds it as its first argument (`b: ModelBody`), except the parts of `Player`, which know him (`_p`).
@@ -35,6 +35,7 @@ No script of the game is longer than about 300 lines: `scripts_test` fails above
 - `PoseCarry`: `pose_join.gd`, `foot_join.gd`. `KickStance`: `stance_turn.gd`, `stance_carry.gd`, `stance_spot.gd`. `JointLimits`: `arm_limits.gd`. `ClipBlender`: `clip_tracks.gd`.
 
 ### The ball, the match
+- A pass on the run: `pass_step.gd` (which leg, which moment), `step_ahead.gd` (where the ball and he will be).
 - `BallHandling`: `asked_kick.gd` (what the joystick and the buttons ask), `queued_kick.gd` (the kick that waits), `ball_taking.gd`.
 - **How a pass is played:** `pass_ways.gd` (outside of the foot, laces, the foot away from a man, which of two swings), asked by `kick_swing.gd` when the movement begins.
 - **The ball at his feet:** `touch_choice.gd` (which foot, which part of the shoe), `touch_aim.gd` (which way the touch will push), `dribble_stop.gd` (stopping, the sole that rests, going again), `ball_round.gd` (turning on the spot), `foot_taps.gd`, `toe_poke.gd`, `ball_shield.gd` (the ball protected).

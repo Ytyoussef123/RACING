@@ -59,9 +59,10 @@ func stand(way: Vector3, across: float, side: float, size: float) -> Vector3:
 	return start + SidePass.place("stand", across, side, SidePass.yaw(way, across, side), size)
 
 
-## How far his hips are from where the game has him (`place`), `since` seconds after the ball (below 0: before; `left`: seconds until it).
-func shift(place: Vector3, speed: Vector3, since: float, left: float, way: Vector3, across: float, side: float, size: float) -> Vector3:
-	var from := start - place - speed * left
+## How far his hips are from where the game has him, `since` seconds after the ball (below 0: before). `place`: where the game has him,
+## before the ball where it will have him then.
+func shift(place: Vector3, speed: Vector3, since: float, way: Vector3, across: float, side: float, size: float) -> Vector3:
+	var from := start - place
 	var faces := SidePass.yaw(way, across, side)
 	var hips := SidePass.hips(across, since, side, faces, size)
 	hips += (Vector3(sin(faces), 0.0, cos(faces)) * hips_ahead + Vector3.UP * hips_up) * moves(pace(speed.length())) * smoothstep(-0.15, 0.0, since)

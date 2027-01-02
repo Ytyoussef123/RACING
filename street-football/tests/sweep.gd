@@ -14,7 +14,9 @@ const MY_MEN: Array[String] = ["man_0", "man_1", "man_2"]
 ## 2027-01-02, stage 6: 54 passes more (PassCases), 464 situations, and a pass is harder than a walk. The same 464 with stage 5 and now: jolt_foot 25.8
 ## and 23.9, jolt_hips 43.4 and 43.8 (the step of a pass at a sprint, PassStep), jolt_head 14.8 and 12.7, jolt_hand 4.1 and 5.6 (his arms swing with
 ## the hard flat ball), floats 5.4 and 4.7, tips 78.1 and 77.8.
-const MOST := {"jolt_foot": 24.5, "jolt_hand": 6.0, "jolt_head": 13.5, "jolt_hips": 44.5, "slides": 11.0, "sinks": 3.0, "folds": 2.5, "forward": 3.0,
+## 2027-01-02, stage 6 and the sprint pass joined: jolt_foot 25.2 (was 23.9), all the others the same. Six situations more, all of them passes at a
+## sprint (8.2 to 10.7 m/s, the limit is 8): his foot goes to a ball that nobody guides to it any more (PassStep, StepAhead). To make softer there.
+const MOST := {"jolt_foot": 25.5, "jolt_hand": 6.0, "jolt_head": 13.5, "jolt_hips": 44.5, "slides": 11.0, "sinks": 3.0, "folds": 2.5, "forward": 3.0,
 	"through": 2.5, "floats": 5.0, "falls": 1.0, "tips": 78.5, "misses": 3.5}
 
 

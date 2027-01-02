@@ -22,6 +22,17 @@ const FROM := 3
 
 
 static func of(tape: RoomTape) -> Array[Dictionary]:
+	var worst := worst_of(tape)
+	var faults: Array[Dictionary] = []
+	for kind: String in LIMITS:
+		var much: float = worst[kind][0]
+		if much < float(LIMITS[kind]) if kind == "through" else much > float(LIMITS[kind]):
+			faults.append({"kind": kind, "much": snappedf(much, 0.001), "limit": LIMITS[kind], "at": worst[kind][1]})
+	return faults
+
+
+## Kind -> [the worst of it, the picture], a fault or not.
+static func worst_of(tape: RoomTape) -> Dictionary:
 	var worst := {}
 	for kind: String in LIMITS:
 		worst[kind] = [INF if kind == "through" else 0.0, 0]
@@ -29,12 +40,7 @@ static func of(tape: RoomTape) -> Array[Dictionary]:
 	_feet(tape, worst)
 	_poses(tape, worst)
 	_kicks(tape, worst)
-	var faults: Array[Dictionary] = []
-	for kind: String in LIMITS:
-		var much: float = worst[kind][0]
-		if much < float(LIMITS[kind]) if kind == "through" else much > float(LIMITS[kind]):
-			faults.append({"kind": kind, "much": snappedf(much, 0.001), "limit": LIMITS[kind], "at": worst[kind][1]})
-	return faults
+	return worst
 
 
 static func _note(worst: Dictionary, kind: String, much: float, at: int) -> void:

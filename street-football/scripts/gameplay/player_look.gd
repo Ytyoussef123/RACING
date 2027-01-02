@@ -97,6 +97,7 @@ func update_look(delta: float, part: float = 1.0) -> void:
 	if _p._animator.pass_held:
 		_p._animator.windup_side = KickStance.foot(_p, "pass_long" if _p._animator.pass_long else "pass", _p.handling.next_way)
 	_hold_side_pass()
+	_p.acts.show_meeting(part)
 	if _p.handling.bar_shown():
 		_p._animator.windup = "kick" if _p.handling.is_charging or _p.handling.held_kick.kind == "clear" else "pass"
 		_p._animator.windup_amount = _p.handling.bar_value()

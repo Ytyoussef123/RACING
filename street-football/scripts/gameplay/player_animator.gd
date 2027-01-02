@@ -95,8 +95,9 @@ var plays: PassWays = PassWays.new()
 var across: float = 0.0
 ## How fast its ball leaves (m/s), for the leg that goes only as far through as that needs (KickShape); INF: as in the file.
 var pace: float = INF
-## Where the ball will be from him when his foot meets it (flat), when he has it roll there (PassStep); INF: as it rolls now.
+## Where the ball, and he, will be when his foot meets it (world, flat), as they are drawn (PlayerActs.show_meeting); INF: as they go now.
 var meets: Vector3 = Vector3.INF
+var meets_from: Vector3 = Vector3.INF
 ## The same for the one he waits for while PASS is held: where it would go (ZERO: today's pass), and how far across.
 var held_way: Vector3 = Vector3.ZERO
 var held_across: float = 0.0
@@ -257,10 +258,9 @@ func new_body() -> bool:
 	return model != null and _driver == null
 
 
-## Whether he can stand upright over the foot beside the ball for one of the user's own passes, `seconds` from now (KickStance.can_stand).
-## `met`: where the ball is from him then (INF: as it rolls now).
-func can_stand(way: Vector3, degrees: float, foot: float, seconds: float, place: Vector3, velocity: Vector3, met: Vector3 = Vector3.INF) -> bool:
-	return _driver == null or _driver.can_stand(way, degrees, foot, seconds, place, velocity, met)
+## Whether he can stand upright for one of the user's own passes, `seconds` from now (KickStance.can_stand), the ball at `met` and he at `from` (INF: as now).
+func can_stand(way: Vector3, degrees: float, foot: float, seconds: float, place: Vector3, velocity: Vector3, met: Vector3 = Vector3.INF, from: Vector3 = Vector3.INF) -> bool:
+	return _driver == null or _driver.can_stand(way, degrees, foot, seconds, place, velocity, met, from)
 
 
 func update(delta: float, velocity: Vector3, facing: Vector3, turn_rate: float, top_speed: float) -> void:

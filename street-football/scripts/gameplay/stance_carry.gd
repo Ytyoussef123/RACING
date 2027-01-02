@@ -51,7 +51,8 @@ func _carry_own(k: KickStance, delta: float, a: PlayerAnimator, limbs: LimbPlace
 	var side := a.side if kicks else a.windup_side
 	var since := SidePass.at(a.action_time, a.lead) if kicks else -SidePass._n("waits", 0.142)
 	var left := maxf(0.0, a.lead - a.action_time) if kicks else 0.0
-	var there := k.ground.shift(_flat(place), _flat(velocity), since, left, way, across, side, k.size) * (k.ready if not kicks else 1.0)
+	var goes_to := k.from if left > 0.0 and k.from != Vector3.INF else _flat(place + velocity * left)
+	var there := k.ground.shift(goes_to, _flat(velocity), since, way, across, side, k.size) * (k.ready if not kicks else 1.0)
 	var goes := SidePassGround.moves(k.ground.pace(_flat(velocity).length()))
 	var quick := goes if kicks and a.lead < SidePass._n("soon", 0.2) else 0.0
 	if left > 0.0 and quick <= 0.0:

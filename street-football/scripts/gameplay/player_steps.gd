@@ -3,6 +3,11 @@ extends RefCounted
 ## One step of the game for him: down, led, sliding, in a trick, or going where his intent says (Player, PlayerMotion).
 
 var _p: Player
+## How he was asked to go in this step of the game (`goes_on`): the way, how fast of his speed (0..1), and the modes.
+var _way: Vector3 = Vector3.ZERO
+var _sprint: bool = false
+var _walk: bool = false
+var _knock_on: bool = false
 
 
 func _init(who: Player) -> void:
@@ -72,6 +77,10 @@ func move(delta: float, court: CourtData, dribbling: bool) -> void:
 		sprint = false
 		walk = false
 		knock_on = false
+	_way = dir
+	_sprint = sprint
+	_walk = walk
+	_knock_on = knock_on
 	if _p.handling.steps_in(_p) and not _p.is_keeper and not RunOn.running(_p):
 		dir *= float(Config.get_value("player", "kick_swing_slow", 1.0))
 		sprint = false
@@ -100,3 +109,11 @@ func move(delta: float, court: CourtData, dribbling: bool) -> void:
 		KeeperHands.clamp_to_area(_p, court)
 	_p.clamp_to_court(court)
 	_p._update_visual()
+
+
+## One more step of the game in thought (StepAhead): `thought`, a copy of his motion, goes on as he was asked to go in this step, with a
+## pass on its way and the ball `gap` m from him.
+func goes_on(thought: PlayerMotion, gap: float, dribbles: bool, delta: float) -> void:
+	var near := gap < float(Config.get_value("player", "kick_swing_slow_room", 0.75)) and not _p.is_keeper and not RunOn.running(_p)
+	var way := _way * float(Config.get_value("player", "kick_swing_slow", 1.0)) if near else _way
+	thought.step(delta, way, _sprint and not near, dribbles, _walk, _knock_on and not near, _p.intent.face)
