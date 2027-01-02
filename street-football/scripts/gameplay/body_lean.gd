@@ -12,6 +12,9 @@ var _press: Vector2 = Vector2.ZERO
 ## How much he limps (0..1).
 var _limp: float = 0.0
 var _rests: float = 0.0
+## How he leans at last (to his side, forward), and how fast that changes.
+var _at: Vector2 = Vector2.ZERO
+var _goes: Vector2 = Vector2.ZERO
 
 
 ## With his speed, into his turn, and for what he does.
@@ -31,7 +34,7 @@ func _lean(d: ModelDriver, delta: float, limbs: LimbPlacer, facing: Vector3) -> 
 		limbs.lean_side *= 1.0 - holds
 	limbs.lean_forward = lerpf(limbs.lean_forward, deg_to_rad(d._cut.lean_forward), d._cut.amount)
 	limbs.lean_side = lerpf(limbs.lean_side, deg_to_rad(d._cut.lean_side), d._cut.amount)
-	if GetUp.playing(d._a):
+	if GetUp.playing(d._a) or TurnBack.playing(d._a):
 		# None of his run's from the first picture on: he has turned at once, they would lean him another way for one picture.
 		limbs.lean_forward = 0.0
 		limbs.lean_side = 0.0
@@ -72,6 +75,24 @@ func _straightens(d: ModelDriver, delta: float, limbs: LimbPlacer) -> void:
 		_straightening = false
 
 
+## Last: he leans like something with weight. Each reason to lean (a turn, a cut, a brake) comes and goes by itself, and where one took over from
+## the other his lean turned back in one picture (3.6 m/s at his hips). Not in a movement, which is joined to what
+## he did by PoseCarry.
+func _with_weight(d: ModelDriver, delta: float, limbs: LimbPlacer) -> void:
+	var asked := Vector2(limbs.lean_side, limbs.lean_forward)
+	if not (d._a.action.is_empty() or d._a.action == "cut" and not TurnBack.playing(d._a)) or delta <= 0.0:
+		_goes = ((asked - _at) / delta).limit_length(_lean_goes_most) if delta > 0.0 else Vector2.ZERO
+		_at = asked
+		return
+	var gap := _at - asked
+	var goes := _goes + _lean_rate * gap
+	var fades := exp(-_lean_rate * delta)
+	_at = asked + (gap + goes * delta) * fades
+	_goes = (_goes - _lean_rate * goes * delta) * fades
+	limbs.lean_side = _at.x
+	limbs.lean_forward = _at.y
+
+
 ## Standing and waiting, his weight goes from one leg to the other, slowly, and stays there a while: the hips go over
 ## that foot and his shoulders come back over the middle. Nobody stands like a post.
 func _rest_on_a_leg(d: ModelDriver, delta: float, limbs: LimbPlacer) -> Vector3:
@@ -94,6 +115,8 @@ var _accel_lean_per_ms2: float = _n("accel_lean_per_ms2", 0.8)
 var _brace_lean_degrees: float = _n("brace_lean_degrees", 7.0)
 var _brake_lean_max_degrees: float = _n("brake_lean_max_degrees", 9.0)
 var _duel_lean_degrees: float = _n("duel_lean_degrees", 14.0)
+var _lean_goes_most: float = _n("lean_goes_most", 3.0)
+var _lean_rate: float = _n("lean_rate", 26.0)
 var _limp_forward_degrees: float = _n("limp_forward_degrees", 5.0)
 var _limp_lean_degrees: float = _n("limp_lean_degrees", 7.0)
 var _rest_down: float = _n("rest_down", 0.007)

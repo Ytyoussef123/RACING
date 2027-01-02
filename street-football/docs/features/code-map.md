@@ -1,6 +1,6 @@
 # Which file does what (the player)
 
-Last change: 2027-01-01, big files cut into small ones, one table for the ways he moves, one for what he does, one map of the bones (actions 20 to 25 of the plan, stage 3, branch `claude/stage-3-order`, joined to `claude/next-version` on the user's "Yes, put them in" of 1 Jan 2027, no APK). The game looks and plays the same.
+Last change: 2027-01-01, the files of going without the ball (stage 4, branch `claude/stage-4-moves`). Before that: 2027-01-01, big files cut into small ones, one table for the ways he moves, one for what he does, one map of the bones (actions 20 to 25 of the plan, stage 3, branch `claude/stage-3-order`, joined to `claude/next-version` on the user's "Yes, put them in" of 1 Jan 2027, no APK). The game looks and plays the same.
 
 ## What it does now
 No script of the game is longer than about 300 lines: `scripts_test` fails above 310. A big class keeps its name and its public functions; its parts are classes of their own, held in a member of it. A function of a part takes the one that holds it as its first argument (`b: ModelBody`), except the parts of `Player`, which know him (`_p`).
@@ -28,6 +28,7 @@ No script of the game is longer than about 300 lines: `scripts_test` fails above
 | 5. the corrections | `layer_corrections.gd` | what no body does is taken out, in a fixed order (joins, back, knees, feet held, legs apart, ground, joints, one foot down, ball, weight, soles, toes, hands, arms, wrists) |
 | 6. the last pose | `ModelBody._bend_skin` | the bones that carry only the skin |
 
+- **Going without the ball:** `going.gd` (which way of going), `passage_choice.gd` and `passage.gd` (recorded first steps and stops, by the meter), `gait_set.gd` (the recorded ways at each speed: ahead, to the side, backward, each man his own, tired), `body_lean.gd` (how he leans), `turn_back.gd` (the hard turn).
 - `body_build.gd` makes a body; `body_clips.gd` has its recordings; `body_places.gd` says where a hand, a shoulder, the trunk is; `pose_mix.gd` and `coded_pose.gd` the pose made by numbers under the recorded one.
 - `PlayerAnimator`: `body_travel.gd` (lean, way), `act_clock.gd` (the act goes on and ends), `touch_acts.gd` (touches, sole), `coded_pose.gd`.
 - `ModelDriver`: `ball_reach.gd`, `ball_hold.gd`, `body_lean.gd`, `body_way.gd`, `act_weight.gd`.
@@ -46,7 +47,7 @@ No script of the game is longer than about 300 lines: `scripts_test` fails above
 
 ### Where a man would lose his balance
 `BodyWeight` (`body_weight.gd`, `data/config/body_weight.json`) says where his weight is, and `BodyWeight.balance` the point on the ground it presses on with what pulls it: a start, a turn, a stop. Over his feet he keeps his balance. The test room draws it (green, or red beside his feet), the sweep counts it (`tips`: more than 25 cm beside his feet for 0.15 s).
-- Measured today: 74 of 100 movements. Most of all when he is stopped hard for a pass at a sprint (1.5 to 3 m), in starts (0.9 m) and in turns (0.5 to 0.7 m). **Only measured: nothing in the game leans by it yet.** It is corrected with the turns and the stops of stage 4, where it can be seen.
+- Measured today: 74 of 100 movements. Most of all when he is stopped hard for a pass at a sprint (1.5 to 3 m), in starts (0.9 m) and in turns (0.5 to 0.7 m). **Only measured: nothing in the game leans by it.** After the recorded starts, stops and turns of stage 4 it is still 74: the game speeds him up and turns him faster than a man can, and his back stays upright (the user's wish).
 
 ## Do not undo
 - `layer_corrections.gd`: the order of the corrections. Each one starts from what the one before left.
@@ -57,4 +58,5 @@ No script of the game is longer than about 300 lines: `scripts_test` fails above
 `tests/scripts_test.tscn`, `tests/acts_test.tscn`, `tests/bones_test.tscn`, then `tests/same_match.tscn` in the version before and after.
 
 ## History (newest first)
+- 2027-01-01: `passage.gd`, `passage_choice.gd`, `gait_set.gd` (stage 4 of the plan). Branch `claude/stage-4-moves`.
 - 2027-01-01: actions 20 to 25 of the plan "a professional 5v5 game", on the user's "Yes, go on" of 16:29. 18 scripts were over 300 lines, the longest had 1,036. Branch `claude/stage-3-order`.

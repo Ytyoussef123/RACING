@@ -3,7 +3,10 @@ extends RoomList
 ## Every movement at every pace and in every direction (tests/sweep.gd): "<what>_<pace>_<degrees, + to his left>".
 ##   go       he stands, sets off that way at that pace, and stops
 ##   turn     he goes straight on, then that way; turn_ball: the same with the ball
-##   look     he goes that way and looks ahead (side steps, backward, diagonals)
+##   look     he goes that way and looks ahead (side steps, backward, diagonals); here sprint is his run
+##   away     he goes back, looking ahead, then turns and runs on the same way; curve: he runs round in a circle (+: to his left), its width
+##            by the degrees (45: wide, 90, 135: tight); circle: round on himself as he stands (walk), walks (run) or jogs (sprint)
+##   tired    he sets off and runs on, out of breath (Stamina)
 ##   pass, long, through   at that pace he plays it that way
 ##   receive  at that pace he gets a ball that comes from there
 ##   shot_<type>, skill_<which>   at that pace
@@ -26,9 +29,15 @@ static func sweep() -> Dictionary:
 	for pace in PACES:
 		for way in WAYS:
 			for what: String in ["go", "turn", "turn_ball", "look", "pass", "long", "through", "receive"]:
-				if what == "look" and pace == "sprint" or what in ["turn", "turn_ball"] and way == 0:
+				if what in ["turn", "turn_ball"] and way == 0:
 					continue
 				out["%s_%s_%d" % [what, pace, way]] = _one(what, pace, way)
+		out["tired_%s_0" % pace] = _one("tired", pace, 0)
+		for side: int in [1, -1]:
+			out["away_%s_%d" % [pace, 180 * side]] = _one("away", pace, 180 * side)
+			out["circle_%s_%d" % [pace, 180 * side]] = _one("circle", pace, 180 * side)
+			for way: int in [45, 90, 135]:
+				out["curve_%s_%d" % [pace, way * side]] = _one("curve", pace, way * side)
 		for shot: String in SHOTS:
 			out["shot_%s_%s" % [shot, pace]] = _one("shot", pace, 0, shot)
 		for skill in SKILLS:
@@ -43,7 +52,7 @@ static func sweep() -> Dictionary:
 
 
 static func _one(what: String, pace: String, way: int, shot: String = "") -> Dictionary:
-	var x: float = STARTS["stand" if what in ["go", "look"] else pace]
+	var x: float = STARTS["stand" if what in ["go", "look", "away", "curve", "circle", "tired"] else pace]
 	var cast := {"A": MotionLabCases._at(TEO, x, 0.0)}
 	var there := Vector3.RIGHT.rotated(Vector3.UP, deg_to_rad(way))
 	if what in ["pass", "long", "through"]:
@@ -57,8 +66,8 @@ static func _one(what: String, pace: String, way: int, shot: String = "") -> Dic
 	elif what == "shot":
 		cast["A"] = MotionLabCases._at(TEO, x + 6.0, 1.0)
 		cast["K"] = MotionLabCases._at(KEEPER, 20.2, 0.0, Vector3.LEFT)
-	return {"play": "_sweep_" + what.trim_suffix("_ball"), "act": [pace, way, shot], "frames": 120 if what != "receive" else 130, "skip": 30,
-		"free": what in ["go", "turn", "look"], "cast": cast}
+	return {"play": "_sweep_" + what.trim_suffix("_ball"), "act": [pace, way, shot], "frames": {"receive": 130, "go": 135, "curve": 180}.get(what, 120), "skip": 30,
+		"free": what in ["go", "turn", "look", "away", "curve", "circle", "tired"], "cast": cast}
 
 
 static func about_sweep(name: String) -> String:
@@ -85,8 +94,39 @@ func _sweep_turn(cast: Dictionary, _ctx: MatchContext, i: int) -> void:
 
 
 func _sweep_look(cast: Dictionary, _ctx: MatchContext, i: int) -> void:
-	cast["A"].intent.move = _way() * (0.35 if act[0] == "walk" else 0.7) if i > 35 and i < 115 else Vector3.ZERO
+	cast["A"].intent.move = _way() * {"walk": 0.35, "run": 0.7, "sprint": 1.0}[act[0]] if i > 35 and i < 115 else Vector3.ZERO
 	cast["A"].intent.face = Vector3.RIGHT
+
+
+func _sweep_tired(cast: Dictionary, _ctx: MatchContext, i: int) -> void:
+	_paced(cast["A"])
+	cast["A"].energy = 0.0
+	cast["A"].intent.move = Vector3.RIGHT if i > 35 else Vector3.ZERO
+
+
+func _sweep_away(cast: Dictionary, _ctx: MatchContext, i: int) -> void:
+	var a: Player = cast["A"]
+	a.intent.move = Vector3.LEFT * {"walk": 0.35, "run": 0.7, "sprint": 1.0}[act[0]] if i > 35 else Vector3.ZERO
+	a.intent.sprint = act[0] == "sprint" and i > 90
+	# A little to one side, so that he knows which way round.
+	a.intent.face = Vector3.RIGHT if i < 90 else Vector3.ZERO
+	if i >= 90 and i < 96:
+		a.intent.move = a.intent.move.rotated(Vector3.UP, 0.1 * signf(act[1]))
+
+
+func _sweep_curve(cast: Dictionary, _ctx: MatchContext, i: int) -> void:
+	_paced(cast["A"])
+	# A whole circle in 5, 2.5 or 1.7 seconds.
+	cast["A"].intent.move = Vector3.RIGHT.rotated(Vector3.UP, deg_to_rad(act[1]) * 1.6 * maxf(0.0, i - 70) / 60.0) if i > 35 else Vector3.ZERO
+
+
+func _sweep_circle(cast: Dictionary, _ctx: MatchContext, i: int) -> void:
+	var a: Player = cast["A"]
+	a.intent.walk = act[0] == "run"
+	var goes: float = {"walk": 0.0, "run": 1.0, "sprint": 0.6}[act[0]]
+	var spins := Vector3.RIGHT.rotated(Vector3.UP, signf(act[1]) * TAU * clampf((i - 70) / 66.0, 0.0, 1.0))
+	a.intent.move = spins * goes if i > 35 else Vector3.ZERO
+	a.intent.face = spins
 
 
 func _sweep_pass(cast: Dictionary, ctx: MatchContext, i: int) -> void:

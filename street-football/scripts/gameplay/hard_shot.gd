@@ -28,10 +28,16 @@ static func after(which: String, time: float) -> float:
 	return _at(clock, time) if time < float(clock[-1][0]) else float(clock[-1][1]) + time - float(clock[-1][0])
 
 
+## hard_others, asked for dozens of times a picture.
+static var _others: Dictionary = {}
+
+
 ## A shot joined to the run by this class: the hard ones, the curled one, and since they have a last step too, the
 ## older shots (hard_others).
 static func is_one(action: String) -> bool:
-	return not action.is_empty() and (action.begins_with(ACTION) or (Config.get_value("animation", "hard_others", {}) as Dictionary).has(action))
+	if _others.is_empty():
+		_others = Config.get_value("animation", "hard_others", {"": ""})
+	return not action.is_empty() and (action.begins_with(ACTION) or _others.has(action))
 
 
 ## Which hard shot plays. The ones that suit him now (hard_fit: how far each is from the pose he is in, by stride,

@@ -111,6 +111,8 @@ func _why_he_goes(p: Player, from: String, to: String) -> String:
 	if to == "turn_on_the_spot":
 		return "asked another way, nearly standing" if p.motion.spot.on or _just("turns") else ""
 	if to in ["side_step", "backward"]:
+		if from == "turn_on_the_spot" or p.motion.spot.on:
+			return "he turns round on his way"
 		return "he goes one way and looks another" if _looks or _just("turns") or _just("led") else ""
 	if to in ["stop", "stop_run"]:
 		return "asked to stop" if _goal < 0.5 else "asked to go slower" if _least < _was_speed - 0.2 else "a body in his way" if _just("touched") else ""

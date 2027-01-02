@@ -160,7 +160,8 @@ def knees_ahead(turns, skeleton, fps, most=16.):
         back *= np.clip((55 - folds) / 20, 0, 1)
         back = np.convolve(np.pad(back, len(slow) // 2, mode="edge"), slow / slow.sum(), "valid")
         stands = folds < 35
-        print("    %s knee %.0f degrees away from its foot when he stands on it, now %.0f" % (s, np.abs(away[stands]).max(), np.abs(away + back)[stands].max()))
+        if stands.any():
+            print("    %s knee %.0f degrees away from its foot when he stands on it, now %.0f" % (s, np.abs(away[stands]).max(), np.abs(away + back)[stands].max()))
         half = np.radians(back)[:, None] / 2
         by = np.stack([glb_io.quat_matrix(q) for q in np.concatenate([line * np.sin(half), np.cos(half)], 1)])
         for bone in ("UpLeg", "Leg"):

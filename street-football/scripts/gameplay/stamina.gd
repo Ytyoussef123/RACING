@@ -18,3 +18,8 @@ static func update(player: Player, delta: float, sprinting: bool, resting: bool 
 	var threshold := maxf(0.01, StatEffects.num("low_energy_threshold", 0.4))
 	player.motion.energy_mult = lerpf(StatEffects.num("low_energy_speed_mult", 0.85), 1.0,
 		clampf(player.energy / threshold, 0.0, 1.0))
+
+
+## How tired he looks (0..1): nothing above the energy where his top speed begins to fall, all when he has none left.
+static func tired(player: Player) -> float:
+	return 1.0 - clampf(player.energy / maxf(0.01, StatEffects.num("low_energy_threshold", 0.4)), 0.0, 1.0)

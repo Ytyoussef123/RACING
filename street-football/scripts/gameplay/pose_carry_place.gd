@@ -14,6 +14,7 @@ var _asked: Vector3 = Vector3.ZERO
 var _asked_speed: Vector3 = Vector3.ZERO
 var _shown: Vector3 = Vector3.ZERO
 var _shown_speed: Vector3 = Vector3.ZERO
+var _last: Vector3 = Vector3.ZERO
 var _known: int = 0
 ## The join that began at the last picture: the speed the place had, its seconds (0: none).
 var _from_speed: Vector3 = Vector3.ZERO
@@ -50,6 +51,12 @@ func speed() -> Vector3:
 	return _shown_speed
 
 
+## It was put somewhere else after this, and is drawn there.
+func drawn(at: Vector3, delta: float) -> void:
+	_shown_speed = (at - _last) / delta
+	_shown = at
+
+
 ## `asked`: where the movement puts it now. What to add to it, so that it leaves its way softly when a
 ## movement `starts` or it jumps. A gap longer than `far` is not joined.
 func follow(delta: float, asked: Vector3, starts: bool, seconds: float, far: float) -> Vector3:
@@ -76,6 +83,7 @@ func follow(delta: float, asked: Vector3, starts: bool, seconds: float, far: flo
 	_asked = asked
 	var now := asked + out
 	_shown_speed = (now - _shown) / delta if _known > 0 else Vector3.ZERO
+	_last = _shown if _known > 0 else now
 	_shown = now
 	_known = mini(_known + 1, 3)
 	return out
