@@ -86,6 +86,11 @@ func foot_from_ball(foot: float) -> float:
 	return INF if _p._animator._driver == null else _p._animator._driver.foot_from_ball(foot, _p.motion.facing)
 
 
+## He plays a movement, or a button is held for one: his feet belong to it.
+func busy() -> bool:
+	return not _p._animator.action.is_empty() or _p.handling.has_queued_kick() or _p.handling.is_charging or not _p.handling.held_kick.kind.is_empty()
+
+
 ## His sole lies on the ball.
 func sole_rests() -> bool:
 	return _p._animator.sole_time >= 0.0

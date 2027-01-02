@@ -83,7 +83,7 @@ func goes_again(d: Dribbling, player: Player) -> void:
 
 ## It lies still and he stands there: after a moment his sole goes on top of it and stays.
 func _rests(player: Player, ball: BallPhysics, to_ball: Vector3, speed: Vector3, delta: float) -> void:
-	_still = _still + delta if speed.length() < _cfg("taps_still", 0.3) and Steering.flat(ball.velocity).length() < 0.1 else 0.0
+	_still = _still + delta if not player.acts.busy() and speed.length() < _cfg("taps_still", 0.3) and Steering.flat(ball.velocity).length() < 0.1 else 0.0
 	if _still > _cfg("stop_rest_after", 0.45) and to_ball.dot(player.motion.facing) > absf(to_ball.cross(player.motion.facing).y) and not player.acts.sole_rests():
 		player.animate_sole(0.0, _cfg("stop_rest_seconds", 0.3), 0.0, Vector3.ZERO, true)
 

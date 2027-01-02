@@ -114,6 +114,7 @@ func _form(name: String) -> void:
 	var high := 0.0
 	var apart := 9.0
 	var jolt := 0.0
+	var where := ""
 	var slide := 0.0
 	var planted := true
 	var air := 0
@@ -150,11 +151,13 @@ func _form(name: String) -> void:
 		for part in PARTS:
 			var speed := (_place(row, part) - _place(_rows[i - 1], part)) * 60.0
 			if speeds.has(part) and at > -19:
-				jolt = maxf(jolt, speed.distance_to(speeds[part]))
+				if speed.distance_to(speeds[part]) > jolt:
+					jolt = speed.distance_to(speeds[part])
+					where = "%s, %d pictures from the ball" % [part, at]
 			speeds[part] = speed
 	var label := "%s_%s" % [_man, name]
-	print("SIDE PASS %s: %s foot, standing foot to neck %.0f degrees to the front, upper back %.0f, neck %.0f, back %.0f at most, foot %.2f m high, shins %.0f cm apart, standing foot moves %.0f cm, jolt %.1f m/s, in the air %d pictures" % [
-		label, kicks.to_lower(), line, upper, neck, lean, high, apart * 100.0, slide * 100.0, jolt, flight])
+	print("SIDE PASS %s: %s foot, standing foot to neck %.0f degrees to the front, upper back %.0f, neck %.0f, back %.0f at most, foot %.2f m high, shins %.0f cm apart, standing foot moves %.0f cm, jolt %.1f m/s (%s), in the air %d pictures" % [
+		label, kicks.to_lower(), line, upper, neck, lean, high, apart * 100.0, slide * 100.0, jolt, where, flight])
 	_test(label + "_upright_over_his_foot", line < LINE_MOST and upper < UPPER_MOST and neck < NECK_MOST)
 	_test(label + "_foot_down_at_the_ball", planted)
 	_test(label + "_back_as_in_his_file", lean < LEAN_MOST)

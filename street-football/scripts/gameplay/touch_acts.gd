@@ -121,7 +121,7 @@ func sole_goes_on(a: PlayerAnimator, delta: float) -> void:
 		sole_at = (sole_at + a.ball_speed * delta).limit_length(_sole_slips)
 	if sole_stays:
 		var place := a.model.place() if a.model != null else a.ball_at
-		if a.touch_time < 0.0 and a.action.is_empty() and a.has_ball and Vector2(a.ball_at.x - place.x, a.ball_at.z - place.z).length() < _sole_far and a.wanted.length() < 0.2:
+		if a.touch_time < 0.0 and a.action.is_empty() and a.windup.is_empty() and a.has_ball and Vector2(a.ball_at.x - place.x, a.ball_at.z - place.z).length() < _sole_far and a.wanted.length() < 0.2:
 			a.sole_seconds = maxf(a.sole_seconds, a.sole_time - a.sole_lead + 0.1)
 			return
 		sole_stays = false

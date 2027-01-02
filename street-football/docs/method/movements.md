@@ -204,3 +204,12 @@ from the free plan, not for commercial use. Make them again with a paid plan, or
 - [ ] `feet_test`, `kick_power_test`, `lofted_pass_test`, `shot_types_test`, `dribble_test`,
       `physics_smoke_test`, `match_sim_test`: 0 failure.
 - [ ] Before / after ready, at normal speed first.
+
+## The ball at his feet: what we learned (2027-01-02, stage 5)
+
+1. **Measure the picture of the contact, not the one after it**, and the ball as it is drawn (a little larger than in the physics). Hours of "the foot misses" were a wrong measure.
+2. **Know the way of the push before the foot sets off.** Foot and part of the shoe follow from it. Guessed wrong, nothing after it can be right. Look again when he steers elsewhere.
+3. **A price for each foot and each part, the cheapest plays it.** Rules one by one ("nearer foot", "inside when he turns") contradict each other; prices can be tuned one at a time, and the same situation gives the same touch.
+4. **Three layers may hold the same foot** (the join of two movements, the foot on the ball, the foot that stands). When it changes its work, say who has it now, in that same picture. A foot with two masters jumps.
+5. **Run both men ahead in thought before he does something special** (toe poke). The first version poked whenever a man was near and lost more balls than without it; now it pokes only when he would lose it, and only where he keeps it.
+6. **A wait that is right in one case blocks another:** "the ball rolls out for half a second" was right for a stop, and made him run past his ball when he went on at once. Try every new timer with the stick pushed again at once.

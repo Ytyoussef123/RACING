@@ -120,6 +120,9 @@ func _correct(b: ModelBody, delta: float) -> void:
 		_one_down.watch(delta, legs, _skims.high)
 		if _one_down.who >= 0:
 			_carry.drawn(b._skeleton, b._blender.active, legs[_one_down.who], _one_down.who)
+		if _carry.on_ball >= 0 and _carry.on_ball != _one_down.who and kicking == 0.0:
+			# Nor from where the foot on the ball was asked to be, but from where it is.
+			_carry.drawn(b._skeleton, b._blender.active, legs[_carry.on_ball], _carry.on_ball)
 		_toes.finish(delta, floors, legs)
 	else:
 		_skims.reset()

@@ -29,7 +29,7 @@ func goes_on(player: Player, ctx: MatchContext, to_ball: Vector3, delta: float) 
 	var ahead := to_ball.dot(facing)
 	var aside := to_ball.dot(right)
 	var presses := TouchAim.rival(player, ctx)
-	if Steering.flat(player.motion.velocity).length() > _n("taps_still", 0.3) or presses == Vector3.ZERO \
+	if player.acts.busy() or Steering.flat(player.motion.velocity).length() > _n("taps_still", 0.3) or presses == Vector3.ZERO \
 			or ahead < _n("taps_near", 0.24) or ahead > _n("taps_far", 0.62) or absf(aside) > _n("taps_aside", 0.34):
 		stop()
 		return false

@@ -7,6 +7,7 @@ extends SweepCases
 ##   tight     he goes slowly with the ball, a defender goes back in front of him, close
 ##   poke      he goes with the ball, a defender runs at it from that side and would be there first
 ##   shield    he stands with the ball, a man comes up to him from that side and goes round him
+##   rest_pass he stands with his sole on the ball and passes it that way
 ##   burst     he stands with his sole on the ball and bursts away
 ##   go_again  he goes with the ball, lets go for a moment, and bursts away
 
@@ -24,6 +25,10 @@ static func balls() -> Dictionary:
 	for side: int in [0, 90, -90, 180]:
 		out["shield_walk_%d" % side] = _ball("shield", "walk", side)
 		out["shield_walk_%d" % side]["cast"]["D"] = MotionLabCases._at(MotionLabCases.DEFENDER, 2.6 * cos(deg_to_rad(side)), -2.6 * sin(deg_to_rad(side)), Vector3.LEFT)
+	for way: int in [0, 45, -90, 180]:
+		out["rest_pass_walk_%d" % way] = _ball("rest_pass", "walk", way)
+		var far := Vector3.RIGHT.rotated(Vector3.UP, deg_to_rad(way)) * 8.0
+		out["rest_pass_walk_%d" % way]["cast"]["B"] = MotionLabCases._at(YANIS, far.x, far.z, -far)
 	for way: int in [0, 45, -45]:
 		out["burst_sprint_%d" % way] = _ball("burst", "walk", way)
 	for pace: String in ["walk", "run"]:
@@ -42,7 +47,7 @@ static func poke(pace: String, side: int, far: float) -> Dictionary:
 
 
 static func _ball(what: String, pace: String, way: int) -> Dictionary:
-	return {"play": "_ball_" + what, "act": [pace, way, ""], "frames": 150, "skip": 30, "cast": {"A": MotionLabCases._at(TEO, 0.0 if what in ["taps", "roll", "burst", "shield"] else STARTS[pace], 0.0)}}
+	return {"play": "_ball_" + what, "act": [pace, way, ""], "frames": 150, "skip": 30, "cast": {"A": MotionLabCases._at(TEO, 0.0 if what in ["taps", "roll", "burst", "shield", "rest_pass"] else STARTS[pace], 0.0)}}
 
 
 func _ball_halt(cast: Dictionary, _ctx: MatchContext, i: int) -> void:
@@ -104,3 +109,9 @@ func _ball_shield(cast: Dictionary, ctx: MatchContext, i: int) -> void:
 		# He comes, and then he looks for the ball round the man.
 		var ball := Steering.flat(ctx.ball.position - d.position)
 		d.intent.move = to.normalized() * clampf((to.length() - 0.95) * 3.0, -1.0, 1.0) + to.normalized().cross(Vector3.UP) * signf(ball.cross(to).y) * (0.5 if i > 110 and to.length() < 1.3 else 0.0)
+
+
+func _ball_rest_pass(cast: Dictionary, ctx: MatchContext, i: int) -> void:
+	_sends(cast, ctx)
+	cast["A"].intent.move = Vector3.ZERO
+	cast["A"].intent.pass_pressed = i == 70

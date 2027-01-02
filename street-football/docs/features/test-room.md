@@ -1,6 +1,6 @@
 # Test room
 
-Last change: 2027-01-01, curves, circles, running across, tired men and turning away in the sweep, `MOST` lower (stage 4, branch `claude/stage-4-moves`). Before that: 2027-01-01, the balance point of a man who moves (`tips`) and the situations of the sweep open in the room (action 23, branch `claude/stage-3-order`, joined to `claude/next-version` on the user's "Yes, put them in" of 1 Jan 2027, no APK). Before that: 2027-01-01, created: stage 2 of the action plan, actions 14 to 19 (branch `claude/stage-2-tools`).
+Last change: 2027-01-02, the situations of the ball at his feet (`BallCases`); the ball is drawn where it was (stage 5 of the plan, branch `claude/stage-5-ball`, waits for the user's yes, no APK). Before that: 2027-01-01, curves, circles, running across, tired men and turning away in the sweep, `MOST` lower (stage 4, branch `claude/stage-4-moves`). Before that: 2027-01-01, the balance point of a man who moves (`tips`) and the situations of the sweep open in the room (action 23, branch `claude/stage-3-order`, joined to `claude/next-version` on the user's "Yes, put them in" of 1 Jan 2027, no APK). Before that: 2027-01-01, created: stage 2 of the action plan, actions 14 to 19 (branch `claude/stage-2-tools`).
 
 ## What it does now
 - **One room for every movement (action 18).** `tests/test_room.tscn`: one situation is played by the real game code and kept (`RoomTape`, on `GoalTape`), then any picture of it can be looked at, forward and back, at 1, 1/2, 1/4 or 1/8 of the speed, from six sides, on any man, with either good foot. Lists on the left, keys in the file. Slow speed exists here only, never in a match. Not in the APK (`tests/`).
@@ -12,7 +12,7 @@ Last change: 2027-01-01, curves, circles, running across, tired men and turning 
   - `why` (17): what he does, what he did before, how long, and why it changed.
 - **The balance point** is `BodyWeight` (`scripts/gameplay/body_weight.gd`, `data/config/body_weight.json`: the share of each part of the body, de Leva 1996). `BodyWeight.balance` adds what pulls it (`RoomTape.PULL`: the bend of its way over 0.27 s). Nothing in the game leans by it yet: stage 4.
 - **Why a movement changes (`MoveWatch`, `MoveReasons`):** the reason is looked for in what the game knew at that moment (what was asked, the ball, who touched him). A change for which nothing of this is true has none, and that is a fault.
-- **Every movement, pace, direction, foot and man (action 19):** `tests/sweep.tscn` plays 383 situations (334 until stage 4) (`SweepCases`) and lists what is not good enough with one limit for each thing (`PoseFaults.LIMITS`). `check=1` is a test: no kind of fault may come more often than today (`MOST`).
+- **Every movement, pace, direction, foot and man (action 19):** `tests/sweep.tscn` plays 410 situations (383 until stage 5, 334 until stage 4) (`SweepCases`) and lists what is not good enough with one limit for each thing (`PoseFaults.LIMITS`). `check=1` is a test: no kind of fault may come more often than today (`MOST`).
 
 ## Where it lives
 - `tests/test_room.gd` (the room, on `move_film.gd`), `tests/room/`: `room_tape`, `room_marks`, `room_ink` (lines and arrows), `room_panel` (the lists), `room_list` (every situation, and every recording of `body.json` alone: `only_<name>`), `sole_marks`, `move_watch`, `move_reasons`, `pose_faults`, `sweep_cases`.
@@ -52,4 +52,5 @@ Last change: 2027-01-01, curves, circles, running across, tired men and turning 
 - While somebody dribbles, the line of the ball knows how his ball slows down, not when his foot brakes it.
 
 ## History (newest first)
+- 2027-01-02: `tests/room/ball_cases.gd`, 27 situations of the ball at his feet, in the room and in the sweep. The room showed the ball where the game had ended (`Ball._process` wrote over the tape): put right. Sweep beside stage 4: a foot that jumps 19 to 21, hips 38 to 38, slides 9 to 10, no foot on the ground 4 to 5.5, balance 74 to 69 of 100. What got worse is in kicks out of a sprint (the last step comes at another moment since the first touch is longer): for the stage of the passes and the shots.
 - 2027-01-01: created. Why: the action plan (stage 2): see the truth of each movement in one place, and measure all of them in the same way.

@@ -29,7 +29,7 @@ func _ready() -> void:
 	var only := int(str(_opt["part"]).get_slice("/", 0))
 	_lab = preload("res://tests/touch_lab.gd").new()
 	add_child(_lab)
-	var all: Array[Callable] = [_same_again, _suits, _far_foot, _outside_keeps_his_speed, _sole, _taps, _left_right, _pokes, _cuts, _stop_and_go, _protects]
+	var all: Array[Callable] = [_same_again, _suits, _far_foot, _outside_keeps_his_speed, _sole, _passes_from_the_sole, _taps, _left_right, _pokes, _cuts, _stop_and_go, _protects]
 	for k in range(all.size()):
 		if only == 0 or k % int(str(_opt["part"]).get_slice("/", 1)) == only - 1:
 			all[k].call()
@@ -136,6 +136,17 @@ func _sole() -> void:
 		for one in all.slice(61, 61 + 18):
 			under += 1 if one["sole"] else 0
 		_test("roll_walk_%d: across under his sole (%d of 18 pictures), %.2f m on" % [way, under, all[-1]["ball"].dot(there)], under >= 14 and all[-1]["ball"].dot(there) > 0.6 and all[-1]["has"])
+
+
+## A pass while his sole is on the ball: that foot leaves it at once and swings (his body once froze until the ball had gone).
+func _passes_from_the_sole() -> void:
+	for way in [0, 180]:
+		var all := _play_it("rest_pass_walk_%d" % way, 40)
+		var rests: Vector3 = _lab._legs(_filmed)[1][0][0]
+		for i in range(70, 81):
+			_step("_ball_rest_pass", i)
+		var goes: Vector3 = _lab._legs(_filmed)[1][0][0]
+		_test("rest_pass_walk_%d: his foot is %.2f m away from there 10 pictures after the button" % [way, rests.distance_to(goes)], all[-1]["sole"] and rests.distance_to(goes) > 0.3)
 
 
 func _taps() -> void:

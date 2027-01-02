@@ -1,6 +1,6 @@
 # Which file does what (the player)
 
-Last change: 2027-01-01, the files of going without the ball (stage 4, branch `claude/stage-4-moves`). Before that: 2027-01-01, big files cut into small ones, one table for the ways he moves, one for what he does, one map of the bones (actions 20 to 25 of the plan, stage 3, branch `claude/stage-3-order`, joined to `claude/next-version` on the user's "Yes, put them in" of 1 Jan 2027, no APK). The game looks and plays the same.
+Last change: 2027-01-02, the files of the ball at his feet (stage 5 of the plan, branch `claude/stage-5-ball`, waits for the user's yes, no APK). Before that: 2027-01-01, the files of going without the ball (stage 4, branch `claude/stage-4-moves`). Before that: 2027-01-01, big files cut into small ones, one table for the ways he moves, one for what he does, one map of the bones (actions 20 to 25 of the plan, stage 3, branch `claude/stage-3-order`, joined to `claude/next-version` on the user's "Yes, put them in" of 1 Jan 2027, no APK). The game looks and plays the same.
 
 ## What it does now
 No script of the game is longer than about 300 lines: `scripts_test` fails above 310. A big class keeps its name and its public functions; its parts are classes of their own, held in a member of it. A function of a part takes the one that holds it as its first argument (`b: ModelBody`), except the parts of `Player`, which know him (`_p`).
@@ -36,6 +36,7 @@ No script of the game is longer than about 300 lines: `scripts_test` fails above
 
 ### The ball, the match
 - `BallHandling`: `asked_kick.gd` (what the joystick and the buttons ask), `queued_kick.gd` (the kick that waits), `ball_taking.gd`.
+- **The ball at his feet:** `touch_choice.gd` (which foot, which part of the shoe), `touch_aim.gd` (which way the touch will push), `dribble_stop.gd` (stopping, the sole that rests, going again), `ball_round.gd` (turning on the spot), `foot_taps.gd`, `toe_poke.gd`, `ball_shield.gd` (the ball protected).
 - `Dribbling`: `dribble_arrival.gd` (a fast ball), `dribble_touch.gd` (one touch), `dribble_curve.gd`, `dribble_stop.gd`, `dribble_feet.gd` (which foot; who can take the ball off him). `ChestTouch`: `chest_drop.gd`.
 - `match.gd` (MatchScene): `match_referee.gd` (goal, foul, out, end, result), `match_sights.gd` (dust, shake), `match_pause.gd`, `match_teams.gd`.
 - `GoalCelebration`: `celebration_walk.gd`, `celebration_places.gd`; `CelebrationGroup`: `group_parts.gd`, `group_ways.gd`. `TeamPlays`: `play_starts.gd`. `CrewBoard`: `crew_slides.gd`. `SaveGame`: `save_reader.gd`.
@@ -58,5 +59,6 @@ No script of the game is longer than about 300 lines: `scripts_test` fails above
 `tests/scripts_test.tscn`, `tests/acts_test.tscn`, `tests/bones_test.tscn`, then `tests/same_match.tscn` in the version before and after.
 
 ## History (newest first)
+- 2027-01-02: the files of stage 5.
 - 2027-01-01: `passage.gd`, `passage_choice.gd`, `gait_set.gd` (stage 4 of the plan). Branch `claude/stage-4-moves`.
 - 2027-01-01: actions 20 to 25 of the plan "a professional 5v5 game", on the user's "Yes, go on" of 16:29. 18 scripts were over 300 lines, the longest had 1,036. Branch `claude/stage-3-order`.

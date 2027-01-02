@@ -19,6 +19,15 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
+### 2027-01-02 (1): stage 5 of the action plan, the ball at his feet (branch `claude/stage-5-ball`, on `claude/next-version` 9dcab29; waits for the user's yes, no APK)
+- On the user's "Yes, go on" of 1 Jan 16:29. Actions 37 to 45. No new gesture: everything comes from the stick and from where the ball and the defender are. Actions 46 to 48 (Cruyff turn, body feint, shoulder drop) wait for action 3: how his thumb asks for them.
+- What is new: the right foot and the right part of the shoe for each touch, outside of the foot, laces in an open field, the sole that stops, rests and rolls, a toe poke when a defender would be first, small taps, left and right in a tight place, cuts to both sides, stop and go, the ball protected with the body. What each one does and its numbers: `docs/features/dribbling.md`.
+- Measured with `touch_lab` (1,000 touches, stage 4 / now): touches that make sense, going straight 97 / 97 of 100, across 44 / 81 to 88, back 29 to 40 / 80; far foot with a defender at his side 46 / 67.
+- **A fault of before found and put right:** at a sprint, stick let go and pushed again within half a second, he ran past his own ball.
+- The toe poke: 132 attacks of a defender from every side at three speeds: 90 balls kept without it, 92 with it. It comes in 8 of them, 6 are kept. Rare, as in reality. Its first version poked 33 times and lost more than it saved.
+- The quick shot with the toe (part of action 41) is not made: it comes with the shots.
+- @@TESTS@@
+
 ### 2027-01-01 (12): stage 4 of the action plan, movement without the ball (branch `claude/stage-4-moves`, on stage 3; joined to `claude/next-version` on the user's "Yes, put it in" of 1 Jan 2027 23:10, no APK)
 - On the user's "Yes, go on" of 16:29. Actions 26 to 35. Recordings of real persons take the place of what was posed or mixed: his first steps, his stops, side steps, going backward, his run at his usual speed. Most of the slow ones are the user's own files of 16:24 (100STYLE), the quick ones CMU. What plays when: `docs/features/player-body-and-animation.md`; what is new in the play itself: `docs/features/player-movement.md`.
 - **The hips that jumped at each step (the largest thing left since stage 1) came from a wrong mix of two speeds.** Two strides of a different length were mixed by time, not by the way each one covers: a foot on the ground went neither way right, and the hips were drawn after it. `GaitSet.mix` gives each its share of the way. Of 334 movements: 71 to 37 of 100.
