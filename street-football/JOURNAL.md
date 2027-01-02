@@ -19,7 +19,7 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
-### 2027-01-01 (12): stage 4 of the action plan, movement without the ball (branch `claude/stage-4-moves`, on stage 3; not joined, no APK)
+### 2027-01-01 (12): stage 4 of the action plan, movement without the ball (branch `claude/stage-4-moves`, on stage 3; joined to `claude/next-version` on the user's "Yes, put it in" of 1 Jan 2027 23:10, no APK)
 - On the user's "Yes, go on" of 16:29. Actions 26 to 35. Recordings of real persons take the place of what was posed or mixed: his first steps, his stops, side steps, going backward, his run at his usual speed. Most of the slow ones are the user's own files of 16:24 (100STYLE), the quick ones CMU. What plays when: `docs/features/player-body-and-animation.md`; what is new in the play itself: `docs/features/player-movement.md`.
 - **The hips that jumped at each step (the largest thing left since stage 1) came from a wrong mix of two speeds.** Two strides of a different length were mixed by time, not by the way each one covers: a foot on the ground went neither way right, and the hips were drawn after it. `GaitSet.mix` gives each its share of the way. Of 334 movements: 71 to 37 of 100.
 - A foot that landed by itself was taken for a jump of the movement (`PoseCarry`) or called down a second time (`OneFootDown`): at a sprint start his second step went over the ground, and running across he hovered for up to 1.2 s. Both now see that a foot is landing.
