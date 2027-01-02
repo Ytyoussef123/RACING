@@ -37,6 +37,11 @@ func begins(i: int) -> void:
 	_asked[i] = _at[i]
 
 
+## How far that foot is behind the place asked for (m).
+func late(i: int) -> float:
+	return 0.0 if _asked[i] == Vector3.INF else _at[i].distance_to(_asked[i])
+
+
 ## `ground`: the height of the balls of his feet when he stands (world). `most`: the most each foot may change its speed.
 ## `free`: he slides, falls or gets up, as recorded: what a foot was late goes away within weight_away seconds, and no more comes.
 func finish(delta: float, ground: float, legs: Array, hinges: Array[Vector3], most: Array[float], free: bool) -> void:

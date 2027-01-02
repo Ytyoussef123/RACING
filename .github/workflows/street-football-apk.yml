@@ -215,6 +215,13 @@ jobs:
             exit 1
           fi
 
+      - name: Kinds of passes tests (headless)
+        run: |
+          godot --headless --path "$PROJECT_DIR" res://tests/pass_kinds_test.tscn --quit-after 900000 2>&1 | tee pass_kinds.log
+          if ! grep -q "PASS KINDS TESTS DONE: 0 failure" pass_kinds.log; then
+            echo "::error::Kinds of passes tests failed or did not finish (see above)."
+            exit 1
+          fi
       - name: First-time pass tests (headless)
         run: |
           godot --headless --path "$PROJECT_DIR" res://tests/first_time_test.tscn --quit-after 6000 2>&1 | tee first_time.log

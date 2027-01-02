@@ -220,6 +220,7 @@ static func kick(handling: BallHandling, player: Player, ctx: MatchContext, kick
 	player.ghost_timer = maxf(player.ghost_timer, _cfg("kick_pass_through_seconds", 0.15))
 	handling.after_kick()
 	player.acts.near = Vector3.ZERO
+	player.acts.near_leg = Vector3.ZERO
 	if kind == "pass" and not player.is_keeper:
 		AfterPass.start(player, ctx)
 

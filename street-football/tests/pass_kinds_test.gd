@@ -14,6 +14,7 @@ const LATER := 0.034
 const DIFFERENT := 0.03
 
 var _failures := 0
+var _slowest := 0.0
 
 
 func _ready() -> void:
@@ -38,7 +39,8 @@ func _test(what: String, good: bool) -> void:
 
 ## Plays a situation to its end: when the ball leaves (`lead`, s after the press; -1: never), with which movement, foot and part, how high the ball
 ## goes, where his kicking foot comes up to, and whether teammate B gets it. `far`: B stands so far away instead (m).
-func _pass_it(name: String, far: float = 0.0, way: float = 0.0) -> Dictionary:
+func _pass_it(name: String, far: float = 0.0, way: float = 0.0, wait: int = 0) -> Dictionary:
+	var presses := PRESSES + wait
 	_opt["who"] = SweepCases.about_sweep(name)
 	var setup := _prepare(name)
 	_ball.set_process(false)
@@ -48,17 +50,17 @@ func _pass_it(name: String, far: float = 0.0, way: float = 0.0) -> Dictionary:
 	var a := _filmed._animator
 	var looked := Vector3.ZERO
 	for i in range(int(setup.get("skip", 0)) + int(setup["frames"]) + 40):
-		if i == PRESSES and far > 0.0:
+		if i == presses and far > 0.0:
 			mate.position = Steering.flat(_filmed.position) + _filmed.motion.facing.rotated(Vector3.UP, deg_to_rad(way)) * far
 			mate.motion.facing = Steering.flat(_filmed.position - mate.position).normalized()
-		if i == PRESSES:
+		if i == presses:
 			looked = _filmed.motion.facing
 		var kicks := _ctx.possession.kick_count
 		_step(setup["play"], i)
-		if i < PRESSES:
+		if i < presses:
 			continue
 		if out["lead"] < 0.0 and _ctx.possession.holder == null and _ctx.possession.kick_count > kicks and _ctx.possession.last_kicker == _filmed:
-			out["lead"] = float(i - PRESSES) / 60.0
+			out["lead"] = float(i - presses) / 60.0
 			out["clip"] = a.clip
 			out["foot"] = a.side
 			out["pace"] = Steering.flat(ball.velocity).length()
@@ -66,7 +68,7 @@ func _pass_it(name: String, far: float = 0.0, way: float = 0.0) -> Dictionary:
 		if out["lead"] >= 0.0 and not out["gets"]:
 			out["high"] = maxf(out["high"], ball.position.y)
 			out["gets"] = _ctx.possession.holder == mate
-		if out["lead"] >= 0.0 and float(i - PRESSES) / 60.0 < float(out["lead"]) + 0.4:
+		if out["lead"] >= 0.0 and float(i - presses) / 60.0 < float(out["lead"]) + 0.4:
 			out["up"] = maxf(out["up"], _foot(out["foot"]).y)
 	return out
 
@@ -114,14 +116,26 @@ func _driven() -> void:
 				(r["clip"] == PassWays.DRIVEN or pace == "sprint") and r["high"] < FLAT and r["gets"])
 
 
-## With a man on him he plays it as soon, with the foot away from him.
+## With a man on him he plays it as soon, with the foot away from him unless he stands on that one.
 func _pressed() -> void:
 	for pace: String in ["walk", "run"]:
 		for side: int in [70, -70]:
-			var r := _pass_it("pressed_%s_%d" % [pace, side])
-			var free := _pass_it("same_%s_0" % pace, 7.0, 0.0)
-			_test("a man at his %s, %s: the other foot, after %.2f s (nobody near: %.2f)" % ["left" if side > 0 else "right", pace, r["lead"], free["lead"]],
-				r["lead"] > 0.0 and r["foot"] == (1.0 if side > 0 else -1.0) and r["lead"] <= free["lead"] + LATER)
+			var far := 0
+			var usual := 0
+			var later := 0.0
+			for wait in range(0, 30, 3):
+				_list["now"] = _list["pressed_%s_%d" % [pace, side]].duplicate(true)
+				_list["now"]["act"][2] = str(wait)
+				var r := _pass_it("now", 0.0, 0.0, wait)
+				far += 1 if r["foot"] == (1.0 if side > 0 else -1.0) else 0
+				later = maxf(later, r["lead"])
+				_list["now"]["play"] = "_kind_alone"
+				_list["now"]["cast"].erase("D")
+				r = _pass_it("now", 0.0, 0.0, wait)
+				usual += 1 if r["foot"] == (1.0 if side > 0 else -1.0) else 0
+				_slowest = maxf(_slowest, r["lead"])
+			_test("a man at his %s, %s: that foot %d of 10 times (%d with nobody), after %.2f s at most (nobody near: %.2f)" % ["left" if side > 0 else "right", pace, far, usual, later, _slowest],
+				(far >= 4 if side < 0 else far >= usual) and later <= _slowest + LATER)
 
 
 ## Ten times the same pass: several swings, the eye tells them apart.

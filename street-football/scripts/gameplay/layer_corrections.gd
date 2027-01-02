@@ -130,6 +130,10 @@ func _correct(b: ModelBody, delta: float) -> void:
 			# aside in this picture (BallApart) is not the way it goes.
 			_carry.drawn(b._skeleton, b._blender.active, legs[_carry.on_ball], _carry.on_ball)
 			_carry.goes(_carry.on_ball, b.goes)
+		for i in range(2 if b.plain else 0):
+			if i != _one_down.who and i != _carry.on_ball and _weight.late(i) > _late_from:
+				# Nor from where a foot was asked to be that is not there yet: a kick, which lets it go as fast as it can, threw it there.
+				_carry.drawn(b._skeleton, b._blender.active, legs[i], i)
 		_toes.finish(delta, floors, legs)
 	else:
 		_skims.reset()
@@ -186,3 +190,4 @@ func _n(key: String, fallback: float) -> float:
 
 ## The numbers of data/config above, read once for each body (tools/speed/numbers_once.py).
 var _human_foot_height: float = _n("human_foot_height", 0.03)
+var _late_from: float = LimbPlacer._n("weight_late_from", 0.03)

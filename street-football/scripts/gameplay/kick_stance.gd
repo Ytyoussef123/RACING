@@ -61,7 +61,7 @@ static func foot(player: Player, action: String, way: Vector3) -> float:
 	var facing := player.motion.facing
 	var to_right := atan2(way.dot(Vector3(-facing.z, 0.0, facing.x)), way.dot(facing))
 	var limit := deg_to_rad(_n("stance_other_foot_degrees", 35.0))
-	return PassWays.far_foot(facing, way, player.acts.near, -good if to_right * good > limit and absf(to_right) < PI * 0.7 else good)
+	return PassWays.far_foot(facing, way, player.acts.near_leg, -good if to_right * good > limit and absf(to_right) < PI * 0.7 else good)
 
 
 func update(delta: float, a: PlayerAnimator, limbs: LimbPlacer, place: Vector3, facing: Vector3, velocity: Vector3) -> void:

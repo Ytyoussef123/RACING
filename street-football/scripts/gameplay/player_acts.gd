@@ -6,6 +6,8 @@ var _p: Player
 ## As he plays a pass: where the opponent is who is on him (from him, flat; ZERO: nobody), the number of this kick in the match, and how far
 ## away a ball in the air lands (m): PassWays.
 var near: Vector3 = Vector3.ZERO
+## The same for his legs: ZERO too when the leg away from that man carries him now (changing legs in so short a time is a hop).
+var near_leg: Vector3 = Vector3.ZERO
 var _count: int = 0
 var _lands: float = 0.0
 
@@ -64,6 +66,12 @@ func animate_kick(action: String, reach: float, lead: float = 0.0, way: Vector3 
 ## A pass begins (KickSwing).
 func passes(ctx: MatchContext, lands: float) -> void:
 	near = PassWays.near_man(_p, ctx)
+	near_leg = near
+	var a := _p._animator
+	if near != Vector3.ZERO and a.model != null and a.move > 0.5:
+		var away := 1 if PassWays.away_from(_p.motion.facing, near) > 0.0 else 0
+		if a.model.stride.carries(away, 0.0) > PassWays.pressed("carries"):
+			near_leg = Vector3.ZERO
 	_count = ctx.possession.kick_count
 	_lands = lands
 
@@ -82,7 +90,7 @@ func swings_long(on: bool) -> void:
 func _side_foot(way: Vector3) -> float:
 	if _p.handling.kick_foot != 0.0:
 		return signf(_p.handling.kick_foot)
-	return PassWays.far_foot(_p.motion.facing, way, near,
+	return PassWays.far_foot(_p.motion.facing, way, near_leg,
 		SidePass.foot(_p.motion.facing, way, -1.0 if _p.preferred_foot == "left" else 1.0, _p._animator.windup_side if _p._animator.held_way != Vector3.ZERO else 0.0))
 
 

@@ -19,6 +19,14 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 
 ## Log
 
+### 2027-01-02 (2): stage 6 of the action plan, passes (branch `claude/stage-6-passes`, on `claude/stage-5-ball`; waits for the user's yes, no APK)
+- On the user's "Yes, go on" of 1 Jan 16:29. Actions 49 to 52: outside of the foot, hard and flat with the laces, with a man on him, no two alike. No new button, no gesture; who gets the ball, where it goes and how hard stay as they were. What each one does and its numbers: `docs/features/passing-and-receiving.md`.
+- 30 passes at 4 to 12 m with the outside of the foot: 30 arrive, 30 with the inside. The hard one: 16 to 17 m/s, never over 12 cm. With a man at his better side he takes the other foot in 4 to 5 of 10 (before: never), as fast as without him.
+- First time on the run: his other foot is down in 17 of 24, it was 10.
+- **A fault of before found and put right:** after a toe poke a pass asked at once was played from 1.1 m away, no foot near the ball.
+- The pass step at a sprint (`PassStep`) belongs to another branch and is not touched: his hips still jump there.
+- @@TESTS6@@
+
 ### 2027-01-02 (1): stage 5 of the action plan, the ball at his feet (branch `claude/stage-5-ball`, on `claude/next-version` 9dcab29; waits for the user's yes, no APK)
 - On the user's "Yes, go on" of 1 Jan 16:29. Actions 37 to 45. No new gesture: everything comes from the stick and from where the ball and the defender are. Actions 46 to 48 (Cruyff turn, body feint, shoulder drop) wait for action 3: how his thumb asks for them.
 - What is new: the right foot and the right part of the shoe for each touch, outside of the foot, laces in an open field, the sole that stops, rests and rolls, a toe poke when a defender would be first, small taps, left and right in a tight place, cuts to both sides, stop and go, the ball protected with the body. What each one does and its numbers: `docs/features/dribbling.md`.

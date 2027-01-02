@@ -108,6 +108,9 @@ func _reach_for_ball(d: ModelDriver) -> void:
 			if not touch_again and HardShot.is_one(action) and time < contact and contact < float(HardShot.value(a.clip, "hard_lead_min", 0.2)):
 				# First time: the ball that comes to him is met where it will be.
 				_contact_at += a.ball_speed * (contact - time)
+			if not touch_again and a.first_time and time < contact and (action == "pass" or action == "pass_long"):
+				# Played first time, it is met where it will be: looked for where it is now, his leg leapt to it in the last two pictures.
+				_contact_at += a.ball_speed * (contact - time)
 			if not touch_again and action in ["receive", "receive_air", "volley"] and time < contact:
 				# It waits where the ball comes, not running after it.
 				_contact_at += a.ball_speed * (contact - time)
@@ -116,6 +119,10 @@ func _reach_for_ball(d: ModelDriver) -> void:
 		var out := _reach_out_seconds
 		var w := smoothstep(0.0, 1.0, time / contact) if time < contact else 1.0 - smoothstep(0.0, out, time - contact - with_ball)
 		var ground := Vector3(_contact_at.x, 0.0, _contact_at.z).distance_to(Vector3(d._model.place().x, 0.0, d._model.place().z))
+		if a.first_time and time < contact and not touch_again:
+			# Seen from where he will be then.
+			var there := d._model.place() + d._model.goes * (contact - time)
+			ground = Vector3(_contact_at.x - there.x, 0.0, _contact_at.z - there.z).length()
 		limbs.foot_goal = _contact_at
 		if (action.is_empty() or touch_again) and a.move > 0.5:
 			# Pushing it on as he runs: his stride brings the foot, only what is missing is added at the end, then it goes on and lands.

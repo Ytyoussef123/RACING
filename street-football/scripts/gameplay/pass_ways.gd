@@ -96,9 +96,14 @@ static func near_man(player: Player, ctx: MatchContext) -> Vector3:
 static func far_foot(facing: Vector3, way: Vector3, near: Vector3, usual: float) -> float:
 	if near == Vector3.ZERO or way == Vector3.ZERO:
 		return usual
-	var foot := -1.0 if near.dot(Vector3(-facing.z, 0.0, facing.x)) >= 0.0 else 1.0
+	var foot := away_from(facing, near)
 	var own := out_degrees(facing, way, foot)
 	return foot if own <= _p("own") and own >= -_p("across") else usual
+
+
+## The leg (+1 right) that is not on the side of a man at `near`.
+static func away_from(facing: Vector3, near: Vector3) -> float:
+	return -1.0 if near.dot(Vector3(-facing.z, 0.0, facing.x)) >= 0.0 else 1.0
 
 
 ## Where the `count`-th kick of the match by the man with this shirt is between two that look a little different (0..1).
@@ -148,6 +153,10 @@ static func driven(key: String) -> float:
 
 static func _p(key: String) -> float:
 	return float((Config.get_value("passes", "pressed", {}) as Dictionary)[key])
+
+
+static func pressed(key: String) -> float:
+	return _p(key)
 
 
 static func _v(key: String) -> float:

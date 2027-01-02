@@ -58,5 +58,14 @@ static func still_far(player: Player, ctx: MatchContext, swing: float, waited: f
 		and (gap.dot(closing) < 0.0 or player.handling.dribbling.sprint_touch)
 
 
+## His own ball runs off from him, too far for his foot: he catches it up first (run_on_chase seconds at most), a kick asked now does not play it
+## from where he is. It slows down for him meanwhile (Dribbling).
+static func runs_off(player: Player, ctx: MatchContext, waited: float) -> bool:
+	if waited >= _n("run_on_chase", 0.6) or ctx.possession.holder != player or player.ball_in_hands:
+		return false
+	var gap := Steering.flat(ctx.ball.position - player.position)
+	return gap.length() > _n("run_on_contact", 0.8) and gap.dot(Steering.flat(ctx.ball.velocity - player.motion.velocity)) > 0.0
+
+
 static func _n(key: String, fallback: float) -> float:
 	return float(Config.get_value("player", key, fallback))

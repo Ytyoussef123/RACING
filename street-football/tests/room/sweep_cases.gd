@@ -71,7 +71,7 @@ static func _one(what: String, pace: String, way: int, shot: String = "") -> Dic
 
 
 static func about_sweep(name: String) -> String:
-	return "B" if name.begins_with("receive") else MotionLabCases.about(name) if not name.begins_with("shot") and not name.begins_with("skill") else "A"
+	return "B" if name.begins_with("receive") or name.begins_with("first_") else MotionLabCases.about(name) if not name.begins_with("shot") and not name.begins_with("skill") else "A"
 
 
 func _paced(p: Player) -> void:

@@ -216,3 +216,11 @@ from the free plan, not for commercial use. Make them again with a paid plan, or
 7. **A layer that moves a foot must tell the layers before it.** `OneFootDown` put a foot on the ground, but `FootHold` and `KneeEase` still believed it was where they had left it: the next picture it flew back at 31 m/s. Now the later layer says so (`FootHold.forget`, `KneeEase.drawn`, `FootWeight.begins`), and the next movement begins from where the foot is drawn.
 8. **The foot that has just touched the ball is not free to kick it.** A chip asked just after a touch at a sprint sent that same foot back and forth again (18 m/s). He takes the other leg when the first is still on the ball (`PlayerActs.stride_leg`, `chip_leg_back`).
 9. **Time something that repeats over a whole round of it.** At a sprint a round of touches is 46 steps long; timed from half of them, the average answer to the stick was luck. `dribble_test` now tries two whole rounds.
+
+## Passes: what we learned (2027-01-02, stage 6)
+
+1. **Look at the recording alone before shaping it.** Foot on the ball switched off (`reach_foot_near`, `reach_foot_far` near 0), print where the foot goes: two long balls passed 40 cm beside the ball. No shape repairs that; another recording does.
+2. **A ball that comes is met where it will be at the contact**, and how far it is counts from where he will be then. Asked for where it is now, the leg does nothing and leaps in the last two pictures.
+3. **The foot away from a man is only right when he does not stand on it.** With 0.12 s left he cannot change legs: it became a hop.
+4. **In a pass in his stride the other foot still has to stand.** Not beside the ball (too far), but where his stride has it, or lands.
+5. **A test that plays one moment of the stride says little.** Ten moments, three steps apart, and count.

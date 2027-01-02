@@ -102,6 +102,8 @@ static var by_hand: int = -1
 
 ## How much of the action's recorded movement is played (0..1).
 var action_weight: float = 1.0
+## He goes, or takes the ball: no recorded act that throws his feet about.
+var plain: bool = true
 ## One of the user's own passes: how much less of it his hips and legs play (0..1).
 var legs_weight: float = 1.0
 ## Seconds after the ball at which his standing foot leaves the ground in it.
@@ -242,6 +244,7 @@ func apply(delta: float, p: RigPose, action: String, time: float, duration: floa
 		return
 	# On a slow phone, nothing special going on: the movements are read every other frame, the feet every frame.
 	_tick += 1
+	plain = action.is_empty() or action.begins_with("receive")
 	_read_now = FrameRate.full_motion or not action.is_empty() or windup_amount > 0.01 or stride._stop_time >= 0.0 or stride.passage.playing() or _tick <= 1 \
 		or _tick % maxi(1, int(_cfg("model_pose_every", 2))) == 0
 	if _read_now:

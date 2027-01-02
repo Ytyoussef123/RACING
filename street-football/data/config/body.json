@@ -151,7 +151,7 @@
 		"cross_run": {"scene": "res://assets/art/players/motions/motions.glb", "anim": "passe_longue_humaine", "start": 0.42, "own_lean": true, "in": 0.1, "out": 0.7},
 		"cross_wing": {"scene": "res://assets/art/players/motions/motions.glb", "anim": "centre_aile_video", "start": 0.6, "in": 0.02, "out": 0.92},
 		"kick_placed": {"scene": "res://assets/art/players/motions/motions.glb", "anim": "frappe_placee", "start": 0.45, "hips_up": 0.35},
-		"pass_long_far": {"scene": "res://assets/art/players/motions/motions.glb", "anim": "frappe_longue", "start": 0.45, "in": 0.08, "out": 0.64, "hips_up": 0.35},
+		"pass_long_far": {"scene": "res://assets/art/players/motions/motions.glb", "anim": "passe_longue_humaine", "start": 0.42, "own_lean": true, "in": 0.12, "out": 0.68},
 		"pass_outside": {"scene": "res://assets/art/players/motions/motions.glb", "anim": "frappe_appuyee", "start": 0.45, "in": 0.08, "out": 0.6, "hips_up": 0.35},
 		"pass_driven": {"scene": "res://assets/art/players/motions/motions.glb", "anim": "frappe_puissante", "start": 0.45, "in": 0.08, "out": 0.6, "hips_up": 0.35},
 		"celebrate": {"scene": "res://assets/art/players/motions/motions.glb", "anim": "joie_poings", "start": 0.0, "in": 0.04, "own_lean": true, "out": 0.96},
