@@ -10,6 +10,9 @@ const ANSWERS := 6.0
 const REACH := 2.6
 const CLOSE := 1.6
 const COMES := 7.0
+## He takes a ball that rolls away in front of him when he is so near to it (m) and goes so much faster (m/s).
+const REACHES := 3.5
+const FASTER := 1.0
 ## A kick that was asked waits for the ball.
 const KICK_WAITS := 3.0
 
@@ -30,6 +33,9 @@ var _asked: Vector3 = Vector3.ZERO
 var _off: float = 0.0
 var _looks: bool = false
 var _last_act: String = ""
+## How far the ball is from him (m), and how fast the two come together (m/s).
+var _ball: float = INF
+var _closes: float = 0.0
 
 
 ## Notes what is true for him in this step.
@@ -61,6 +67,9 @@ func see(p: Player, ctx: MatchContext, delta: float) -> void:
 	if ctx.ball != null:
 		var way := Vector3(ctx.ball.position.x - p.position.x, 0.0, ctx.ball.position.z - p.position.z)
 		_note("near", way.length() < 1.8)
+		_ball = way.length()
+		_closes = Vector3(p.motion.velocity.x - ctx.ball.velocity.x, 0.0, p.motion.velocity.z - ctx.ball.velocity.z).dot(way.normalized())
+		_note("reaches", _ball < REACHES and _closes > FASTER)
 		_note("comes", p.reception.expecting() or way.length() < COMES and ctx.ball.velocity.dot(way.normalized()) < -1.0)
 	for other in ctx.all_players:
 		var far := other.position.distance_to(p.position)
@@ -68,6 +77,7 @@ func see(p: Player, ctx: MatchContext, delta: float) -> void:
 			_note("close" if other.team != p.team else "mate", true)
 		elif other.team != p.team and far < REACH:
 			_note("reach", true)
+	_note("fence", absf(p.position.x) > ctx.court.half_length - p.radius - 0.05 or absf(p.position.z) > ctx.court.half_width - p.radius - 0.05)
 	_note("act", not p._animator.action.is_empty())
 	if not p._animator.action.is_empty():
 		_last_act = p._animator.clip
@@ -75,7 +85,7 @@ func see(p: Player, ctx: MatchContext, delta: float) -> void:
 
 ## What it knew, in words, for a change that has no reason.
 func known() -> String:
-	var all := "speed %.1f (was %.1f), asked %.1f, %.0f degrees off" % [_speed, _was_speed, _goal, _off]
+	var all := "speed %.1f (was %.1f), asked %.1f, %.0f degrees off, the ball %.1f m away, nearer by %.1f m/s" % [_speed, _was_speed, _goal, _off, _ball, _closes]
 	for what: String in _ago:
 		if _ago[what] < RECENT:
 			all += ", %s %.2f" % [what, _ago[what]]
@@ -115,7 +125,7 @@ func _why_he_goes(p: Player, from: String, to: String) -> String:
 			return "he turns round on his way"
 		return "he goes one way and looks another" if _looks or _just("turns") or _just("led") else ""
 	if to in ["stop", "stop_run"]:
-		return "asked to stop" if _goal < 0.5 else "asked to go slower" if _least < _was_speed - 0.2 else "a body in his way" if _just("touched") else ""
+		return "asked to stop" if _goal < 0.5 else "asked to go slower" if _least < _was_speed - 0.2 else _in_his_way() if not _in_his_way().is_empty() else "he brakes to turn" if _just("turns") else ""
 	if not from in PACES and _since("act") < 0.1:
 		return "%s is over" % from
 	if from in ["down", "side_step", "backward", "turn_on_the_spot", "stop", "stop_run"]:
@@ -129,11 +139,16 @@ func _why_he_goes(p: Player, from: String, to: String) -> String:
 		return "asked %.1f m/s" % _goal if _goal > 0.05 else "asked to stand"
 	if not up and _just("turns"):
 		return "he turns %.0f degrees" % _off
-	if _just("touched"):
-		return "a body in his way"
+	if not _in_his_way().is_empty():
+		return _in_his_way()
 	if not up and (_just("skill") or _just("kick") or _just("ball")):
 		return "slower for the ball"
 	return ""
+
+
+## What stops a man who was asked to go on.
+func _in_his_way() -> String:
+	return "a body in his way" if _just("touched") or _since("mate") < 0.1 else "the fence in his way" if _just("fence") else ""
 
 
 ## An act needs its own cause.
@@ -156,7 +171,7 @@ func _why_he_acts(p: Player, action: String, clip: String) -> String:
 		return "a skill was asked" if _just("skill") or _just("ball") else ""
 	for control: String in CONTROLS:
 		if action.begins_with(control):
-			return "the ball comes to him" if _just("comes") or _just("near") else ""
+			return "the ball comes to him" if _just("comes") or _just("near") else "he runs up to the ball" if _just("reaches") else ""
 	for kick: String in KICKS:
 		if action.begins_with(kick):
 			return "a kick was asked" if _since("kick") < KICK_WAITS else ""

@@ -93,7 +93,7 @@ var kick_way: Vector3 = Vector3.ZERO
 var across: float = 0.0
 ## How fast its ball leaves (m/s), for the leg that goes only as far through as that needs (KickShape); INF: as in the file.
 var pace: float = INF
-## Where the ball, and he, will be when his foot meets it (world, flat), looked for step by step (PassStep); INF: as they go now.
+## Where the ball, and he, will be when his foot meets it (world, flat), as they are drawn (PlayerActs.show_meeting); INF: as they go now.
 var meets: Vector3 = Vector3.INF
 var meets_from: Vector3 = Vector3.INF
 ## The same for the one he waits for while PASS is held: where it would go (ZERO: today's pass), and how far across.

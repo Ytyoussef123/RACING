@@ -5,9 +5,9 @@ extends "res://tests/speed_lab.gd"
 ## Run: godot --headless --fixed-fps 60 --path street-football res://tests/body_crew_test.tscn
 ## Prints one line per check and a last line "BODY CREW TESTS DONE: N failure(s)".
 
-## Long enough for a goal and new men on the pitch. Another match: seeds=18 (looked for when this one has none any more).
+## Long enough for a goal and new men on the pitch. Another match: seeds=11 (looked for when this one has none any more).
 const SECONDS := 20.0
-const SEED := 11
+const SEED := 13
 ## On the pitch at the start: more bodies built than that are new men.
 const MEN := 10
 

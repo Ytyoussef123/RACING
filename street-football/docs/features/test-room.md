@@ -11,7 +11,7 @@ Last change: 2027-01-01, curves, circles, running across, tired men and turning 
   - `ball` (16): where the ball went (white), where it goes if nobody touches it (light blue), where it hits something, which way it bends.
   - `why` (17): what he does, what he did before, how long, and why it changed.
 - **The balance point** is `BodyWeight` (`scripts/gameplay/body_weight.gd`, `data/config/body_weight.json`: the share of each part of the body, de Leva 1996). `BodyWeight.balance` adds what pulls it (`RoomTape.PULL`: the bend of its way over 0.27 s). Nothing in the game leans by it yet: stage 4.
-- **Why a movement changes (`MoveWatch`, `MoveReasons`):** the reason is looked for in what the game knew at that moment (what was asked, the ball, who touched him). A change for which nothing of this is true has none, and that is a fault.
+- **Why a movement changes (`MoveWatch`, `MoveReasons`):** the reason is looked for in what the game knew at that moment (what was asked, the ball, who touched him). A change for which nothing of this is true has none, and that is a fault. Added 2027-01-02, as other matches met them: a teammate or the fence in his way, he brakes to turn, he runs up to a ball that rolls away from him. Still without a reason: a man who walks and stands for a moment though he is asked 1.6 m/s, nobody near (seeds 3 to 6, seen on stage 4).
 - **Every movement, pace, direction, foot and man (action 19):** `tests/sweep.tscn` plays 383 situations (334 until stage 4) (`SweepCases`) and lists what is not good enough with one limit for each thing (`PoseFaults.LIMITS`). `check=1` is a test: no kind of fault may come more often than today (`MOST`).
 
 ## Where it lives

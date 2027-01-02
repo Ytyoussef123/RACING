@@ -3,6 +3,9 @@ extends RefCounted
 ## What his body is asked to play with the ball: which kick, with which foot, how long its last step takes (Player, PlayerAnimator).
 
 var _p: Player
+## Where the ball and he will be when his foot meets it (`meets_at`).
+var _ball_then: Vector3 = Vector3.INF
+var _him_then: Vector3 = Vector3.INF
 
 
 func _init(who: Player) -> void:
@@ -78,8 +81,16 @@ func stands_for(way: Vector3, across: float, foot: float, lead: float, ball_then
 
 ## The same places, looked for again in each step of the game until his foot is there (INF: as they go now).
 func meets_at(ball_then: Vector3, him_then: Vector3) -> void:
-	_p._animator.meets = ball_then
-	_p._animator.meets_from = him_then
+	_ball_then = ball_then
+	_him_then = him_then
+
+
+## For his body at this picture, `part` (0..1) of the way through the last step: he and the ball are drawn so much behind where the game
+## has them, and will be then.
+func show_meeting(part: float) -> void:
+	var known := _ball_then != Vector3.INF and is_instance_valid(_p.ball)
+	_p._animator.meets = _ball_then + _p.ball.shown(part) - _p.ball.position if known else Vector3.INF
+	_p._animator.meets_from = _him_then + _p.shown_position(part) - _p.position if known else Vector3.INF
 
 
 ## How fast (m/s, beside his body) the leg that kicks would have to go back to swing for a ball that leaves in `lead` seconds.
