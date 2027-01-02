@@ -48,6 +48,7 @@ func _reach_for_ball(d: ModelDriver) -> void:
 	limbs.foot_on_top = false
 	limbs.foot_stretches = 0.0
 	limbs.foot_rolls = false
+	limbs.foot_folds = false
 	limbs.foot_low = action == "cut" or action.is_empty() and d._pivot > 0.05
 	limbs.foot_follows = false
 	limbs.foot_lands = false
@@ -75,10 +76,7 @@ func _reach_for_ball(d: ModelDriver) -> void:
 		contact = a.touch_lead
 		time = a.touch_time
 		limbs.foot_side = a.touch_side
-		if d._pivot > 0.2 and action.is_empty() and a.wanted.length() > 0.3:
-			# Turning on the spot: the inside of the foot plays it across him.
-			limbs.foot_inside = a.wanted.normalized()
-		elif a.touch_push != Vector3.ZERO:
+		if a.touch_push != Vector3.ZERO:
 			_plays_it_with(d, limbs)
 	# He pushes the ball on before the end of his control or kick: that touch has the foot.
 	var touch_again := contact >= 0.0 and a.lead > 0.0 and a.action_time - a.touch_time > a.lead + _reach_touch_again
@@ -169,7 +167,11 @@ func _reach_for_ball(d: ModelDriver) -> void:
 			# It meets the ball at full speed: just before, it is still behind it, it does not wait there.
 			limbs.foot_goal -= a.kick_way * minf((contact - time) * _strike_speed(d), _reach_strike_most)
 		if action.is_empty() or touch_again:
+			d._model.stride.goes_on_to_ball(_last_step)
 			w *= d._model.stride.touch_share
+		limbs.foot_folds = a.touch_time >= 0.0 and (action.is_empty() or action == "cut" or touch_again)
+		if limbs.foot_folds:
+			limbs.foot_open = a._touches.opens * w
 		limbs.foot_weight = w * (1.0 - smoothstep(_reach_foot_near, _reach_foot_far, ground))
 	if (a.sliding or _slide_weight > 0.0) and (action == "tackle_run" or action == "tackle"):
 		_slide_to_ball(d, limbs)
@@ -202,16 +204,17 @@ func _reach_for_ball(d: ModelDriver) -> void:
 			_held_at = a.ball_at
 
 
-## A touch that sends the ball another way: pushed to the side the inside (or the outside) of the foot is square behind it, the
-## farther the ball the nearer to his toes; pushed back or stopped, his sole comes on top of it.
+## The part of the shoe that was chosen for this touch (TouchChoice): its inside or its outside square behind the ball, the farther the ball the
+## nearer to his toes; the sole on top of it; else the toes.
 func _plays_it_with(d: ModelDriver, limbs: LimbPlacer) -> void:
-	var ahead := d._model.way().z
-	var turn := Vector3(ahead.x, 0.0, ahead.z).angle_to(d._a.touch_push)
-	if turn > _touch_sole_from:
-		limbs.foot_on_top = true
-	elif turn > _touch_inside_from:
+	var part := d._a._touches.part
+	limbs.foot_on_top = part == TouchChoice.SOLE
+	limbs.foot_rolls = limbs.foot_on_top
+	if part == TouchChoice.INSIDE or part == TouchChoice.OUTSIDE:
 		limbs.foot_inside = d._a.touch_push
 		limbs.foot_stretches = smoothstep(_touch_inside_near, _touch_inside_far, Vector2(d._a.ball_at.x - d._model.place().x, d._a.ball_at.z - d._model.place().z).length())
+		if part == TouchChoice.OUTSIDE:
+			limbs.foot_stretches = maxf(limbs.foot_stretches, _touch_outside_ahead)
 
 
 ## How fast the foot goes through the ball in this kick (m/s).
@@ -260,9 +263,8 @@ var _slide_foot_far: float = _n("slide_foot_far", 1.7)
 var _slide_foot_near: float = _n("slide_foot_near", 0.95)
 var _slide_foot_out_rate: float = _n("slide_foot_out_rate", 3.5)
 var _touch_inside_far: float = _n("touch_inside_far", 0.75)
-var _touch_inside_from: float = deg_to_rad(_n("touch_inside_from", 45.0))
+var _touch_outside_ahead: float = _n("touch_outside_ahead", 0.5)
 var _touch_inside_near: float = _n("touch_inside_near", 0.45)
-var _touch_sole_from: float = deg_to_rad(_n("touch_sole_from", 125.0))
 var _touch_lets_go: float = _n("touch_lets_go", 0.12)
 var _touch_reach_seconds: float = _n("touch_reach_seconds", 0.16)
 var _touch_cut_seconds: float = _n("touch_cut_seconds", 0.14)

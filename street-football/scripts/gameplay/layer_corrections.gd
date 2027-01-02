@@ -78,6 +78,8 @@ func _correct(b: ModelBody, delta: float) -> void:
 	_carry.step_seconds = maxf(0.03, limbs.stand_seconds * float(ModelBody._anim_cfg("carry_step_share", 0.85)))
 	_carry.kicking = -1 if kicking == 0.0 else 0 if kicking < 0.0 else 1
 	_carry.knees_ahead = limbs.knee_ahead
+	_carry.on_ball = -1 if kicking != 0.0 or not limbs.foot_folds or limbs.foot_weight <= 0.0 else 0 if limbs.foot_side < 0.0 else 1
+	_carry.ball_share = limbs.foot_weight
 	_carry.hinges = hinges
 	_carry.toes = limbs.toes()
 	_carry.floors = limbs.floor_height()

@@ -185,6 +185,7 @@ func to_the_ball(p: LimbPlacer, played: float) -> void:
 		_foot = LimbSolver.sole_flat(_foot, _flat_rest, p.foot_weight)
 	if not p.foot_follows:
 		p.foot_away = _on_ball.ankle(p, _to_world, _foot * _origin[_leg[3]], _unit, _toe_rest, _ankle_rest) - _goal
+		p.foot_out = Vector2(_goal.x + p.foot_away.x - _hip_there.x, _goal.z + p.foot_away.z - _hip_there.z).length()
 	var step := Vector2(p.foot_away.x, p.foot_away.z).length()
 	var away := p.foot_away
 	if p.foot_lands:
@@ -198,7 +199,7 @@ func to_the_ball(p: LimbPlacer, played: float) -> void:
 		var out := Vector2(there.x, there.z).length()
 		if out > most_far:
 			away -= Vector3(there.x, 0.0, there.z) * (1.0 - most_far / out)
-	var room := smoothstep(_reach_too_near, _reach_near_enough, _hip_there.distance_to(_goal + away) / maxf(0.01, (_hip.distance_to(_knee) + _knee.distance_to(_ankle)) * _unit))
+	var room := smoothstep(_touch_too_near if p.foot_folds else _reach_too_near, _touch_near_enough if p.foot_folds else _reach_near_enough, _hip_there.distance_to(_goal + away) / maxf(0.01, (_hip.distance_to(_knee) + _knee.distance_to(_ankle)) * _unit))
 	_goal = LimbSolver.swing(_hip_there, _goal, _goal + away, p.foot_weight * room)
 	_goal.y += pow(sin(p.foot_weight * room * PI), 2.0) * minf(_reach_step_lift, step * 0.3)
 
@@ -262,6 +263,8 @@ var _reach_over_ground: float = _n("reach_over_ground", 0.035)
 var _played_lands: float = _n("played_lands", 0.02)
 var _reach_step_lift: float = _n("reach_step_lift", 0.06)
 var _reach_too_near: float = _n("reach_too_near", 0.35)
+var _touch_too_near: float = _n("touch_too_near", 0.36)
+var _touch_near_enough: float = _n("touch_near_enough", 0.52)
 var _stance_leg_reach: float = _n("stance_leg_reach", 0.97)
 var _stance_step_lift: float = _n("stance_step_lift", 0.09)
 var _stance_wait_height: float = _n("stance_wait_height", 0.1)

@@ -50,7 +50,8 @@ func starts(player: Player, to_ball: Vector3, rolls: Vector3, dir: Vector3) -> b
 		player.animate_sole(-_side, _wait, _rolls)
 	else:
 		_rolls = _n("round_inside_seconds", 0.3)
-		player.animate_touch(_side, _wait, true)
+		var from := to_ball + (Steering.flat(rolls) - Steering.flat(player.motion.velocity)) * _wait
+		player.animate_touch(_side, _wait, true, (_across(player, from, dir, _n("round_ahead", 0.5)) - Steering.flat(rolls)).normalized())
 	return true
 
 
@@ -82,14 +83,7 @@ func step(player: Player, ball: BallPhysics, delta: float, dir: Vector3, far: fl
 	if kind == 1:
 		if before >= _wait:
 			return false
-		# Where he will be when he sets off: he brakes, but not what takes him there already, and gathers speed as he comes round.
-		var speed := Steering.flat(player.motion.velocity)
-		var there := speed * speed.length() * 0.5 / maxf(1.0, _cfg("deceleration", 11.0)) + dir * (ahead + _n("round_sets_off", 0.2)) \
-			+ dir * maxf(0.0, speed.dot(dir)) * _rolls
-		var travel := there - from
-		# It dies there and waits for him.
-		var friction := _cfg("dribble_ball_friction", 3.0) + float(Config.get_value("ball", "rolling_friction", 1.6))
-		var way := travel.normalized() * minf(sqrt(2.0 * friction * travel.length()), _n("round_fastest", 4.0))
+		var way := _across(player, from, dir, ahead)
 		ball.velocity.x = way.x
 		ball.velocity.z = way.z
 		return true
@@ -103,6 +97,18 @@ func step(player: Player, ball: BallPhysics, delta: float, dir: Vector3, far: fl
 	ball.velocity.x = goal.x
 	ball.velocity.z = goal.z
 	return true
+
+
+## The speed the inside of his foot gives it: to where he will be when he sets off. He brakes, but not what takes him there already, and
+## gathers speed as he comes round.
+func _across(player: Player, from: Vector3, dir: Vector3, ahead: float) -> Vector3:
+	var speed := Steering.flat(player.motion.velocity)
+	var there := speed * speed.length() * 0.5 / maxf(1.0, _cfg("deceleration", 11.0)) + dir * (ahead + _n("round_sets_off", 0.2)) \
+		+ dir * maxf(0.0, speed.dot(dir)) * _rolls
+	var travel := there - from
+	# It dies there and waits for him.
+	var friction := _cfg("dribble_ball_friction", 3.0) + float(Config.get_value("ball", "rolling_friction", 1.6))
+	return travel.normalized() * minf(sqrt(2.0 * friction * travel.length()), _n("round_fastest", 4.0))
 
 
 ## It starts softly and still rolls on at the end.

@@ -67,6 +67,8 @@ func _new_cases() -> MoveFilmCases:
 ## Plays that situation to its end and keeps it.
 func open(name: String) -> void:
 	var setup := _prepare(name)
+	# The tape shows it: by itself it would stay where the game has ended.
+	_ball.set_process(false)
 	var players: Array[Player] = []
 	for p: Player in _cast.values():
 		players.append(p)

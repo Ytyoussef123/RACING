@@ -5,6 +5,7 @@ extends RefCounted
 
 ## How much the foot goes to the ball for this touch (0: it could not be there in time).
 var touch_share: float = 1.0
+var _share_goal: float = 1.0
 var _phase: float = 0.0
 var _run: float = 0.0
 ## How fast he goes (m/s).
@@ -63,35 +64,24 @@ func swinging_foot(seconds: float) -> float:
 	return -1.0 if ahead < 0.5 else 1.0
 
 
-## The foot (+1 right, -1 left) that can best take the ball `seconds` from now: the one his stride brings in front,
-## unless the other one is already far nearer. In a `movement` that is not his stride, the nearer one that is not standing.
-func touch_foot(b: ModelBody, seconds: float, movement: bool) -> float:
-	var usual := swinging_foot(seconds)
-	var way := b._model.global_basis.z
-	way = Vector3(way.x, 0.0, way.z).normalized()
-	var ahead: Array[float] = [0.0, 0.0]
-	for i in range(2):
-		ahead[i] = (b.limbs.foot_at[i] - b._model.global_position).dot(way) - (_model_touch_standing if b.limbs.foot_down[i] else 0.0)
-	var nearer := 1.0 if ahead[1] > ahead[0] else -1.0
-	return nearer if movement or absf(ahead[1] - ahead[0]) > _model_touch_nearer else usual
+## How much he stands on that foot (0 the left one, 1 the right one) `seconds` from now, in his stride: from the moment it lands in front of
+## him until it leaves the ground behind him.
+func carries(i: int, seconds: float) -> float:
+	var landed := fposmod(_phase + _phase_rate * seconds - _model_left_front_phase - 0.5 * i, 1.0)
+	return smoothstep(0.0, 0.08, landed) * (1.0 - smoothstep(0.3, 0.42, landed))
 
 
-## `foot`, or the other one when that one is too far behind to come to the ball `at` within `seconds` and the other is
-## much nearer: nobody throws a leg from behind him in a tenth of a second.
-func nearer_foot(b: ModelBody, foot: float, at: Vector3, seconds: float) -> float:
-	var away: Array[float] = [0.0, 0.0]
-	for i in range(2):
-		# Where it will be: the foot that swings forward, not the one that goes back under him and would be thrown there and back.
-		var there := b.limbs.foot_at[i] + b.limbs.foot_speed[i] * seconds * _model_touch_foresees
-		away[i] = Vector2(there.x - at.x, there.z - at.z).length()
-	var wanted := 1 if foot > 0.0 else 0
-	var most := maxf(0.1, seconds) * _model_touch_foot_speed
-	if away[wanted] > most and away[1 - wanted] < away[wanted] * _model_touch_other:
-		foot = -foot
-	# Neither can be there in time (the ball is left behind a turn): the leg goes on with its stride, it is not thrown at it.
-	var short := away[1 if foot > 0.0 else 0] / most
-	touch_share = 1.0 - smoothstep(_model_touch_far_from, _model_touch_far_to, short)
-	return foot
+## The foot that plays the ball has `short` times the way to go that it can go in the time: too far (the ball is left behind a turn), his leg
+## goes on with its stride, it is not thrown at it.
+## `starts`: a new touch; on its way it changes little by little (goes_on_to_ball).
+func goes_to_ball(short: float, starts: bool) -> void:
+	_share_goal = 1.0 - smoothstep(_model_touch_far_from, _model_touch_far_to, short)
+	if starts:
+		touch_share = _share_goal
+
+
+func goes_on_to_ball(delta: float) -> void:
+	touch_share = move_toward(touch_share, _share_goal, delta * _model_touch_share_rate)
 
 
 ## He is about to touch the ball: his stride goes to the moment when that foot (+1 right, -1 left) will be
@@ -203,12 +193,8 @@ var _model_left_front_phase: float = _n("model_left_front_phase", 0.22)
 var _model_side_change_rate: float = _n("model_side_change_rate", 6.0)
 var _model_side_rate: float = _n("model_side_rate", 7.0)
 var _model_touch_before_front: float = _n("model_touch_before_front", 0.03)
-var _model_touch_far_from: float = _n("model_touch_far_from", 0.8)
-var _model_touch_far_to: float = _n("model_touch_far_to", 1.05)
-var _model_touch_foot_speed: float = _n("model_touch_foot_speed", 8.0)
-var _model_touch_foresees: float = _n("model_touch_foresees", 0.6)
-var _model_touch_nearer: float = _n("model_touch_nearer", 0.4)
-var _model_touch_other: float = _n("model_touch_other", 0.85)
+var _model_touch_far_from: float = _n("model_touch_far_from", 1.4)
+var _model_touch_far_to: float = _n("model_touch_far_to", 1.9)
+var _model_touch_share_rate: float = _n("model_touch_share_rate", 6.0)
 var _model_touch_shift_most: float = _n("model_touch_shift_most", 0.36)
-var _model_touch_standing: float = _n("model_touch_standing", 0.15)
 var _stride_apart_most: float = _n("stride_apart_most", 0.55)

@@ -59,6 +59,7 @@ var _plays: DribbleTouch = DribbleTouch.new()
 var _bends: DribbleCurve = DribbleCurve.new()
 var _stops: DribbleStop = DribbleStop.new()
 var _feet: DribbleFeet = DribbleFeet.new()
+var _aim: TouchAim = TouchAim.new()
 
 
 func reset() -> void:
@@ -188,6 +189,7 @@ func update(player: Player, ctx: MatchContext, delta: float, kick_waiting: bool,
 		if mode != Mode.KNOCK_ON and not _turning and DribbleFeet._bend(player, dir) > _cfg("dribble_touch_redirect_degrees", 35.0):
 			# He turned while the foot was on its way: the same touch turns the ball with him.
 			_turning = true
+		_aim.goes_on(self, player, ball, move, mode, _windup, _turning)
 		if _windup <= 0.0 and not DribblePace.in_reach(to_ball / _cfg("dribble_touch_margin", 1.04), player.motion.facing, _feet._low(self, player)) \
 				and to_ball.dot(ball_vel - Steering.flat(player.motion.velocity)) < 0.0:
 			# Still on his way to it: the foot plays it a moment later, when it gets there.
@@ -218,8 +220,7 @@ func update(player: Player, ctx: MatchContext, delta: float, kick_waiting: bool,
 			return true
 		var wait := _feet._soon_in_reach(self, player, to_ball, ball_vel)
 		if wait > 0.0:
-			# He sends it on at the speed he will have: what his foot does to the ball is the rest.
-			var push := (dir * maxf(1.5, player.motion.goal_speed()) - ball_vel).normalized()
+			var push := _aim.begins(self, player, ctx, move, mode, wait, true)
 			player.animate_touch(DribbleFeet._foot_to_push(player, to_ball, push), wait, true, push)
 			_windup = wait
 			_turning = true
@@ -236,7 +237,7 @@ func update(player: Player, ctx: MatchContext, delta: float, kick_waiting: bool,
 	var closing := maxf(0.0, player_along - ball_vel.dot(dir))
 	if dist - closing * lead > touch_reach and not astray:
 		return true
-	player.animate_touch(DribbleFeet.foot_for(player, to_ball), lead)
+	player.animate_touch(DribbleFeet.foot_for(player, to_ball), lead, false, _aim.begins(self, player, ctx, move, mode, lead, false))
 	if lead <= 0.0:
 		_plays._touch(self, player, ctx, to_ball, dir, player_along, mode, charging)
 	else:

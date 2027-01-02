@@ -1,0 +1,12 @@
+{
+	"_about": "Which foot plays the ball in a dribble, and with which part of the shoe (TouchChoice). Before each touch every foot and every part is given a price, and the cheapest one plays it. So the same situation always gives the same touch.",
+	"_parts": "way: the way this part sends the ball best, in degrees from where he looks, + to the outside of that foot; free: so many degrees beside it cost nothing; then one point for every `each` degrees. gap: from the middle of the shoe to the middle of the ball (m). turn_in: how far the whole leg turns in (+) or out (-) so that this part looks the way of the ball (degrees at most).",
+	"parts": {
+		"toes": {"way": 0.0, "free": 22.0, "each": 22.0, "gap": 0.26, "turn_in": 0.0},
+		"inside": {"way": -85.0, "free": 35.0, "each": 25.0, "gap": 0.15, "turn_in": -35.0},
+		"outside": {"way": 62.0, "free": 32.0, "each": 25.0, "gap": 0.15, "turn_in": 35.0},
+		"sole": {"way": 180.0, "free": 45.0, "each": 20.0, "gap": 0.06, "turn_in": 0.0}
+	},
+	"_prices": "far: for each meter the shoe has to go more than it can in the time (fastest, m/s); carries: the foot he stands on then; crosses: for each meter past the line of his other leg (legs: how far each one is from the middle, m); long: for each meter the shoe is farther from his hip (hip, m from the middle) than leg. strong: his better foot costs so much less. rival: the foot on the side of a defender nearer than rival_far (m; all of it at 1 m). other_foot, other_part: to change once the foot is on its way (the more, the farther it has come).",
+	"prices": {"far": 6.0, "fastest": 7.0, "carries": 0.9, "crosses": 9.0, "hip": 0.1, "leg": 0.66, "long": 9.0, "legs": 0.07, "strong": 0.15, "rival": 1.6, "rival_far": 2.5, "other_foot": 3.0, "other_part": 1.0}
+}

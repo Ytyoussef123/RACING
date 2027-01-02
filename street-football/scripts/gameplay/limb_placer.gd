@@ -1,8 +1,7 @@
 class_name LimbPlacer
 extends RefCounted
 ## Last stage of the 3D body's pose (look only), every frame, after the recorded movements:
-##  - the feet stay where they are planted while the body moves (FootPlanter) and never go under
-##    the ground;
+##  - the feet stay where they are planted while the body moves (FootPlanter), never under the ground;
 ##  - the body leans over its feet when it speeds up, brakes or turns;
 ##  - moving at an angle to where he looks, the hips and legs turn that way, not the chest;
 ##  - a foot meets the ball (touch, pass, shot, tackle), the keeper's hands reach it;
@@ -39,6 +38,9 @@ var foot_goal: Vector3 = Vector3.ZERO
 var foot_weight: float = 0.0
 ## The ball has left: the foot goes on with its movement, and what it was away from it to meet the ball fades with foot_weight.
 var foot_follows: bool = false
+## How far its place on the ball is from his hip, over the ground (m, at the last picture), and whether that leg may fold a good deal for it.
+var foot_out: float = 0.0
+var foot_folds: bool = false
 ## It has pushed the ball on in his stride: it comes down now, it does not step back over the ground.
 var foot_lands: bool = false
 ## That leg goes on up after the ball (a hard shot): it does not pull the hips down. After a cross from the wing they do sink with it.

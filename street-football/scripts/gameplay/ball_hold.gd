@@ -7,6 +7,7 @@ var _cfg: Dictionary = Config.get_section("animation")
 var _room: Vector3 = Vector3.ZERO
 ## How much lower he is for a ball that is far from him (m).
 var _stoops: float = 0.0
+var _stoops_goes: float = 0.0
 
 
 ## A ball farther than his leg reaches from up there: his hips go down as his foot goes out to it, and come up again after.
@@ -15,10 +16,15 @@ func _goes_down_for_it(d: ModelDriver, delta: float, limbs: LimbPlacer) -> void:
 	var plays := d._a.touch_time >= 0.0 and d._a.touch_time < d._a.touch_lead + 0.03 or d._a.sole_time >= 0.0 and d._a.sole_time < d._a.sole_lead + 0.1
 	if plays and d._a.ball_known and d._a.action.is_empty():
 		var size := d._model.shape.size
-		var out := Vector2(d._a.ball_at.x - d._model.place().x, d._a.ball_at.z - d._model.place().z).length() - _touch_shoe * size
+		var out := limbs.foot_out if limbs.foot_weight > 0.0 else 0.0
 		if out > 0.0:
 			wanted = clampf(_touch_hips * size - sqrt(maxf(0.0, pow(_touch_leg * size, 2.0) - out * out)), 0.0, _touch_down_most)
-	_stoops = lerpf(_stoops, wanted, 1.0 - exp(-(_touch_down_rate if wanted > _stoops else _touch_up_rate) * delta))
+	# Like a weight on a spring: at once, his hips fell 5 cm in one picture.
+	var rate := _touch_down_rate if wanted > _stoops else _touch_up_rate
+	var gap := _stoops - wanted
+	var goes := _stoops_goes + rate * gap
+	_stoops = maxf(0.0, wanted + (gap + goes * delta) * exp(-rate * delta))
+	_stoops_goes = (_stoops_goes - rate * goes * delta) * exp(-rate * delta)
 	limbs.crouch = maxf(limbs.crouch, _stoops)
 
 
@@ -108,7 +114,6 @@ var _touch_down_most: float = _n("touch_down_most", 0.16)
 var _touch_down_rate: float = _n("touch_down_rate", 22.0)
 var _touch_hips: float = _n("touch_hips", 0.78)
 var _touch_leg: float = _n("touch_leg", 0.82)
-var _touch_shoe: float = _n("touch_shoe", 0.33)
 var _touch_up_rate: float = _n("touch_up_rate", 8.0)
 var _sole_out_seconds: float = _n("sole_out_seconds", 0.12)
 var _sole_until: float = _n("sole_until", 0.75)

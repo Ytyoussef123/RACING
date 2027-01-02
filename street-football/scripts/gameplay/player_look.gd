@@ -46,6 +46,7 @@ func update_look(delta: float, part: float = 1.0) -> void:
 	_p._animator.goes_for = _p.motion.goal_speed()
 	_p._animator.brakes = _p.motion.brakes()
 	_p._animator.tired = Stamina.tired(_p)
+	_p._animator._touches.good_foot = -1.0 if _p.preferred_foot == "left" else 1.0
 	_p._animator.strafing = _p.intent.face.length() > 0.1 or _p.is_keeper
 	_p._animator.pivot = _p.motion.spot.shown()
 	_p._animator.pivot_left = _p.motion.spot.left

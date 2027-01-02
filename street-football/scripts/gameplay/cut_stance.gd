@@ -16,6 +16,8 @@ var _push: Vector3 = Vector3.ZERO
 var _last: Vector3 = Vector3.ZERO
 var _spot: Vector3 = Vector3.ZERO
 var _rest: float = 0.0
+## The cut waits for the touch that turns the ball: the leg that plays it lands, then he pushes off it.
+var _after_touch: bool = false
 var _holding: bool = false
 var _kept: bool = false
 ## How much he turns back on himself (0: to the side, 1: where he came from), and when the outside foot lands.
@@ -32,10 +34,14 @@ func update(delta: float, a: PlayerAnimator, model: ModelBody, facing: Vector3, 
 	_last = velocity
 	_rest = maxf(0.0, _rest - delta)
 	# With the ball he runs on until he has caught it: the cut goes with the touch that turns it.
-	if _rest <= 0.0 and a.action.is_empty() and a.ball_meets < _cut_before_touch and _turning_hard(a.wanted, velocity):
-		_start(a, limbs, place, velocity)
-		if TurnBack.wants(a, velocity):
-			back.start(a, model, facing, velocity)
+	if _rest > 0.0 or not a.action.is_empty() or not _turning_hard(a.wanted, velocity):
+		_after_touch = false
+	elif a.ball_meets < _cut_before_touch or _after_touch:
+		_after_touch = not _leg_is_free(a, velocity)
+		if not _after_touch:
+			_start(a, limbs, place, velocity)
+			if TurnBack.wants(a, velocity):
+				back.start(a, model, facing, velocity)
 	back.update(delta, a, model, facing, velocity)
 	amount = 0.0
 	limbs.crouch = 0.0
@@ -63,15 +69,25 @@ func _turning_hard(wanted: Vector3, velocity: Vector3) -> bool:
 		and rad_to_deg(velocity.angle_to(wanted)) > _cut_min_degrees
 
 
+## To which side he turns (+1 right): the foot of that side plays the ball, the other one stands.
+static func _side(a: PlayerAnimator, way: Vector3) -> float:
+	return 1.0 if a.wanted.dot(Vector3(-way.z, 0.0, way.x)) >= 0.0 else -1.0
+
+
+## The leg he would push off with is well on its way to the ball: it plays it first, lands, and then he pushes.
+func _leg_is_free(a: PlayerAnimator, velocity: Vector3) -> bool:
+	return a.touch_time < a.touch_lead * _cut_takes_over or a.touch_time >= a.touch_lead or a.touch_side == _side(a, velocity)
+
+
 func _start(a: PlayerAnimator, limbs: LimbPlacer, place: Vector3, velocity: Vector3) -> void:
 	_rest = _cut_rest_seconds
 	var way := velocity.normalized()
 	var right := Vector3(-way.z, 0.0, way.x)
-	var side := 1.0 if a.wanted.dot(right) >= 0.0 else -1.0
+	var side := _side(a, way)
 	if not a.play("cut", side):
 		return
 	# The other foot plays the ball.
-	a.touch_side = side
+	a._touches.again(a)
 	# Turning back, that foot lands later and farther ahead: he is still stopping, and pushes off it.
 	_back = clampf(-a.wanted.normalized().dot(way), 0.0, 1.0)
 	_lands = lerpf(_cut_plant_seconds, _cut_plant_seconds_back, _back)
@@ -148,4 +164,5 @@ var _cut_plant_seconds_back: float = _n("cut_plant_seconds_back", 0.17)
 var _cut_plant_seconds_most: float = _n("cut_plant_seconds_most", 0.19)
 var _cut_plant_until: float = _n("cut_plant_until", 0.5)
 var _cut_push_smoothing: float = _n("cut_push_smoothing", 14.0)
+var _cut_takes_over: float = _n("cut_takes_over", 0.3)
 var _cut_rest_seconds: float = _n("cut_rest_seconds", 0.7)

@@ -103,6 +103,16 @@ func animate_touch(side: float, lead: float, turning: bool = false, push: Vector
 	_animator._touches.play_touch(_animator, side, lead, turning, push)
 
 
+## The nearest defender as he goes to play the ball (from him, flat; ZERO: nobody near): the far foot plays it (TouchChoice).
+func feels(rival: Vector3) -> void:
+	_animator._touches.presses = rival
+
+
+## The touch on its way will push the ball this way (flat, one long).
+func aim_touch(push: Vector3) -> void:
+	_animator._touches.aims(_animator, push)
+
+
 ## The ball is not there yet when the foot of a touch is: it waits for it.
 func touch_waits(delta: float) -> void:
 	_animator.touch_lead += delta

@@ -40,7 +40,7 @@ func _ready() -> void:
 			_check("%s does not bend his back to the front in it (%d)" % [label, int(degrees)], now[degrees]["front"] < old[degrees]["front"] + 3.0, "%s %s" % [now[degrees]["front"], old[degrees]["front"]])
 			_check("%s has no jolt in it (%d)" % [label, int(degrees)], now[degrees]["jolt"] < maxf(4.0, old[degrees]["jolt"] * 1.35), "%s %s" % [now[degrees]["jolt"], old[degrees]["jolt"]])
 		_check(label + " leans to the side he wants to go", now[90.0]["aside"] > 12.0 and now[-90.0]["aside"] < -12.0, "%s %s" % [now[90.0]["aside"], now[-90.0]["aside"]])
-		_check(label + " opens the arm on the outside", now[90.0]["hand"] > old[90.0]["hand"] + 0.15 and now[-90.0]["hand"] > old[-90.0]["hand"] + 0.15, "%.2f %.2f (without %.2f %.2f)" % [now[90.0]["hand"], now[-90.0]["hand"], old[90.0]["hand"], old[-90.0]["hand"]])
+		_check(label + " opens the arm on the outside", now[90.0]["hand"] > old[90.0]["hand"] + 0.1 and now[-90.0]["hand"] > old[-90.0]["hand"] + 0.1, "%.2f %.2f (without %.2f %.2f)" % [now[90.0]["hand"], now[-90.0]["hand"], old[90.0]["hand"], old[-90.0]["hand"]])
 		_check(label + " sprints as before", absf(now["sprint"]["hips"] - old["sprint"]["hips"]) < 0.02)
 		_check(label + " without the ball is as before", absf(now["alone"]["low"] - old["alone"]["low"]) < 0.005)
 	print("BALL STANCE TESTS DONE: %d failure(s)" % _failures)

@@ -71,6 +71,11 @@ var hips_seconds: float = 0.0
 var stands: Array[bool] = [false, false]
 ## The movement that starts has turned the player at once (GetUp: he falls the way he faces, recorded from the way he will look).
 var turned: bool = false
+## The foot that plays the ball in a touch (0 left, 1 right, -1 none) and how much it is on it (0..1): what is left of its join is gone by
+## then, or it would pass beside the ball.
+var on_ball: int = -1
+var ball_share: float = 0.0
+var _given: Array[float] = [0.0, 0.0]
 var _joins: PoseJoin = PoseJoin.new()
 var _steps_over: FootJoin = FootJoin.new()
 
@@ -142,6 +147,10 @@ func finish(delta: float, skeleton: Skeleton3D, bones: Array[int], hips: int, se
 		if moved or place.playing() or _waits == i or step_to != Vector3.INF:
 			moved = true
 			foot = _steps_over._foot_between(self, to_world * skeleton.get_bone_global_pose(legs[i][2]), foot, gap, i, delta)
+			_given[i] = maxf(0.0 if place.just_started or not place.playing() else _given[i], ball_share if on_ball == i else 0.0)
+			if _given[i] > 0.0:
+				foot = Transform3D(Basis(foot.basis.get_rotation_quaternion().slerp(feet[i].basis.get_rotation_quaternion(), _given[i])), foot.origin.lerp(feet[i].origin, _given[i]))
+				place.drawn(foot.origin, delta)
 			_stand(skeleton, legs[i], to_world.affine_inverse() * foot, hinges[i], knees_ahead)
 		_joined[i] = place.playing()
 		_asked_high[i] = feet[i].origin.y
