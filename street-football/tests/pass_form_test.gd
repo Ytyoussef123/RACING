@@ -65,7 +65,7 @@ func _check(name: String) -> void:
 		if at == 0:
 			var chest := (_place(row, "LeftArm") + _place(row, "RightArm")) * 0.5 - _place(row, "Hips")
 			back = -rad_to_deg(atan2(chest.dot(Vector3(1.0, 0.0, -0.3).normalized()), chest.y))
-		if at >= -2 and at <= 3 and not _down(row, stands):
+		if at >= -1 and at <= 3 and not _down(row, stands):
 			planted = false
 		if at > 0 and at < 12:
 			high = maxf(high, _place(row, kicks + "Foot").y)

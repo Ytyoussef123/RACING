@@ -97,6 +97,8 @@ func move(delta: float, court: CourtData, dribbling: bool) -> void:
 	_p.motion.turn_factor *= _p.roulette.turn_share(delta)
 	_p.motion.in_a_slide = _p.in_a_slide()
 	_p.motion.soft_braking = RunOn.braking(_p, dribbling)
+	if not dribbling and not _p.is_keeper and dir.length() < 0.05 and _p.motion.soft_braking <= 0.0:
+		_p.motion.soft_braking = float(Config.get_value("player", "stop_braking", 0.0))
 	_p.motion.calm_to = RunOn.calm_pace(_p) if dribbling and _p.intent.calm else 0.0
 	_p.motion.at_once = _p.handling.has_queued_kick() or _p.handling.is_charging or not _p.handling.held_kick.kind.is_empty()
 	_p.motion.keeps = _p.is_keeper

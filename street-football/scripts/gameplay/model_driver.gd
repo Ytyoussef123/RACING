@@ -99,8 +99,10 @@ func update(delta: float, speed: float, forward: float, sideways: float, facing:
 	if speed > _meet_stride_speed and not backward and side_steps == 0.0:
 		if _a.action.is_empty() and _was in (_cfg.get("meet_stride_after", []) as Array):
 			_model.stride.meet_stride(_model, velocity.normalized(), delta)
+			_going._joins()
 		_model.stride.watch_stride(_model, velocity.normalized())
 	_was = _a.action
+	_model.stride.tired = _a.tired
 	_model.stride.advance(_model, delta, speed, backward, _a.move, side_steps)
 	_going.finish(delta, speed)
 	_leans._lean(self, delta, limbs, facing)
@@ -120,8 +122,8 @@ func update(delta: float, speed: float, forward: float, sideways: float, facing:
 	limbs.shoulders_ahead = move_toward(limbs.shoulders_ahead, clampf(_a.pivot_left * _pivot_shoulders_share, -_pivot_shoulders_most, _pivot_shoulders_most) \
 		* (_a.pivot if _a.action.is_empty() else 0.0), _pivot_shoulders_rate * delta)
 	limbs.pivots = _pivot
-	limbs.crouch = maxf(limbs.crouch, _pivot_crouch * _pivot)
-	limbs.travel = move_toward(limbs.travel, 0.0 if side_steps != 0.0 or TurnBack.playing(_a) or GetUp.playing(_a) else (_a.travel + _stance.turn * _turning._legs_run(self) + _turning._behind) * _a.move * (1.0 - _pivot), delta * _travel_turn_rate)
+	limbs.crouch = maxf(limbs.crouch, maxf(_pivot_crouch * _pivot, _model.stride.passage.sits(-_a.accel / maxf(1.0, _a.brakes))))
+	limbs.travel = move_toward(limbs.travel, 0.0 if side_steps != 0.0 or TurnBack.playing(_a) or GetUp.playing(_a) else (_a.travel + _stance.turn * _turning._legs_run(self) + _turning._behind) * _a.move * (1.0 - _pivot * (1.0 - _model.stride.passage.weight)), delta * _travel_turn_rate)
 	if _a.action == WingCross.ACTION or _a.action == Volley.ACTION or ChipPass.is_one(_a.action):
 		# His hips and chest are where the movement puts them.
 		limbs.travel *= 1.0 - _model.action_weight * smoothstep(0.0, 0.08 if _a.action == WingCross.ACTION else maxf(0.08, _a.lead), _a.action_time)
@@ -140,6 +142,7 @@ func update(delta: float, speed: float, forward: float, sideways: float, facing:
 	_model.may_fly = (_cfg.get("down_free_actions", []) as Array).has(_a.action)
 	limbs.air_most = _support_air_cut if _a.action == "cut" and _a.has_ball else _support_air_seconds
 	if limbs.posture != null:
+		limbs.posture.low = move_toward(limbs.posture.low, 1.0 if TurnBack.playing(_a) or _model.stride.passage.playing() else 0.0, delta * _posture_low_rate)
 		var still := _a.action.is_empty() and _a.move < 0.2 and not _a.keeper and _model.guard < 0.05 and _ready.amount <= 0.0 and _going.low <= 0.0
 		# Getting ready for a pass, his knees bend at once.
 		var rate := _posture_down_rate if _ready.amount > 0.0 or _a.action in ["pass", "pass_long"] else _posture_tall_rate
@@ -163,6 +166,7 @@ func update(delta: float, speed: float, forward: float, sideways: float, facing:
 	_balance.first_time = _stance.soon
 	_balance.update(delta, _a, _model, velocity)
 	_leans._straightens(self, delta, limbs)
+	_leans._with_weight(self, delta, limbs)
 	_model.kicking = _a.side if _shape.swinging or _a.striking() else 0.0
 	_model.has_struck = _model.kicking != 0.0 and _a.action_time > _a.lead
 	_arms.update(delta, _a, limbs, _model.place(), _model.way())
@@ -266,6 +270,7 @@ var _look_neck_most: float = _n("look_neck_most", 55.0)
 var _meet_stride_speed: float = _n("meet_stride_speed", 1.2)
 var _plant_weight_rate: float = _n("plant_weight_rate", 8.0)
 var _posture_down_rate: float = _n("posture_down_rate", 9.0)
+var _posture_low_rate: float = _n("posture_low_rate", 5.0)
 var _posture_tall_rate: float = _n("posture_tall_rate", 3.0)
 var _reach_lean_share: float = _n("reach_lean_share", 0.25)
 var _stride_leg_rate: float = _n("stride_leg_rate", 12.0)

@@ -3,25 +3,28 @@ extends RefCounted
 ## Layer 3, the upper body: the coded arms (against an opponent, for a goal, for his balance, in a kick) over the recorded ones, his back shared
 ## over its three levels, his shoulders where they hang.
 
+## Less of a coded arm than this is not seen, and the coded pose is not worked out for it.
+const SEEN := 0.01
+
 var _back: Array[Quaternion] = []
 
 
 ## The coded arms over the recorded ones: between him and an opponent, for a goal, for his balance, in a kick.
 func _arms_over(b: ModelBody) -> void:
 	b._waist = b._most.z
-	if b.brace > 0.01:
+	if b.brace > SEEN:
 		for part: String in ["Arm", "ForeArm"]:
 			var bone := int(b._bones[("Left" if b.brace_side < 0.0 else "Right") + part])
 			b._locals[bone] = b._locals[bone].slerp(b._coded[bone], b.brace)
-	if b.cheer > 0.01:
+	if b.cheer > SEEN:
 		for part: String in ["LeftArm", "LeftForeArm", "RightArm", "RightForeArm"]:
 			b._locals[int(b._bones[part])] = b._locals[int(b._bones[part])].slerp(b._coded[int(b._bones[part])], b.cheer)
 	for i in range(2):
-		if b.balance[i] > 0.0:
+		if b.balance[i] > SEEN:
 			for part: String in ["Arm", "ForeArm"]:
 				var bone := int(b._bones[("Left" if i == 0 else "Right") + part])
 				b._locals[bone] = b._locals[bone].slerp(b._coded[bone], b.balance[i])
-	if b.open > 0.0:
+	if b.open > SEEN:
 		for part: String in ["LeftArm", "LeftForeArm", "RightArm", "RightForeArm"]:
 			b._locals[int(b._bones[part])] = b._locals[int(b._bones[part])].slerp(b._coded[int(b._bones[part])], b.open)
 

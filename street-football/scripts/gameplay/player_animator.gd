@@ -106,6 +106,12 @@ var carries: Vector3 = Vector3.ZERO
 ## The ball is at his feet; where he wants to run (flat).
 var has_ball: bool = false
 var wanted: Vector3 = Vector3.ZERO
+## How fast he means to go (m/s).
+var goes_for: float = 0.0
+## How tired he is (0..1, Stamina): his knees come up less and his steps are shorter.
+var tired: float = 0.0
+## How hard he brakes when nothing asks him to go on (m/s2).
+var brakes: float = 11.0
 ## A pass is on its way to him.
 var awaiting: bool = false
 ## He moves without turning, looking elsewhere (side steps).

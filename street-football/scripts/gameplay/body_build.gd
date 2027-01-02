@@ -71,7 +71,8 @@ func build(b: ModelBody, parent: Node3D, height: float, human: String = "", firs
 	b.recordings._load_clips(b, pack)
 	b.stride._phase = fposmod(first_step, 1.0)
 	b._clock = b.stride._phase * 10.0
-	# Not everybody stands the same way.
+	# Not everybody stands the same way, nor runs the same way.
+	b.stride._ahead = GaitSet.new("model_gaits", int(b.stride._phase * 1000.0))
 	b._idle = "idle_b" if b.stride._phase > 0.5 and b.recordings._clips.has("idle_b") else "idle"
 	return true
 

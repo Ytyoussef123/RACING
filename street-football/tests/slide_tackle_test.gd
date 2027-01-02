@@ -11,7 +11,7 @@ const TACKLES := [
 	["left", 45, "won", 0.085], ["left", 57, "won", 0.085], ["left", 51, "missed", 0.0],
 	["right", 51, "won", 0.085], ["right", 63, "won", 0.085], ["right", 45, "foul", 0.0],
 	["beside_left", 54, "won", 0.085], ["beside_right", 60, "won", 0.085],
-	["front", 57, "won", 0.115], ["behind", 45, "won", 0.115], ["behind", 57, "won", 0.15],
+	["front", 54, "won", 0.115], ["behind", 45, "won", 0.115], ["behind", 57, "won", 0.15],
 ]
 ## A ball so far to one side (m) is taken with the other leg (seen a picture after he chose, and it rolls).
 const ASIDE := 0.2

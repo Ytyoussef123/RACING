@@ -20,6 +20,8 @@ var shoulders_ahead: float = 0.0
 var pivots: float = 0.0
 ## Radians between where he goes and where he looks, + = to his right.
 var travel: float = 0.0
+## How far his chest turns with his hips (radians): he runs to the side and looks at the ball.
+var chest_turn: float = 0.0
 ## 1 standing still, 0 running.
 var standing: float = 1.0
 ## How near their recorded place his feet stay (FootPlanter.near).
@@ -165,6 +167,7 @@ var _hinges: Array[Vector3] = []
 var _toe_rest: float = 0.0
 var _ankle_rest: float = 0.0
 var _hips_drop: float = 0.0
+var _hips_goes: float = 0.0
 
 
 ## `straight`: he holds himself upright (Posture).
@@ -230,7 +233,10 @@ func place(delta: float, locals: Array[Quaternion], hips_at: Vector3) -> void:
 	var hips_bone := _trunk[0]
 	var hips_turn := Basis(locals[hips_bone])
 	var lean := Basis.from_euler(Vector3(lean_forward - lean_back, 0.0, -lean_side))
-	var hips_basis := lean * Basis(Vector3.UP, -travel * _travel_hips_share) * hips_turn
+	# Nearly to the side, his hips go with his legs, no leg turns that far under them, and his chest comes along a little.
+	var far := smoothstep(_travel_far_from, _travel_far_to, absf(travel))
+	chest_turn = -travel * _travel_chest_far * far
+	var hips_basis := lean * Basis(Vector3.UP, -travel * lerpf(_travel_hips_share, _travel_hips_far, far)) * hips_turn
 	var hips_pos := hips_at + lean * Vector3(0.0, hips_at.y, 0.0) - Vector3(0.0, hips_at.y, 0.0)
 	hips_pos.y += rise - (_hips_drop + maxf(crouch * support.grounded, sink)) / unit
 	hips_pos += to_skeleton.basis * (shift + make_room)
@@ -257,12 +263,20 @@ func place(delta: float, locals: Array[Quaternion], hips_at: Vector3) -> void:
 		leg.beside_the_ball(self)
 		leg.to_the_ball(self, played)
 		wanted_drop = leg.bends(self, delta, played, wanted_drop)
-	var most := _plant_hips_drop
-	_hips_drop = lerpf(_hips_drop, clampf(_hips_drop + wanted_drop * unit, 0.0, most) if wanted_drop > 0.0 or hips_even else 0.0,
-		1.0 - exp(-_plant_hips_rate * delta))
+	_sit(clampf(_hips_drop + wanted_drop * unit, 0.0, _plant_hips_drop) if wanted_drop > 0.0 or hips_even else 0.0, delta)
 	_s.set_bone_pose_position(hips_bone, hips_pos)
 	_s.set_bone_pose_rotation(hips_bone, hips_basis.get_rotation_quaternion())
 	_trunks._place_trunk(self, locals, hips_turn, hips_basis, hips_pos, lean, to_skeleton)
+
+
+## His hips go as low as his feet need, like a weight on a spring: as soon as the foot behind him left the ground they came up 2 cm in one picture.
+func _sit(low: float, delta: float) -> void:
+	var rate := _plant_hips_rate if low > _hips_drop else _plant_hips_up
+	var gap := _hips_drop - low
+	var goes := _hips_goes + rate * gap
+	var fades := exp(-rate * delta)
+	_hips_drop = maxf(0.0, low + (gap + goes * delta) * fades)
+	_hips_goes = (_hips_goes - rate * goes * delta) * fades
 
 
 static func pose(skeleton: Skeleton3D, bone: int, parent: Basis, turned: Basis) -> void:
@@ -285,5 +299,10 @@ static func _n(key: String, fallback: float) -> float:
 
 var _plant_ball_share: float = _n("plant_ball_share", 0.85)
 var _plant_hips_drop: float = _n("plant_hips_drop", 0.1)
-var _plant_hips_rate: float = _n("plant_hips_rate", 18.0)
+var _plant_hips_rate: float = _n("plant_hips_rate", 30.0)
+var _plant_hips_up: float = _n("plant_hips_up", 14.0)
+var _travel_chest_far: float = _n("travel_chest_far", 0.2)
+var _travel_far_from: float = _n("travel_far_from", 0.7)
+var _travel_far_to: float = _n("travel_far_to", 1.4)
+var _travel_hips_far: float = _n("travel_hips_far", 0.75)
 var _travel_hips_share: float = _n("travel_hips_share", 0.6)

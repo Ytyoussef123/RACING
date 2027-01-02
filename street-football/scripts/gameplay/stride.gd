@@ -15,9 +15,12 @@ var _base_rate: float = 0.0
 var _stride_size: float = 1.0
 ## How much he runs backward (0..1): his legs go from one way of running to the other.
 var _backward: float = 0.0
-var _gait_a: String = "jog"
-var _gait_b: String = ""
-var _gait_t: float = 0.0
+## The recorded ways of going ahead, to the side and backward.
+## How tired he is (0..1).
+var tired: float = 0.0
+var _ahead: GaitSet = GaitSet.new("model_gaits")
+var _aside: GaitSet = GaitSet.new("model_side_gaits")
+var _back: GaitSet = GaitSet.new("model_back_gaits")
 var _stop_time: float = -1.0
 var _stop_clip: String = "stop"
 var _stop_mirror: bool = false
@@ -31,6 +34,8 @@ var _guard_phase: float = 0.0
 ## Running with the ball: the cycle goes this much faster (cycles per second), see ModelDriver.
 var steer: float = 0.0
 var _apart: float = INF
+## The recorded way from one way of going to another he is in, if any.
+var passage: Passage = Passage.new()
 
 
 ## He brakes to a stop: from a walk the recorded one, from a `run` the one that digs in with the foot that lands now.
@@ -137,6 +142,11 @@ func watch_stride(b: ModelBody, way: Vector3) -> void:
 	_apart = (b.limbs.foot_at[0] - b.limbs.foot_at[1]).dot(way)
 
 
+## The foot that is behind the other along the way he faces: 1 the right one, -1 the left one.
+func behind(b: ModelBody) -> float:
+	return 1.0 if (b.limbs.foot_at[0] - b.limbs.foot_at[1]).dot(b._model.global_basis.z) > 0.0 else -1.0
+
+
 ## How far the cycle is, `seconds` from now, from the nearest moment a foot is in front (cycles, as a
 ## share of the stride's own speed: + = it must hurry).
 func stride_error(seconds: float) -> float:
@@ -151,7 +161,8 @@ func stride_error(seconds: float) -> float:
 ## walk, jog, run, sprint), each loop covering its stride.
 ## `side_steps`: he moves sideways without turning, to his right (+1) or left (-1); 0: he does not.
 func advance(b: ModelBody, delta: float, speed: float, backward: bool, moving: float, side_steps: float = 0.0) -> void:
-	_backward = move_toward(_backward, 1.0 if backward else 0.0, delta / maxf(0.01, _model_backward_seconds))
+	# From standing he goes backward from his first step on: half a step forward was mixed into it.
+	_backward = move_toward(_backward, 1.0 if backward else 0.0, INF if _run < 0.1 else delta / maxf(0.01, _model_backward_seconds))
 	_run = moving
 	_speed = speed
 	b._clock += delta
@@ -166,29 +177,14 @@ func advance(b: ModelBody, delta: float, speed: float, backward: bool, moving: f
 		if _stop_time > float((b.recordings._setups[_stop_clip] as Dictionary).get("seconds", 1.0)):
 			_stop_time = -1.0
 	_guard_phase = fposmod(_guard_phase + speed * delta / maxf(0.1, _model_guard_stride), 1.0)
-	var gaits: Array = ModelBody._cfg("model_gaits", [])
-	var stride := _model_jog_stride
-	_gait_a = "jog"
-	_gait_b = ""
-	_gait_t = 0.0
-	if not gaits.is_empty():
-		var first: Dictionary = gaits[0]
-		_gait_a = str(first.get("clip", "jog"))
-		stride = float(first.get("stride", stride))
-		for i in range(1, gaits.size()):
-			var low: Dictionary = gaits[i - 1]
-			var high: Dictionary = gaits[i]
-			if speed < float(low.get("speed", 0.0)):
-				break
-			_gait_a = str(low.get("clip", "jog"))
-			_gait_b = str(high.get("clip", "jog"))
-			_gait_t = clampf((speed - float(low.get("speed", 0.0))) / maxf(0.01, float(high.get("speed", 1.0)) - float(low.get("speed", 0.0))), 0.0, 1.0)
-			stride = lerpf(float(low.get("stride", stride)), float(high.get("stride", stride)), _gait_t)
-		stride *= _stride_size
-	if backward:
-		stride = _model_jog_stride
-	if _side_steps > 0.5:
-		stride = _model_side_stride
+	_ahead.at_speed(speed, _stride_size, tired)
+	var stride := _ahead.stride
+	if _backward > 0.0:
+		_back.at_speed(speed, _stride_size)
+		stride = lerpf(stride, _back.stride, _backward)
+	if _side_steps > 0.0:
+		_aside.at_speed(speed, _stride_size)
+		stride = lerpf(stride, _aside.stride, _side_steps)
 	_base_rate = speed / maxf(0.1, stride)
 	_phase_rate = _base_rate
 	if not backward and _side_steps < 0.5:
@@ -203,11 +199,9 @@ func _n(key: String, fallback: float) -> float:
 ## The numbers of data/config above, read once for each body (tools/speed/numbers_once.py).
 var _model_backward_seconds: float = _n("model_backward_seconds", 0.25)
 var _model_guard_stride: float = _n("model_guard_stride", 0.95)
-var _model_jog_stride: float = _n("model_jog_stride", 2.1)
 var _model_left_front_phase: float = _n("model_left_front_phase", 0.22)
 var _model_side_change_rate: float = _n("model_side_change_rate", 6.0)
 var _model_side_rate: float = _n("model_side_rate", 7.0)
-var _model_side_stride: float = _n("model_side_stride", 1.4)
 var _model_touch_before_front: float = _n("model_touch_before_front", 0.03)
 var _model_touch_far_from: float = _n("model_touch_far_from", 0.8)
 var _model_touch_far_to: float = _n("model_touch_far_to", 1.05)

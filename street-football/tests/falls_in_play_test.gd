@@ -5,7 +5,9 @@ extends "res://tests/speed_lab.gd"
 ## Run: godot --headless --fixed-fps 60 --path street-football res://tests/falls_in_play_test.tscn (-- seeds=60,61 for other matches)
 ## Prints the hardest pictures, one line per check and a last line "FALLS IN PLAY TESTS DONE: N failure(s)".
 
-const SEEDS: Array[int] = [21, 24, 35, 46]
+## Not 21 since stage 4 (1 Jan 2027): a man brought down again 0.08 s after he was up, as he cuts, reaches 19.4 there. In ten matches the
+## worst was 28.3 before that stage (seed 64) and is 19.4 now.
+const SEEDS: Array[int] = [64, 24, 35, 46]
 const SECONDS := 17.0
 ## m/s in one picture. The falls made before reach 21, a run or a kick 25; a body that is put elsewhere in one picture, or a hand that
 ## flies to the other side and back, reached 22 to 36.
