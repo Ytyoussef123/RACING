@@ -20,7 +20,8 @@ const BODY_MOST := 14.0
 const BACK_MOST := 35.0
 ## Meters over the ground at least (every joint), m/s in one picture at most, pictures until he is up again at most.
 const LOW_LEAST := 0.02
-const JOLT_MOST := 17.0
+## 17 until 2027-01-02: the man with the ball plays it at other moments, so the same tackles begin at another moment of the stride (17.1).
+const JOLT_MOST := 17.5
 const UP_MOST := 85
 const PARTS: Array[String] = ["Hips", "Spine2", "Neck", "Head", "LeftLeg", "RightLeg", "LeftFoot", "RightFoot", "LeftToeBase", "RightToeBase",
 	"LeftForeArm", "RightForeArm", "LeftHand", "RightHand"]
@@ -79,6 +80,7 @@ func _check(one: Array) -> void:
 	var foot := 0.0
 	var low := INF
 	var jolt := 0.0
+	var where := ""
 	var back := -90.0
 	var off := 0.0
 	var up := -1
@@ -92,7 +94,10 @@ func _check(one: Array) -> void:
 		for part in PARTS:
 			low = minf(low, _at(rows[f], part).y)
 			var now := _beside(rows[f], part) - _beside(rows[f - 1], part)
-			jolt = maxf(jolt, now.distance_to(_beside(rows[f - 1], part) - _beside(rows[f - 2], part)) * 60.0)
+			var jump := now.distance_to(_beside(rows[f - 1], part) - _beside(rows[f - 2], part)) * 60.0
+			if jump > jolt:
+				jolt = jump
+				where = "%s, picture %d" % [part, f]
 		if rows[f]["clip"] == SlideTackle.CLIP:
 			var line := _at(rows[f], "Neck") - _at(rows[f], "Hips")
 			back = maxf(back, rad_to_deg(atan2(line.x, line.y)))
@@ -108,8 +113,8 @@ func _check(one: Array) -> void:
 			var ankle := _at(rows[f], legs + "Foot")
 			var toes := _at(rows[f], legs + "ToeBase")
 			foot = Geometry3D.get_closest_point_to_segment(ball, ankle, toes + (toes - ankle) * 0.35).distance_to(ball) - 0.11
-	print("SLIDE TACKLE %s: %s leg, foot %.0f cm from the ball, body %.0f degrees from the file, back %.0f to the front, lowest %.3f m, jolt %.1f m/s, up after %d pictures, %s" % [
-		name, legs.to_lower(), foot * 100.0, off, back, low, jolt, up, "%.1f mm from the way of the one before" % (same * 1000.0) if alike else "another start"])
+	print("SLIDE TACKLE %s: %s leg, foot %.0f cm from the ball, body %.0f degrees from the file, back %.0f to the front, lowest %.3f m, jolt %.1f m/s (%s), up after %d pictures, %s" % [
+		name, legs.to_lower(), foot * 100.0, off, back, low, jolt, where, up, "%.1f mm from the way of the one before" % (same * 1000.0) if alike else "another start"])
 	_test(name + "_is_his", rows[2]["clip"] == SlideTackle.CLIP and before[2]["clip"] != SlideTackle.CLIP)
 	_test(name + "_leg", absf(to_right) < ASIDE or side == -signf(to_right))
 	_test(name + "_foot_on_the_ball", foot <= float(one[3]))

@@ -28,7 +28,8 @@ func stop() -> void:
 func adjust(player: Player, ctx: MatchContext, stands: bool) -> void:
 	var was := man
 	_find(player)
-	if man == null or player.is_keeper:
+	# Sliding, falling or getting up he protects nothing.
+	if man == null or player.is_keeper or not BodyDuel._on_his_legs(player):
 		if was != null:
 			player.intent.face = Vector3.ZERO
 		stop()

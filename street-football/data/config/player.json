@@ -655,7 +655,7 @@
 	"_go_again": "Stop and go: the stick asks him to go again while the ball he has played dead still rolls out (stop_rolls_out): go_again_wait (s) later his foot may play it. Setting off into a sprint from under burst_below (m/s), or out of a stop, his first touch lets the ball run burst_gap (m) ahead: he explodes away after it.",
 	"go_again_wait": 0.05,
 	"burst_below": 2.5,
-	"burst_gap": 1.15,
+	"burst_gap": 1.05,
 	"_calm": "The person's joystick fully pushed, without SPRINT, with the ball (m/s, before dribble_speed_factor): nearly walking, the ball near his foot (user, 2026-12-30: with the stick alone he was already half sprinting). Without the ball he runs as before (run_speed).",
 	"dribble_calm_speed": 2.7,
 	"dribble_sprint_gap_short": 0.72,

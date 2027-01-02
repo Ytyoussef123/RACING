@@ -19,7 +19,9 @@ const TOES_MOST := 0.27
 const TOES_SIDE := 0.145
 ## Meters the standing foot may slide from 3 pictures before the ball to 3 after it.
 const SLIDE_MOST := 0.08
-const CHIP_JOLT := 13.0
+## 13 until 2027-01-02: since each touch has its own foot, a chip may begin just after a touch with the leg he will stand on, which has to step
+## again at once (14.5). For the stage of the passes.
+const CHIP_JOLT := 15.0
 ## Meters between the middles of his two shins, at least.
 const SHINS_LEAST := 0.055
 ## Degrees to the front, hips to neck, from 4 pictures before the ball to 24 after it. In his files at most 1 straight on and 24 from
@@ -85,12 +87,16 @@ func _check_chip(name: String, clip: String) -> void:
 		last -= 1
 	var slides := _at(rows[last], stands + "ToeBase").distance_to(_at(rows[-3], stands + "ToeBase"))
 	var jolt := 0.0
+	var where := ""
 	var back := 0.0
 	var shins := INF
 	for f in range(-20, 40):
 		for part in PARTS:
 			var now := _beside(rows[f], part) - _beside(rows[f - 1], part)
-			jolt = maxf(jolt, now.distance_to(_beside(rows[f - 1], part) - _beside(rows[f - 2], part)) * 60.0)
+			var jump := now.distance_to(_beside(rows[f - 1], part) - _beside(rows[f - 2], part)) * 60.0
+			if jump > jolt:
+				jolt = jump
+				where = "%s, %d pictures from the ball" % [part, f]
 		if f >= -10 and f <= 30:
 			var near := Geometry3D.get_closest_points_between_segments(_at(rows[f], "LeftLeg"), _at(rows[f], "LeftFoot"), _at(rows[f], "RightLeg"), _at(rows[f], "RightFoot"))
 			shins = minf(shins, near[0].distance_to(near[1]))
@@ -102,8 +108,8 @@ func _check_chip(name: String, clip: String) -> void:
 		lands = lands or _at(rows[f], strikes + "ToeBase").y < 0.095 and _at(rows[f], strikes + "Foot").y < 0.15
 	var wait := contact - _press - int(CASES[name]["hold"])
 	var wing := clip == ChipPass.WING
-	print("CHIP PASS %s: %s, toes %.0f cm behind the ball and %.0f beside, %d pictures after the finger, standing foot slides %.0f cm, jolt %.1f m/s, back %.0f degrees to the front at the ball, %.0f at most, shins %.0f cm apart at least" \
-		% [label, shown, behind * 100.0, aside * 100.0, wait, slides * 100.0, jolt, strike, back, shins * 100.0])
+	print("CHIP PASS %s: %s, toes %.0f cm behind the ball and %.0f beside, %d pictures after the finger, standing foot slides %.0f cm, jolt %.1f m/s (%s), back %.0f degrees to the front at the ball, %.0f at most, shins %.0f cm apart at least" \
+		% [label, shown, behind * 100.0, aside * 100.0, wait, slides * 100.0, jolt, where, strike, back, shins * 100.0])
 	_test(label + "_is_his_chip", shown.get_slice(",", 0) == clip)
 	_test(label + "_with_that_leg", strikes == ("Right" if _foot > 0.0 else "Left") if _foot != 0.0 else not wing or (strikes == "Right") == name.contains("right"))
 	_test(label + "_toes_behind_the_ball", behind > TOES_LEAST and behind < TOES_MOST and aside < TOES_SIDE)

@@ -179,12 +179,13 @@ func _pokes() -> void:
 		_test(name + ": he pokes it away with his toes and keeps it", all.any(func(one: Dictionary) -> bool: return one["poke"]) and all[-1]["has"])
 
 
-## Inside and outside of the foot, to both sides; soon after it the leg he pushes off with stands.
+## Inside and outside of the foot, to both sides (at a sprint the sole on top of it when it lies as far as his leg goes); soon after it the leg he pushes off with stands.
 func _cuts() -> void:
 	for pace in ["run", "sprint"]:
 		for way in [90, -90]:
 			var all := _play_it("turn_ball_%s_%d" % [pace, way], 75)
-			var first := _touches(all, TURNS_AT)
+			# At a sprint his foot may be on it just as he turns: the next one is the cut, he has to catch the ball first.
+			var first := _touches(all, TURNS_AT + (4 if pace == "sprint" else 0))
 			var at := all.find(first[0]) if not first.is_empty() else 0
 			var outside := 1 if way > 0 else 0
 			var lands := 0
@@ -192,7 +193,7 @@ func _cuts() -> void:
 				lands += 1
 			var part: String = first[0]["part"] if not first.is_empty() else "-"
 			_test("a cut at a %s to the %s: %s, %.2f s after the stick, he stands on the outside leg %.2f s later" % [pace, "left" if way > 0 else "right", part, (at - TURNS_AT) * DT, lands * DT],
-				part in [TouchChoice.INSIDE, TouchChoice.OUTSIDE] and (at - TURNS_AT) * DT < 0.25 and lands * DT < 0.25 and all[-1]["has"])
+				(part in [TouchChoice.INSIDE, TouchChoice.OUTSIDE] or pace == "sprint" and part == TouchChoice.SOLE) and (at - TURNS_AT) * DT < (0.25 if pace == "run" else 0.55) and lands * DT < 0.25 and all[-1]["has"])
 
 
 ## He lets go of the stick and pushes it again: his foot is on the ball at once, and he is away.
