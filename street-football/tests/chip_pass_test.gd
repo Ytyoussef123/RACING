@@ -19,9 +19,7 @@ const TOES_MOST := 0.27
 const TOES_SIDE := 0.145
 ## Meters the standing foot may slide from 3 pictures before the ball to 3 after it.
 const SLIDE_MOST := 0.08
-## 13 until 2027-01-02: since each touch has its own foot, a chip may begin just after a touch with the leg he will stand on, which has to step
-## again at once (14.5). For the stage of the passes.
-const CHIP_JOLT := 15.0
+const CHIP_JOLT := 13.0
 ## Meters between the middles of his two shins, at least.
 const SHINS_LEAST := 0.055
 ## Degrees to the front, hips to neck, from 4 pictures before the ball to 24 after it. In his files at most 1 straight on and 24 from

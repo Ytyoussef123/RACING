@@ -110,7 +110,14 @@ func last_step(action: String, way: Vector3, usual: float) -> float:
 func stride_leg(action: String, good: float) -> float:
 	if _p._animator.model == null:
 		return good
-	return good if _p._animator.model.stride.hard_step(action, good) <= _p._animator.model.stride.hard_step(action, -good) + float(Config.get_value("animation", "chip_good_leg_waits", 0.03)) else -good
+	return good if _leg_takes(action, good) <= _leg_takes(action, -good) + float(Config.get_value("animation", "chip_good_leg_waits", 0.03)) else -good
+
+
+## Seconds that leg takes to play it. One that is on the ball now has to go back first: it costs more.
+func _leg_takes(action: String, foot: float) -> float:
+	var a := _p._animator
+	var on_ball := a.touch_time > a.touch_lead * 0.7 and a.touch_side == foot
+	return a.model.stride.hard_step(action, foot) + (float(Config.get_value("animation", "chip_leg_back", 0.15)) if on_ball else 0.0)
 
 
 ## The leg (+1 right, -1 left) that will come forward in his stride `seconds` from now.

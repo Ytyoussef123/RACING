@@ -120,6 +120,10 @@ func finish(delta: float, skeleton: Skeleton3D, bones: Array[int], hips: int, se
 	var feet: Array[Transform3D] = []
 	for leg: Array in legs:
 		feet.append(to_world * skeleton.get_bone_global_pose(leg[2]))
+	if starts and kicking >= 0 and knees_ahead > 0.0 and lead > _carry_wait_lead and _ready > 1:
+		# The leg that swings is still in front of him, on the ball it has just touched: it goes back no faster than a leg does, and there is time.
+		var way_back := Vector2(feet[kicking].origin.x - _places[kicking + 1].shown().x, feet[kicking].origin.z - _places[kicking + 1].shown().z).length()
+		seconds = clampf(way_back * 1.875 / _carry_swing_goes, seconds, maxf(seconds, lead - _carry_swing_free))
 	if step_to != Vector3.INF and kicking >= 0:
 		feet[1 - kicking].origin = step_to
 	starts = starts and _ready > 0
@@ -177,6 +181,11 @@ func drawn(skeleton: Skeleton3D, bones: Array[int], leg: Array, i: int) -> void:
 	_foot_turns[i] = at.basis.get_rotation_quaternion()
 	for part in range(3):
 		_shown[bones.find(leg[part])] = _joins._turn_shown(self, skeleton, leg[part])
+
+
+## Foot `i` goes on at `speed` (world) when the next movement begins, whatever moved it in the last picture.
+func goes(i: int, speed: Vector3) -> void:
+	_places[i + 1]._shown_speed = speed
 
 
 ## The bones that change their speed too much in one picture. A leg goes all together.
@@ -275,5 +284,7 @@ var _carry_jump_seconds: float = _n("carry_jump_seconds", 0.12)
 var _carry_jump_turn: float = _n("carry_jump_turn", 14.0)
 var _carry_kick_change: float = _n("carry_kick_change", 16.0)
 var _carry_kick_seconds: float = _n("carry_kick_seconds", 0.05)
+var _carry_swing_free: float = _n("carry_swing_free", 0.12)
+var _carry_swing_goes: float = _n("carry_swing_goes", 9.0)
 var _carry_step_reach: float = _n("carry_step_reach", 0.03)
 var _carry_wait_lead: float = _n("carry_wait_lead", 0.25)

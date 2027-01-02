@@ -121,8 +121,10 @@ func _correct(b: ModelBody, delta: float) -> void:
 		if _one_down.who >= 0:
 			_carry.drawn(b._skeleton, b._blender.active, legs[_one_down.who], _one_down.who)
 		if _carry.on_ball >= 0 and _carry.on_ball != _one_down.who and kicking == 0.0:
-			# Nor from where the foot on the ball was asked to be, but from where it is.
+			# Nor from where the foot on the ball was asked to be, but from where it is. It goes on with him: what the ball has pushed it
+			# aside in this picture (BallApart) is not the way it goes.
 			_carry.drawn(b._skeleton, b._blender.active, legs[_carry.on_ball], _carry.on_ball)
+			_carry.goes(_carry.on_ball, b.goes)
 		_toes.finish(delta, floors, legs)
 	else:
 		_skims.reset()
