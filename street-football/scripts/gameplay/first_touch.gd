@@ -9,6 +9,8 @@ extends RefCounted
 var _ready_for: int = -1
 ## That movement was a kick, not a control.
 var _kicking: bool = false
+## Where the kick goes that he wants to play first time (flat; ZERO: none).
+var _plays_to: Vector3 = Vector3.ZERO
 
 
 func reset() -> void:
@@ -24,6 +26,7 @@ func kicking(ctx: MatchContext) -> bool:
 ## "" when none (he controls it); `way`: where that kick goes.
 func watch(player: Player, ctx: MatchContext, kick: String, way: Vector3) -> void:
 	var possession := ctx.possession
+	_plays_to = Vector3.ZERO if kick.is_empty() else way
 	if possession.holder != null or possession.last_kicker == player:
 		return
 	# Once per kick; a kick asked late still replaces the control.
@@ -71,8 +74,15 @@ static func seconds_to_foot(player: Player, ctx: MatchContext) -> float:
 	var miss := (to + speed * nearest).length()
 	if miss > _n("control_radius", 0.9):
 		return -1.0
-	var contact := _n("first_touch_distance", 0.62)
+	# Sent on past him, to where it was going, he lets it come nearer: out there his leg could not play it back across.
+	var on := _way_of(player)
+	var contact := _n("first_touch_distance", 0.62) if on == Vector3.ZERO or on.dot(speed) < fast * cos(deg_to_rad(_n("first_touch_past_degrees", 40.0))) \
+		else _n("first_touch_past", 0.5)
 	return maxf(0.0, nearest - sqrt(maxf(0.0, contact * contact - miss * miss)) / fast)
+
+
+static func _way_of(player: Player) -> Vector3:
+	return player.handling._first_touch._plays_to if player.handling != null else Vector3.ZERO
 
 
 ## A ball low enough for his foot and much faster than he goes, whatever its way: coming, already at his foot, or running off.

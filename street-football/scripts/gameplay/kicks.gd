@@ -207,6 +207,11 @@ static func kick(handling: BallHandling, player: Player, ctx: MatchContext, kick
 		target: Player, kind: String, asked: String = "") -> void:
 	var movement := asked if HardShot.is_one(asked) else _movement(player, kick_velocity, kind, ctx.possession.last_shot_type)
 	player.ball_in_hands = false
+	if kind == "pass" and handling._swing.bends != 0.0:
+		# With the outside of his foot (PassWays).
+		spin = handling._swing.bends
+		kick_velocity = PassWays.aimed(kick_velocity, spin, player.flat_distance_to(target.position) if target != null else 8.0, ctx.ball)
+	handling._swing.bends = 0.0
 	ctx.possession.kicked(player, target, ctx.ball, kind)
 	player.acts.animate_kick(movement, player.flat_distance_to(ctx.ball.position))
 	ctx.emit_event("shot" if kind == "shot" else "pass", ctx.ball.position, kick_velocity.length())
@@ -214,6 +219,7 @@ static func kick(handling: BallHandling, player: Player, ctx: MatchContext, kick
 	# The ball leaves his foot: his own body does not deflect it (kicks across the body).
 	player.ghost_timer = maxf(player.ghost_timer, _cfg("kick_pass_through_seconds", 0.15))
 	handling.after_kick()
+	player.acts.near = Vector3.ZERO
 	if kind == "pass" and not player.is_keeper:
 		AfterPass.start(player, ctx)
 

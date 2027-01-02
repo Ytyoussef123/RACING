@@ -24,7 +24,7 @@ func _turn_to(k: KickStance, delta: float, a: PlayerAnimator, facing: Vector3, v
 	elif kicking and a.kick_way != Vector3.ZERO and a.action_time < a.lead + float(HardShot.value(a.clip, "hard_turn_hold", _stance_turn_hold)):
 		# Running across the way of the ball he does not turn all the way: his leg comes round.
 		var run := smoothstep(1.5, 3.5, Vector2(velocity.x, velocity.z).length())
-		goal = _goal(a.kick_way, facing, _stance_turn_max) * lerpf(_stance_turn_share, _stance_turn_share_run, run)
+		goal = _goal(a.plays.body(a.kick_way), facing, _stance_turn_max) * lerpf(_stance_turn_share, _stance_turn_share_run, run)
 		if a.action == HardShot.CURL:
 			# A curled shot opens the whole body to the goal, the shoulders a little past it.
 			goal = _goal(a.kick_way, facing, 180.0) * float(HardShot.value(a.clip, "hard_turn_share", 1.25))

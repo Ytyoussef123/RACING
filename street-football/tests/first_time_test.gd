@@ -11,8 +11,8 @@ const JOLT := 3.2
 ## The ball is no further from his ankle or toes than this (m from its skin) as he plays it, in a pass far behind him, and on average.
 const FOOT := 0.29
 const FOOT_MEAN := 0.13
-## The ball of the other foot is no higher than this (m): on the ground, or about to land.
-const LANDS := 0.075
+## The sole of the other foot is no higher than this where it is lowest (m): on the ground, or about to land.
+const LANDS := 0.05
 
 var _failures := 0
 
@@ -45,8 +45,9 @@ func _ready() -> void:
 					far += r["foot"]
 					grounded += 1 if r["stands"] < LANDS else 0
 	_check("his foot is at the ball", far / maxi(1, all) < FOOT_MEAN, "%.2f m on average" % (far / maxi(1, all)))
-	# On the run it is wherever his stride has it: 6 of 10 before stage 4, 5 since he runs as a person does, heels higher (to do with the passes).
-	_check("the other foot stands on the ground", grounded * 5 > all * 2, "%d of %d" % [grounded, all])
+	# 10 of 24 until stage 6: it went on with his stride. Now it stays, or lands where his stride takes it (KickStance._in_his_step). Six of these are
+	# asked as the ball is already at his foot.
+	_check("the other foot stands on the ground", grounded * 3 >= all * 2, "%d of %d" % [grounded, all])
 	print("FIRST TIME TESTS DONE: %d failure(s)" % _failures)
 	get_tree().quit(1 if _failures > 0 else 0)
 
@@ -123,7 +124,7 @@ func _plays(man: String, from: float, to: float, away: float = 8.5) -> Dictionar
 			out["lead"] = p._animator.lead
 			var kicker := "Left" if _near(p, "Left", there) < _near(p, "Right", there) else "Right"
 			out["foot"] = _near(p, kicker, there) - 0.11
-			out["stands"] = _at(p, ("Right" if kicker == "Left" else "Left") + "ToeBase").y
+			out["stands"] = _under(p, 1 if kicker == "Left" else 0)
 		if out["kicked"]:
 			left -= DT
 			if left <= 0.0:
@@ -136,6 +137,14 @@ func _plays(man: String, from: float, to: float, away: float = 8.5) -> Dictionar
 func _at(p: Player, bone: String) -> Vector3:
 	var s: Skeleton3D = p._animator.model._skeleton
 	return s.global_transform * s.get_bone_global_pose(p._animator.model._bones[bone]).origin
+
+
+## How high the sole of that foot (0 left, 1 right) is, where it is lowest: its heel lands before its toes.
+func _under(p: Player, i: int) -> float:
+	var low := INF
+	for part: Array in p.shape().leg(i).slice(0, 2):
+		low = minf(low, minf((part[0] as Vector3).y - float(part[2]), (part[1] as Vector3).y - float(part[3])))
+	return low
 
 
 func _near(p: Player, side: String, ball: Vector3) -> float:

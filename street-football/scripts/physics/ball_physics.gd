@@ -128,6 +128,14 @@ func speed_after(speed: float, distance: float) -> float:
 	return sqrt(maxf(0.0, speed * speed - 2.0 * (_rolling_friction + _rolling_drag * speed) * distance))
 
 
+## How far a ball rolling with this `spin` goes aside in `seconds` (m, + to the left of its way): its spin fades meanwhile.
+func drifts(with_spin: float, seconds: float) -> float:
+	var turns := _curve_accel * _curve_ground_factor
+	var fades := minf(seconds, absf(with_spin) / maxf(0.001, _spin_decay))
+	var aside := turns * (absf(with_spin) * fades * fades * 0.5 - _spin_decay * fades * fades * fades / 6.0)
+	return signf(with_spin) * (aside + turns * (absf(with_spin) * fades - _spin_decay * fades * fades * 0.5) * (seconds - fades))
+
+
 func is_on_ground() -> bool:
 	return position.y <= radius + GROUND_EPSILON and absf(velocity.y) < GROUND_EPSILON
 

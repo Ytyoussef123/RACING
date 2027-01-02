@@ -63,6 +63,12 @@ func _reach_for_ball(d: ModelDriver) -> void:
 			* (smoothstep(-0.12, -0.02, past) if past < 0.0 else 1.0 - smoothstep(0.1, 0.35, past))
 	limbs.foot_under = action == "receive_air"
 	limbs.foot_inside = a.kick_way if action in ["pass", "pass_long", "cross_wing", "tackle_stand"] else Vector3.ZERO
+	if a.clip == PassWays.DRIVEN:
+		# The top of his foot behind the ball, his toes down.
+		limbs.foot_inside = Vector3.ZERO
+		limbs.foot_points = deg_to_rad(PassWays.driven("points"))
+	elif a.clip == PassWays.OUTSIDE:
+		limbs.foot_stretches = PassWays.outside("stretches")
 	limbs.foot_heel = a.kick_way if a.clip == SidePass.CLIP and action == "pass" and BackHeel.behind(a.across) else Vector3.ZERO
 	if action == "receive":
 		# The inside of the foot faces the ball that comes; it keeps that when the ball is dead.
@@ -173,6 +179,8 @@ func _reach_for_ball(d: ModelDriver) -> void:
 		limbs.foot_folds = a.touch_time >= 0.0 and (action.is_empty() or action == "cut" or touch_again)
 		if limbs.foot_folds:
 			limbs.foot_open = a._touches.opens * w
+		elif a.clip == PassWays.OUTSIDE:
+			limbs.foot_open = a.plays.opens * w
 		limbs.foot_weight = w * (1.0 - smoothstep(_reach_foot_near, _reach_foot_far, ground))
 	if (a.sliding or _slide_weight > 0.0) and (action == "tackle_run" or action == "tackle"):
 		_slide_to_ball(d, limbs)

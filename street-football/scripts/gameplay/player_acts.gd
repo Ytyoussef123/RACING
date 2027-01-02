@@ -3,6 +3,11 @@ extends RefCounted
 ## What his body is asked to play with the ball: which kick, with which foot, how long its last step takes (Player, PlayerAnimator).
 
 var _p: Player
+## As he plays a pass: where the opponent is who is on him (from him, flat; ZERO: nobody), the number of this kick in the match, and how far
+## away a ball in the air lands (m): PassWays.
+var near: Vector3 = Vector3.ZERO
+var _count: int = 0
+var _lands: float = 0.0
 
 
 func _init(who: Player) -> void:
@@ -16,9 +21,15 @@ func animate_kick(action: String, reach: float, lead: float = 0.0, way: Vector3 
 	if lead <= 0.0 and _p._animator.striking():
 		return
 	var foot := KickStance.foot(_p, action, way)
-	var movement := CrossKick.movement(_p, action, way)
+	var movement := PassWays.lofted(CrossKick.movement(_p, action, way), _lands, _count)
 	_p._animator.meets = asked.get("meets", Vector3.INF)
-	if not asked.is_empty() and (asked.has("meets") or SidePass.plays(_p, asked["way"], asked["pace"], lead)) and _p._animator.model != null:
+	var with := asked.has("clip") and _p._animator.model != null
+	if with:
+		# Not with the inside of his foot (PassWays).
+		way = asked["way"]
+		foot = asked["foot"]
+		movement = asked["clip"]
+	elif not asked.is_empty() and (asked.has("meets") or SidePass.plays(_p, asked["way"], asked["pace"], lead)) and _p._animator.model != null:
 		# An expert has chosen his foot and his moment already (PassStep).
 		var side: float = asked.get("foot", _side_foot(asked["way"]))
 		var across: float = asked.get("across", SidePass.across(_p.motion.facing, asked["way"], side))
@@ -41,8 +52,20 @@ func animate_kick(action: String, reach: float, lead: float = 0.0, way: Vector3 
 	if not _p._animator.play(action, foot, reach, lead, way):
 		return
 	_p._animator.use_clip(movement)
+	_p._animator.plays.style = PassWays.style_of(_count, _p.number)
+	_p._animator.plays.pace = float(asked.get("pace", INF))
+	if with:
+		_p._animator.plays.begins(asked)
+		_p._animator.plays.pace = float(asked["pace"])
 	if movement == SidePass.CLIP:
 		_p._animator.started_lead = SidePass.joins(lead)
+
+
+## A pass begins (KickSwing).
+func passes(ctx: MatchContext, lands: float) -> void:
+	near = PassWays.near_man(_p, ctx)
+	_count = ctx.possession.kick_count
+	_lands = lands
 
 
 ## The kick just started meets a ball that only comes now (FirstTouch), not the one at his feet.
@@ -59,7 +82,8 @@ func swings_long(on: bool) -> void:
 func _side_foot(way: Vector3) -> float:
 	if _p.handling.kick_foot != 0.0:
 		return signf(_p.handling.kick_foot)
-	return SidePass.foot(_p.motion.facing, way, -1.0 if _p.preferred_foot == "left" else 1.0, _p._animator.windup_side if _p._animator.held_way != Vector3.ZERO else 0.0)
+	return PassWays.far_foot(_p.motion.facing, way, near,
+		SidePass.foot(_p.motion.facing, way, -1.0 if _p.preferred_foot == "left" else 1.0, _p._animator.windup_side if _p._animator.held_way != Vector3.ZERO else 0.0))
 
 
 ## PassStep: the foot he would play that ground pass with, his size beside the skeleton of the movement, and whether he can stand upright

@@ -16,6 +16,8 @@ var _early: float = 0.0
 ## A pass taken in his stride: the other foot carries him now, or has just left the ground, and could not be beside the
 ## ball in time without a hop: it goes on running. For which movement (PlayerAnimator.started) that was decided.
 var in_stride: bool = false
+## Where that foot is as he plays it then (_in_his_step).
+var _strides: Vector3 = Vector3.INF
 ## The ball of his chip is this much too near for his foot (m): his body stays that much behind (ChipPass).
 var _short: float = 0.0
 var _decided: int = -1
@@ -59,7 +61,7 @@ static func foot(player: Player, action: String, way: Vector3) -> float:
 	var facing := player.motion.facing
 	var to_right := atan2(way.dot(Vector3(-facing.z, 0.0, facing.x)), way.dot(facing))
 	var limit := deg_to_rad(_n("stance_other_foot_degrees", 35.0))
-	return -good if to_right * good > limit and absf(to_right) < PI * 0.7 else good
+	return PassWays.far_foot(facing, way, player.acts.near, -good if to_right * good > limit and absf(to_right) < PI * 0.7 else good)
 
 
 func update(delta: float, a: PlayerAnimator, limbs: LimbPlacer, place: Vector3, facing: Vector3, velocity: Vector3) -> void:
@@ -141,9 +143,13 @@ func update(delta: float, a: PlayerAnimator, limbs: LimbPlacer, place: Vector3, 
 		var change := needs.distance_to(Vector2(_feet_speed[foot].x, _feet_speed[foot].z))
 		in_stride = a.action == "pass" and not own and a.move > 0.5 and _early <= 0.0 \
 			and (needs.length() * a.lead > _stance_foot_keeps if limbs.foot_down[foot] else change > _stance_foot_change)
+		if in_stride:
+			_strides = _in_his_step(limbs.foot_at[foot], _feet_speed[foot], limbs.foot_down[foot], place + velocity * a.lead, a.lead)
 	if in_stride:
-		limbs.stand_weight = 0.0
-		return
+		if _strides == Vector3.INF:
+			limbs.stand_weight = 0.0
+			return
+		_spot = _strides
 	limbs.stand_goal = _spot
 	var w := smoothstep(0.0, 1.0, minf(1.0, _early + a.action_time / (a.lead * _stance_down_share))) if after < 0.0 else 1.0 - smoothstep(hold, hold + _stance_out, after)
 	# He has run past it: the foot lifts.
@@ -189,6 +195,16 @@ func foot_from(side: float, ball: Vector3, facing: Vector3) -> float:
 	return Geometry3D.get_closest_point_to_segment(_flat(ball), foot - facing * 0.14, foot + facing * 0.14).distance_to(_flat(ball))
 
 
+## He passes in his stride: the other foot is not brought beside the ball, but it is down as he plays it, where his stride takes it. Carrying him
+## now, it stays; on its way, it lands. `body`: where he will be then. INF: it is too far behind him by then, it goes on.
+func _in_his_step(at: Vector3, goes: Vector3, down: bool, body: Vector3, seconds: float) -> Vector3:
+	var there := _flat(at) if down else _flat(at + goes * seconds)
+	var from := there - _flat(body)
+	if down and from.length() > _stance_stride_reach:
+		return Vector3.INF
+	return _flat(body) + from.limit_length(_stance_stride_reach)
+
+
 ## Where the standing foot goes for a pass along `way`: beside the ball, as far as his leg reaches from `body`.
 static func _beside(body: Vector3, ball: Vector3, way: Vector3, side: float) -> Vector3:
 	var spot := Vector3(ball.x, 0.0, ball.z) - way * _n("stance_behind", 0.12) + Vector3(way.z, 0.0, -way.x) * side * _n("stance_beside", 0.26)
@@ -232,3 +248,4 @@ var _stance_foot_keeps: float = _n("stance_foot_keeps", 0.2)
 var _stance_hold: float = _n("stance_hold", 0.1)
 var _stance_knocked: float = _n("stance_knocked", 0.3)
 var _stance_out: float = _n("stance_out", 0.12)
+var _stance_stride_reach: float = _n("stance_stride_reach", 0.4)

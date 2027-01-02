@@ -20,7 +20,7 @@ func _carry_hips(k: KickStance, delta: float, a: PlayerAnimator, limbs: LimbPlac
 		_carry_own(k, delta, a, limbs, place, velocity, own)
 	elif (action == "pass" or action == "pass_long") and k._set and a.action_time < a.lead + _stance_carry_seconds:
 		# The hips stay a little behind the standing foot, as a real player's do.
-		var to := (Vector3(k._spot.x - place.x, 0.0, k._spot.z - place.z) - a.kick_way * _stance_pass_back) * _stance_carry_share
+		var to := (Vector3(k._spot.x - place.x, 0.0, k._spot.z - place.z) - a.plays.body(a.kick_way) * _stance_pass_back) * _stance_carry_share
 		var most := _stance_carry_max
 		if action == "pass_long":
 			var way := a.kick_way

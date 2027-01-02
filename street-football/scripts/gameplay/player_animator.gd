@@ -89,6 +89,8 @@ var clip: String = ""
 var long_swing: bool = false
 ## Where the kick in progress sends the ball (flat), ZERO when unknown.
 var kick_way: Vector3 = Vector3.ZERO
+## With which part of the shoe a pass on the ground is played, and how he stands for it.
+var plays: PassWays = PassWays.new()
 ## One of the user's own passes (SidePass): how far across his body it goes (degrees).
 var across: float = 0.0
 ## How fast its ball leaves (m/s), for the leg that goes only as far through as that needs (KickShape); INF: as in the file.
@@ -168,6 +170,7 @@ func play(new_action: String, new_side: float = 1.0, reach: float = 0.0, contact
 	first_time = false
 	poke_left = 0.0
 	long_swing = false
+	plays.none()
 	action = new_action
 	clip = new_action
 	# A movement that goes down on the legs needs longer to get there (animation.json <action>_join_seconds).

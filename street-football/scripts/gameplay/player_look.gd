@@ -69,6 +69,9 @@ func update_look(delta: float, part: float = 1.0) -> void:
 		_p._animator.rival_man = shield.man
 		_p._animator.rival = Steering.flat(shield.man.position - _p.position).normalized()
 		_p._animator.holds = shield.near * BallShield._n("shield_low", 0.6)
+	if _p.acts.near != Vector3.ZERO and _p._animator.rival == Vector3.ZERO and _p.down_time <= 0.0:
+		# He passes with a man on him: his arm is between them.
+		_p._animator.rival = _p.acts.near.normalized()
 	_p._animator.hurt = _p.injury_left > 0.0 and _p.down_time <= 0.0
 	_p._animator.beat = float(_p.number + (_p.team.index * 7 if _p.team != null else 0))
 	if ball_is:

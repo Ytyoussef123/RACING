@@ -43,7 +43,7 @@ var places: BodyPlaces = BodyPlaces.new()
 var started: int = 0
 var started_lead: float = 0.0
 ## The kicks after which the stride is set to the foot that stood (the hard shots and the wing cross do it themselves).
-const KICKS_ON: Array[String] = ["kick", "kick_power", "kick_placed", "kick_long", "chip", "volley", "pass", "pass_long"]
+const KICKS_ON: Array[String] = ["kick", "kick_power", "kick_placed", "kick_long", "chip", "volley", "pass", "pass_long", PassWays.OUTSIDE, PassWays.DRIVEN, PassWays.LONG_FAR]
 var _placed: int = 0
 ## The helper bones that make the joints bend like flesh; null for a body without them.
 var _joints: JointHelpers = null

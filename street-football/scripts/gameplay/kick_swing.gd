@@ -15,9 +15,12 @@ var _wing: bool = false
 var _chip: bool = false
 ## The last step of a ground pass of an expert, or at a sprint, in progress (PassStep.choose), {} for another kick.
 var _step: Dictionary = {}
+## How much the ball of the pass in progress bends (PassWays), + to its left.
+var bends: float = 0.0
 
 
 func cancel() -> void:
+	bends = 0.0
 	_left = -1.0
 	_waited = 0.0
 	_step = {}
@@ -48,7 +51,9 @@ func ready(player: Player, ctx: MatchContext, action: String, way: Vector3, delt
 				ctx.ball.velocity.x = rolls.x
 				ctx.ball.velocity.z = rolls.z
 			return false
+		var kept := bends
 		cancel()
+		bends = kept
 		return true
 	if player.ball_in_hands:
 		# The arm goes back first, or he drops the ball in front of his foot.
@@ -90,6 +95,8 @@ func ready(player: Player, ctx: MatchContext, action: String, way: Vector3, delt
 	if _wing:
 		# The ball leaves on a whole step of the game, and his look is one step ahead: the foot is there at that very picture.
 		seconds = (ceilf(seconds / delta) + 1.0) * delta
+	if action == "pass" or action == "pass_long" or _chip:
+		player.acts.passes(ctx, PassWays.lands(player, ctx) if action == "pass_long" else 0.0)
 	var asked := SidePass.asked(player, ctx, true) if action == "pass" else {}
 	_step = PassStep.choose(player, asked, ctx) if SidePass.steps(player) else {}
 	if _step.is_empty() and asked.has("heel"):
@@ -104,6 +111,9 @@ func ready(player: Player, ctx: MatchContext, action: String, way: Vector3, delt
 		seconds = ceilf(float(_step["lead"]) / delta - 0.001) * delta
 		_left = seconds - 0.001
 		asked.merge(_step)
+	else:
+		asked.merge(PassWays.choose(player, asked, ctx, seconds))
+	bends = float(asked.get("bends", 0.0))
 	player.acts.animate_kick(action, player.flat_distance_to(ctx.ball.position), seconds, way, asked)
 	player.acts.swings_long(long)
 	return false

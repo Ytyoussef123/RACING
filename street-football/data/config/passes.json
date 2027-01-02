@@ -1,0 +1,11 @@
+{
+	"_about": "How a pass on the ground is played (PassWays): with the inside of the foot as before, with its outside, or hard with the laces. Who gets it, where it goes and how fast are not decided here.",
+	"_outside": "With the outside of his foot he sends it to that foot's side without turning his hips: nobody reads it. It goes between from and to degrees beside where he looks (+ to the outside of his better foot), and leaves at pace_most m/s at most (a teammate up to about 12 m away). He plays it with a defender nearer than rival_near m, or going faster than runs_from m/s; else every one_in-th time (by the number of kicks of the match, so the same match gives the same). The ball must lie at least side_least m to that foot's side of his middle, and he has to have lead_least s. bends: how much it curves to the outside (1: as the most curled shot); it is aimed so much inside that it arrives all the same.",
+	"outside": {"from": 24.0, "to": 82.0, "pace_most": 15.6, "rival_near": 3.0, "runs_from": 2.6, "one_in": 4, "side_least": -0.06, "lead_least": 0.08, "bends": 0.5, "behind": 0.16, "beside": 0.31, "stretches": 0.5},
+	"_driven": "A hard flat ball with the top of the foot, for a teammate about 12 m away or more: it leaves at pace_from m/s or more, at most degrees beside where he looks. points: his toes are so many degrees down.",
+	"driven": {"pace_from": 15.4, "degrees": 42.0, "lead_least": 0.08, "points": 30.0},
+	"_pressed": "An opponent nearer than from m when he plays it: with the foot away from him when its inside can do it (the ball goes at most own degrees to that foot's own side, at most across degrees the other way), his arm between them. With the outside of the foot only when that man is not on its side (side: how much, 0..1).",
+	"pressed": {"from": 1.8, "own": 20.0, "across": 60.0, "side": 0.35},
+	"_varies": "No two passes look the same: by the number of kicks of the match and his shirt, each one goes up to high degrees further up or less after the ball, his arms open up to arms (0..1) more and stay up to hold s longer. A ball in the air that lands long_from m away or more, or every long_every-th one, is played with the other long movement (pass_long_far).",
+	"varies": {"high": 9.0, "arms": 0.35, "hold": 0.06, "long_from": 19.0, "long_every": 2}
+}
