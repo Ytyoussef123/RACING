@@ -7,11 +7,14 @@ var _plan: TouchPlan = TouchPlan.new()
 var _dir: Vector3 = Vector3.ZERO
 var _turns: bool = false
 var _last: bool = false
+## The nearest opponent when the foot set off (TouchAim.rival).
+var near: Vector3 = Vector3.ZERO
 
 
 ## A foot sets off for the ball and gets there in `wait` seconds. Returns the way it pushes it (flat, one long).
 func begins(d: Dribbling, player: Player, ctx: MatchContext, move: Vector3, mode: Dribbling.Mode, wait: float, turning: bool) -> Vector3:
-	player.feels(rival(player, ctx))
+	near = rival(player, ctx)
+	player.feels(near)
 	_dir = move.normalized()
 	_turns = turning
 	_last = false

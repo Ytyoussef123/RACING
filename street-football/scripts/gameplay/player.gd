@@ -99,8 +99,13 @@ func in_a_slide() -> bool:
 
 
 ## Dribble touch with the right (+1) or left (-1) foot: the foot reaches the ball in `lead` seconds.
-func animate_touch(side: float, lead: float, turning: bool = false, push: Vector3 = Vector3.ZERO) -> void:
-	_animator._touches.play_touch(_animator, side, lead, turning, push)
+func animate_touch(side: float, lead: float, turning: bool = false, push: Vector3 = Vector3.ZERO, only: String = "") -> void:
+	_animator._touches.play_touch(_animator, side, lead, turning, push, only)
+
+
+## A small tap with the inside of that foot, there in `lead` seconds.
+func animate_tap(foot: float, lead: float, push: Vector3) -> void:
+	_animator._touches.play_tap(_animator, foot, lead, push)
 
 
 ## The nearest defender as he goes to play the ball (from him, flat; ZERO: nobody near): the far foot plays it (TouchChoice).
@@ -118,9 +123,10 @@ func touch_waits(delta: float) -> void:
 	_animator.touch_lead += delta
 
 
-## The sole of the right (+1) or left (-1) foot comes onto the ball in `lead` seconds and rolls it for `seconds` (BallRound).
-func animate_sole(side: float, lead: float, seconds: float) -> void:
-	_animator._touches.play_sole(_animator, side, lead, seconds)
+## The sole of the right (+1) or left (-1) foot (0: the free one) comes onto the ball in `lead` seconds and rolls it for `seconds`, `way` (flat);
+## `stays`: it rests there until something else begins.
+func animate_sole(side: float, lead: float, seconds: float, way: Vector3, stays: bool = false) -> void:
+	_animator._touches.play_sole(_animator, side, lead, seconds, way, stays)
 
 
 ## Keeper dive toward a point: rolls to the side where it is.

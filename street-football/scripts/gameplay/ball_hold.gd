@@ -46,15 +46,17 @@ func _make_room(d: ModelDriver, delta: float) -> void:
 func _sole_rolls(d: ModelDriver, limbs: LimbPlacer) -> void:
 	if d._a.sole_time < 0.0 or not d._a.action.is_empty():
 		return
-	var ends := d._a.sole_lead + d._a.sole_seconds * _sole_until
-	limbs.foot_weight = smoothstep(0.0, d._a.sole_lead, d._a.sole_time) if d._a.sole_time < ends \
+	var ends := INF if d._a._touches.sole_stays else d._a.sole_lead + d._a.sole_seconds * _sole_until
+	limbs.foot_weight = (1.0 if d._a._touches.sole_on else smoothstep(0.0, d._a.sole_lead, d._a.sole_time)) if d._a.sole_time < ends \
 		else 1.0 - smoothstep(0.0, _sole_out_seconds, d._a.sole_time - ends)
 	limbs.foot_side = d._a.sole_side
 	limbs.foot_on_top = true
 	limbs.foot_rolls = true
 	limbs.foot_inside = Vector3.ZERO
 	if d._a.sole_time < ends:
-		limbs.foot_goal = d._a.ball_at
+		var aside := d._a._touches.sole_at
+		var round := d._model.ball_round
+		limbs.foot_goal = d._a.ball_at + aside + Vector3.DOWN * (round - sqrt(maxf(0.0, round * round - aside.length_squared())))
 	else:
 		limbs.foot_follows = true
 		limbs.foot_lands = true

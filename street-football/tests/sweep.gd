@@ -24,6 +24,7 @@ func _ready() -> void:
 		_opt["feet"] = "right"
 	set_process(false)
 	_list = SweepCases.sweep()
+	_list.merge(BallCases.balls())
 	var only := str(_opt["only"]).split(",", false)
 	var part := int(str(_opt["part"]).get_slice("/", 0)) - 1
 	var parts := int(str(_opt["part"]).get_slice("/", 1))
@@ -66,4 +67,4 @@ func _check(found: Array[Dictionary], played: int) -> int:
 
 
 func _new_cases() -> MoveFilmCases:
-	return SweepCases.new()
+	return BallCases.new()

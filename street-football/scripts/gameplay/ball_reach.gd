@@ -49,6 +49,7 @@ func _reach_for_ball(d: ModelDriver) -> void:
 	limbs.foot_stretches = 0.0
 	limbs.foot_rolls = false
 	limbs.foot_folds = false
+	limbs.foot_points = 0.0
 	limbs.foot_low = action == "cut" or action.is_empty() and d._pivot > 0.05
 	limbs.foot_follows = false
 	limbs.foot_lands = false
@@ -210,6 +211,8 @@ func _plays_it_with(d: ModelDriver, limbs: LimbPlacer) -> void:
 	var part := d._a._touches.part
 	limbs.foot_on_top = part == TouchChoice.SOLE
 	limbs.foot_rolls = limbs.foot_on_top
+	if part == TouchChoice.LACES:
+		limbs.foot_points = deg_to_rad(TouchChoice.number("laces_points"))
 	if part == TouchChoice.INSIDE or part == TouchChoice.OUTSIDE:
 		limbs.foot_inside = d._a.touch_push
 		limbs.foot_stretches = smoothstep(_touch_inside_near, _touch_inside_far, Vector2(d._a.ball_at.x - d._model.place().x, d._a.ball_at.z - d._model.place().z).length())

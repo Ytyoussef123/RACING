@@ -29,6 +29,9 @@ func _touch(d: Dribbling, player: Player, ctx: MatchContext, to_ball: Vector3, d
 		farthest = lerpf(DribblePace.gap(Dribbling.Mode.WALK, closer), farthest, pace)
 	elif mode == Dribbling.Mode.SPRINT:
 		farthest = minf(_sprint_gap(player, dir, player_along) * closer, DribblePace.of(Dribbling.Mode.KNOCK_ON, "gap"))
+	if mode in [Dribbling.Mode.WALK, Dribbling.Mode.CALM] and d._aim.near != Vector3.ZERO and d._aim.near.length() < _cfg("tight_near", 2.0):
+		# A defender is close: a small touch at every step, left, right, left, right.
+		farthest = minf(farthest, DribblePace.of(mode, "reach") + _cfg("tight_runs", 0.06))
 	var goes := player.motion.goal_speed()
 	var gathers := _cfg("touch_gathers", 8.0)
 	if goes < player_along:
@@ -43,6 +46,16 @@ func _touch(d: Dribbling, player: Player, ctx: MatchContext, to_ball: Vector3, d
 	d._touch_timer = _cfg("dribble_touch_interval", 0.2)
 	d._long_touch = mode == Dribbling.Mode.KNOCK_ON
 	d.sprint_touch = mode == Dribbling.Mode.SPRINT or mode == Dribbling.Mode.KNOCK_ON
+	ctx.possession.touched(player)
+
+
+## Poked past a defender with the tip of his shoe (ToePoke): he runs after it.
+func _poked(d: Dribbling, player: Player, ctx: MatchContext) -> void:
+	d._slows = DribblePace.of(Dribbling.Mode.SPRINT, "slows")
+	d._touch_timer = _cfg("dribble_touch_interval", 0.2)
+	d._meets_in = 0.0
+	d._long_touch = true
+	d.sprint_touch = true
 	ctx.possession.touched(player)
 
 

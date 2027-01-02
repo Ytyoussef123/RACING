@@ -183,6 +183,11 @@ func to_the_ball(p: LimbPlacer, played: float) -> void:
 		return
 	if p.foot_rolls:
 		_foot = LimbSolver.sole_flat(_foot, _flat_rest, p.foot_weight)
+	elif p.foot_points != 0.0:
+		# His toes down, the top of his foot behind the ball.
+		var level := LimbSolver.sole_flat(_foot, _flat_rest, 1.0)
+		var across := Vector3.UP.cross(level * _flat_rest.inverse() * Vector3.BACK).normalized()
+		_foot = Basis(_foot.get_rotation_quaternion().slerp((Basis(across, p.foot_points) * level).get_rotation_quaternion(), p.foot_weight))
 	if not p.foot_follows:
 		p.foot_away = _on_ball.ankle(p, _to_world, _foot * _origin[_leg[3]], _unit, _toe_rest, _ankle_rest) - _goal
 		p.foot_out = Vector2(_goal.x + p.foot_away.x - _hip_there.x, _goal.z + p.foot_away.z - _hip_there.z).length()

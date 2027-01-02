@@ -9,7 +9,7 @@ const DT := 1.0 / 60.0
 const PLAYER_SCENE := preload("res://scenes/player/player.tscn")
 ## The ball made faster or sent another way by this much (m/s) in one step: somebody played it.
 const PLAYED := 0.35
-const PARTS: Array[String] = ["toes", "inside", "outside", "sole", "heel", "none"]
+const PARTS: Array[String] = ["laces", "toes", "inside", "outside", "sole", "heel", "none"]
 
 var _opt := {"trials": "40", "seed": "1", "calm": "", "man": "man_0", "foot": "right", "rival": "", "list": "", "seconds": "6"}
 var _rng := RandomNumberGenerator.new()

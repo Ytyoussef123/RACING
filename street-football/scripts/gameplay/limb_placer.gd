@@ -3,10 +3,8 @@ extends RefCounted
 ## Last stage of the 3D body's pose (look only), every frame, after the recorded movements:
 ##  - the feet stay where they are planted while the body moves (FootPlanter), never under the ground;
 ##  - the body leans over its feet when it speeds up, brakes or turns;
-##  - moving at an angle to where he looks, the hips and legs turn that way, not the chest;
-##  - a foot meets the ball (touch, pass, shot, tackle), the keeper's hands reach it;
-##  - the head turns to what he looks at (HeadLook).
-## Works in the skeleton's space. Numbers: data/config/animation.json (plant_*, reach_*, look_*).
+##  - moving at an angle to where he looks, the hips and legs turn that way, not the chest; a foot meets the ball, the keeper's hands reach it;
+##  - the head turns to what he looks at (HeadLook). Works in the skeleton's space. Numbers: data/config/animation.json (plant_*, reach_*, look_*).
 
 ## Radians: + forward, and + to his left.
 var lean_forward: float = 0.0
@@ -32,7 +30,7 @@ var feet_leave: bool = false
 var hips_even: bool = false
 ## 0 lets the recorded feet go (slides, dives), 1 plants them.
 var plant: float = 1.0
-## Foot on its way to the ball: +1 right / -1 left, where the ball is (world), how much (0..1).
+## Foot on its way to the ball: +1 right / -1 left, where the ball is (world), how much.
 var foot_side: float = 1.0
 var foot_goal: Vector3 = Vector3.ZERO
 var foot_weight: float = 0.0
@@ -61,6 +59,8 @@ var foot_stretches: float = 0.0
 var foot_heel: Vector3 = Vector3.ZERO
 ## Radians the kicking leg is turned out from the hip, so that the inside of the foot meets the ball.
 var foot_open: float = 0.0
+## The top of the foot plays it: the toes this much down (radians).
+var foot_points: float = 0.0
 ## The sole is on top of the ball.
 var foot_on_top: bool = false
 ## It lies flat on it, as high as the ball is: he rolls it (BallRound).

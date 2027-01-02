@@ -6,6 +6,7 @@ extends RefCounted
 ## plays it. Numbers: data/config/touches.json.
 
 const TOES := "toes"
+const LACES := "laces"
 const INSIDE := "inside"
 const OUTSIDE := "outside"
 const SOLE := "sole"
@@ -16,6 +17,15 @@ var part: String = TOES
 var price: float = 0.0
 ## How far that foot has to go beside what it can do in the time (1: just so).
 var short: float = 0.0
+## He runs fast and nobody is near: he pushes it far ahead with the top of his foot.
+var open_field: bool = false
+## With this part and no other (ToePoke); empty: any.
+var only: String = ""
+## In a tight place: the other foot than the last time, left, right, left, right.
+var takes_turns: bool = false
+
+## The foot of the touch before this one.
+var _last: float = 0.0
 
 static var _parts: Dictionary = {}
 static var _prices: Dictionary = {}
@@ -31,6 +41,7 @@ func choose(ball: Vector3, push: Vector3, facing: Vector3, feet: Array[Vector3],
 	var right := Vector3(-facing.z, 0.0, facing.x)
 	var way := rad_to_deg(atan2(push.dot(right), push.dot(facing)))
 	var was := foot if gone > 0.0 else 0.0
+	_last = foot if gone == 0.0 else _last
 	var with := part
 	var far := float(_prices["rival_far"])
 	var shown := 0.0 if rival == Vector3.ZERO else rival.normalized().dot(right) * float(_prices["rival"]) * clampf((far - rival.length()) / (far - 1.0), 0.0, 1.0)
@@ -38,8 +49,11 @@ func choose(ball: Vector3, push: Vector3, facing: Vector3, feet: Array[Vector3],
 	for i in range(2):
 		var side := -1.0 if i == 0 else 1.0
 		for name: String in _parts:
+			if name == LACES and not open_field or not only.is_empty() and name != only:
+				continue
 			var cost := _cost(_parts[name], name, ball, push, facing, right, way * side, side, feet[i], seconds)
-			cost += maxf(0.0, shown * side) + float(_prices["carries"]) * carries[i] - (float(_prices["strong"]) if side == strong else 0.0)
+			cost += maxf(0.0, shown * side) + float(_prices["carries"]) * carries[i] - (float(_prices["strong_outside" if name == OUTSIDE else "strong"]) if side == strong else 0.0)
+			cost += float(_prices["again"]) if takes_turns and side == _last else 0.0
 			if was != 0.0:
 				cost += gone * ((float(_prices["other_foot"]) if side != was else 0.0) + (float(_prices["other_part"]) if name != with else 0.0))
 			if cost < price:
@@ -63,19 +77,22 @@ func _cost(one: Dictionary, name: String, ball: Vector3, push: Vector3, facing: 
 
 ## Where the middle of the shoe is when that part plays the ball.
 static func _there(one: Dictionary, name: String, ball: Vector3, push: Vector3, facing: Vector3) -> Vector3:
-	return ball - (facing if name == TOES else push) * float(one["gap"])
+	return ball - (facing if name in [TOES, LACES] else push) * float(one["gap"])
 
 
 ## How far the whole leg turns (radians, + out) so that this part of the shoe looks the way the ball goes: `way` as above.
 static func opens(part_name: String, way: float) -> float:
 	_read()
 	var one: Dictionary = _parts.get(part_name, {})
-	var most := float(one.get("turn_in", 0.0))
-	if most == 0.0:
-		return 0.0
-	# Square to it the shoe points straight ahead.
+	var most := float(one.get("turns", 0.0))
+	# Square to it the shoe points straight ahead: a ball that goes more ahead than that turns the inside out and the outside in.
 	var square := -90.0 if part_name == INSIDE else 90.0
-	return -deg_to_rad(clampf(absf(square - way), 0.0, absf(most)) * signf(most))
+	return deg_to_rad(clampf(wrapf(way - square, -180.0, 180.0), -most, most))
+
+
+static func number(key: String) -> float:
+	_read()
+	return float(_prices.get(key, 0.0))
 
 
 static func _read() -> void:

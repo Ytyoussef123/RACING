@@ -60,6 +60,7 @@ var _bends: DribbleCurve = DribbleCurve.new()
 var _stops: DribbleStop = DribbleStop.new()
 var _feet: DribbleFeet = DribbleFeet.new()
 var _aim: TouchAim = TouchAim.new()
+var _pokes: ToePoke = ToePoke.new()
 
 
 func reset() -> void:
@@ -76,6 +77,7 @@ func reset() -> void:
 	_cushion = 0.0
 	_turning = false
 	_stopping = false
+	_pokes.stop()
 	_slows = _cfg("dribble_ball_friction", 3.0)
 	_bends._curve = 0.0
 	_bends._dir_was = Vector3.ZERO
@@ -154,6 +156,7 @@ func update(player: Player, ctx: MatchContext, delta: float, kick_waiting: bool,
 			_stops._stop(self, player, ctx, to_ball, delta)
 		return true
 	_stopping = false
+	_stops.taps.stop()
 	_dying = 0.0
 	ball.controlled = false
 	var dir := move.normalized()
@@ -184,6 +187,12 @@ func update(player: Player, ctx: MatchContext, delta: float, kick_waiting: bool,
 		if not kick_waiting and _was_rolling and dist <= _cfg("dribble_first_touch_reach", 1.2):
 			_plays._turn_touch(self, player, ctx, to_ball, move, mode)
 			return true
+	if _pokes.left > 0.0:
+		if kick_waiting:
+			_pokes.stop()
+		elif _pokes.goes_on(delta, ball):
+			_plays._poked(self, player, ctx)
+		return true
 	if _windup > 0.0:
 		_comes_to_the_ball(delta)
 		if mode != Mode.KNOCK_ON and not _turning and DribbleFeet._bend(player, dir) > _cfg("dribble_touch_redirect_degrees", 35.0):
@@ -208,6 +217,8 @@ func update(player: Player, ctx: MatchContext, delta: float, kick_waiting: bool,
 	var behind := to_ball.dot(dir) < 0.15
 	# Bending his run, the ball slips out to one side: the foot of that side takes it back while it is still near.
 	var beside := mode in [Mode.RUN, Mode.CALM] and absf(_bends._curve) > deg_to_rad(_cfg("dribble_curve_from_degrees", 40.0)) and (to_ball - dir * to_ball.dot(dir)).length() > _cfg("dribble_curve_beside", 0.3)
+	if not kick_waiting and _touch_timer <= 0.0 and _pokes.starts(player, ctx, to_ball, dir, next_touch(player, ball), _slows + 1.6):
+		return true
 	if _meets_in > _cfg("dribble_turn_windup", 0.1):
 		# Played where he will be in a moment: he goes there.
 		return true

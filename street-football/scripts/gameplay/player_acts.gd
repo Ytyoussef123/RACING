@@ -86,6 +86,11 @@ func foot_from_ball(foot: float) -> float:
 	return INF if _p._animator._driver == null else _p._animator._driver.foot_from_ball(foot, _p.motion.facing)
 
 
+## His sole lies on the ball.
+func sole_rests() -> bool:
+	return _p._animator.sole_time >= 0.0
+
+
 ## Seconds his last step takes before a hard shot (HardShot) or a cross from the wing (WingCross), from the stride he is in.
 func last_step(action: String, way: Vector3, usual: float) -> float:
 	if _p._animator.model == null:

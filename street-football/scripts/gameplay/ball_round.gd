@@ -3,10 +3,11 @@ extends RefCounted
 ## The ball comes round with a man who turns on the spot (SpotTurn):
 ##  - a quarter turn: the inside of the foot that is outside the turn plays it across his body to the place where he
 ##    will set off, and it dies there while he comes round;
+##  - the same quarter turn, slowly (the stick hardly pushed): his sole goes on top of it and rolls it across to that place;
 ##  - nearly right round: the sole goes on top of it and rolls it back past his standing foot, on the side he turns to.
 ## Used by Dribbling, for whoever has the ball. Numbers: data/config/player.json (round_*).
 
-## 0: none, 1: with the inside of the foot, 2: under the sole.
+## 0: none, 1: with the inside of the foot, 2: back under the sole, 3: across under the sole.
 var kind: int = 0
 
 ## Seconds since it began, and how long the ball rolls.
@@ -41,13 +42,19 @@ func starts(player: Player, to_ball: Vector3, rolls: Vector3, dir: Vector3) -> b
 	_side = signf(left)
 	_dir = dir
 	_time = 0.0
-	_wait = _n("round_wait", 0.12)
+	# His sole lies on it already: it rolls at once.
+	var rests := player.acts.sole_rests()
+	_wait = _n("round_wait", 0.12) if not rests else 1.0 / 60.0
 	kind = 2 if absf(left) > deg_to_rad(_n("round_sole_degrees", 125.0)) else 1
 	if kind == 2:
 		# From farther away it takes longer.
 		_rolls = _n("round_sole_seconds", 0.36) * maxf(1.0, to_ball.length() / _n("round_sole_near", 0.62))
 		# The foot of the side he turns to: he opens that way over the other one.
-		player.animate_sole(-_side, _wait, _rolls)
+		player.animate_sole(-_side, _wait, _rolls, -to_ball)
+	elif (player.intent.walk or rests) and to_ball.length() < _n("round_across_near", 0.62):
+		kind = 3
+		_rolls = _n("round_across_seconds", 0.42)
+		player.animate_sole(_side, _wait, _rolls, dir)
 	else:
 		_rolls = _n("round_inside_seconds", 0.3)
 		var from := to_ball + (Steering.flat(rolls) - Steering.flat(player.motion.velocity)) * _wait
@@ -87,8 +94,14 @@ func step(player: Player, ball: BallPhysics, delta: float, dir: Vector3, far: fl
 		ball.velocity.x = way.x
 		ball.velocity.z = way.z
 		return true
-	# Under the sole, round the standing foot.
 	var part := clampf((_time - _wait) / _rolls, 0.0, 1.0)
+	if kind == 3:
+		# His sole brings it up to speed, then it rolls on by itself and dies where he meets it.
+		var across := _across(player, from, dir, ahead) * smoothstep(0.0, 1.0, part)
+		ball.velocity.x = across.x
+		ball.velocity.z = across.z
+		return true
+	# Back under the sole, round the standing foot.
 	var aside := Vector3(_dir.z, 0.0, -_dir.x) * -_side * _n("round_aside", 0.34)
 	var s := _pace(part)
 	var at := _start * (1.0 - s) * (1.0 - s) + aside * 2.0 * s * (1.0 - s) + _dir * ahead * s * s

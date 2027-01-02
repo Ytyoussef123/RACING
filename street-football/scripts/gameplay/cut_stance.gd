@@ -37,9 +37,10 @@ func update(delta: float, a: PlayerAnimator, model: ModelBody, facing: Vector3, 
 	if _rest > 0.0 or not a.action.is_empty() or not _turning_hard(a.wanted, velocity):
 		_after_touch = false
 	elif a.ball_meets < _cut_before_touch or _after_touch:
+		var played := _after_touch
 		_after_touch = not _leg_is_free(a, velocity)
 		if not _after_touch:
-			_start(a, limbs, place, velocity)
+			_start(a, limbs, place, velocity, played)
 			if TurnBack.wants(a, velocity):
 				back.start(a, model, facing, velocity)
 	back.update(delta, a, model, facing, velocity)
@@ -79,7 +80,8 @@ func _leg_is_free(a: PlayerAnimator, velocity: Vector3) -> bool:
 	return a.touch_time < a.touch_lead * _cut_takes_over or a.touch_time >= a.touch_lead or a.touch_side == _side(a, velocity)
 
 
-func _start(a: PlayerAnimator, limbs: LimbPlacer, place: Vector3, velocity: Vector3) -> void:
+## `played`: the outside foot has just played the ball: it lands where it is, and he pushes off it there.
+func _start(a: PlayerAnimator, limbs: LimbPlacer, place: Vector3, velocity: Vector3, played: bool) -> void:
 	_rest = _cut_rest_seconds
 	var way := velocity.normalized()
 	var right := Vector3(-way.z, 0.0, way.x)
@@ -100,6 +102,15 @@ func _start(a: PlayerAnimator, limbs: LimbPlacer, place: Vector3, velocity: Vect
 	var body := place + way * (velocity.length() - braked) * _lands
 	_spot = body + (way * lerpf(_cut_plant_ahead, _cut_plant_ahead_back, _back)
 		- right * side * _cut_plant_out * (1.0 - _back * 0.5)).limit_length(_reach())
+	if played and _back < 0.5:
+		_lands = _cut_lands_after_ball
+		_spot = Vector3(limbs.foot_at[outside].x, 0.0, limbs.foot_at[outside].z) + way * velocity.length() * _lands * 0.5
+		a.joins(-_lands)
+		# The same leg plays and stands: it has done with the ball.
+		a.touch_time = -1.0
+		_kept = true
+		_holding = true
+		return
 	# That foot already stands near there: it stays where it is.
 	_kept = false
 	var gap := Vector2(limbs.foot_at[outside].x - _spot.x, limbs.foot_at[outside].z - _spot.z).length()
@@ -164,5 +175,6 @@ var _cut_plant_seconds_back: float = _n("cut_plant_seconds_back", 0.17)
 var _cut_plant_seconds_most: float = _n("cut_plant_seconds_most", 0.19)
 var _cut_plant_until: float = _n("cut_plant_until", 0.5)
 var _cut_push_smoothing: float = _n("cut_push_smoothing", 14.0)
+var _cut_lands_after_ball: float = _n("cut_lands_after_ball", 0.07)
 var _cut_takes_over: float = _n("cut_takes_over", 0.3)
 var _cut_rest_seconds: float = _n("cut_rest_seconds", 0.7)

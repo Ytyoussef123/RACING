@@ -27,6 +27,7 @@ func _ready() -> void:
 	_list = RoomList.everything()
 	# A situation of the sweep opens by its name too, to see what it found.
 	_list.merge(SweepCases.sweep())
+	_list.merge(BallCases.balls())
 	_opt["marks"] = ""
 	_opt["speed"] = "1"
 	_opt["body"] = "man_0"
@@ -61,7 +62,7 @@ func _every() -> Dictionary:
 
 
 func _new_cases() -> MoveFilmCases:
-	return SweepCases.new()
+	return BallCases.new()
 
 
 ## Plays that situation to its end and keeps it.
