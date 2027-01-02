@@ -8,7 +8,9 @@ extends RefCounted
 
 
 static func adjust(player: Player, ctx: MatchContext) -> void:
+	var shield := player.handling.dribbling.shield
 	if ctx.possession.holder != player:
+		shield.stop()
 		return
 	var intent := player.intent
 	intent.dribble_dir = Vector3.ZERO
@@ -17,6 +19,8 @@ static func adjust(player: Player, ctx: MatchContext) -> void:
 	var no_input := move.length() < 0.2
 	var to_ball := Steering.flat(ctx.ball.position - player.position)
 	var d := to_ball.length()
+	shield.adjust(player, ctx, no_input and not wants_kick and d <= float(Config.get_value("player", "stop_near", 0.75)))
+	move = Steering.flat(intent.move)
 	# A sprint touch sent it far: he runs to it before he walks or stops with it.
 	var far := d > float(Config.get_value("player", "dribble_trap_far", 0.9))
 	if far and intent.walk:

@@ -6,6 +6,9 @@ extends RefCounted
 var taps: FootTaps = FootTaps.new()
 ## Seconds he has stood with a ball that lies still.
 var _still: float = 0.0
+## He has just played it dead; the next touch of a sprint is the one he explodes away with (goes_again).
+var _dead: bool = false
+var burst: bool = false
 
 
 ## He lets go of the joystick: a foot meets the ball and it rolls dead where he will stand, in front of him. Out of reach it
@@ -17,6 +20,8 @@ func _stop(d: Dribbling, player: Player, ctx: MatchContext, to_ball: Vector3, de
 	var dist := to_ball.length()
 	if taps.active() and taps.goes_on(player, ctx, to_ball, delta):
 		return
+	if not d._stopping and d.shield.goes_on(player, ctx, to_ball, delta):
+		return
 	if not d._stopping and ball_vel.length() < _cfg("stop_still_speed", 0.45) and dist < _cfg("stop_near", 0.75) and dist > _cfg("stop_too_near", 0.32):
 		# It lies there: nothing moves it any more.
 		ball.controlled = true
@@ -24,7 +29,7 @@ func _stop(d: Dribbling, player: Player, ctx: MatchContext, to_ball: Vector3, de
 		d.sprint_touch = false
 		ball.velocity.x *= exp(-_cfg("stop_still_rate", 14.0) * delta)
 		ball.velocity.z *= exp(-_cfg("stop_still_rate", 14.0) * delta)
-		if not taps.goes_on(player, ctx, to_ball, delta):
+		if d.shield.man != null or not taps.goes_on(player, ctx, to_ball, delta):
 			_rests(player, ball, to_ball, speed, delta)
 		return
 	ball.controlled = false
@@ -53,6 +58,7 @@ func _stop(d: Dribbling, player: Player, ctx: MatchContext, to_ball: Vector3, de
 	if dist > _cfg("dribble_first_touch_reach", 1.2):
 		return
 	d._slows = _cfg("dribble_stop_friction", 8.0)
+	_dead = true
 	var goes := _dies_in_front(player, to_ball)
 	ball.velocity.x = goes.x
 	ball.velocity.z = goes.z
@@ -60,6 +66,19 @@ func _stop(d: Dribbling, player: Player, ctx: MatchContext, to_ball: Vector3, de
 	d._long_touch = false
 	d.sprint_touch = false
 	ctx.possession.touched(player)
+
+
+## The stick asks him to go: he does not wait for the ball he has just played dead, it is his to play at once. From a stand or a stop the first
+## touch of a sprint sends it farther (burst): he explodes away after it.
+func goes_again(d: Dribbling, player: Player) -> void:
+	taps.stop()
+	if Steering.flat(player.motion.velocity).length() < _cfg("burst_below", 2.5):
+		burst = true
+	if _dead:
+		_dead = false
+		burst = true
+		d._slows = _cfg("dribble_ball_friction", 3.0)
+		d._touch_timer = minf(d._touch_timer, _cfg("go_again_wait", 0.05))
 
 
 ## It lies still and he stands there: after a moment his sole goes on top of it and stays.

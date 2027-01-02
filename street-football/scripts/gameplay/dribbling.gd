@@ -61,6 +61,7 @@ var _stops: DribbleStop = DribbleStop.new()
 var _feet: DribbleFeet = DribbleFeet.new()
 var _aim: TouchAim = TouchAim.new()
 var _pokes: ToePoke = ToePoke.new()
+var shield: BallShield = BallShield.new()
 
 
 func reset() -> void:
@@ -156,7 +157,7 @@ func update(player: Player, ctx: MatchContext, delta: float, kick_waiting: bool,
 			_stops._stop(self, player, ctx, to_ball, delta)
 		return true
 	_stopping = false
-	_stops.taps.stop()
+	_stops.goes_again(self, player)
 	_dying = 0.0
 	ball.controlled = false
 	var dir := move.normalized()

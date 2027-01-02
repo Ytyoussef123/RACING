@@ -37,10 +37,9 @@ func update(delta: float, a: PlayerAnimator, model: ModelBody, facing: Vector3, 
 	if _rest > 0.0 or not a.action.is_empty() or not _turning_hard(a.wanted, velocity):
 		_after_touch = false
 	elif a.ball_meets < _cut_before_touch or _after_touch:
-		var played := _after_touch
 		_after_touch = not _leg_is_free(a, velocity)
 		if not _after_touch:
-			_start(a, limbs, place, velocity, played)
+			_start(a, limbs, place, velocity)
 			if TurnBack.wants(a, velocity):
 				back.start(a, model, facing, velocity)
 	back.update(delta, a, model, facing, velocity)
@@ -80,12 +79,13 @@ func _leg_is_free(a: PlayerAnimator, velocity: Vector3) -> bool:
 	return a.touch_time < a.touch_lead * _cut_takes_over or a.touch_time >= a.touch_lead or a.touch_side == _side(a, velocity)
 
 
-## `played`: the outside foot has just played the ball: it lands where it is, and he pushes off it there.
-func _start(a: PlayerAnimator, limbs: LimbPlacer, place: Vector3, velocity: Vector3, played: bool) -> void:
+func _start(a: PlayerAnimator, limbs: LimbPlacer, place: Vector3, velocity: Vector3) -> void:
 	_rest = _cut_rest_seconds
 	var way := velocity.normalized()
 	var right := Vector3(-way.z, 0.0, way.x)
 	var side := _side(a, way)
+	# The outside foot has just played the ball: it lands where it is, and he pushes off it there.
+	var played := a.touch_time >= a.touch_lead and a.touch_side != side
 	if not a.play("cut", side):
 		return
 	# The other foot plays the ball.

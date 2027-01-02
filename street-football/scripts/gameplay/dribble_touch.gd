@@ -28,7 +28,8 @@ func _touch(d: Dribbling, player: Player, ctx: MatchContext, to_ball: Vector3, d
 		var pace := clampf(inverse_lerp(player.motion.walk_speed(true), player.motion.top_speed(false, true), maxf(player_along, player.motion.goal_speed())), 0.0, 1.0)
 		farthest = lerpf(DribblePace.gap(Dribbling.Mode.WALK, closer), farthest, pace)
 	elif mode == Dribbling.Mode.SPRINT:
-		farthest = minf(_sprint_gap(player, dir, player_along) * closer, DribblePace.of(Dribbling.Mode.KNOCK_ON, "gap"))
+		farthest = minf((_cfg("burst_gap", 1.15) if d._stops.burst else _sprint_gap(player, dir, player_along)) * closer, DribblePace.of(Dribbling.Mode.KNOCK_ON, "gap"))
+	d._stops.burst = false
 	if mode in [Dribbling.Mode.WALK, Dribbling.Mode.CALM] and d._aim.near != Vector3.ZERO and d._aim.near.length() < _cfg("tight_near", 2.0):
 		# A defender is close: a small touch at every step, left, right, left, right.
 		farthest = minf(farthest, DribblePace.of(mode, "reach") + _cfg("tight_runs", 0.06))

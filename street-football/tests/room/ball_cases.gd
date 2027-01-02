@@ -6,6 +6,8 @@ extends SweepCases
 ##   roll      he stands with the ball and wants to go that way, slowly
 ##   tight     he goes slowly with the ball, a defender goes back in front of him, close
 ##   poke      he goes with the ball, a defender runs at it from that side and would be there first
+##   shield    he stands with the ball, a man comes up to him from that side and goes round him
+##   burst     he stands with his sole on the ball and bursts away
 ##   go_again  he goes with the ball, lets go for a moment, and bursts away
 
 
@@ -19,6 +21,11 @@ static func balls() -> Dictionary:
 	for side: int in [1, -1]:
 		out["poke_walk_%d" % (side * 100)] = poke("walk", side * 100, 1.8)
 		out["poke_run_%d" % (side * 80)] = poke("run", side * 80, 2.2)
+	for side: int in [0, 90, -90, 180]:
+		out["shield_walk_%d" % side] = _ball("shield", "walk", side)
+		out["shield_walk_%d" % side]["cast"]["D"] = MotionLabCases._at(MotionLabCases.DEFENDER, 2.6 * cos(deg_to_rad(side)), -2.6 * sin(deg_to_rad(side)), Vector3.LEFT)
+	for way: int in [0, 45, -45]:
+		out["burst_sprint_%d" % way] = _ball("burst", "walk", way)
 	for pace: String in ["walk", "run"]:
 		out["tight_%s_0" % pace] = _ball("tight", pace, 0)
 		out["tight_%s_0" % pace]["cast"]["D"] = MotionLabCases._at(MotionLabCases.DEFENDER, 0.0, 0.0, Vector3.LEFT)
@@ -35,7 +42,7 @@ static func poke(pace: String, side: int, far: float) -> Dictionary:
 
 
 static func _ball(what: String, pace: String, way: int) -> Dictionary:
-	return {"play": "_ball_" + what, "act": [pace, way, ""], "frames": 150, "skip": 30, "cast": {"A": MotionLabCases._at(TEO, 0.0 if what in ["taps", "roll"] else STARTS[pace], 0.0)}}
+	return {"play": "_ball_" + what, "act": [pace, way, ""], "frames": 150, "skip": 30, "cast": {"A": MotionLabCases._at(TEO, 0.0 if what in ["taps", "roll", "burst", "shield"] else STARTS[pace], 0.0)}}
 
 
 func _ball_halt(cast: Dictionary, _ctx: MatchContext, i: int) -> void:
@@ -50,6 +57,11 @@ func _ball_taps(_cast: Dictionary, _ctx: MatchContext, _i: int) -> void:
 func _ball_roll(cast: Dictionary, _ctx: MatchContext, i: int) -> void:
 	_paced(cast["A"])
 	cast["A"].intent.move = _way() if i > 60 else Vector3.ZERO
+
+
+func _ball_burst(cast: Dictionary, _ctx: MatchContext, i: int) -> void:
+	cast["A"].intent.move = _way() if i > 70 else Vector3.ZERO
+	cast["A"].intent.sprint = i > 70
 
 
 func _ball_go_again(cast: Dictionary, _ctx: MatchContext, i: int) -> void:
@@ -79,3 +91,15 @@ func _ball_tight(cast: Dictionary, _ctx: MatchContext, _i: int) -> void:
 	cast["A"].intent.move = Vector3.RIGHT
 	cast["D"].position = Steering.flat(cast["A"].position) + Vector3.RIGHT * 1.7
 	cast["D"].motion.facing = Vector3.LEFT
+
+
+func _ball_shield(cast: Dictionary, ctx: MatchContext, i: int) -> void:
+	cast["A"].intent.move = Vector3.ZERO
+	var d: Player = cast["D"]
+	var to := Steering.flat(cast["A"].position - d.position)
+	d.intent.walk = true
+	d.intent.face = to
+	if i > 60:
+		# He comes, and then he looks for the ball round the man.
+		var ball := Steering.flat(ctx.ball.position - d.position)
+		d.intent.move = to.normalized() * clampf((to.length() - 0.95) * 3.0, -1.0, 1.0) + to.normalized().cross(Vector3.UP) * signf(ball.cross(to).y) * (0.5 if i > 110 and to.length() < 1.3 else 0.0)

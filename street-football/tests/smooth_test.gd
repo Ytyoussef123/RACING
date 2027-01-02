@@ -73,14 +73,17 @@ func _check_held(name: String, record: Dictionary) -> void:
 func _check_knees(name: String, record: Dictionary) -> void:
 	var bones: Array = record["bones"]
 	var most := 0.0
+	var where := ""
 	for side: String in ["Left", "Right"]:
 		var bends: Array[float] = []
 		for frame: Array in record["frames"]:
 			var knee := _at_bone(frame, bones.find(side + "Leg"))
 			bends.append(rad_to_deg((knee - _at_bone(frame, bones.find(side + "UpLeg"))).angle_to(_at_bone(frame, bones.find(side + "Foot")) - knee)))
 		for i in range(2, bends.size()):
-			most = maxf(most, absf(bends[i] - 2.0 * bends[i - 1] + bends[i - 2]) * 60.0)
-	print("SMOOTH %s: knee %.0f degrees/s" % [name, most])
+			if absf(bends[i] - 2.0 * bends[i - 1] + bends[i - 2]) * 60.0 > most:
+				most = absf(bends[i] - 2.0 * bends[i - 1] + bends[i - 2]) * 60.0
+				where = "%s, picture %d" % [side, i]
+	print("SMOOTH %s: knee %.0f degrees/s (%s)" % [name, most, where])
 	_test(name + "_knees_flow", most < 3000.0)
 
 

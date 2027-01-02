@@ -63,6 +63,12 @@ func update_look(delta: float, part: float = 1.0) -> void:
 	_p._animator.duel = _p.footing.lean if _p.down_time <= 0.0 else 0.0
 	_p._animator.rival_man = _p._contact_with if _p._animator.rival != Vector3.ZERO and is_instance_valid(_p._contact_with) else null
 	_p._animator.holds = _p.footing.lean if is_instance_valid(_p.footing.held_by) and _p.down_time <= 0.0 else 0.0
+	var shield := _p.handling.dribbling.shield
+	if shield.near > 0.0 and _p._animator.holds <= 0.0 and is_instance_valid(shield.man) and _p.down_time <= 0.0:
+		# Nobody leans on him yet: low already, his arm out to the man he keeps from the ball.
+		_p._animator.rival_man = shield.man
+		_p._animator.rival = Steering.flat(shield.man.position - _p.position).normalized()
+		_p._animator.holds = shield.near * BallShield._n("shield_low", 0.6)
 	_p._animator.hurt = _p.injury_left > 0.0 and _p.down_time <= 0.0
 	_p._animator.beat = float(_p.number + (_p.team.index * 7 if _p.team != null else 0))
 	if ball_is:

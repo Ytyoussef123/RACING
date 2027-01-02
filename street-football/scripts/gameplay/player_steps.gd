@@ -93,7 +93,7 @@ func move(delta: float, court: CourtData, dribbling: bool) -> void:
 	_p.motion.calm_to = RunOn.calm_pace(_p) if dribbling and _p.intent.calm else 0.0
 	_p.motion.at_once = _p.handling.has_queued_kick() or _p.handling.is_charging or not _p.handling.held_kick.kind.is_empty()
 	_p.motion.keeps = _p.is_keeper
-	_p.motion.spot.good_side = 1.0 if _p.preferred_foot == "left" else -1.0
+	_p.motion.spot.good_side = _p.handling.dribbling.shield.turns_to(_p, 1.0 if _p.preferred_foot == "left" else -1.0)
 	_p.motion.step(delta, dir, sprint, dribbling, walk, knock_on, face)
 	_p.position += _p.motion.velocity * delta
 	if _p.ball_in_hands:
