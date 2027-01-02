@@ -28,6 +28,8 @@ var _least: float = 0.0
 var _place: Vector3 = Vector3.INF
 var _asked: Vector3 = Vector3.ZERO
 var _off: float = 0.0
+## Where everybody was in the step before.
+var _places: Dictionary = {}
 var _looks: bool = false
 var _last_act: String = ""
 
@@ -42,7 +44,12 @@ func see(p: Player, ctx: MatchContext, delta: float) -> void:
 	_goal = p.motion.goal_speed()
 	_most = maxf(_goal, _most - ANSWERS * delta)
 	_least = minf(_goal, _least + ANSWERS * delta)
-	_note("placed", _place != Vector3.INF and _place.distance_to(p.position) > 0.5)
+	# A restart puts everybody in his place, him too when he was nearly there.
+	var moved := 0
+	for one in ctx.all_players:
+		moved += 1 if _places.has(one) and (_places[one] as Vector3).distance_to(one.position) > 0.5 else 0
+		_places[one] = one.position
+	_note("placed", moved > 2 or _place != Vector3.INF and _place.distance_to(p.position) > 0.5)
 	_place = p.position
 	_asked = Vector3(i.move.x, 0.0, i.move.z)
 	_looks = i.face.length() > 0.1 or p.is_keeper
@@ -75,7 +82,7 @@ func see(p: Player, ctx: MatchContext, delta: float) -> void:
 
 ## What it knew, in words, for a change that has no reason.
 func known() -> String:
-	var all := "speed %.1f (was %.1f), asked %.1f, %.0f degrees off" % [_speed, _was_speed, _goal, _off]
+	var all := "speed %.1f (was %.1f), asked %.1f, %.0f degrees off, at %.1f, %.1f" % [_speed, _was_speed, _goal, _off, _place.x, _place.z]
 	for what: String in _ago:
 		if _ago[what] < RECENT:
 			all += ", %s %.2f" % [what, _ago[what]]

@@ -26,7 +26,11 @@ The player-motion work is an extra feature branch between Phase 7 and Phase 8 (`
 - **A fault of before found and put right:** at a sprint, stick let go and pushed again within half a second, he ran past his own ball.
 - The toe poke: 132 attacks of a defender from every side at three speeds: 90 balls kept without it, 92 with it. It comes in 8 of them, 6 are kept. Rare, as in reality. Its first version poked 33 times and lost more than it saved.
 - The quick shot with the toe (part of action 41) is not made: it comes with the shots.
-- @@TESTS@@
+- What the older tests found, all put right: a lofted pass at a sprint was played with the leg that had just touched the ball (18 m/s back and forth); a fall in the middle of a turn threw a foot at 31 m/s (a later layer had moved it, the earlier ones did not know); after a stop from a sprint his standing foot hung 3 cm over the ground for half a second. Lessons: `docs/method/movements.md`.
+- `dribble_test` and `move_why_test` were put right themselves: a turn at a sprint was timed over half a round of touches (over 200 moments the answer to the stick is the same as in stage 4: 15.9 and 12.1 steps), and a restart that leaves a man where he is counts as a restart.
+- Result: all 73 test groups pass. As light as stage 4 (4.5 ms a picture for the scripts, 1.9 ms a step, both the same). Not tried on a phone.
+- 410 situations, stage 4 / now: sliding feet 9.1 / 9.5 of 100, a foot that jumps 19 / 20, hips 38 / 38, head 14 / 16, no foot on the ground 4.4 / 5.4, out of balance 75 / 75. **Not better:** kicks out of a sprint, whose last step comes at another moment since the first touch is longer. For the stage of the passes and the shots.
+- Films before beside now: `/mnt/project-files/films/stage-5/` (three).
 
 ### 2027-01-01 (12): stage 4 of the action plan, movement without the ball (branch `claude/stage-4-moves`, on stage 3; joined to `claude/next-version` on the user's "Yes, put it in" of 1 Jan 2027 23:10, no APK)
 - On the user's "Yes, go on" of 16:29. Actions 26 to 35. Recordings of real persons take the place of what was posed or mixed: his first steps, his stops, side steps, going backward, his run at his usual speed. Most of the slow ones are the user's own files of 16:24 (100STYLE), the quick ones CMU. What plays when: `docs/features/player-body-and-animation.md`; what is new in the play itself: `docs/features/player-movement.md`.
