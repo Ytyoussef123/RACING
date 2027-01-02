@@ -139,6 +139,14 @@ jobs:
             exit 1
           fi
 
+      - name: Ball at his feet tests (headless)
+        run: |
+          godot --headless --path "$PROJECT_DIR" res://tests/touch_test.tscn --quit-after 900000 2>&1 | tee touch.log
+          if ! grep -q "TOUCH TESTS DONE: 0 failure" touch.log; then
+            echo "::error::Ball at his feet tests failed or did not finish (see above)."
+            exit 1
+          fi
+
       - name: Sweep of every movement (headless)
         run: |
           godot --headless --path "$PROJECT_DIR" res://tests/sweep.tscn --quit-after 9000000 -- check=1 2>&1 | tee sweep.log

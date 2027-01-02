@@ -18,6 +18,9 @@ var touches: Array[Dictionary] = []
 
 
 func _ready() -> void:
+	# touch_test plays its own trials.
+	if get_parent() != get_tree().root:
+		return
 	_read()
 	for t in range(int(_opt["trials"])):
 		_trial()

@@ -8,8 +8,10 @@ extends "res://tests/test_room.gd"
 
 const MY_MEN: Array[String] = ["man_0", "man_1", "man_2"]
 ## 2027-01-01, after stage 4 of the action plan (before it: slides 25, jolt_hips 71, jolt_foot 25; before stage 1: slides 78, jolt_foot 59).
-const MOST := {"jolt_foot": 20.5, "jolt_hand": 5.5, "jolt_head": 15.5, "jolt_hips": 40.0, "slides": 11.0, "sinks": 3.0, "folds": 2.5, "forward": 3.0,
-	"through": 2.5, "floats": 5.5, "falls": 1.0, "tips": 76.0, "misses": 3.5}
+## 2027-01-02, stage 5, with the situations of the ball at his feet (BallCases): jolt_foot 20.5 to 21, floats 5.5 to 6, in kicks out of a sprint, whose
+## last step comes at another moment since his first touch is longer: for the stage of the passes and shots. tips 76 to 72.
+const MOST := {"jolt_foot": 21.0, "jolt_hand": 5.5, "jolt_head": 15.5, "jolt_hips": 40.0, "slides": 11.0, "sinks": 3.0, "folds": 2.5, "forward": 3.0,
+	"through": 2.5, "floats": 6.0, "falls": 1.0, "tips": 72.0, "misses": 3.5}
 
 
 func _ready() -> void:

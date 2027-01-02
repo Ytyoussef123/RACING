@@ -14,6 +14,7 @@ var _shoulder: float = 0.0
 var _time: float = 0.0
 var _takes: float = 0.0
 var _way: Vector3 = Vector3.ZERO
+var _wait: float = 0.0
 
 
 func stop() -> void:
@@ -59,7 +60,10 @@ func goes_on(player: Player, ctx: MatchContext, to_ball: Vector3, delta: float) 
 	var ball := ctx.ball
 	if _takes <= 0.0:
 		var from_him := Steering.flat(player.position - man.position).normalized()
-		var goes := from_him * _n("shield_far", 0.42) + player.motion.facing * _n("shield_ahead", 0.14) - to_ball
+		var look := from_him.rotated(Vector3.UP, deg_to_rad(_n("shield_side_on", 65.0)) * _shoulder)
+		# Still on that man's side it comes past in front of him first, not through his legs.
+		var goal := from_him * _n("shield_far", 0.42) + look * _n("shield_ahead", 0.14) if to_ball.dot(from_him) > -0.1 else look * _n("shield_past", 0.4)
+		var goes := goal - to_ball
 		var short := goes.length()
 		if short < _n("shield_moves_from", 0.2) or to_ball.length() > _n("shield_ball", 0.75) or Steering.flat(ball.velocity).length() > _n("shield_slow", 0.6) \
 				or ball.position.y > ball.radius + 0.05:
@@ -68,10 +72,11 @@ func goes_on(player: Player, ctx: MatchContext, to_ball: Vector3, delta: float) 
 		_way = goes.limit_length(_n("shield_step", 0.45))
 		_time = 0.0
 		_takes = _n("shield_seconds", 0.3) * maxf(1.0, _way.length() / 0.3)
+		_wait = _n("shield_sole", 0.12) if not player.acts.sole_rests() else 0.02
 		var right := Vector3(-player.motion.facing.z, 0.0, player.motion.facing.x)
-		player.animate_sole(1.0 if (to_ball + _way).dot(right) >= 0.0 else -1.0, _n("shield_sole", 0.12), _takes, _way, true)
+		player.animate_sole(1.0 if (to_ball + _way).dot(right) >= 0.0 else -1.0, _wait, _takes, _way, true)
 	_time += delta
-	var s := clampf((_time - _n("shield_sole", 0.12)) / _takes, 0.0, 1.0)
+	var s := clampf((_time - _wait) / _takes, 0.0, 1.0)
 	ball.controlled = false
 	var speed := _way / _takes * 6.0 * s * (1.0 - s)
 	ball.velocity.x = speed.x

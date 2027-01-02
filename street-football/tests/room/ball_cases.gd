@@ -68,6 +68,7 @@ func _ball_go_again(cast: Dictionary, _ctx: MatchContext, i: int) -> void:
 	_paced(cast["A"])
 	cast["A"].intent.move = Vector3.RIGHT if i < 70 or i > 88 else Vector3.ZERO
 	cast["A"].intent.sprint = i > 88 or act[0] == "sprint"
+	cast["A"].intent.walk = act[0] == "walk" and i <= 88
 
 
 ## The defender waits ahead and to one side, and sets off so that he meets the ball between two touches.
