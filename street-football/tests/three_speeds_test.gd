@@ -23,6 +23,8 @@ const DEEP_MOST := 0.03
 ## What the ground and his last touch may take off its speed in one step (m/s), and how much of a change is none at all.
 const SLOWED := 0.2
 const NO_CHANGE := 0.01
+## As near to an opponent's body (m, from edge to edge) the ball may have been pushed by it in the step before.
+const NEAR_BODY := 0.05
 
 var _run := ""
 var _failures := 0
@@ -119,7 +121,7 @@ func done() -> void:
 	if _case != "" and holder.intent.move.length() > 0.5 and _thumb != null and _thumb.time > 1.6:
 		_speeds.append(Steering.flat(holder.motion.velocity).length())
 		_aheads.append(holder.flat_distance_to(ctx.ball.position))
-	if not step.is_empty() and _was != Vector3.INF and _kicks == ctx.possession.kick_count:
+	if not step.is_empty() and _was != Vector3.INF and _kicks == ctx.possession.kick_count and not _against_a_body(ctx, holder):
 		_before_pass += 1
 		_by_itself += 1 if minf(foot, _foot_was) > NEAR_FOOT and _moved(_was, now) else 0
 	if _wait_foot:
@@ -133,6 +135,12 @@ func done() -> void:
 		_foot_was = foot
 	_was = now
 	_kicks = ctx.possession.kick_count
+
+
+## An opponent walks against the ball: his body pushes it (BodyBounce), with no foot near.
+static func _against_a_body(ctx: MatchContext, holder: Player) -> bool:
+	return ctx.all_players.any(func(p: Player) -> bool: return p.team != holder.team \
+		and p.flat_distance_to(ctx.ball.position) < p.radius + ctx.ball.radius + NEAR_BODY)
 
 
 ## Whether something else than the ground changed the ball's speed (flat).
